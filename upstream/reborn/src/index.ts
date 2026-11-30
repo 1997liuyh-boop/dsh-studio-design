@@ -259,7 +259,7 @@ server.tool(
               radius: z.number().optional().describe("最大的一个圆角（px）"),
               background: z.string().optional().describe("底色 #rrggbb；透明或没有时不传"),
               border: z.enum(["all", "bottom", "none"]).optional().describe("描边位置：四边 / 只有底边 / 没有"),
-              padding: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional().describe("内边距 [上, 右, 下, 左]"),
+              padding: z.array(z.number()).length(4).transform((padding) => padding as [number, number, number, number]).optional().describe("内边距 [上, 右, 下, 左]"),
               gap: z.number().optional(),
               fontSize: z.number().optional(),
               sizing: z
