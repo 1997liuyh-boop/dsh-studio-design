@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { homedir } from 'node:os'
 import { object, text } from './project.ts'
 import type { Mapping, Settings, Workspace } from './types.ts'
+import { libraryValue } from './library.ts'
 
 /** 默认连接使用已锁定的 MasterGo 包及随插件分发的 Reborn MCP。 */
 export function defaults(): Settings {
@@ -77,14 +78,14 @@ export class Store {
     if (input === null) return { schemaVersion: 1, root, revision: '', sessionId: '', mappings: [], previewUrl: '' }
     const value = object(input)
     if (value.schemaVersion !== 1 || value.root !== root) throw new Error('项目记录版本或目录不匹配')
-    return { schemaVersion: 1, root, revision: text(value.revision, 64), sessionId: text(value.sessionId, 128), mappings: mappings(value.mappings), previewUrl: previewUrl(value.previewUrl) }
+    return { schemaVersion: 1, root, revision: text(value.revision, 64), sessionId: text(value.sessionId, 128), mappings: mappings(value.mappings), previewUrl: previewUrl(value.previewUrl), library: libraryValue(value.library) ?? '' }
   }
   /** 拒绝旧版本保存，避免主窗口与其他窗口互相覆盖映射。 */
   saveWorkspace(root: string, input: unknown): Promise<Workspace> {
     return this.serial(async () => {
       const value = object(input), current = await this.workspace(root)
       if (value.revision !== current.revision) throw new Error('项目记录已更新，请刷新后再保存')
-      const next: Workspace = { schemaVersion: 1, root, revision: randomUUID(), sessionId: text(value.sessionId, 128), mappings: mappings(value.mappings), previewUrl: previewUrl(value.previewUrl) }
+      const next: Workspace = { schemaVersion: 1, root, revision: randomUUID(), sessionId: text(value.sessionId, 128), mappings: mappings(value.mappings), previewUrl: previewUrl(value.previewUrl), library: libraryValue(value.library) ?? '' }
       await this.write(this.key(root), next)
       return next
     })

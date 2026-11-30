@@ -10,6 +10,7 @@ import type { DesignAgent, ToolCallInput, ToolCallOutcome } from './host.ts'
 import { inside, readOptional } from './project.ts'
 import { blockSpec, type NodeSpec } from './spec.ts'
 import { assembleTree, detectSignals, type DesignSignal } from './signals.ts'
+import { collectStates, stateSection } from './states.ts'
 
 /** 导出 HTML 中的一个元素：只保留还原需要的属性。 */
 export interface DesignNode {
@@ -119,6 +120,61 @@ export interface Manifest {
    * 交给 Reborn 知识库判定组件后由 plan / check 核对。旧版 manifest 没有此字段，复用时会重新预读。
    */
   signals?: DesignSignal[]
+  /** 链接或选区指向的是一个放着多块画板的容器时的拆分结果：哪块作默认态、哪些作状态帧、哪些没有读取。 */
+  collection?: Collection
+}
+
+/** 多画板容器里的一块画板。base = 作为默认态页面预读；state = 与它同宽的其它页面，作为状态帧；extra = 较小的画板（模块、按钮的变体），没有读取。 */
+export interface Artboard { nodeId: string; name: string; width: number; height: number; role: 'base' | 'state' | 'extra' }
+/** 多画板容器：MasterGo 的分区或一个只用来摆放画板的大容器。 */
+export interface Collection {
+  nodeId: string
+  name: string
+  width?: number
+  height?: number
+  /** 作为默认态的画板节点 ID。 */
+  base: string
+  /** 默认态怎么选出来的：request = 需求里写了它的名字；first = 没有指明，取第一块页面画板。 */
+  chosenBy: 'request' | 'first'
+  artboards: Artboard[]
+}
+
+/** 自动读取的状态帧上限：同宽的页面画板再多也只读这么多，其余记为 extra。 */
+export const MAX_AUTO_FRAMES = 8
+
+/**
+ * 判断根节点是不是「多画板容器」，并把里面的画板分成默认态、状态帧与其余。
+ * 特征：至少两个有显式宽高的直接子节点，它们之间没有布局关系（容器不是 flex，子节点也没有 left / top），
+ * 容器是分区（section）或明显比任何一块画板都宽。这种节点不是一张页面，按它的宽度（常常近万像素）去读和比对全是错的。
+ * 页面画板 = 总面积最大的那组同宽画板里足够高的几块；默认态取需求里点名的那块，没点名取第一块。
+ * @param request 用户需求原文，用来找被点名的画板。
+ */
+export function artboardCollection(root: DesignNode, request = ''): Collection | undefined {
+  const withId = root.children.filter(child => child.id)
+  const boards = withId.filter(child => child.width !== undefined && child.height !== undefined)
+  if (boards.length < 2 || boards.length < withId.length * 0.8) return undefined
+  if (/(?:^|;)\s*display\s*:\s*(?:inline-)?(?:flex|grid)/.test(root.style ?? '')) return undefined
+  if (boards.some(child => child.left !== undefined || child.top !== undefined || /(?:^|;)\s*position\s*:\s*absolute/.test(child.style ?? ''))) return undefined
+  const widest = Math.max(...boards.map(child => child.width!))
+  if (root.tag !== 'section' && !(root.width !== undefined && root.width >= widest * 1.5)) return undefined
+  // 按宽度分组，总面积最大的一组是页面；其中高度不足的（底栏、单独的模块）不算页面。
+  const area = new Map<number, number>()
+  for (const child of boards) area.set(Math.round(child.width!), (area.get(Math.round(child.width!)) ?? 0) + child.width! * child.height!)
+  const pageWidth = [...area].sort((a, b) => b[1] - a[1])[0]![0]
+  const sameWidth = boards.filter(child => Math.round(child.width!) === pageWidth)
+  const tallest = Math.max(...sameWidth.map(child => child.height!))
+  const pages = sameWidth.filter(child => child.height! >= Math.max(400, tallest * 0.3))
+  if (!pages.length) return undefined
+  // 需求里点名的画板优先（名字最长的匹配优先）；可以点名页面，也可以点名一块较小的画板。
+  const text = request.toLowerCase()
+  const named = boards.filter(child => child.name && child.name.trim().length >= 2 && text.includes(child.name.trim().toLowerCase())).sort((a, b) => b.name!.length - a.name!.length)[0]
+  const base = named ?? pages[0]!
+  // 点名的是一块较小的画板时，只读它自己，不把页面当成它的状态。
+  const states = pages.includes(base) ? pages.filter(child => child !== base).slice(0, MAX_AUTO_FRAMES) : []
+  return {
+    nodeId: root.id ?? '', name: root.name ?? root.tag, width: root.width, height: root.height, base: base.id!, chosenBy: named ? 'request' : 'first',
+    artboards: boards.map(child => ({ nodeId: child.id!, name: child.name ?? child.tag, width: child.width!, height: child.height!, role: child === base ? 'base' as const : states.includes(child) ? 'state' as const : 'extra' as const })),
+  }
 }
 
 /** 状态帧里选出的区块：只记录结构，不单独导出。 */
@@ -148,6 +204,13 @@ export interface FrameRecord {
   exports: FrameExport[]
   status: 'ok' | 'error' | 'skipped'
   error?: string
+  /**
+   * 这条链接与基础帧的关系：frame = 整页的另一个状态画板；node = 基础帧里某个节点的另一个状态（按名字对上了 baseNodeId，
+   * 只和那棵子树比）；overlay = 基础帧里没有对应节点的新增内容（弹层、下拉面板），整体作为新增导出。旧清单没有此字段，按 frame 处理。
+   */
+  scope?: 'frame' | 'node' | 'overlay'
+  /** scope 为 node 时，基础帧里与它对应的节点。 */
+  baseNodeId?: string
 }
 export type StateDeltaKind = 'added' | 'removed' | 'moved' | 'resized' | 'text' | 'variant' | 'style'
 /** 同名（data-name）节点在基础帧与状态帧之间的一项差异；节点先按 ID 配对，再按名称与出现次序配对。 */
@@ -473,6 +536,7 @@ export function checklistSkeleton(manifest: Manifest): string {
     '# 首页实现清单（MasterGo ' + manifest.source.nodeId + '）', '',
     '- 设计稿：文件 `' + manifest.source.fileId + '` / 页面 `' + manifest.source.pageId + '` / 节点 `' + manifest.source.nodeId + '`「' + manifest.root.name + '」' + (manifest.root.width && manifest.root.height ? '，画布 ' + manifest.root.width + '×' + manifest.root.height : ''),
     '- 预读产物：`' + MANIFEST_PATH + '`（区块、素材、预览图路径、节点规格），导出目录 `' + EXPORT_DIR + '/`',
+    ...(manifest.collection ? ['- 链接指向的「' + manifest.collection.name + '」（' + manifest.collection.nodeId + '）是放着 ' + manifest.collection.artboards.length + ' 块画板的容器，不是一张页面：取「' + (manifest.collection.artboards.find(board => board.role === 'base')?.name ?? manifest.collection.base) + '」（' + manifest.collection.base + '）作默认态' + (manifest.collection.chosenBy === 'first' ? '（需求里没有点名，取第一块页面画板）' : '') + '；同宽的 ' + manifest.collection.artboards.filter(board => board.role === 'state').length + ' 块作为状态帧，其余 ' + manifest.collection.artboards.filter(board => board.role === 'extra').length + ' 块较小的画板没有读取'] : []),
     '- 预览地址：（实现后填写页面的本机地址，如 http://localhost:3000/；用浏览器实际打开、执行交互并截图，再调用 design_review(stage=verify) 登记证据）', '',
     '## 一、区块 → 组件映射（模型填写最后一列）', '',
     '| 节点 | 名称 | 尺寸 | 导出 HTML | 预览图 | 素材 | 状态 | Reborn 对应 |', '| --- | --- | --- | --- | --- | --- | --- | --- |',
@@ -486,9 +550,10 @@ export function checklistSkeleton(manifest: Manifest): string {
     '## 五、待映射组件', '', '（预读后由工作室按 docs/design/component-map.json 填写：未命中映射表的实例名在此登记，实现时写明所选组件并补进映射表）', '',
     ...(manifest.frames?.length ? [
       '## 六、状态帧与交互', '',
-      ...manifest.frames.map(frame => '- ' + frame.state + '：画板「' + frame.name + '」（' + frame.nodeId + '），结构 ' + (frame.html ?? '—') + '，与默认态差异 ' + (manifest.stateDeltas ?? []).filter(delta => delta.frame === frame.nodeId).length + ' 项，新增节点导出 ' + frame.exports.length + ' 个，状态 ' + frame.status + (frame.error ? '（' + frame.error + '）' : '')),
+      ...manifest.frames.map(frame => '- ' + frame.state + '：' + (frame.scope === 'node' ? '节点「' + frame.name + '」的另一个状态（对应默认态里的 ' + frame.baseNodeId + '）' : frame.scope === 'overlay' ? '新增内容「' + frame.name + '」（默认态里没有，如弹层、下拉面板）' : '画板「' + frame.name + '」') + '（' + frame.nodeId + '），结构 ' + (frame.html ?? '—') + '，与默认态差异 ' + (manifest.stateDeltas ?? []).filter(delta => delta.frame === frame.nodeId).length + ' 项，新增节点导出 ' + frame.exports.length + ' 个，状态 ' + frame.status + (frame.error ? '（' + frame.error + '）' : '')),
       '- 交互规范：`docs/design/interactions.yaml`（trigger / response 为空的条目待补；实现时在对应元素加 data-design="<id>"）', '',
     ] : []),
+    ...(stateSection(collectStates(manifest)) ? ['## 七、状态样式表', '', stateSection(collectStates(manifest)), ''] : []),
   ].join('\n')
 }
 
@@ -512,8 +577,12 @@ export interface PreReadInput {
   select?: SelectOptions
   /** 变量接口只读取活动文档；跨文件定位节点时关闭，避免混入其他稿件变量。 */
   readVariables?: boolean
-  /** 同一文件里的其他状态画板（请求里第二条起的链接），逐帧读取结构并与基础帧比较。 */
-  frames?: { pageId: string; nodeId: string }[]
+  /** 同一文件里的其他状态（请求里第二条起的链接）：整页的状态画板，或某个节点 / 组件的另一个状态；逐个读取结构并与基础帧比较。label 是需求里写明的状态名。 */
+  frames?: { pageId: string; nodeId: string; label?: string }[]
+  /** 用户需求原文：根节点是多画板容器时，用它找被点名的画板。 */
+  request?: string
+  /** 内部使用：已识别出多画板容器并改以其中一块画板为根重新预读时带上，写进清单。 */
+  collection?: Collection
 }
 
 /** 把 MasterGo 落盘的预览图复制进区块目录，模型与验收脚本按项目相对路径读取；资源 URI 或不存在的路径只记录来源。 */
@@ -609,7 +678,15 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
   const tree = parseNodeTree(rootHtml), rootNode = designRoot(tree)
   if (!rootNode?.id) return { ok: false, phase: 'root', issue: '设计稿根节点没有返回可解析的结构，请确认链接中的 layer_id 指向一个画板或容器，或在画布中选中一个画板。' }
   if (input.target.nodeId && header.nodeId && header.nodeId !== input.target.nodeId && rootNode.id !== input.target.nodeId) return { ok: false, phase: 'root', issue: '画布返回的节点 ' + header.nodeId + ' 与链接中的 ' + input.target.nodeId + ' 不一致，请在 MasterGo 中打开链接对应的文件和页面后重试。' }
-  const source = { fileId: input.target.fileId, pageId: input.target.pageId, nodeId: input.target.nodeId ?? header.nodeId ?? rootNode.id }
+  // 选中的是一个放着多块画板的容器：它不是一张页面。改以其中一块画板为根重新预读，同宽的其它画板作为状态帧，
+  // 清单的来源仍记原来的节点（复用清单时按它匹配）。
+  const collection = input.collection ? undefined : artboardCollection(rootNode, input.request)
+  if (collection) {
+    const given = input.frames ?? []
+    const auto = collection.artboards.filter(board => board.role === 'state' && !given.some(frame => frame.nodeId === board.nodeId)).map(board => ({ pageId: input.target.pageId, nodeId: board.nodeId, label: board.name }))
+    return preRead(host, { ...input, target: { ...input.target, nodeId: collection.base }, frames: [...given.filter(frame => frame.nodeId !== collection.base), ...auto], collection: { ...collection, nodeId: collection.nodeId || input.target.nodeId || header.nodeId || rootNode.id } })
+  }
+  const source = { fileId: input.target.fileId, pageId: input.target.pageId, nodeId: input.collection?.nodeId || (input.target.nodeId ?? header.nodeId ?? rootNode.id) }
   const rootDir = EXPORT_DIR + '/' + slugFor(0, 'root', rootNode.id)
   await mkdir(join(input.root, rootDir), { recursive: true })
   await writeFile(join(input.root, rootDir, 'root.html'), rootHtml, 'utf8')
@@ -672,6 +749,7 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     timing: { startedAt, finishedAt: new Date().toISOString(), calls: reader.calls },
     ...(frames ? { frames: frames.records, stateDeltas: frames.deltas } : {}),
     signals,
+    ...(input.collection ? { collection: input.collection } : {}),
   }
   await writeJsonAtomic(input.root, MANIFEST_PATH, manifest)
   if (await readOptional(input.root, CHECKLIST_PATH) === null) {
@@ -796,7 +874,7 @@ function changedEntries(before: Record<string, string | number | boolean> = {}, 
  * 基础帧与状态帧的差异：节点先按 ID 配对，其余按「名称#序号」配对；
  * 比较父级相对位置、尺寸、直接文字、实例属性 / 文案与非几何样式。
  */
-export function compareFrames(base: DesignNode, frame: DesignNode, state: string, frameId: string, limit = 400): StateDelta[] {
+export function compareFrames(base: DesignNode, frame: DesignNode, state: string, frameId: string, limit = 400, options: { /** 比的是某个节点的两个状态而不是整页画板：根节点自己的属性、文字与样式也算差异。 */ includeRoot?: boolean } = {}): StateDelta[] {
   const baseNodes = namedNodes(base), frameNodes = namedNodes(frame)
   const byId = new Map(frameNodes.map(item => [item.node.id!, item])), byKey = new Map(frameNodes.map(item => [item.key, item]))
   const matched = new Set<NamedNode>(), deltas: StateDelta[] = []
@@ -805,7 +883,19 @@ export function compareFrames(base: DesignNode, frame: DesignNode, state: string
   const position = (node: DesignNode) => (node.left ?? 0) + ',' + (node.top ?? 0)
   const size = (node: DesignNode) => (node.width ?? '?') + '×' + (node.height ?? '?')
   // 画板本身总是配对：只比较尺寸，画板改名或换 ID 不算差异。
-  if (differs(base.width, frame.width) || differs(base.height, frame.height)) push({ state, frame: frameId, kind: 'resized', name: '画板', nodeId: frame.id, baseNodeId: base.id, from: size(base), to: size(frame) })
+  const rootName = options.includeRoot ? frame.name ?? '节点' : '画板'
+  if (differs(base.width, frame.width) || differs(base.height, frame.height)) push({ state, frame: frameId, kind: 'resized', name: rootName, nodeId: frame.id, baseNodeId: base.id, from: size(base), to: size(frame) })
+  if (options.includeRoot) {
+    // 组件变体之间最主要的差别常常就在根上：状态属性换了取值，底色、描边跟着变。
+    const common = { state, frame: frameId, name: rootName, nodeId: frame.id, baseNodeId: base.id }
+    const variant = changedEntries(base.props, frame.props)
+    if (variant) push({ ...common, kind: 'variant', from: variant[0], to: variant[1] })
+    if ((base.text ?? '') !== (frame.text ?? '')) push({ ...common, kind: 'text', from: base.text, to: frame.text })
+    const texts = changedEntries(base.instanceText, frame.instanceText)
+    if (texts) push({ ...common, kind: 'text', from: texts[0], to: texts[1] })
+    const before = plainStyle(base.style), after = plainStyle(frame.style)
+    if (before !== after) push({ ...common, kind: 'style', from: before.slice(0, 160), to: after.slice(0, 160) })
+  }
   for (const item of baseNodes) {
     const pair = byId.get(item.node.id!) ?? byKey.get(item.key)
     if (!pair || matched.has(pair)) { push({ state, frame: frameId, kind: 'removed', name: item.key, baseNodeId: item.node.id }); continue }
@@ -826,6 +916,35 @@ export function compareFrames(base: DesignNode, frame: DesignNode, state: string
   return deltas
 }
 
+/** 实例属性里表示状态的键；用它给「某个组件的另一个变体」这类链接取状态名。 */
+const statePropKey = /状态|狀態|state|status|选中|選中|selected|禁用|disabled|悬停|懸停|hover|激活|active|展开|展開|expanded|open|加载|加載|loading/i
+
+/** 节点属性里的状态取值（如 状态=悬停 → 悬停）；没有带状态含义的属性时返回 undefined。 */
+export function propState(props: DesignNode['props']): string | undefined {
+  for (const [key, value] of Object.entries(props ?? {})) {
+    if (typeof value === 'boolean') { if (value) return key; continue }
+    if (statePropKey.test(key) && String(value).trim()) return String(value).trim()
+  }
+  return undefined
+}
+
+/**
+ * 判断一条状态链接和基础帧的关系：
+ * - 同名或同宽 → 整页的另一个状态画板（frame），整页比较；
+ * - 基础帧里有同名节点 → 那个节点的另一个状态（node），只和那棵子树比，尺寸最接近的同名节点优先；
+ * - 都不是 → 基础帧里没有的新增内容，如弹层、下拉面板（overlay）。
+ */
+export function frameScope(base: DesignNode, frame: DesignNode): { scope: 'frame' | 'node' | 'overlay'; node?: DesignNode } {
+  const sameWidth = base.width !== undefined && frame.width !== undefined && Math.abs(base.width - frame.width) <= Math.max(2, base.width * 0.05)
+  if (sameWidth || (!!frame.name && frame.name === base.name)) return { scope: 'frame', node: base }
+  const candidates: DesignNode[] = []
+  const visit = (node: DesignNode) => { if (node.id && node.name && node.name === frame.name) candidates.push(node); for (const child of node.children) visit(child) }
+  for (const child of base.children) visit(child)
+  if (!candidates.length) return { scope: 'overlay' }
+  const distance = (node: DesignNode) => Math.abs((node.width ?? 0) - (frame.width ?? 0)) + Math.abs((node.height ?? 0) - (frame.height ?? 0)) + (node.tag === frame.tag ? 0 : 1000)
+  return { scope: 'node', node: candidates.sort((a, b) => distance(a) - distance(b))[0]! }
+}
+
 interface FrameReading { records: FrameRecord[]; deltas: StateDelta[]; additions: { record: FrameRecord; dir: string; node: DesignNode }[] }
 
 /** 逐帧读取状态画板结构，写出帧目录下的 root.html，并记录与基础帧的差异和最外层新增节点。 */
@@ -841,15 +960,27 @@ async function readFrameRoots(reader: CanvasReader, host: ReaderHost, input: Pre
     const root = designRoot(parseNodeTree(html))
     if (!root?.id) { record.status = 'error'; record.error = '状态帧没有返回可解析的结构'; continue }
     if (root.id !== frame.nodeId) { record.status = 'error'; record.error = '画布返回的节点 ' + root.id + ' 与链接中的 ' + frame.nodeId + ' 不一致'; continue }
-    record.name = root.name ?? root.tag; record.state = frameState(record.name); record.width = root.width; record.height = root.height
+    record.name = root.name ?? root.tag; record.width = root.width; record.height = root.height
+    const related = frameScope(base, root)
+    record.scope = related.scope
+    if (related.scope === 'node') record.baseNodeId = related.node!.id
+    // 状态名：需求里写明的优先；节点的另一个变体取它的状态属性；整页画板按画板名的最后一段。
+    const named = frameState(record.name)
+    record.state = frame.label?.trim() || (related.scope === 'frame' ? named : propState(root.props) ?? (named === '默认' ? record.name : named))
     const dir = EXPORT_DIR + '/frames/' + slugFor(index + 1, record.state, frame.nodeId)
     await mkdir(join(input.root, dir), { recursive: true })
     await writeFile(join(input.root, dir, 'root.html'), html, 'utf8')
     record.html = dir + '/root.html'
     record.blocks = selectBlocks(root, input.select).blocks.map(block => ({ nodeId: block.nodeId, name: block.name, tag: block.tag, width: block.width, height: block.height }))
-    const deltas = compareFrames(base, root, record.state, frame.nodeId)
-    reading.deltas.push(...deltas)
     record.status = 'ok'
+    if (related.scope === 'overlay') {
+      // 基础帧里没有它：整体是这个状态下新出现的内容，不拿去和整页逐节点比（那样只会得到「全部消失」）。
+      reading.deltas.push({ state: record.state, frame: frame.nodeId, kind: 'added', name: record.name, nodeId: root.id, to: (root.width ?? '?') + '×' + (root.height ?? '?') })
+      reading.additions.push({ record, dir, node: root })
+      continue
+    }
+    const deltas = compareFrames(related.node!, root, record.state, frame.nodeId, 400, { includeRoot: related.scope === 'node' })
+    reading.deltas.push(...deltas)
     // 只导出最外层的新增节点，其子节点随之导出。
     const added = new Set(deltas.filter(delta => delta.kind === 'added').map(delta => delta.nodeId!))
     const collect = (node: DesignNode) => { if (node.id && added.has(node.id)) { reading.additions.push({ record, dir, node }); return }; for (const child of node.children) collect(child) }
@@ -897,7 +1028,12 @@ export async function reusableManifest(root: string, nodeId: string | undefined,
     if (!Array.isArray(value.signals)) return null
     if (target && (value.source.fileId !== target.fileId || value.source.pageId !== target.pageId)) return null
     // 状态帧集合必须一致且全部读取成功，否则重新预读。
-    if (JSON.stringify((value.frames ?? []).map(frame => frame.nodeId).sort()) !== JSON.stringify([...frameIds].sort())) return null
+    // 多画板容器：自动读取的状态帧也算在应有的帧集合里；需求这次点名了另一块画板作默认态时不复用。
+    const boards = value.collection?.artboards ?? []
+    const auto = boards.filter(board => board.role === 'state').map(board => board.nodeId)
+    const named = boards.filter(board => board.name.trim().length >= 2 && request.toLowerCase().includes(board.name.trim().toLowerCase())).sort((a, b) => b.name.length - a.name.length)[0]
+    if (named && named.nodeId !== value.collection!.base) return null
+    if (JSON.stringify((value.frames ?? []).map(frame => frame.nodeId).sort()) !== JSON.stringify([...new Set([...frameIds, ...auto])].sort())) return null
     if (value.frames?.some(frame => frame.status !== 'ok' || frame.exports.some(item => item.status !== 'ok'))) return null
     const age = Date.now() - Date.parse(value.generatedAt)
     if (!Number.isFinite(age) || age < 0 || age > 24 * 3_600_000) return null
@@ -921,14 +1057,18 @@ export async function reusableManifest(root: string, nodeId: string | undefined,
 export function manifestSummary(manifest: Manifest, reused = false, mapping?: object): object {
   return {
     path: MANIFEST_PATH, reused, root: { nodeId: manifest.root.nodeId, name: manifest.root.name, width: manifest.root.width, height: manifest.root.height, html: manifest.root.html },
-    blocks: manifest.blocks.map(block => ({ nodeId: block.nodeId, name: block.name, dir: block.dir, html: block.html, screenshot: block.screenshot?.path ?? block.screenshot?.source, status: block.status, assets: block.assets.length, clipped: block.assets.filter(asset => asset.clipped).map(asset => asset.path), partial: block.assets.filter(asset => asset.partial !== undefined).map(asset => ({ path: asset.path, ratio: asset.partial, fullImage: asset.fullImage })), spec: block.spec?.length ?? 0, components: (block.components ?? []).map(instance => ({ nodeId: instance.nodeId, name: instance.name })) })),
+    blocks: manifest.blocks.map(block => ({ nodeId: block.nodeId, name: block.name, dir: block.dir, html: block.html, screenshot: block.screenshot?.path ?? block.screenshot?.source, status: block.status, assets: block.assets.length, clipped: block.assets.filter(asset => asset.clipped).map(asset => asset.path), partial: block.assets.filter(asset => asset.partial !== undefined).map(asset => ({ path: asset.path, ratio: asset.partial, fullImage: asset.fullImage })), spec: block.spec?.length ?? 0, positioned: block.spec?.filter(node => node.absolute).length ?? 0, components: (block.components ?? []).map(instance => ({ nodeId: instance.nodeId, name: instance.name })) })),
     pending: manifest.pending, variables: manifest.variables.status, calls: manifest.timing.calls, startedAt: manifest.timing.startedAt, finishedAt: manifest.timing.finishedAt,
     // 结构信号：只给节点、文字与依据，样式与成员在 manifest 文件里。
+    // 多画板容器：告诉模型取了哪块作默认态、哪些成了状态帧、哪些没有读取。
+    ...(manifest.collection ? { collection: { nodeId: manifest.collection.nodeId, name: manifest.collection.name, width: manifest.collection.width, height: manifest.collection.height, base: manifest.collection.base, chosenBy: manifest.collection.chosenBy, artboards: manifest.collection.artboards.slice(0, 60) } } : {}),
     signals: (manifest.signals ?? []).map(signal => ({ kind: signal.kind, nodeId: signal.nodeId, name: signal.name, block: signal.block, text: signal.text?.slice(0, 80), evidence: signal.evidence })),
     ...(mapping ? { mapping } : {}),
+    // 稿面里已经给出的状态：同款节点之间真正不同的样式，以及只出现一种状态的组件；由清单现算，不占画布请求。
+    ...(() => { const states = collectStates(manifest); return states.tables.length || states.single.length ? { states } : {} })(),
     // 状态帧与差异：差异最多列 200 项，其余在 manifest 文件里。
     ...(manifest.frames ? {
-      frames: manifest.frames.map(frame => ({ nodeId: frame.nodeId, name: frame.name, state: frame.state, html: frame.html, blocks: frame.blocks.length, exports: frame.exports.map(item => ({ nodeId: item.nodeId, name: item.name, dir: item.dir, html: item.html, status: item.status })), status: frame.status, error: frame.error })),
+      frames: manifest.frames.map(frame => ({ nodeId: frame.nodeId, name: frame.name, state: frame.state, scope: frame.scope ?? 'frame', ...(frame.baseNodeId ? { baseNodeId: frame.baseNodeId } : {}), html: frame.html, blocks: frame.blocks.length, exports: frame.exports.map(item => ({ nodeId: item.nodeId, name: item.name, dir: item.dir, html: item.html, status: item.status })), status: frame.status, error: frame.error })),
       stateDeltas: (manifest.stateDeltas ?? []).slice(0, 200), stateDeltasTotal: manifest.stateDeltas?.length ?? 0,
     } : {}),
   }

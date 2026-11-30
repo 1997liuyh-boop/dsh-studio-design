@@ -25,6 +25,7 @@ import type { Host, DesignAgent, AgentContext } from './host.ts'
 import { nestedToolExecutor } from './toolExecution.ts'
 import { syncSource, locateSource } from './source.ts'
 import { Previews, type PreviewHost } from './preview.ts'
+import { plainStructureHints, projectUiPackages, resolveLibrary, type ComponentLibrary, type LibraryChoice } from './library.ts'
 
 /** 清单原文，供来源凭据核对；文件不存在时为空串（核对必然不通过）。 */
 const readManifestText = async (root: string): Promise<string> => (await readOptional(root, MANIFEST_PATH, 8_000_000)) ?? ''
@@ -41,7 +42,10 @@ export async function apply(ctx: Host): Promise<void> {
   const store = new Store()
   const seals = new ManifestSeals()
   // plan / check 与 design_workspace 用同一份知识库判定：每次按当前生效的知识库目录读取（内置快照、本地目录或 GitHub 同步的版本）。
-  const reviews = new Reviews(seals, () => loadKnowledge(knowledgeDir()))
+  // 组件库模式按会话记录：design_workspace 决定后，同一会话的 plan / check / compare 用同一个结论；
+  // 会话里还没准备过任务（如宿主重启后直接调用审计）时回退到项目设置。
+  const modes = new WeakMap<object, ComponentLibrary>()
+  const reviews = new Reviews(seals, () => loadKnowledge(knowledgeDir()), async (owner, root) => modes.get(owner) ?? ((await store.workspace(root)).library || undefined))
   let config = await store.loadSettings(), closed = false
   const builtin = fileURLToPath(new URL('../reborn/', import.meta.url))
   // 几何与像素审计用的 Playwright 不随插件打包：从目标项目、插件目录、宿主工作目录或 DSH_HARNESS_ROOT 解析，找不到时审计阶段说明原因。
@@ -135,8 +139,8 @@ export async function apply(ctx: Host): Promise<void> {
   ctx.effect(() => ctx.systemPrompt.section({ name: 'studio-design-workspace', order: 920, interpolate: false,
     text: workspaceInstructions }), '设计工作室：工作区调用指引')
   ctx.effect(() => ctx.tools.register({
-    name: 'design_workspace', description: '准备当前会话的设计任务，读取实际工作区、组件映射并返回实施指引。rules 归纳项目设计规则，无需 MasterGo；read 只读选区；generate 实现用户需求（task 缺省即 generate，request 只给 MasterGo 链接也可）；optimize 重新通过 MCP 读取指定节点并优化已有实现；sync 仅用于明确授权的画布同步。自动准备当前会话的 MasterGo；请求含 layer_id 链接时由工作室按区块预读设计稿、导出素材并写入 docs/design/mastergo-manifest.json，并把组件实例与识别出的结构（下划线输入、角标、互斥选择组、展开收起列表）交给 Reborn 知识库判定组件与取值，再把清单与判定交给模型；预读条件不满足时返回 preRead.reason 说明原因；request 里可含同一文件的多条画板链接，第一条为默认态，其余为状态帧，差异写入 manifest.stateDeltas，交互规范同步到 docs/design/interactions.yaml。',
-    parameters: { type: 'object', properties: { task: { type: 'string', enum: ['rules', 'read', 'generate', 'optimize', 'sync'] }, request: { type: 'string', maxLength: 8000, description: '用户需求原文；可含多条 MasterGo 链接（第一条默认态，其余状态画板）与「交互 <节点>：<触发> → <响应>」行' }, preRead: { type: 'boolean', description: '是否由工作室预读设计稿，默认 true；传 false 时模型自行按区块读取' } }, required: ['request'], additionalProperties: false },
+    name: 'design_workspace', description: '准备当前会话的设计任务，读取实际工作区、组件映射并返回实施指引。rules 归纳项目设计规则，无需 MasterGo；read 只读选区；generate 实现用户需求（task 缺省即 generate，request 只给 MasterGo 链接也可）；optimize 重新通过 MCP 读取指定节点并优化已有实现；sync 仅用于明确授权的画布同步。自动准备当前会话的 MasterGo；请求含 layer_id 链接时由工作室按区块预读设计稿、导出素材并写入 docs/design/mastergo-manifest.json，并把组件实例与识别出的结构（下划线输入、角标、互斥选择组、展开收起列表）交给 Reborn 知识库判定组件与取值，再把清单与判定交给模型；预读条件不满足时返回 preRead.reason 说明原因；request 里可含同一文件的多条画板链接，第一条为默认态，其余为状态帧，差异写入 manifest.stateDeltas，交互规范同步到 docs/design/interactions.yaml；其余链接也可以只是某个组件的另一个变体或一个弹层（可写成「状态 悬停：<链接>」），工作室判断它是整页状态、某个节点的另一个状态还是新增内容再比较。返回的预读摘要里 states 是稿面已经给出的状态样式表（同款节点之间真正不同的样式）与只出现一种状态的组件。library 决定是否使用 Reborn 组件库：none 时不建映射表、不问知识库、不安装组件，返回一套原生实现指引；不传时按需求原文与项目设置决定。',
+    parameters: { type: 'object', properties: { task: { type: 'string', enum: ['rules', 'read', 'generate', 'optimize', 'sync'] }, request: { type: 'string', maxLength: 8000, description: '用户需求原文；可含多条 MasterGo 链接（第一条默认态，其余状态画板）与「交互 <节点>：<触发> → <响应>」行' }, preRead: { type: 'boolean', description: '是否由工作室预读设计稿，默认 true；传 false 时模型自行按区块读取' }, library: { type: 'string', enum: ['reborn', 'none'], description: '本次任务的实现方式：reborn 使用 Reborn 组件库，none 不使用组件库（语义化原生标签 + Tailwind，复用项目已有组件）。用户明确说了才传；不传时按需求原文里的说法、再按项目设置决定，默认 reborn' } }, required: ['request'], additionalProperties: false },
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] },
     async execute(input, execution) {
       const args = object(input), task = args.task === undefined ? 'generate' : text(args.task, 32)
@@ -144,17 +148,24 @@ export async function apply(ctx: Host): Promise<void> {
       const target = mastergoTarget(text(args.request, 8000))
       // 第二条起的链接是同一文件的状态画板（如「首页/登录态」），逐帧预读后与默认态比较。
       const frameTargets = target ? mastergoTargets(text(args.request, 8000)).slice(1).filter(frame => frame.fileId === target.fileId && frame.nodeId && frame.nodeId !== target.nodeId) : []
-      // 只给链接时补上固定需求，模型不必再追问；原文保留在后面供核对。
+      // 只给链接时补上固定需求，模型不必再追问；原文保留在后面供核对。固定需求的说法跟随本次的组件库模式。
       const bare = text(args.request, 8000).trim()
-      const request = target && bare.replace(/https:\/\/mastergo\.com\/file\/\S+/g, '').trim().length < 4 ? '按链接节点 1:1 还原为页面：优先复用项目组件与 Reborn 组件，素材用导出原图，完成后在设计稿基准宽度截图核对。链接：' + bare : bare
-      type Prepared = { blocked: string } | { agent: DesignAgent; project: Project; workspace: Workspace; connection: Connections | undefined; canvas: Awaited<ReturnType<typeof mastergoCanvas>> | undefined; mismatch: string; imageInput: 'supported' | 'unsupported' | 'unknown' }
+      const linkOnly = !!target && bare.replace(/https:\/\/mastergo\.com\/file\/\S+/g, '').trim().length < 4
+      const requestFor = (library: ComponentLibrary) => !linkOnly ? bare : (library === 'none'
+        ? '按链接节点 1:1 还原为页面：不使用组件库，优先复用项目已有组件，其余用语义化原生标签与 Tailwind 实现，素材用导出原图，完成后在设计稿基准宽度截图核对。链接：'
+        : '按链接节点 1:1 还原为页面：优先复用项目组件与 Reborn 组件，素材用导出原图，完成后在设计稿基准宽度截图核对。链接：') + bare
+      type Prepared = { blocked: string } | { agent: DesignAgent; project: Project; workspace: Workspace; connection: Connections | undefined; canvas: Awaited<ReturnType<typeof mastergoCanvas>> | undefined; mismatch: string; imageInput: 'supported' | 'unsupported' | 'unknown'; choice: LibraryChoice; request: string }
       const prepared = await enqueue<Prepared>(async () => {
         execution.signal.throwIfAborted()
         const agent = execution.agent
         if (!agent?.session.header.cwd) throw new Error('请先在 dsh 工作区打开项目会话，再 @设计工作室')
         const project = await inspectProject(agent.session.header.cwd)
-        if (task === 'generate' || task === 'optimize') { reviews.reset(agent); reviews.allow(agent, customAllowances(request)) }
         const workspace = await store.workspace(project.root)
+        // 组件库模式：工具参数 → 需求原文（「不使用组件库」「使用 Reborn 组件库」）→ 项目设置 → 默认使用 Reborn。
+        const choice = resolveLibrary({ explicit: args.library, request: bare, project: workspace.library })
+        const request = requestFor(choice.library)
+        modes.set(agent, choice.library)
+        if (task === 'generate' || task === 'optimize') { reviews.reset(agent); reviews.allow(agent, customAllowances(request)) }
         const connection = task === 'rules' ? undefined : scoped.get(agent)
         const canvas = task === 'rules' ? undefined : await mastergoCanvas(config.mastergo)
         execution.signal.throwIfAborted()
@@ -164,7 +175,8 @@ export async function apply(ctx: Host): Promise<void> {
             // 链接与激活画布不一致不再直接拒绝：Vibe 读取工具按链接里的 documentId 定位，目标文件在桌面端另一个标签页打开时同样能读；
             // 真正未打开时读取会返回 409 或超时，由预读或 instructions 要求模型停止并提示用户切换文件。
             if (mastergoAdapter(config.mastergo)?.service === 'magic' && !config.mastergoToken) throw new Error('请在设计工作室设置中填写 MasterGo 个人访问令牌，并确认团队文件权限')
-            await connectReborn()
+            // 不使用组件库的任务不依赖 Reborn MCP：它连不上也不该挡住设计稿读取。
+            if (choice.library === 'reborn') await connectReborn()
             execution.signal.throwIfAborted()
             if (connection.snapshot().mastergo.state !== 'connected') await connection.connect('mastergo', { ...config.mastergo, env: config.mastergoToken ? { MG_MCP_TOKEN: config.mastergoToken } : {} }, project.root)
           } catch (error) {
@@ -182,10 +194,13 @@ export async function apply(ctx: Host): Promise<void> {
           const model = await llm.resolveModelInfo(selected.provider, selected.model, execution.signal)
           if (model.inputModalities) imageInput = model.inputModalities.includes('image') ? 'supported' : 'unsupported'
         }
-        return { agent, project, workspace, connection, canvas, mismatch, imageInput }
+        return { agent, project, workspace, connection, canvas, mismatch, imageInput, choice, request }
       })
       if ('blocked' in prepared) return prepared.blocked
-      const { agent, project, workspace, connection, canvas, mismatch, imageInput } = prepared
+      const { agent, project, workspace, connection, canvas, mismatch, imageInput, choice, request } = prepared
+      const plain = choice.library === 'none'
+      /** 不使用组件库时，预读识别出的结构（下划线输入、角标、互斥选择组等）翻译成的原生写法提示。 */
+      let structure: string[] = []
       // 预读：Vibe 连接就绪且链接带 layer_id 时，由工作室按区块读取并落盘；模型随后只读本地文件。
       let manifest: object | undefined, reused = false, preReadIssue = '', mapping: PromptMapping | undefined, interactions: object | undefined, installation: InstallReport | undefined
       // 没有链接时读取画布当前选区（工作室首页按钮与「读取当前选区」提示词走这条路），根节点 ID 由返回头部给出。
@@ -203,17 +218,22 @@ export async function apply(ctx: Host): Promise<void> {
         const signal = AbortSignal.any([execution.signal, lifetime.signal])
         const source = { fileId: target?.fileId ?? canvas?.documentId ?? '', pageId: target?.pageId ?? canvas?.pageId ?? '', nodeId: target?.nodeId || undefined }
         const outcome = await serial(agent, async () => {
-          const frames = frameTargets.map(frame => ({ pageId: frame.pageId || source.pageId, nodeId: frame.nodeId }))
+          const frames = frameTargets.map(frame => ({ pageId: frame.pageId || source.pageId, nodeId: frame.nodeId, ...(frame.label ? { label: frame.label } : {}) }))
           const previous = await reusableManifest(project.root, source.nodeId, task === 'optimize' ? '重新读取 ' + request : request, source, frames.map(frame => frame.nodeId))
           // 只复用工作室自己写出的清单：模型手写或改过的清单内容与凭据对不上，直接重新预读覆盖它
           if (previous && await seals.verify(project.root, await readManifestText(project.root))) { reused = true; return previous }
-          const result = await preRead({ execute: await nestedToolExecutor(ctx, execution), agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source, readVariables: !mismatch, frames })
+          const result = await preRead({ execute: await nestedToolExecutor(ctx, execution), agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source, readVariables: !mismatch, frames, request })
           if (!result.ok) { preReadIssue = result.issue; return undefined }
           await seals.seal(project.root)
           return result.manifest
         })
         execution.signal.throwIfAborted()
-        if (outcome) {
+        if (outcome && plain) {
+          // 不使用组件库：不建映射表、不问知识库、不往项目里装组件；结构信号只作为原生写法的提示。
+          structure = plainStructureHints(outcome.signals ?? [])
+          manifest = manifestSummary(outcome, reused)
+          if (task === 'generate' || task === 'optimize') interactions = await syncInteractions(project.root, outcome, request)
+        } else if (outcome) {
           // 映射表：实例名与项目 docs/design/component-map.json 匹配，未命中的登记到实现清单；项目没有映射表时写出默认骨架。
           const known = new Set((await catalog(join(sourceRoot() || builtin, 'knowledge'))).map(component => component.id))
           const map = await loadComponentMap(project.root, { create: true, known })
@@ -238,27 +258,31 @@ export async function apply(ctx: Host): Promise<void> {
         }
       }
       // 没有预读时也按项目映射表渲染提示词里的【组件】段（存在即用，不新建文件）。
-      if (!mapping && task !== 'rules') mapping = await loadComponentMap(project.root)
+      if (!mapping && task !== 'rules' && !plain) mapping = await loadComponentMap(project.root)
       if (preReadIssue) return JSON.stringify({ ready: false, root: project.root, target, canvas, issue: preReadIssue, instructions: '设计稿未读到。停止页面生成和素材替换，保留原文件；把上述原因告诉用户，待其在 MasterGo 中打开目标文件并选中图层后重试 design_workspace。不能用想象或旧稿代替。' })
       const installNote = installation ? '\n\n【组件安装】工作室已按映射命中把缺失的 Reborn 组件装进项目（数据）：' + JSON.stringify(installation) + '。installed 为本次写入、skipped 为项目已有；failed 的组件按 get_install_command 由用户在沙箱外安装；npmDependencies 列出组件引用但 package.json 没有的包，先在清单「已知差异」记录并提示用户安装，不要自己运行包管理器；missingShared 是组件引用的共享文件（lib / composables），缺失时按 Reborn 文档补齐。' : ''
-      const unreadNote = !manifest && preReadBlocked && task !== 'read' ? '\n\n【未预读】工作室这次没有预读设计稿，原因：' + preReadBlocked + '。没有预读就没有规格表、结构判定和知识库建议，design_review(stage=compare) 也不可用，组件选型只能靠你自己把关：读到节点后，把实例名、变体、子节点名，连同能从结构里量出来的特征（只有底边一条线的输入 = underline-field、图标或头像角上的数字 = corner-badge、一列同款项里只有一项带底色 = selection-list、每行「标题 + 加减号」且有一行展开 = accordion、文字 + 下拉箭头 = select-trigger）作为 signals，稿面的宽高、圆角、描边作为 style，整批传给 mcp__design_reborn__match_design_nodes，按返回的 component / requires / resolved 实现；写完模板调 mcp__design_reborn__check_usage 自查。报告开头向用户说明本次未经工作室预读与几何审计以及上述原因，不要当成正常流程略过。' : ''
-      const instructions = designPrompt(project, workspace, request, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions) + installNote + unreadNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
+      const unreadNote = !manifest && preReadBlocked && task !== 'read' ? plain
+        ? '\n\n【未预读】工作室这次没有预读设计稿，原因：' + preReadBlocked + '。没有预读就没有规格表、状态样式表和结构提示，design_review(stage=compare) 也不可用，尺寸与样式只能靠你自己逐节点核对：读到节点后把每个节点的宽高、内边距、间距、字号、行高、字重、颜色、圆角、描边、阴影记进实现清单再动手，同款节点之间的样式差异（选中 / 未选中、展开 / 收起）单独列出。报告开头向用户说明本次未经工作室预读与几何审计以及上述原因，不要当成正常流程略过。'
+        : '\n\n【未预读】工作室这次没有预读设计稿，原因：' + preReadBlocked + '。没有预读就没有规格表、结构判定和知识库建议，design_review(stage=compare) 也不可用，组件选型只能靠你自己把关：读到节点后，把实例名、变体、子节点名，连同能从结构里量出来的特征（只有底边一条线的输入 = underline-field、图标或头像角上的数字 = corner-badge、一列同款项里只有一项带底色 = selection-list、每行「标题 + 加减号」且有一行展开 = accordion、文字 + 下拉箭头 = select-trigger）作为 signals，稿面的宽高、圆角、描边作为 style，整批传给 mcp__design_reborn__match_design_nodes，按返回的 component / requires / resolved 实现；写完模板调 mcp__design_reborn__check_usage 自查。报告开头向用户说明本次未经工作室预读与几何审计以及上述原因，不要当成正常流程略过。' : ''
+      const instructions = designPrompt(project, workspace, request, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice.library, structure, uiPackages: projectUiPackages(project.dependencies) }) + installNote + unreadNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
       execution.signal.throwIfAborted()
+      // library 说明本次按哪种方式实现以及这个结论从哪来（参数、需求原文、项目设置或默认），模型据此向用户交代。
       return JSON.stringify({ ready: true, sessionId: agent.session.id, root: project.root, target, canvas, canvasMismatch: mismatch || undefined,
+        library: { value: choice.library, source: choice.source, note: plain ? '本次不使用组件库：按原生语义标签与 Tailwind 实现，不调用 Reborn MCP，不安装组件。' + (choice.source === 'project' ? '' : '想让本项目一直如此，在设计工作室面板「项目工作区」把组件库设为「不使用组件库」。') : undefined },
         preRead: manifest ? { done: true } : { done: false, reason: preReadBlocked || (wantsPreRead ? '' : '本次任务不预读') },
-        imageInput, manifest, interactions, installation, workflow: task === 'generate' || task === 'optimize' ? { version: 3, preset: 'mastergo-reborn', phases: [manifest ? 'manifest-ready' : 'read-design', ...(interactions ? ['interactions-spec'] : []), 'design_review:plan', 'implement', 'design_review:check', 'design_review:compare', 'design_review:interact', 'design_review:verify'] } : undefined, instructions })
+        imageInput, manifest, interactions, installation, workflow: task === 'generate' || task === 'optimize' ? { version: 3, preset: plain ? 'mastergo-plain' : 'mastergo-reborn', phases: [manifest ? 'manifest-ready' : 'read-design', ...(interactions ? ['interactions-spec'] : []), 'design_review:plan', 'implement', 'design_review:check', 'design_review:compare', 'design_review:interact', 'design_review:verify'] } : undefined, instructions })
     },
     presentCall(input) { const args = object(input); const labels: Record<string, string> = { rules: '生成设计规则', read: '读取设计稿', generate: '实现页面', optimize: '优化节点', sync: '同步画布' }; return { card: 'generic', title: '设计工作室 · ' + (labels[String(args.task)] ?? '准备工作区'), kind: 'read', rawInput: input } },
   }), '设计工作室：当前会话任务工具')
 
   ctx.effect(() => ctx.tools.register({
     name: 'design_review',
-    description: '固定还原流程的检查：plan 登记节点语义、项目或 Reborn 组件、全部导出素材和应验证交互；check 核对实际组件与原图，按映射表与 Reborn 知识库的结构判定核对组件标签及必须写的属性，并执行知识库的模板用法规则（不存在的 ui 键、用 ui 覆盖仿造已有变体）；compare 用浏览器在设计稿基准宽度实测模板里 data-design 节点的位置、尺寸、字号、颜色、圆角、描边并与预读规格表比对，再把区块截图与预览图做像素比对，输出按差异排序的清单（位置尺寸容差 2px，其余精确，字体族只提示）；interact 由工作室在宿主侧用浏览器按 docs/design/interactions.yaml 已填写条目执行交互（trigger 翻译为 点击 / 悬停 / 输入 / 按键 / 滚动，response 里的 出现 / 消失 / 文字 / aria 属性 / 路由 作断言），前后截图写到 docs/design/screenshots/，另截 390 宽窄屏整页图，报告写 docs/design/interaction-report.json；verify 登记证据，有 interact 报告时直接采用其结果与截图。check 与 verify 不修改项目，compare 只把报告与差异图写进 docs/design/compare。',
+    description: '固定还原流程的检查：plan 登记节点语义、项目或 Reborn 组件、全部导出素材和应验证交互；check 核对实际组件与原图，按映射表与 Reborn 知识库的结构判定核对组件标签及必须写的属性，并执行知识库的模板用法规则（不存在的 ui 键、用 ui 覆盖仿造已有变体）；compare 用浏览器在设计稿基准宽度实测模板里 data-design 节点的位置、尺寸、字号、颜色、圆角、描边、阴影、渐变、不透明度、文字截断与 flex 间距并与预读规格表比对，把设计稿页面结构按各区块实际尺寸重排后核对区块在整页里的位置（page-x / page-y），把一批朝同一方向偏了同样距离的节点归并到共同父容器，再把区块截图与预览图做像素比对并把不一致的区域对应到节点（hotspots），相似度低的区块另存并排对照图，输出按「先因后果」排序的清单（位置尺寸容差 2px，颜色各通道容差 2，其余精确，字体族只提示）；interact 由工作室在宿主侧用浏览器按 docs/design/interactions.yaml 已填写条目执行交互（trigger 翻译为 点击 / 悬停 / 输入 / 按键 / 滚动，response 里的 出现 / 消失 / 文字 / aria 属性 / 路由 作断言），前后截图写到 docs/design/screenshots/，另截 390 宽窄屏整页图，报告写 docs/design/interaction-report.json；verify 登记证据，有 interact 报告时直接采用其结果与截图。check 与 verify 不修改项目，compare 只把报告与差异图写进 docs/design/compare。本会话的任务不使用组件库（design_workspace 返回 library.value 为 none）时：plan 的 source 用 native 或 project，check 不核对 Reborn 组件与取值，改查原生写法（可点击的 div / span 算问题），compare 不要求位图用 RebornImage。',
     parameters: { type: 'object', properties: {
       stage: { type: 'string', enum: ['plan', 'check', 'compare', 'interact', 'verify'] },
       url: { type: 'string', maxLength: 512, description: 'compare / interact：预览地址（本机回环地址）；缺省读实现清单「预览地址」行，再回退到工作室预览设置' },
       blocks: { type: 'array', maxItems: 100, items: { type: 'string', maxLength: 128 }, description: 'compare：只比对这些区块节点 ID' },
-      requirements: { type: 'array', maxItems: 100, items: { type: 'object', properties: { node: { type: 'string', maxLength: 256 }, component: { type: 'string', maxLength: 128 }, file: { type: 'string', maxLength: 2048 }, source: { type: 'string', enum: ['project', 'reborn', 'custom'] }, pattern: { type: 'string', enum: [...reviewPatterns] }, evidence: { type: 'string', maxLength: 2048 } }, required: ['node', 'component', 'file'], additionalProperties: false } },
+      requirements: { type: 'array', maxItems: 100, items: { type: 'object', properties: { node: { type: 'string', maxLength: 256 }, component: { type: 'string', maxLength: 128 }, file: { type: 'string', maxLength: 2048 }, source: { type: 'string', enum: ['project', 'reborn', 'custom', 'native'], description: 'reborn = Reborn 组件；project = 项目已有组件（evidence 填源码路径）；custom = 自定义并说明依据；native = 不使用组件库的任务里的原生标签或本次新写的组件' }, pattern: { type: 'string', enum: [...reviewPatterns] }, evidence: { type: 'string', maxLength: 2048 } }, required: ['node', 'component', 'file'], additionalProperties: false } },
       assets: { type: 'array', maxItems: 200, items: { type: 'object', properties: { node: { type: 'string', maxLength: 256 }, exported: { type: 'string', maxLength: 2048 }, used: { type: 'string', maxLength: 2048 } }, required: ['node', 'exported', 'used'], additionalProperties: false } },
       interactions: { type: 'array', maxItems: 100, items: { type: 'object', properties: { node: { type: 'string', maxLength: 256 }, action: { type: 'string', maxLength: 512 }, expected: { type: 'string', maxLength: 1024 }, actual: { type: 'string', maxLength: 2048 }, passed: { type: 'boolean' }, evidence: { type: 'string', maxLength: 2048 } }, required: ['node', 'action', 'expected'], additionalProperties: false } },
       visuals: { type: 'array', maxItems: 20, items: { type: 'object', properties: { viewport: { type: 'string', maxLength: 128 }, evidence: { type: 'string', maxLength: 2048 }, reference: { type: 'string', maxLength: 2048 } }, required: ['viewport', 'evidence', 'reference'], additionalProperties: false } },
@@ -269,7 +293,7 @@ export async function apply(ctx: Host): Promise<void> {
       const agent = execution.agent
       if (!agent?.session.header.cwd) throw new Error('请先在当前工作区会话准备设计任务')
       const project = await inspectProject(agent.session.header.cwd), args = object(input)
-      if (args.stage === 'plan' && Array.isArray(args.requirements)) {
+      if (args.stage === 'plan' && Array.isArray(args.requirements) && (modes.get(agent) ?? ((await store.workspace(project.root)).library || 'reborn')) !== 'none') {
         const known = new Set((await catalog(join(sourceRoot() || builtin, 'knowledge'))).map(component => component.id))
         for (const value of args.requirements) {
           const requirement = object(value)

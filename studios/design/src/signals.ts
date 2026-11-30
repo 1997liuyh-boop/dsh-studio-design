@@ -11,7 +11,10 @@
  * 每个检测都偏保守：宁可漏掉让模型按通用规则选型，也不把普通容器错判成组件。
  */
 import type { DesignNode } from './reader.ts'
-import { nodeSpec, normalizeColor, parseRadius, pxValue, styleProperty } from './spec.ts'
+import { lengthValue, nodeSpec, normalizeColor, parseRadius, pxValue, styleProperty } from './spec.ts'
+
+// 长度解析与规格抽取共用一份实现，这里保留导出供原有引用方使用。
+export { lengthValue }
 
 export type SignalKind = 'underline-field' | 'corner-badge' | 'selection-list' | 'accordion' | 'select-trigger'
 
@@ -93,26 +96,6 @@ function lightness(color: string | undefined): number | undefined {
   if (!hex || hex.length !== 6) return undefined
   const [r, g, b] = [0, 2, 4].map(offset => parseInt(hex.slice(offset, offset + 2), 16) / 255) as [number, number, number]
   return (Math.max(r, g, b) + Math.min(r, g, b)) / 2
-}
-
-/**
- * 解析长度：px、百分比与只含加减的 calc（MasterGo 把约束定位导出成 calc(100% - 24px + 16px)）。
- * @param basis 百分比的基准（父容器对应方向的尺寸）。
- */
-export function lengthValue(value: string | undefined, basis: number | undefined): number | undefined {
-  if (!value) return undefined
-  const text = value.trim()
-  const inner = /^calc\((.*)\)$/.exec(text)?.[1] ?? text
-  let total = 0
-  for (const term of inner.replace(/\s*([+-])\s+/g, ' $1').trim().split(/\s+/)) {
-    const match = /^([+-]?)([+-]?[\d.]+)(px|%)?$/.exec(term)
-    if (!match) return undefined
-    let amount = Number(match[2])
-    if (!Number.isFinite(amount)) return undefined
-    if (match[3] === '%') { if (basis === undefined) return undefined; amount = amount * basis / 100 }
-    total += match[1] === '-' ? -amount : amount
-  }
-  return total
 }
 
 /** 节点的稿面样式：取自规格抽取（与规格表同一套解析），再补描边位置。 */

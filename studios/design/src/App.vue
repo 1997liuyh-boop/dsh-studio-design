@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { DshSelectOption, SetupTarget, SetupTest, Snapshot } from './types.ts'
 import { rpc } from './session.ts'
 import { pickDirectory, workspaceContext } from './picker.ts'
@@ -162,6 +162,14 @@ function submitTask(kind: 'rules' | 'read' | 'generate' | 'optimize') {
 function copyPrompt() { void perform(async () => { await navigator.clipboard.writeText(selectedPrompt.value.content); status.value = '内置提示词已复制' }) }
 function previewAction(action: 'preview-start' | 'preview-stop') { void perform(async () => { receive(await api({ action, script: script.value })); showLogs.value = true }) }
 function openPreview() { void perform(async () => { if (!state.value?.workspace) throw new Error('请先打开项目会话'); receive(await api({ action: 'save-workspace', workspace: { ...state.value.workspace, previewUrl: preview.value } })); previewDirty.value = false; renderedPreview.value = state.value?.workspace?.previewUrl ?? '' }) }
+/** 本项目的组件库模式：没有设置过时按默认使用 Reborn。 */
+const libraryOptions: DshSelectOption[] = [
+  { value: 'reborn', label: '使用 Reborn UI', description: '按映射表与知识库选组件，缺失的组件由工作室安装' },
+  { value: 'none', label: '不使用组件库', description: '语义化原生标签 + Tailwind，复用项目已有组件' },
+]
+const library = ref('reborn')
+watch(() => state.value?.workspace?.library, value => { library.value = value || 'reborn' }, { immediate: true })
+function saveLibrary(value: string) { void perform(async () => { if (!state.value?.workspace) throw new Error('请先打开项目会话'); receive(await api({ action: 'save-workspace', workspace: { ...state.value.workspace, library: value } })); status.value = value === 'none' ? '本项目已设为不使用组件库' : '本项目已设为使用 Reborn UI' }) }
 function focusStep(id: string) { if (!settingsOpen.value && id !== 'task') settingsOpen.value = true; requestAnimationFrame(() => document.getElementById('step-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
 onMounted(() => {
   mounted = true
@@ -273,7 +281,9 @@ onUnmounted(() => { mounted = false; clearInterval(timer); lifetime.abort() })
           <div class="flow-card">
             <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-base font-medium">项目工作区</h2><span class="flow-badge" :data-tone="badge(tests.project, 'project').tone">{{ badge(tests.project, 'project').text }}</span></div>
             <div class="mt-4 space-y-3">
-              <template v-if="selected"><p class="font-medium">{{ state?.project?.name || selected.root.split(/[\\/]/).pop() }}</p><p class="break-all text-xs text-muted">{{ state?.context?.root || selected.root }}</p><p v-if="state?.projectError" class="text-[#b42318]">{{ state.projectError }}</p><p class="text-xs text-muted">跟随当前 dsh 会话。切换工作区后自动更新，已提交任务仍在原会话执行。</p></template>
+              <template v-if="selected"><p class="font-medium">{{ state?.project?.name || selected.root.split(/[\\/]/).pop() }}</p><p class="break-all text-xs text-muted">{{ state?.context?.root || selected.root }}</p><p v-if="state?.projectError" class="text-[#b42318]">{{ state.projectError }}</p><p class="text-xs text-muted">跟随当前 dsh 会话。切换工作区后自动更新，已提交任务仍在原会话执行。</p>
+                <div v-if="state?.workspace" class="flex flex-wrap items-center gap-3"><span class="w-20 shrink-0 text-muted">组件库</span><DshSelect v-model="library" :options="libraryOptions" :disabled="busy" aria-label="本项目使用的组件库" @change="saveLibrary" /></div>
+                <p v-if="state?.workspace" class="text-xs text-muted">{{ library === 'none' ? '本项目的设计任务不调用 Reborn，也不往项目里安装组件：按稿面用原生标签与 Tailwind 实现，审计照常核对尺寸、样式与位置。' : '只对本项目生效。单次任务想换做法，在需求里写「不使用组件库」或「使用 Reborn 组件库」即可。' }}</p></template>
               <p v-else class="text-muted">先在 dsh 左侧工作区打开项目会话。</p>
               <button :disabled="busy" class="rounded-lg bg-accent px-4 py-2 text-white hover:brightness-110 disabled:opacity-40" @click="testStep('project')">检测项目</button>
               <p v-if="tests.project" class="flow-result" :data-tone="tests.project.ok ? 'ok' : 'fail'">{{ tests.project.ok ? '✓' : '✕' }} {{ tests.project.message }}</p>

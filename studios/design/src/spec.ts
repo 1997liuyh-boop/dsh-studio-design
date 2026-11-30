@@ -41,6 +41,47 @@ export interface NodeSpec {
   gap?: number
   /** 位图：img = 图片节点，background = 带子元素的图片填充（导出为 background: url）。实现时都用 reborn-image。 */
   bitmap?: 'img' | 'background'
+  /** 父节点 ID：最近的带节点 ID 的祖先，区块根没有。用于把一批一致的位置偏移归到共同的父容器，以及取一个节点的子树。 */
+  parent?: string
+  /** 不透明度（0–1），只在小于 1 时记录。 */
+  opacity?: number
+  /** 阴影：每层归一为「x y 模糊 扩展 颜色」（px 数值，颜色 #rrggbb[aa]），内阴影带 inset 前缀。 */
+  shadow?: string[]
+  /** 渐变背景：类型、方向（原样保留，如 90deg / to right）与依次的颜色节点（#rrggbb[aa]）。 */
+  gradient?: { kind: 'linear' | 'radial'; direction?: string; stops: string[] }
+  /** 文字截断：1 = 单行省略号，n = 最多显示 n 行。 */
+  truncate?: number
+  /**
+   * 稿面里是绝对定位（position: absolute），相对 parent 摆放。此时 left / top 是换算成 px 的结果：
+   * 贴右、贴底、百分比与 calc 的约束写法已按父节点尺寸换算（父节点没有显式尺寸时换算不了，只有 anchor）。
+   */
+  absolute?: true
+  /** 定位约束的原始写法，只在不是「left / top 都是 px」时记录，如 right: 0px、left: calc(50% - 100px + 0px)：要保持贴右、居中时照它写，都是合法的 CSS。 */
+  anchor?: string
+  /** 层叠次序（z-index）；同一父节点下数值大的在上。 */
+  z?: number
+  /** 旋转角度（deg）。 */
+  rotate?: number
+}
+
+/**
+ * 解析长度：px、百分比与只含加减的 calc（MasterGo 把约束定位导出成 calc(100% - 24px + 16px)）。
+ * @param basis 百分比的基准（父容器对应方向的尺寸）。
+ */
+export function lengthValue(value: string | undefined, basis: number | undefined): number | undefined {
+  if (!value) return undefined
+  const text = value.trim()
+  const inner = /^calc\((.*)\)$/.exec(text)?.[1] ?? text
+  let total = 0
+  for (const term of inner.replace(/\s*([+-])\s+/g, ' $1').trim().split(/\s+/)) {
+    const match = /^([+-]?)([+-]?[\d.]+)(px|%)?$/.exec(term)
+    if (!match) return undefined
+    let amount = Number(match[2])
+    if (!Number.isFinite(amount)) return undefined
+    if (match[3] === '%') { if (basis === undefined) return undefined; amount = amount * basis / 100 }
+    total += match[1] === '-' ? -amount : amount
+  }
+  return total
 }
 
 /** 每个区块最多保留的规格节点数；超出的节点不参与比对。 */
@@ -114,8 +155,70 @@ export function paddingOf(style: string): [number, number, number, number] | und
   return padding.some(value => value !== 0) ? padding : undefined
 }
 
-/** 从一个节点的内联样式与文字生成规格；返回 undefined 表示该节点不值得保留。 */
-export function nodeSpec(node: DesignNode, isRoot = false): NodeSpec | undefined {
+/** 按顶层逗号切分（括号里的逗号不算）：box-shadow 的多层、渐变的各段。 */
+export function splitTopLevel(value: string): string[] {
+  const parts: string[] = []
+  let depth = 0, start = 0
+  for (let i = 0; i < value.length; i += 1) {
+    const char = value[i]
+    if (char === '(') depth += 1
+    else if (char === ')') depth = Math.max(0, depth - 1)
+    else if (char === ',' && depth === 0) { parts.push(value.slice(start, i).trim()); start = i + 1 }
+  }
+  parts.push(value.slice(start).trim())
+  return parts.filter(Boolean)
+}
+
+const colorToken = /#[0-9a-f]{3,8}\b|rgba?\([^()]*\)/i
+
+/**
+ * box-shadow 归一：每层写成「x y 模糊 扩展 颜色」，内阴影加 inset 前缀。
+ * 稿面导出（颜色在后）与浏览器计算值（颜色在前）两种写法都能解析；none 或解析不了返回 undefined。
+ */
+export function parseShadows(value: string | undefined): string[] | undefined {
+  if (!value || /^\s*none\s*$/i.test(value)) return undefined
+  const layers: string[] = []
+  for (const layer of splitTopLevel(value)) {
+    const color = normalizeColor(colorToken.exec(layer)?.[0])
+    const rest = layer.replace(colorToken, ' ')
+    const lengths = [...rest.matchAll(/(-?[\d.]+)(?:px)?(?=\s|$)/g)].map(match => Math.round(Number(match[1]) * 10) / 10)
+    if (lengths.length < 2 || lengths.some(number => !Number.isFinite(number))) return undefined
+    const [x, y, blur = 0, spread = 0] = lengths
+    // 完全透明或没有偏移、模糊、扩展的层画不出东西，不记录。
+    if ((color?.length === 9 && color.endsWith('00')) || (x === 0 && y === 0 && blur === 0 && spread === 0)) continue
+    layers.push((/\binset\b/i.test(rest) ? 'inset ' : '') + [x, y, blur, spread].join(' ') + (color ? ' ' + color : ''))
+  }
+  return layers.length ? layers : undefined
+}
+
+/**
+ * 渐变归一：取第一段 linear-gradient / radial-gradient 的方向与颜色节点。
+ * 只比颜色序列与类型，位置百分比不记录（不同工具对默认位置的写法不一）。
+ */
+export function parseGradient(value: string | undefined): NodeSpec['gradient'] {
+  if (!value) return undefined
+  const match = /(?:repeating-)?(linear|radial)-gradient\(/i.exec(value)
+  if (!match) return undefined
+  let depth = 1, end = match.index + match[0].length
+  while (end < value.length && depth > 0) { if (value[end] === '(') depth += 1; else if (value[end] === ')') depth -= 1; end += 1 }
+  const parts = splitTopLevel(value.slice(match.index + match[0].length, end - 1))
+  const stops: string[] = []
+  let direction: string | undefined
+  for (const [index, part] of parts.entries()) {
+    const color = normalizeColor(colorToken.exec(part)?.[0])
+    if (color) stops.push(color)
+    // 第一段不含颜色时是方向（90deg、to right、circle at center；浏览器还会带上 in oklab 之类的插值空间）。
+    else if (index === 0) direction = part.replace(/\s+in\s+[\w-]+(?:\s+[\w-]+\s+hue)?/i, '').trim() || undefined
+  }
+  if (stops.length < 2) return undefined
+  return { kind: match[1]!.toLowerCase() as 'linear' | 'radial', ...(direction ? { direction } : {}), stops }
+}
+
+/**
+ * 从一个节点的内联样式与文字生成规格；返回 undefined 表示该节点不值得保留。
+ * @param parent 直接父节点：绝对定位的约束（贴右、百分比、calc）按它的尺寸换算成 left / top。
+ */
+export function nodeSpec(node: DesignNode, isRoot = false, parent?: { width?: number; height?: number }): NodeSpec | undefined {
   if (!node.id) return undefined
   const style = node.style ?? ''
   const spec: NodeSpec = { id: node.id, name: node.name, tag: node.tag }
@@ -160,11 +263,34 @@ export function nodeSpec(node: DesignNode, isRoot = false): NodeSpec | undefined
   }
   if (node.tag === 'img' && node.src && rasterFile.test(node.src)) spec.bitmap = 'img'
   else if (/url\(/.test(styleProperty(style, 'background') ?? styleProperty(style, 'background-image') ?? '') && rasterFile.test(style)) spec.bitmap = 'background'
-  const positioned = spec.left !== undefined || spec.top !== undefined
-  const keep = isRoot || spec.text || spec.background || spec.border || spec.radius || node.tag === 'img' || positioned || spec.padding || spec.gap || spec.bitmap
+  const opacity = Number(styleProperty(style, 'opacity'))
+  if (styleProperty(style, 'opacity') !== undefined && Number.isFinite(opacity) && opacity < 1) spec.opacity = Math.round(opacity * 100) / 100
+  spec.shadow = parseShadows(styleProperty(style, 'box-shadow'))
+  spec.gradient = parseGradient(styleProperty(style, 'background') ?? styleProperty(style, 'background-image'))
+  // 文字截断：-webkit-line-clamp 给出行数，nowrap + ellipsis 是单行省略。
+  const clamp = Number(styleProperty(style, '-webkit-line-clamp'))
+  if (Number.isInteger(clamp) && clamp > 0) spec.truncate = clamp
+  else if (styleProperty(style, 'text-overflow') === 'ellipsis' && styleProperty(style, 'white-space') === 'nowrap') spec.truncate = 1
+  // 绝对定位：MasterGo 的约束导出成 right / bottom、百分比或 calc(100% - 宽 + 偏移)，只认 left: Npx 会漏掉近半数定位节点。
+  if (styleProperty(style, 'position') === 'absolute') {
+    spec.absolute = true
+    const raw = { left: styleProperty(style, 'left'), top: styleProperty(style, 'top'), right: styleProperty(style, 'right'), bottom: styleProperty(style, 'bottom') }
+    const tenth = (value: number | undefined) => value === undefined ? undefined : Math.round(value * 10) / 10
+    const fromFar = (far: string | undefined, basis: number | undefined, size: number | undefined) => { const value = lengthValue(far, basis); return value === undefined || basis === undefined || size === undefined ? undefined : basis - value - size }
+    if (spec.left === undefined) spec.left = tenth(lengthValue(raw.left, parent?.width) ?? fromFar(raw.right, parent?.width, spec.width))
+    if (spec.top === undefined) spec.top = tenth(lengthValue(raw.top, parent?.height) ?? fromFar(raw.bottom, parent?.height, spec.height))
+    const written = (Object.entries(raw) as [string, string | undefined][]).filter(([, value]) => value !== undefined)
+    if (written.some(([side, value]) => side === 'right' || side === 'bottom' || !/^-?[\d.]+px$/.test(value!))) spec.anchor = written.map(([side, value]) => side + ': ' + value).join('; ')
+    const z = Number(styleProperty(style, 'z-index'))
+    if (styleProperty(style, 'z-index') !== undefined && Number.isInteger(z)) spec.z = z
+  }
+  const rotate = /rotate\((-?[\d.]+)deg\)/.exec(styleProperty(style, 'transform') ?? '')?.[1]
+  if (rotate !== undefined && Number(rotate) !== 0) spec.rotate = Number(rotate)
+  const positioned = spec.left !== undefined || spec.top !== undefined || spec.absolute
+  const keep = isRoot || spec.text || spec.background || spec.border || spec.radius || node.tag === 'img' || positioned || spec.padding || spec.gap || spec.bitmap || spec.opacity !== undefined || spec.shadow || spec.gradient
   if (!keep) return undefined
   // 文字相关字段只对有文字的节点有意义，容器上的继承值不记录，减少噪音。
-  if (!spec.text) { delete spec.fontSize; delete spec.lineHeight; delete spec.fontWeight; delete spec.fontFamily; delete spec.color }
+  if (!spec.text) { delete spec.fontSize; delete spec.lineHeight; delete spec.fontWeight; delete spec.fontFamily; delete spec.color; delete spec.truncate }
   // hug 的尺寸随内容（字体、文字长度）变化，不作为写死的取值记录，避免实现时照抄成 w-[…]。
   if (spec.sizing?.width === 'hug') delete spec.width
   if (spec.sizing?.height === 'hug') delete spec.height
@@ -181,14 +307,14 @@ function textual(node: DesignNode): boolean {
 export function blockSpec(tree: DesignNode): NodeSpec[] {
   const result: NodeSpec[] = []
   let root: DesignNode | undefined
-  const visit = (node: DesignNode) => {
+  const visit = (node: DesignNode, parent: string | undefined, container: DesignNode | undefined) => {
     if (result.length >= MAX_SPEC_NODES) return
     const isRoot = !root && !!node.id
     if (isRoot) root = node
-    const spec = nodeSpec(node, isRoot)
-    if (spec) { if (textual(node)) spec.textual = true; result.push(spec) }
-    for (const child of node.children) visit(child)
+    const spec = nodeSpec(node, isRoot, container)
+    if (spec) { if (textual(node)) spec.textual = true; if (parent) spec.parent = parent; result.push(spec) }
+    for (const child of node.children) visit(child, node.id ?? parent, node)
   }
-  visit(tree)
+  visit(tree, undefined, undefined)
   return result
 }

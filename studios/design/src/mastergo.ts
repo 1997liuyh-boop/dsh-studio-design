@@ -57,9 +57,12 @@ export async function mastergoCanvas(spec: ConnectionSpec): Promise<NonNullable<
   } catch (error) { return { state: 'offline', message: '无法连接本机 MasterGo，请检查桌面端 MCP 地址和端口' } }
 }
 
+/** 需求里的 MasterGo 文件链接：到空白、尖括号或中文标点与括号为止（链接后面常紧跟「（悬停）」「，」之类的说明）。 */
+const mastergoLink = /https:\/\/mastergo\.com\/file\/\d+[^\s<>（）()，。；、「」【】“”"']*/
+
 /** 从用户明确指定的 MasterGo 链接读取目标，不用当前选区替换它。 */
 export function mastergoTarget(request: string): { fileId: string; pageId: string; nodeId: string } | null {
-  const link = request.match(/https:\/\/mastergo\.com\/file\/\d+[^\s<>]*/)?.[0]
+  const link = request.match(mastergoLink)?.[0]
   if (!link) return null
   const url = new URL(link.replace(/&amp;/g, '&'))
   // page_id=M 是 MasterGo 链接里「文件默认页」的标记，不是页面的真实 ID：Vibe 适配器拿它与画布页面 ID 逐字比较，
@@ -68,14 +71,36 @@ export function mastergoTarget(request: string): { fileId: string; pageId: strin
   return { fileId: url.pathname.split('/')[2], pageId: page === 'M' ? '' : page, nodeId: url.searchParams.get('layer_id') || '' }
 }
 
-/** 请求里的全部 MasterGo 链接（去重、保持顺序）：第一条是基础帧，其余是同一文件的状态画板。 */
-export function mastergoTargets(request: string): { fileId: string; pageId: string; nodeId: string }[] {
-  const seen = new Set<string>(), targets: { fileId: string; pageId: string; nodeId: string }[] = []
-  for (const match of request.matchAll(/https:\/\/mastergo\.com\/file\/\d+[^\s<>]*/g)) {
+/**
+ * 链接旁写明的状态名：前面的「状态 悬停：」「悬停态：」「登录态 」，或后面括号里的「（悬停）」。
+ * @param before 链接所在行里链接之前的文字。
+ * @param after 链接之后紧跟的文字。
+ */
+export function linkLabel(before: string, after: string): string | undefined {
+  const explicit = /(?:状态|狀態|state)\s*[「“"']?\s*([^「」“”"'：:\s][^「」“”"'：:]{0,19}?)\s*[」”"']?\s*[:：]\s*$/i.exec(before)?.[1]
+  if (explicit) return explicit.trim()
+  // 「悬停态：」必须带冒号：否则「读取这个状态 <链接>」这样的普通句子会被当成状态名。
+  const suffixed = /(?:^|[\s，,；;、（(])([^\s，,；;、：:（）()]{1,12})(?:态|態|状态|狀態)\s*[:：]\s*$/.exec(before)?.[1]
+  if (suffixed) return suffixed.trim()
+  const trailing = /^\s*[（(]\s*([^）)\n]{1,16}?)\s*(?:态|態|状态|狀態)?\s*[）)]/.exec(after)?.[1]
+  return trailing?.trim() || undefined
+}
+
+/**
+ * 请求里的全部 MasterGo 链接（去重、保持顺序）：第一条是基础帧，其余是同一文件的其他状态——
+ * 整页的状态画板，或某个节点 / 组件的另一个状态。链接旁写了状态名时带上 label。
+ */
+export function mastergoTargets(request: string): { fileId: string; pageId: string; nodeId: string; label?: string }[] {
+  const seen = new Set<string>(), targets: { fileId: string; pageId: string; nodeId: string; label?: string }[] = []
+  for (const match of request.matchAll(new RegExp(mastergoLink.source, 'g'))) {
     const target = mastergoTarget(match[0])
     if (!target) continue
     const key = target.fileId + '/' + target.pageId + '/' + target.nodeId
-    if (!seen.has(key)) { seen.add(key); targets.push(target) }
+    if (seen.has(key)) continue
+    seen.add(key)
+    const lineStart = request.lastIndexOf('\n', match.index!) + 1
+    const label = linkLabel(request.slice(lineStart, match.index!), request.slice(match.index! + match[0].length, match.index! + match[0].length + 24))
+    targets.push(label ? { ...target, label } : target)
   }
   return targets
 }

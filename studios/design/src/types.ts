@@ -27,6 +27,8 @@ export interface Workspace {
   sessionId: string
   mappings: Mapping[]
   previewUrl: string
+  /** 本项目的组件库模式：reborn 使用 Reborn 组件库，none 不使用组件库；缺省或空串表示未设置，按默认使用 Reborn。 */
+  library?: 'reborn' | 'none' | ''
 }
 export interface Component {
   id: string

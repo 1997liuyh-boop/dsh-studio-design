@@ -13,6 +13,7 @@ interface Locator { first(): Locator; screenshot(options: object): Promise<Buffe
 interface Page {
   setDefaultTimeout(ms: number): void
   goto(url: string, options?: object): Promise<unknown>
+  setContent(html: string, options?: object): Promise<unknown>
   setViewportSize(size: { width: number; height: number }): Promise<void>
   evaluate<T>(script: (arg: never) => T, arg?: unknown): Promise<T>
   addStyleTag(options: { content: string }): Promise<unknown>
@@ -80,6 +81,36 @@ export async function loadChromium(module: string): Promise<Playwright['chromium
 /** 页面内执行：按属性找节点，返回绝对矩形、文字与计算样式。 */
 function collect(input: { attribute: string; ids: string[] }): Record<string, MeasuredNode> {
   const out: Record<string, MeasuredNode> = {}
+  // 颜色统一成 rgb：Tailwind v4 的主题色是 oklch，计算样式原样返回它，与规格表里的 #rrggbb 没法比。
+  // 画一个像素再读回来，浏览器替我们完成任意颜色空间到 sRGB 的换算；认不出的写法原样返回。
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 1
+  const context = canvas.getContext('2d', { willReadFrequently: true })
+  const converted = new Map<string, string>()
+  // 这个函数整体序列化后在页面里执行：内部的辅助函数写成对象方法，不写成具名的函数变量——
+  // 带 keepNames 的转译（tsx 跑测试时）会给后者包一层页面里并不存在的 __name 调用。
+  const convert = {
+    rgb(value: string): string {
+      if (!context || !value || /^(?:rgba?\(|#)/.test(value)) return value
+      const known = converted.get(value)
+      if (known !== undefined) return known
+      const sentinel = '#010203'
+      context.fillStyle = sentinel
+      context.fillStyle = value
+      let result = value
+      if (context.fillStyle !== sentinel) {
+        context.clearRect(0, 0, 1, 1); context.fillRect(0, 0, 1, 1)
+        const data = context.getImageData(0, 0, 1, 1).data
+        result = data[3] === 255 ? 'rgb(' + data[0] + ', ' + data[1] + ', ' + data[2] + ')' : 'rgba(' + data[0] + ', ' + data[1] + ', ' + data[2] + ', ' + Math.round(data[3]! / 255 * 1000) / 1000 + ')'
+      }
+      converted.set(value, result)
+      return result
+    },
+    /** 阴影、渐变里嵌着的颜色函数逐个换算。 */
+    colors(value: string): string {
+      return value.replace(/(?:oklch|oklab|lch|lab|hsla?|hwb|color|color-mix)\((?:[^()]|\([^()]*\))*\)/g, match => convert.rgb(match))
+    },
+  }
   for (const id of input.ids) {
     const element = document.querySelector('[' + input.attribute + '="' + CSS.escape(id) + '"]')
     if (!(element instanceof HTMLElement || element instanceof SVGElement)) continue
@@ -92,7 +123,16 @@ function collect(input: { attribute: string; ids: string[] }): Record<string, Me
       ...((() => { const image = element instanceof HTMLImageElement ? element : element.querySelector(':scope > img'); return image instanceof HTMLImageElement ? { image: { src: image.currentSrc || image.src, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight, objectFit: getComputedStyle(image).objectFit } } : {} })()),
       ...(element.tagName !== 'IMG' && element.querySelector(':scope > img.peer') ? { rebornImage: true } : {}),
       text: own.replace(/\s+/g, ' ').trim().slice(0, 200),
-      styles: { fontSize: style.fontSize, lineHeight: style.lineHeight, fontWeight: style.fontWeight, fontFamily: style.fontFamily, color: style.color, backgroundColor: style.backgroundColor, radius: [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius], borderWidth: style.borderTopWidth, borderStyle: style.borderTopStyle, borderColor: style.borderTopColor, padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft] },
+      // 定位基准：最近的已定位祖先上的节点标记（没有标记记空串）。
+      ...(element instanceof HTMLElement && element.offsetParent ? { offsetParent: element.offsetParent.getAttribute(input.attribute) ?? '' } : {}),
+      styles: {
+        fontSize: style.fontSize, lineHeight: style.lineHeight, fontWeight: style.fontWeight, fontFamily: style.fontFamily, color: convert.rgb(style.color), backgroundColor: convert.rgb(style.backgroundColor),
+        radius: [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius], borderWidth: style.borderTopWidth, borderStyle: style.borderTopStyle, borderColor: convert.rgb(style.borderTopColor),
+        padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
+        opacity: style.opacity, boxShadow: convert.colors(style.boxShadow), backgroundImage: convert.colors(style.backgroundImage), textOverflow: style.textOverflow, whiteSpace: style.whiteSpace,
+        lineClamp: (style as CSSStyleDeclaration & { webkitLineClamp?: string }).webkitLineClamp || 'none',
+        display: style.display, position: style.position, flexDirection: style.flexDirection, rowGap: style.rowGap, columnGap: style.columnGap,
+      },
     }
   }
   return out
@@ -153,7 +193,19 @@ export function playwrightMeasurer(options: { module: string; signal?: AbortSign
         }
         blocks.push({ nodeId: block.nodeId, nodes, design: designNodes, screenshot })
       }
-      return { blocks, warnings }
+      // 整页位置：用各区块在导出 HTML 里渲染出的尺寸生成骨架页，在基准宽度下量出区块在稿面整页里的位置。
+      let layout: { design: Record<string, MeasuredNode>; root?: MeasuredNode } | undefined
+      if (job.page) {
+        try {
+          options.signal?.throwIfAborted()
+          const rendered: Record<string, { width: number; height: number }> = {}
+          for (const block of blocks) { const rect = block.design?.[block.nodeId]?.rect; if (rect) rendered[block.nodeId] = { width: rect.width, height: rect.height } }
+          await design.setViewportSize({ width: job.width, height: job.height })
+          await design.setContent(job.page.build(rendered), { waitUntil: 'load' })
+          layout = { design: await design.evaluate(collect, { attribute: 'data-node-id', ids: job.page.ids }), root: (await page.evaluate(collect, { attribute: 'data-design', ids: [job.page.rootId] }))[job.page.rootId] }
+        } catch (error) { warnings.push('整页位置没有比对：骨架页渲染失败：' + (error instanceof Error ? error.message : String(error))) }
+      }
+      return { blocks, warnings, ...(layout ? { page: layout } : {}) }
     } finally {
       options.signal?.removeEventListener('abort', abort)
       await browser.close().catch(() => {})

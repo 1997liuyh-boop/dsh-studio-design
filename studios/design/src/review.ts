@@ -12,6 +12,7 @@ import { loadComponentMap } from './componentMapStore.ts'
 import { resolveMapping } from './knowledgeMapping.ts'
 import type { Knowledge } from './knowledge.ts'
 import { UNSEALED_MANIFEST } from './manifestSeal.ts'
+import type { ComponentLibrary } from './library.ts'
 
 /** 需求里「允许自定义 <节点名>」声明的节点：只有这些节点可以把映射命中的实例登记为 custom。 */
 export function customAllowances(request: string): string[] {
@@ -21,7 +22,7 @@ export function customAllowances(request: string): string[] {
 /** 节点的交互语义；用于检查通用按钮不能代替完整业务组件。 */
 export const reviewPatterns = ['button', 'search', 'menu', 'select', 'carousel', 'tabs', 'dialog', 'drawer', 'popover', 'pagination', 'table', 'tree', 'date-picker', 'form', 'coupon', 'fab', 'badge', 'image', 'layout', 'custom'] as const
 type Pattern = typeof reviewPatterns[number]
-interface Requirement { node: string; component: string; file: string; source: 'project' | 'reborn' | 'custom'; pattern?: Pattern; evidence?: string; /** 用户明确允许自定义的节点。 */ allowed?: boolean }
+interface Requirement { node: string; component: string; file: string; /** native 只在不使用组件库的任务里出现：原生标签或本次新写的组件。 */ source: 'project' | 'reborn' | 'custom' | 'native'; pattern?: Pattern; evidence?: string; /** 用户明确允许自定义的节点。 */ allowed?: boolean }
 interface Interaction { node: string; action: string; expected: string }
 interface Asset { node: string; exported: string; used: string; digest: string }
 interface Plan { root: string; requirements: Requirement[]; assets: Asset[]; interactions: Interaction[] }
@@ -107,7 +108,7 @@ async function readManifest(root: string, seals?: ManifestVerifier): Promise<Man
  * 导出图标被旋转、被画布裁切的图用 cover 放大、轮播插槽里的箭头点不到、轮播没有指示器配置。
  * @param clipped - 已登记且在 manifest 中标为裁切的素材在页面里的引用路径。
  */
-export function templateIssues(file: string, template: string, clipped: string[], partial: string[] = []): { issues: string[]; warnings: string[] } {
+export function templateIssues(file: string, template: string, clipped: string[], partial: string[] = [], library: ComponentLibrary = 'reborn'): { issues: string[]; warnings: string[] } {
   const issues: string[] = [], warnings: string[] = []
   for (const [, attrs] of template.matchAll(/<img\b([^>]*)>/g)) {
     const src = /\bsrc="([^"]*)"/.exec(attrs!)?.[1] ?? ''
@@ -128,8 +129,36 @@ export function templateIssues(file: string, template: string, clipped: string[]
     if (/<(?:button|RebornButton|reborn-button)\b/.test(inner!) && !/pointer-events-auto/.test(inner!)) issues.push(file + '：轮播 #' + slot + ' 插槽里的按钮缺少 pointer-events-auto，箭头组默认不接收点击')
   }
   for (const [, attrs] of template.matchAll(/<(?:RebornCarousel|reborn-carousel)\b([^>]*)>/g)) if (!/\bpagination\b/.test(attrs!)) warnings.push(file + '：轮播未配置 pagination；稿面有指示器时需 :pagination="{ type: \'dot\', indicatorBackground: false }"')
-  const more = bitmapAndButtonIssues(file, template)
+  // 位图必须走 RebornImage、文字按钮不写死宽度是组件库模式的规则；不使用组件库时换成原生写法的检查。
+  const more = library === 'none' ? plainTemplateIssues(file, template) : bitmapAndButtonIssues(file, template)
   return { issues: [...issues, ...more.issues], warnings: [...warnings, ...more.warnings] }
+}
+
+/** 绑定了点击的写法：@click、@click.stop、v-on:click；不含 @click.self（遮罩层点空白关闭）与 @click-outside 之类的自定义事件。 */
+const clickBinding = /(?:^|\s)(?:@|v-on:)click(?!-)(?:\.(?!self\b)\w+)*\s*=/
+
+/**
+ * 不使用组件库时的模板检查：没有组件库兜底，语义与可达性要自己保证。
+ * 可点击的 div / span 算问题（键盘与读屏点不到），其余只提醒。
+ */
+export function plainTemplateIssues(file: string, template: string): { issues: string[]; warnings: string[] } {
+  const issues: string[] = [], warnings: string[] = []
+  const seen = new Set<string>()
+  const once = (list: string[], message: string) => { if (!seen.has(message)) { seen.add(message); list.push(message) } }
+  for (const match of template.matchAll(/<(div|span|p|li|section|article|img|a|button)(?=[\s/>])/g)) {
+    const tag = match[1]!, attrs = template.slice(match.index!, tagEnd(template, match.index!))
+    const clickable = clickBinding.test(attrs)
+    if (tag === 'img') { if (!/(?:^|\s)(?::|v-bind:)?alt\s*=/.test(attrs)) once(warnings, file + '：<img> 没有 alt；装饰图写 alt=""，内容图写出含义'); if (!clickable) continue }
+    if (tag === 'button') { if (!/(?:^|\s)(?::|v-bind:)?type\s*=/.test(attrs)) once(warnings, file + '：<button> 没有 type；不是提交表单的按钮写 type="button"'); continue }
+    if (tag === 'a') { if (clickable && !/(?:^|\s)(?::|v-bind:)?(?:href|to)\s*=/.test(attrs)) once(warnings, file + '：<a> 只有点击事件没有 href；触发动作用 <button type="button">，跳转才用链接'); continue }
+    if (!clickable || /aria-hidden\s*=\s*"true"/.test(attrs)) continue
+    if (/(?:^|\s)(?::|v-bind:)?role\s*=/.test(attrs) && /(?:^|\s)(?::|v-bind:)?tabindex\s*=/.test(attrs)) continue
+    const message = file + '：<' + tag + '> 绑定了点击却不是可操作元素；触发动作改用 <button type="button">，跳转改用 <a>，确实要保留时补 role 与 tabindex 并处理键盘（Enter / 空格）'
+    once(tag === 'div' || tag === 'span' ? issues : warnings, message)
+  }
+  const reborn = [...new Set([...template.matchAll(/<(Reborn[A-Z]\w*|reborn-[a-z-]+)(?=[\s/>])/g)].map(match => match[1]!))]
+  if (reborn.length) warnings.push(file + '：本项目设为不使用组件库，模板里却有 ' + reborn.slice(0, 4).join('、') + '；确认它是项目里原有的用法，不要新引入')
+  return { issues, warnings }
 }
 
 /** 位图扩展名：SVG 图标可以用 img，位图一律走 reborn-image。 */
@@ -249,8 +278,12 @@ export class Reviews {
    * @param seals 清单来源核对；工作室运行时总是传入，审计不接受模型手写或改过的清单。
    * @param knowledge 取当前生效的 Reborn 知识库；工作室运行时传入，plan / check 据此得到与 design_workspace 相同的判定，
    *   并在 check 里执行知识库的模板用法规则。不传时只按映射表核对（单元测试与没有知识库的环境）。
+   * @param library 取本次任务的组件库模式（design_workspace 决定并记在会话上，没有时回退到项目设置）；不传按使用 Reborn 处理。
    */
-  constructor(private readonly seals?: ManifestVerifier, private readonly knowledge?: () => Promise<Knowledge | undefined>) {}
+  constructor(private readonly seals?: ManifestVerifier, private readonly knowledge?: () => Promise<Knowledge | undefined>, private readonly library?: (owner: object, root: string) => Promise<ComponentLibrary | undefined> | ComponentLibrary | undefined) {}
+
+  /** 本次任务是否不使用组件库：是的话跳过映射表、知识库与 Reborn 用法的核对，换成原生写法的检查。 */
+  private async plain(owner: object, root: string): Promise<boolean> { return (await this.library?.(owner, root)) === 'none' }
 
   /** 映射表 + 知识库的判定结果，与 design_workspace 交给模型的是同一份算法。 */
   private async mapping(root: string, manifest: Manifest | null): Promise<MappingResult | undefined> {
@@ -273,12 +306,17 @@ export class Reviews {
    */
   async plan(owner: object, root: string, input: Record<string, unknown>): Promise<ReviewResult> {
     this.reset(owner)
+    const plain = await this.plain(owner, root)
     const manifest = await readManifest(root, this.seals)
     const requirements: Requirement[] = rows(input.requirements, '组件', 100).map(row => {
       const component = text(row.component, 128), file = localPath(row.file)
-      const source = row.source ?? 'reborn'
-      if (source !== 'reborn' && source !== 'project' && source !== 'custom') throw new Error('组件来源无效')
-      if (!(source === 'reborn' ? /^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/ : /^(?:[A-Z][A-Za-z0-9]*|[a-z][a-z0-9]*(?:-[a-z0-9]+)+)$/).test(component) || !file.endsWith('.vue')) throw new Error('组件标识无效，实施文件需要 Vue 文件')
+      const source = row.source ?? (plain ? 'native' : 'reborn')
+      if (source !== 'reborn' && source !== 'project' && source !== 'custom' && source !== 'native') throw new Error('组件来源无效')
+      if (plain && source === 'reborn') throw new Error('本次任务不使用组件库：source 填 native（原生标签或本次新写的组件）或 project（项目已有组件，evidence 填它的源码路径），不要登记 Reborn 组件；确实要用 Reborn 时在需求里写「使用 Reborn 组件库」后重新调用 design_workspace')
+      if (!plain && source === 'native') throw new Error('source=native 只用于不使用组件库的任务；本次任务使用 Reborn 组件库，按 reborn / project / custom 登记')
+      // 原生标签可以是单个小写单词（button、nav、ul），组件名仍是大驼峰或带连字符。
+      const identifier = source === 'reborn' ? /^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/ : source === 'native' ? /^(?:[A-Z][A-Za-z0-9]*|[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/ : /^(?:[A-Z][A-Za-z0-9]*|[a-z][a-z0-9]*(?:-[a-z0-9]+)+)$/
+      if (!identifier.test(component) || !file.endsWith('.vue')) throw new Error('组件标识无效，实施文件需要 Vue 文件')
       const node = requiredText(row.node), pattern = row.pattern === undefined ? inferredPattern(nodeNames(manifest, node)) ?? inferredComponent(component) : text(row.pattern, 64)
       if (pattern !== undefined && !reviewPatterns.some(value => value === pattern)) throw new Error('未知组件语义')
       return { node, component, file, source, pattern: pattern as Pattern | undefined, evidence: row.evidence === undefined ? undefined : requiredText(row.evidence, 2048) }
@@ -287,7 +325,8 @@ export class Reviews {
     const issues: string[] = [], assets: Asset[] = []
     const interactions = rows(input.interactions ?? [], '交互', 100).map(row => ({ node: requiredText(row.node), action: requiredText(row.action, 512), expected: requiredText(row.expected, 1024) }))
     // 映射表命中的节点不接受 custom / 原生替代：只有用户需求里「允许自定义 <节点>」的例外；project 组件源码必须含映射组件标签；伴随组件也要登记。
-    const resolved = await this.mapping(root, manifest)
+    // 不使用组件库时没有映射表与知识库判定，登记只说明每个节点落在哪个文件、用什么标签或项目组件实现。
+    const resolved = plain ? undefined : await this.mapping(root, manifest)
     const hits = resolved?.matched ?? []
     const allowed = this.allowances.get(owner) ?? []
     const registered = requirements.map(item => item.component)
@@ -315,7 +354,7 @@ export class Reviews {
       const structural = hits.some(hit => hit.rule.origin === 'signal' && hit.nodeIds.some(id => refersTo(item.node, id)) && [hit.rule.component, ...(hit.rule.with ?? [])].includes(item.component))
       const inferred = structural ? undefined : inferredPattern(nodeNames(manifest, item.node)), pattern = inferred ?? item.pattern
       if (inferred && item.pattern && inferred !== item.pattern) issues.push(item.node + '：登记的 ' + item.pattern + ' 与设计节点语义 ' + inferred + ' 不符')
-      if (pattern && pattern !== 'button' && /^(?:reborn-?button|button)$/i.test(item.component)) issues.push(item.node + '：不能用通用按钮代替完整的 ' + pattern + ' 组件')
+      if (!plain && pattern && pattern !== 'button' && /^(?:reborn-?button|button)$/i.test(item.component)) issues.push(item.node + '：不能用通用按钮代替完整的 ' + pattern + ' 组件')
       if (item.source === 'reborn' && patternComponents[pattern!] && !patternComponents[pattern!]!.includes(item.component)) issues.push(item.node + '：' + item.component + ' 不匹配 ' + pattern + '，请通过组件 MCP 核对专用组件')
       if (item.source === 'project') {
         if (!item.evidence) issues.push(item.node + '：项目组件需要提供已有源码的相对路径')
@@ -323,8 +362,8 @@ export class Reviews {
         else if (requirements.some(other => other.file === item.evidence)) issues.push(item.node + '：项目组件的源码依据 ' + item.evidence + ' 是本次登记的实现文件，不算项目已有组件；新写的组件按 reborn 登记，确需自定义时用 custom')
         else { const source = await readOptional(root, localPath(item.evidence)); if (!source?.trim()) issues.push(item.node + '：项目组件源码不存在或为空') }
       }
-      if (item.source !== 'reborn' && !item.pattern) issues.push(item.node + '：项目或自定义组件需要登记对应的节点交互语义')
-      if (item.source === 'custom' && (!item.evidence || item.evidence.length < 16)) issues.push(item.node + '：自定义组件需要说明现有组件缺失或不兼容的具体依据')
+      if (!plain && item.source !== 'reborn' && !item.pattern) issues.push(item.node + '：项目或自定义组件需要登记对应的节点交互语义')
+      if (!plain && item.source === 'custom' && (!item.evidence || item.evidence.length < 16)) issues.push(item.node + '：自定义组件需要说明现有组件缺失或不兼容的具体依据')
       if (pattern && interactive.has(pattern) && !interactions.some(interaction => interaction.node === item.node)) issues.push(item.node + '：请登记实际交互动作及预期结果')
     }
     for (const row of rows(input.assets ?? [], '素材', 200)) {
@@ -340,10 +379,10 @@ export class Reviews {
       for (const block of manifest.blocks) if (block.status === 'ok' && !mentioned.includes(block.nodeId) && !mentioned.includes(block.name)) warnings.push('预读区块未登记映射：' + block.name + '（' + block.nodeId + '）')
       for (const path of manifestAssets(manifest)) if (!assets.some(item => item.exported === path)) issues.push('原始素材未登记使用：' + path + '；不得用相似图标或自绘图形替代')
       // 稿面有位图（图片节点或图片填充）时，图片统一用 reborn-image：必须登记，工作室才会安装并在 check / compare 核对。
-      const bitmaps = manifest.blocks.flatMap(block => (block.spec ?? []).filter(node => node.bitmap).map(node => node.id))
+      const bitmaps = plain ? [] : manifest.blocks.flatMap(block => (block.spec ?? []).filter(node => node.bitmap).map(node => node.id))
       if (bitmaps.length && !requirements.some(item => item.component === 'reborn-image')) issues.push('稿面有 ' + bitmaps.length + ' 个位图节点（如 ' + bitmaps.slice(0, 3).join('、') + '），需登记 reborn-image（node 填其中一个节点 ID，file 填使用它的组件）；位图不用原生 img 或 CSS 背景图')
       // 映射表命中的实例必须出现在登记里（缺失的组件由工作室安装），check 阶段再按模板标签硬性核对。
-      issues.push(...await unregisteredHits(root, manifest, requirements.map(item => item.component), exempt, resolved))
+      if (!plain) issues.push(...await unregisteredHits(root, manifest, requirements.map(item => item.component), exempt, resolved))
       // 知识库建议：不强制用哪个组件，但每一种都要有登记项提到它的节点（采用，或 project / custom 并写明依据），不能略过不管。
       for (const hit of resolved?.suggested ?? []) {
         if (requirements.some(item => hit.nodeIds.some(id => refersTo(item.node, id)) || item.node.includes(hit.name))) continue
@@ -359,7 +398,7 @@ export class Reviews {
     }
     if (issues.length === 0) this.plans.set(owner, { root, requirements, assets, interactions })
     return { stage: 'plan', ready: issues.length === 0, issues, warnings, components: requirements.length, assets: assets.length, visualStatus: 'pending-comparison', verificationStatus: 'pending', interactions, ...specsSummary(specs, specIssue),
-      next: issues.length ? '先补齐真实组件、原始素材和交互断言，再登记计划；不要猜测替换。' : '按已登记映射实现；完成后调用 design_review(stage=check)，再执行交互与截图对照并调用 verify 登记证据。' }
+      next: issues.length ? (plain ? '先补齐实现文件、原始素材和交互断言，再登记计划；不要猜测替换。' : '先补齐真实组件、原始素材和交互断言，再登记计划；不要猜测替换。') : '按已登记映射实现；完成后调用 design_review(stage=check)，再执行交互与截图对照并调用 verify 登记证据。' }
   }
 
   /**
@@ -372,6 +411,7 @@ export class Reviews {
     const plan = this.plans.get(owner)
     if (!plan || plan.root !== root) throw new Error('请先在本会话调用 design_review(stage=plan) 登记当前工作区的还原计划')
     const issues: string[] = [], warnings: string[] = [], templates = new Map<string, string>(), sources: string[] = [], originals = new Map<string, string>()
+    const plain = await this.plain(owner, root)
     const manifest = await readManifest(root, this.seals)
     for (const path of manifestAssets(manifest)) if (!plan.assets.some(item => item.exported === path)) issues.push('预读素材未登记：' + path + '，请重新 plan')
     const clippedExports = new Set(manifest?.blocks.flatMap(block => block.assets.filter(asset => asset.clipped).map(asset => asset.path)) ?? [])
@@ -392,8 +432,8 @@ export class Reviews {
       originals.set(item.file, source)
       const native = [...new Set([...template.matchAll(/<(button|input|select)(?=[\s/>])/g)].map(match => match[1]))]
       // 原生控件只在两种情况下放行：有源码依据的项目业务组件，或用户明确允许自定义的节点。
-      if (native.length && !plan.requirements.some(requirement => requirement.file === item.file && requirement.evidence && (requirement.source === 'project' || (requirement.source === 'custom' && requirement.allowed)))) issues.push(item.file + '：原生控件需替换为 Reborn 组件：' + native.join('、') + '（项目业务组件需登记 source=project 与源码依据；自定义需用户在需求里允许）')
-      const found = templateIssues(item.file, template, clippedReferences, partialReferences)
+      if (!plain && native.length && !plan.requirements.some(requirement => requirement.file === item.file && requirement.evidence && (requirement.source === 'project' || (requirement.source === 'custom' && requirement.allowed)))) issues.push(item.file + '：原生控件需替换为 Reborn 组件：' + native.join('、') + '（项目业务组件需登记 source=project 与源码依据；自定义需用户在需求里允许）')
+      const found = templateIssues(item.file, template, clippedReferences, partialReferences, plain ? 'none' : 'reborn')
       issues.push(...found.issues); warnings.push(...found.warnings)
     }
     for (const item of plan.requirements) {
@@ -404,13 +444,15 @@ export class Reviews {
       issues.push(item.node + '：' + item.file + ' 未使用 ' + item.component + (defines ? '（这是它的定义文件；file 应填使用该组件的页面或父组件，如 app/pages/*.vue）' : ''))
     }
     // 取值以项目内已安装的 *.config.ts 为准；映射表命中的实例必须有对应标签。
-    const props = await propIssues(root, templates)
-    issues.push(...props.issues); warnings.push(...props.warnings)
-    const mapped = await mappingIssues(root, manifest, templates, await this.mapping(root, manifest))
-    issues.push(...mapped.issues); warnings.push(...mapped.warnings)
+    if (!plain) {
+      const props = await propIssues(root, templates)
+      issues.push(...props.issues); warnings.push(...props.warnings)
+      const mapped = await mappingIssues(root, manifest, templates, await this.mapping(root, manifest))
+      issues.push(...mapped.issues); warnings.push(...mapped.warnings)
+    }
     // Reborn 知识库的模板用法规则（与 MCP 的 check_usage 同一实现）：不存在的 ui 键、不合法的枚举取值算问题，
     // 「组件有现成变体却用 ui 覆盖硬改」按规则级别算问题或提醒。取值是否合法已由上面的已安装配置核对过，这里不重复报。
-    const knowledge = await this.knowledge?.()
+    const knowledge = plain ? undefined : await this.knowledge?.()
     if (knowledge?.hasLint) for (const [file, source] of originals) {
       let findings: ReturnType<Knowledge['lint']>['findings'] = []
       try { findings = knowledge.lint(source).findings }
@@ -575,7 +617,7 @@ export class Reviews {
     if (input.blocks !== undefined && (!Array.isArray(input.blocks) || input.blocks.length > 100)) throw new Error('blocks 需要区块节点 ID 数组')
     const blocks = input.blocks === undefined ? undefined : (input.blocks as unknown[]).map(value => text(value, 128))
     this.rounds.set(owner, round)
-    const result = await runCompare({ root, manifest, url, measurer: options.measurer, round, only: blocks })
+    const result = await runCompare({ root, manifest, url, measurer: options.measurer, round, only: blocks, library: await this.plain(owner, root) ? 'none' : 'reborn' })
     this.compares.set(owner, result)
     return result
   }

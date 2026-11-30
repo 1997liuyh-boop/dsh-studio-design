@@ -9,7 +9,11 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { inside, readOptional, text } from './project.ts'
 import { CHECKLIST_PATH, MANIFEST_PATH, imageSize, writeJsonAtomic, type BlockRecord, type Manifest } from './reader.ts'
-import { normalizeColor, pxValue, type NodeSpec } from './spec.ts'
+import { normalizeColor, parseGradient, parseShadows, pxValue, type NodeSpec } from './spec.ts'
+import type { ComponentLibrary } from './library.ts'
+import { collapseOffsets, compareLayout, pageSkeleton, type PlacedBlock } from './layout.ts'
+import { diffRegions, nodesIn, sideBySide } from './regions.ts'
+import { designRoot, parseNodeTree } from './reader.ts'
 
 export interface Rect { x: number; y: number; width: number; height: number }
 /** 浏览器 getComputedStyle 的原始字符串，比对时再归一化。 */
@@ -27,6 +31,21 @@ export interface MeasuredStyles {
   borderColor?: string
   /** 内边距 [上, 右, 下, 左]。 */
   padding?: [string, string, string, string]
+  opacity?: string
+  /** box-shadow 的计算值；测量时已把 oklch 等颜色换算成 rgb。 */
+  boxShadow?: string
+  /** background-image 的计算值（渐变）。 */
+  backgroundImage?: string
+  textOverflow?: string
+  whiteSpace?: string
+  /** -webkit-line-clamp 的计算值：none 或行数。 */
+  lineClamp?: string
+  display?: string
+  /** position 的计算值：static / relative / absolute / fixed / sticky。 */
+  position?: string
+  flexDirection?: string
+  rowGap?: string
+  columnGap?: string
 }
 export interface MeasuredNode {
   rect: Rect
@@ -39,6 +58,11 @@ export interface MeasuredNode {
   image?: { src: string; naturalWidth: number; naturalHeight: number; objectFit: string }
   /** 节点是 RebornImage 的根（直接子元素是组件内部带 peer 类的 img）。 */
   rebornImage?: boolean
+  /**
+   * 定位基准：这个元素的 offsetParent（最近的已定位祖先）上的节点标记；祖先没有标记时为空串，没有 offsetParent（如 fixed）时不带此字段。
+   * 用来判断绝对定位的元素是不是相对稿面里的那个父节点摆放的。
+   */
+  offsetParent?: string
 }
 export interface MeasureBlock {
   nodeId: string
@@ -49,7 +73,14 @@ export interface MeasureBlock {
   /** 区块在设计稿里的宽度：渲染导出 HTML 时视口设为这个宽度，flex: 1 / align-self: stretch 的根才不会撑满整页。 */
   width?: number
 }
-export interface MeasureJob { url: string; width: number; height: number; blocks: MeasureBlock[] }
+export interface MeasureJob {
+  url: string; width: number; height: number; blocks: MeasureBlock[]
+  /**
+   * 整页位置：各区块量完之后，测量函数用它们在导出 HTML 里渲染出的尺寸调用 build 得到骨架页，
+   * 在基准宽度下渲染并量出 ids 的矩形（设计稿整页里的区块位置），同时在实现页面上找 rootId 对应的元素。
+   */
+  page?: { rootId: string; ids: string[]; build(rendered: Record<string, { width: number; height: number }>): string }
+}
 export interface BlockMeasurement {
   nodeId: string
   /** 实现页面里按 data-design 找到的节点，矩形为页面绝对坐标。 */
@@ -60,7 +91,11 @@ export interface BlockMeasurement {
   screenshot?: Buffer
   error?: string
 }
-export interface MeasureResult { blocks: BlockMeasurement[]; warnings: string[] }
+export interface MeasureResult {
+  blocks: BlockMeasurement[]; warnings: string[]
+  /** 骨架页里各节点的矩形（含根），以及实现页面上标记了设计稿根节点的元素（没标记时为空）。 */
+  page?: { design: Record<string, MeasuredNode>; root?: MeasuredNode }
+}
 /** 测量函数：真实实现用 Playwright，测试里可注入假数据。 */
 export type Measurer = (job: MeasureJob) => Promise<MeasureResult>
 
@@ -73,6 +108,12 @@ export interface Difference {
   actual: string
   /** 数值字段的差值绝对值（px）。 */
   delta?: number
+  /** 位置类字段带方向的差值（实测 − 设计，px）：正数偏右 / 偏下。 */
+  signed?: number
+  /** 合并项：多少个节点有同样的偏移，此时 node 是它们共同的父容器（整页位置的合并项是页面根）。 */
+  count?: number
+  /** 合并项涉及的节点 ID（最多 12 个）。 */
+  nodes?: string[]
   /** fail 需要修复；hint 只记录（字体族不同、文字节点的自适应尺寸）。 */
   level: 'fail' | 'hint'
   /** 降级为 hint 的原因：font = 本机缺字体导致的文字度量差；overflow = 导出 HTML 渲染溢出。 */
@@ -95,6 +136,20 @@ export interface PixelResult {
   cropped?: true
   diffImage?: string
   actualImage?: string
+  /** 相似度低于 0.9 时的并排对照图：左稿面预览、中页面实测、右差异。 */
+  sideImage?: string
+  /** 不一致像素成片的区域（区块内坐标），按面积从大到小，最多 6 处。 */
+  hotspots?: Hotspot[]
+}
+/** 一处像素差异区域及其对应的节点。 */
+export interface Hotspot {
+  x: number; y: number; width: number; height: number
+  /** 这片区域占该区块全部不一致像素的比例。 */
+  share: number
+  /** 页面上落在这片区域里的节点（最具体的在前），形如「节点 ID 名称」。 */
+  nodes: string[]
+  /** 稿面这片区域里有、页面上没有找到 data-design 的节点：多半是漏做或没标记。 */
+  designOnly?: string[]
 }
 export interface BlockReport {
   nodeId: string
@@ -124,7 +179,9 @@ export interface CompareResult {
   blocks: BlockReport[]
   /** 按权重排序的差异（最多 150 条，完整清单在 report 文件里）。 */
   differences: Difference[]
-  summary: { blocks: number; measuredBlocks: number; specNodes: number; measured: number; failures: number; hints: number; /** 其中因本机缺字体降级的提示数。 */ fontHints: number; /** 其中因导出 HTML 渲染溢出降级的提示数。 */ overflowHints: number; similarity?: number }
+  summary: { blocks: number; measuredBlocks: number; specNodes: number; measured: number; failures: number; hints: number; /** 其中因本机缺字体降级的提示数。 */ fontHints: number; /** 其中因导出 HTML 渲染溢出降级的提示数。 */ overflowHints: number; similarity?: number; /** 整页位置（page-x / page-y）里需要修复的条数。 */ layoutFailures?: number }
+  /** 整页位置比对的概况；没有做（只比部分区块、测量函数不支持或渲染失败）时说明原因。 */
+  layout?: { compared: number; rootMeasured: boolean; offset: { x: number; y: number }; skipped?: string }
   report: string
   next: string
 }
@@ -136,7 +193,9 @@ export const POSITION_TOLERANCE = 2
 /** 像素比对的颜色阈值（pixelmatch 同义，0–1）。 */
 export const PIXEL_THRESHOLD = 0.1
 const MAX_DIFFERENCES = 150
-const weights = { bitmap: 330, coverage: 60, text: 100, radius: 150, border: 150, lineHeight: 200, fontWeight: 300, padding: 320, stretch: 350, fontSize: 400, color: 500, background: 500 }
+/** 绝对定位的根因诊断排在单节点差异的最前面：它一条顶替该节点的 x / y，并说明该改什么。 */
+const POSITION_WEIGHT = 520
+const weights = { bitmap: 330, coverage: 60, truncate: 90, text: 100, radius: 150, border: 150, lineHeight: 200, shadow: 240, opacity: 260, fontWeight: 300, gap: 310, padding: 320, stretch: 350, fontSize: 400, gradient: 480, color: 500, background: 500 }
 
 const loopback = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?(?:\/[^\s"'<>）)]*)?$/
 
@@ -180,6 +239,37 @@ function sameRadius(expected: number, actual: number, width: number, height: num
 }
 
 /**
+ * 两个归一后的颜色（#rrggbb 或 #rrggbbaa）是否相同：每个通道（含透明度）相差不超过 2。
+ * 不是这种写法的（解析不了的原始字符串）按字面比较。
+ */
+export function sameColor(expected: string, actual: string): boolean {
+  if (expected === actual) return true
+  const channels = (value: string) => /^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/.test(value) ? [1, 3, 5, 7].map(index => index < value.length ? parseInt(value.slice(index, index + 2), 16) : 255) : undefined
+  const a = channels(expected), b = channels(actual)
+  return !!a && !!b && a.every((channel, index) => Math.abs(channel - b[index]!) <= 2)
+}
+
+/** 两组阴影是否一致：层数相同，每层的偏移、模糊、扩展各差不到 1px，颜色（按通道容差）与内外阴影相同。 */
+export function sameShadows(expected: readonly string[], actual: readonly string[] | undefined): boolean {
+  if (!actual || actual.length !== expected.length) return false
+  return expected.every((layer, index) => {
+    const a = layer.split(' '), b = actual[index]!.split(' ')
+    if (a.length !== b.length) return false
+    return a.every((part, position) => { const x = Number(part), y = Number(b[position]); return Number.isFinite(x) && Number.isFinite(y) ? Math.abs(x - y) < 1 : part === b[position] || sameColor(part, b[position]!) })
+  })
+}
+
+/** 渐变方向归一成角度：to right = 90deg、to bottom（缺省）= 180deg；径向渐变与认不出的写法原样返回。 */
+export function gradientAngle(gradient: NonNullable<NodeSpec['gradient']>): string {
+  if (gradient.kind !== 'linear') return gradient.direction ?? ''
+  const direction = (gradient.direction ?? 'to bottom').toLowerCase().trim()
+  const named: Record<string, number> = { 'to top': 0, 'to right': 90, 'to bottom': 180, 'to left': 270, 'to top right': 45, 'to right top': 45, 'to bottom right': 135, 'to right bottom': 135, 'to bottom left': 225, 'to left bottom': 225, 'to top left': 315, 'to left top': 315 }
+  if (direction in named) return named[direction] + 'deg'
+  const degrees = /^(-?[\d.]+)deg$/.exec(direction)
+  return degrees ? ((Math.round(Number(degrees[1])) % 360) + 360) % 360 + 'deg' : direction
+}
+
+/**
  * 比对一个规格节点：几何按容差，颜色、字号、字重、行高、圆角、描边精确；字体族不同只提示。
  * @param spec - 预读规格。
  * @param actual - 实现页面测得的节点；undefined 表示页面上没有 data-design。
@@ -187,7 +277,7 @@ function sameRadius(expected: number, actual: number, width: number, height: num
  * @param design - 导出 HTML 渲染后的同一节点（有则位置与尺寸以它为准）。
  * @param designRoot - 导出 HTML 渲染后的区块根。
  */
-export function compareNode(block: string, spec: NodeSpec, actual: MeasuredNode, actualRoot: MeasuredNode, design: MeasuredNode | undefined, designRoot: MeasuredNode | undefined, options: { tolerance?: number; designUnreliable?: boolean; /** 设计稿本身放大的位图文件名，不按拉伸报错。 */ designScaled?: ReadonlySet<string> } = {}): Difference[] {
+export function compareNode(block: string, spec: NodeSpec, actual: MeasuredNode, actualRoot: MeasuredNode, design: MeasuredNode | undefined, designRoot: MeasuredNode | undefined, options: { tolerance?: number; designUnreliable?: boolean; /** 设计稿本身放大的位图文件名，不按拉伸报错。 */ designScaled?: ReadonlySet<string>; /** 不使用组件库时为 none：位图不要求用 RebornImage。 */ library?: ComponentLibrary; /** 稿面里的定位父节点：页面上测到的它（没标记时为空）、名字，以及它自己是否也在规格表里参与比对。 */ parent?: { id: string; name?: string; measured?: MeasuredNode; compared?: boolean } } = {}): Difference[] {
   const result: Difference[] = []
   const tolerance = options.tolerance ?? POSITION_TOLERANCE
   const base = { block, node: spec.id, name: spec.name }
@@ -201,7 +291,8 @@ export function compareNode(block: string, spec: NodeSpec, actual: MeasuredNode,
   const numeric = (field: string, expected: number | undefined, value: number, level: Difference['level'] = 'fail', reason?: Difference['reason']) => {
     if (expected === undefined) return
     const delta = Math.abs(expected - value)
-    if (delta > tolerance) result.push({ ...base, field, expected: px(expected), actual: px(value), delta: round1(delta), level, weight: round1(delta), ...(level === 'hint' && reason ? { reason } : {}) })
+    // 位置字段记下方向，后面把一批朝同一方向偏了同样距离的节点归并到共同父容器。
+    if (delta > tolerance) result.push({ ...base, field, expected: px(expected), actual: px(value), delta: round1(delta), ...(field === 'x' || field === 'y' ? { signed: round1(value - expected) } : {}), level, weight: round1(delta), ...(level === 'hint' && reason ? { reason } : {}) })
   }
   // 文字节点没有显式宽高时随字体变化，尺寸差异只提示；显式尺寸与位置仍按容差判定。
   const horizontal = (fallback: Difference['level']): [Difference['level'], Difference['reason'] | undefined] => options.designUnreliable ? ['hint', 'overflow'] : fontMismatch ? ['hint', 'font'] : [fallback, undefined]
@@ -213,6 +304,8 @@ export function compareNode(block: string, spec: NodeSpec, actual: MeasuredNode,
   }
   const exact = (field: keyof typeof weights, expected: string | number | undefined, value: string | number | undefined, delta?: number) => {
     if (expected === undefined || value === undefined || String(expected) === String(value)) return
+    // 颜色各通道差 2 以内视为相同：主题色用 oklch 定义时，换算回 sRGB 的舍入会差 1，肉眼无法分辨。
+    if ((field === 'color' || field === 'background' || field === 'border') && sameColor(String(expected), String(value))) return
     result.push({ ...base, field, expected: String(expected), actual: String(value), delta, level: 'fail', weight: weights[field] + (delta ?? 0) })
   }
   if (spec.text !== undefined) {
@@ -243,7 +336,7 @@ export function compareNode(block: string, spec: NodeSpec, actual: MeasuredNode,
     if (scale > 1.25) result.push({ ...base, field: 'stretch', expected: '原图 ' + image.naturalWidth + '×' + image.naturalHeight, actual: '渲染 ' + px(rect.width) + '×' + px(rect.height) + '（放大 ' + round1(scale) + ' 倍，object-fit: ' + image.objectFit + '）', delta: round1(scale), level: 'fail', weight: weights.stretch + scale * 10 })
   }
   // 稿面位图（图片节点或带子元素的图片填充）必须用 reborn-image：原生 img、CSS 背景图都不算。
-  if (spec.bitmap && !actual.rebornImage) result.push({ ...base, field: 'reborn-image', expected: spec.bitmap === 'background' ? '图片填充用 RebornImage，子元素放进它的默认插槽' : '位图用 RebornImage（传稿面 width / height，mode 对应 object-fit）', actual: actual.image ? '原生 img' : '不是 RebornImage（可能是 CSS 背景图）', level: 'fail', weight: weights.bitmap })
+  if (options.library !== 'none' && spec.bitmap && !actual.rebornImage) result.push({ ...base, field: 'reborn-image', expected: spec.bitmap === 'background' ? '图片填充用 RebornImage，子元素放进它的默认插槽' : '位图用 RebornImage（传稿面 width / height，mode 对应 object-fit）', actual: actual.image ? '原生 img' : '不是 RebornImage（可能是 CSS 背景图）', level: 'fail', weight: weights.bitmap })
   // 由内容撑开（hug）的节点：宽度随字体变化，真正决定外观的是内边距。按钮、胶囊、标签写死 w-[…] 时内边距通常被改掉，这里逐边核对。
   if (spec.padding && styles.padding && (spec.sizing?.width === 'hug' || spec.sizing?.height === 'hug')) {
     const sides = ['上', '右', '下', '左']
@@ -251,11 +344,65 @@ export function compareNode(block: string, spec: NodeSpec, actual: MeasuredNode,
     const index = spec.padding.findIndex((value, side) => Math.abs(value - actualPadding[side]!) >= 1)
     if (index >= 0) result.push({ ...base, field: 'padding', expected: spec.padding.join(' ') + 'px', actual: actualPadding.map(round1).join(' ') + 'px（' + sides[index] + '边不同）', delta: round1(Math.abs(spec.padding[index]! - actualPadding[index]!)), level: 'fail', weight: weights.padding + Math.abs(spec.padding[index]! - actualPadding[index]!) })
   }
+  // flex 容器的子项间距：页面也用 gap 且取值不同才报——这是子节点一起偏移的直接原因；用 margin / space-x 实现间距的不在这里判，由位置比对兜底。
+  if (spec.gap !== undefined && /flex|grid/.test(styles.display ?? '')) {
+    const value = pxValue(/column/.test(styles.flexDirection ?? '') ? styles.rowGap : styles.columnGap)
+    if (value !== undefined && Math.abs(value - spec.gap) >= 1) result.push({ ...base, field: 'gap', expected: px(spec.gap), actual: px(value), delta: round1(Math.abs(value - spec.gap)), level: 'fail', weight: weights.gap + Math.abs(value - spec.gap) })
+  }
+  if (spec.opacity !== undefined && styles.opacity !== undefined) {
+    const value = Number(styles.opacity)
+    if (Number.isFinite(value) && Math.abs(value - spec.opacity) > 0.02) result.push({ ...base, field: 'opacity', expected: String(spec.opacity), actual: String(Math.round(value * 100) / 100), level: 'fail', weight: weights.opacity })
+  }
+  if (spec.shadow && styles.boxShadow !== undefined) {
+    const value = parseShadows(styles.boxShadow)
+    if (!sameShadows(spec.shadow, value)) result.push({ ...base, field: 'shadow', expected: spec.shadow.join('，'), actual: value ? value.join('，') : '没有阴影', level: 'fail', weight: weights.shadow })
+  }
+  if (spec.gradient && styles.backgroundImage !== undefined) {
+    const value = parseGradient(styles.backgroundImage)
+    const describe = (gradient: NonNullable<NodeSpec['gradient']>) => gradient.kind + '(' + [gradient.direction, ...gradient.stops].filter(Boolean).join(', ') + ')'
+    if (!value) result.push({ ...base, field: 'gradient', expected: describe(spec.gradient), actual: '不是渐变（' + (normalizeColor(styles.backgroundColor) ?? styles.backgroundColor ?? '无底色') + '）', level: 'fail', weight: weights.gradient })
+    else if (value.kind !== spec.gradient.kind || value.stops.length !== spec.gradient.stops.length || !value.stops.every((stop, index) => sameColor(spec.gradient!.stops[index]!, stop))) result.push({ ...base, field: 'gradient', expected: describe(spec.gradient), actual: describe(value), level: 'fail', weight: weights.gradient })
+    // 方向写法各家不同（90deg / to right），归一后仍不同只提示，由像素对照确认。
+    else if (gradientAngle(value) !== gradientAngle(spec.gradient)) result.push({ ...base, field: 'gradient', expected: describe(spec.gradient), actual: describe(value) + '（颜色一致，方向写法不同，请对照差异图确认）', level: 'hint', weight: 0 })
+  }
+  if (spec.truncate !== undefined && spec.text !== undefined && (styles.lineClamp !== undefined || styles.textOverflow !== undefined)) {
+    const clamp = Number(styles.lineClamp)
+    const value = Number.isInteger(clamp) && clamp > 0 ? clamp : styles.textOverflow === 'ellipsis' && styles.whiteSpace === 'nowrap' ? 1 : 0
+    if (value !== spec.truncate) result.push({ ...base, field: 'truncate', expected: spec.truncate === 1 ? '单行，超出显示省略号' : '最多 ' + spec.truncate + ' 行，超出截断', actual: value === 0 ? '没有截断（文案变长会撑开或换行）' : value === 1 ? '单行省略' : '最多 ' + value + ' 行', level: 'fail', weight: weights.truncate })
+  }
   if (spec.border) {
     const width = styles.borderStyle === 'none' || styles.borderStyle === undefined && styles.borderWidth === undefined ? 0 : pxValue(styles.borderWidth)
     // 浏览器把描边宽度吸附到整数设备像素（4.8px 读出 4px），容差放到 1px。
     if (width !== undefined && Math.abs(width - spec.border.width) >= 1) result.push({ ...base, field: 'borderWidth', expected: px(spec.border.width), actual: px(width), delta: round1(Math.abs(width - spec.border.width)), level: 'fail', weight: weights.border })
     else if (spec.border.color && styles.borderColor) exact('border', spec.border.color, normalizeColor(styles.borderColor) ?? styles.borderColor)
+  }
+  // 绝对定位的节点：按「相对稿面父节点的偏移」核对，并直接说出错位的原因。
+  // 相对区块根的 x / y 只能说「偏了多少」，模型往往靠加 margin、改数值反复试；真正的原因通常是没用绝对定位，或定位基准（relative 的祖先）不是稿面里的那个父节点。
+  const parent = options.parent
+  if (spec.absolute && parent && (spec.left !== undefined || spec.top !== undefined)) {
+    const moved = result.filter(item => item.field === 'x' || item.field === 'y')
+    if (parent.measured) {
+      const left = round1(actual.rect.x - parent.measured.rect.x), top = round1(actual.rect.y - parent.measured.rect.y)
+      const offLeft = spec.left !== undefined && Math.abs(left - spec.left) > tolerance, offTop = spec.top !== undefined && Math.abs(top - spec.top) > tolerance
+      const where = '「' + (parent.name ?? parent.id) + '」（' + parent.id + '）'
+      if (offLeft || offTop) {
+        const cause = styles.position !== undefined && !['absolute', 'fixed'].includes(styles.position)
+          ? '页面上它不是绝对定位（position: ' + styles.position + '），位置跟着文档流走。改法：这个元素加 absolute 并写 left / top，' + where + '对应的元素加 relative'
+          : actual.offsetParent !== undefined && actual.offsetParent !== parent.id
+            ? '定位基准不对：页面上它相对的是' + (actual.offsetParent ? ' ' + actual.offsetParent + ' ' : '一个没有标记的祖先') + '而不是稿面里的父节点。改法：给' + where + '对应的元素加 relative，并去掉夹在两者之间的其它 relative / transform 祖先'
+            : '定位基准是对的，数值不对。改法：把 left / top 直接改成稿面的值' + (spec.anchor ? '（稿面写法 ' + spec.anchor + '，贴右、贴底、居中的约束照它写）' : '') + '，不要用 margin 或 translate 去凑'
+        const delta = Math.max(offLeft ? Math.abs(left - spec.left!) : 0, offTop ? Math.abs(top - spec.top!) : 0)
+        // 本机缺稿面字体时，居中或贴右的文字节点左缘会随字宽变化：只有横向不对时降为提示。
+        const fontOnly = fontMismatch && !offTop && !!spec.anchor
+        for (const item of moved) result.splice(result.indexOf(item), 1)
+        result.push({ ...base, field: 'position', expected: '相对' + where + ' left ' + (spec.left === undefined ? '—' : px(spec.left)) + '、top ' + (spec.top === undefined ? '—' : px(spec.top)), actual: 'left ' + px(left) + '、top ' + px(top) + '。' + cause, delta: round1(delta), level: fontOnly ? 'hint' : 'fail', ...(fontOnly ? { reason: 'font' as const } : {}), weight: fontOnly ? 0 : POSITION_WEIGHT + delta })
+      } else if (parent.compared) {
+        // 相对父节点的位置是对的：它相对区块根的偏移是父节点带来的，父节点自己会被报出来，这里不重复。
+        for (const item of moved) result.splice(result.indexOf(item), 1)
+      }
+    } else if (moved.some(item => item.level === 'fail')) {
+      result.push({ ...base, field: 'position', expected: '相对父节点 ' + parent.id + ' 绝对定位', actual: '页面上找不到 data-design="' + parent.id + '" 的元素，无法判断定位基准；给承载这组定位内容的容器加上这个标记后重查', level: 'hint', weight: 0 })
+    }
   }
   return result
 }
@@ -387,22 +534,22 @@ function colorDelta(a: Uint8Array, b: Uint8Array, i: number, j: number): number 
  * 像素比对：预览图按截图宽度缩放后比较重叠区域，返回相似度与差异图（灰底，不同像素标红）。
  * 不做抗锯齿检测，文字边缘的渲染差异会计入，相似度只作为趋势指标。
  */
-export function diffImages(actual: Image, design: Image, threshold = PIXEL_THRESHOLD): { similarity: number; mismatched: number; total: number; scaled: boolean; diff: Image; width: number; height: number } {
+export function diffImages(actual: Image, design: Image, threshold = PIXEL_THRESHOLD): { similarity: number; mismatched: number; total: number; scaled: boolean; diff: Image; width: number; height: number; /** 每像素一字节，1 表示不一致；用来把差异聚成区域。 */ mask: Uint8Array } {
   const scaled = design.width !== actual.width
   const reference = scaled ? scaleImage(design, actual.width, Math.max(1, Math.round(design.height * actual.width / design.width))) : design
   const width = actual.width, height = Math.min(actual.height, reference.height)
   const maxDelta = 35215 * threshold * threshold
-  const diff = new Uint8Array(width * height * 4)
+  const diff = new Uint8Array(width * height * 4), mask = new Uint8Array(width * height)
   let mismatched = 0
   for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
     const i = (y * actual.width + x) * 4, j = (y * reference.width + x) * 4, o = (y * width + x) * 4
-    if (colorDelta(actual.data, reference.data, i, j) > maxDelta) { mismatched += 1; diff[o] = 255; diff[o + 1] = 0; diff[o + 2] = 0; diff[o + 3] = 255; continue }
+    if (colorDelta(actual.data, reference.data, i, j) > maxDelta) { mismatched += 1; mask[y * width + x] = 1; diff[o] = 255; diff[o + 1] = 0; diff[o + 2] = 0; diff[o + 3] = 255; continue }
     const alpha = actual.data[i + 3]! / 255
     const gray = 255 + ((actual.data[i]! * 0.29889531 + actual.data[i + 1]! * 0.58662247 + actual.data[i + 2]! * 0.11448223) * alpha + 255 * (1 - alpha) - 255) * 0.25
     diff[o] = diff[o + 1] = diff[o + 2] = Math.round(gray); diff[o + 3] = 255
   }
   const total = width * height
-  return { similarity: total ? Math.round((1 - mismatched / total) * 1000) / 1000 : 0, mismatched, total, scaled, diff: { width, height, data: diff }, width, height }
+  return { similarity: total ? Math.round((1 - mismatched / total) * 1000) / 1000 : 0, mismatched, total, scaled, diff: { width, height, data: diff }, width, height, mask }
 }
 
 export interface CompareInput {
@@ -414,6 +561,8 @@ export interface CompareInput {
   thresholdPx?: number
   /** 只比对这些区块（节点 ID）；缺省比对全部 status 为 ok 且有规格的区块。 */
   only?: string[]
+  /** 本次任务的组件库模式；none 时位图不要求用 RebornImage。 */
+  library?: ComponentLibrary
 }
 
 /** 完整审计：测量 → 逐节点比对 → 像素比对 → 写报告与差异图。 */
@@ -429,10 +578,37 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     if (!block.spec?.length) continue
     // 导出 HTML 的根常是 flex: 1 或 align-self: stretch 而没有宽度，单独渲染会撑满视口；设计宽度按 区块宽度 → 规格根宽度 → 预览图宽度 取。
     const designWidth = block.width ?? block.spec[0]?.width ?? await previewWidth(root, block)
-    jobs.push({ nodeId: block.nodeId, ids: [...new Set([block.nodeId, ...block.spec.map(node => node.id)])], exportHtml: block.html ? await inside(root, block.html).catch(() => undefined) : undefined, width: designWidth === undefined ? undefined : Math.round(designWidth) })
+    jobs.push({ nodeId: block.nodeId, ids: [...new Set([block.nodeId, ...block.spec.map(node => node.id), ...block.spec.filter(node => node.absolute && node.parent).map(node => node.parent!)])], exportHtml: block.html ? await inside(root, block.html).catch(() => undefined) : undefined, width: designWidth === undefined ? undefined : Math.round(designWidth) })
   }
   if (!jobs.length) throw new Error('预读清单里没有带规格表的区块，请重新读取设计稿（需求里写「重新读取」）后再比对')
-  const measured = await input.measurer({ url, width, height, blocks: jobs })
+  // 整页位置：把设计稿页面结构按各区块的实际尺寸重排成骨架页，量出区块在稿面整页里的位置。只比部分区块时不做。
+  let layoutSkipped = '', widthsReliable = true
+  let page: MeasureJob['page']
+  if (input.only) layoutSkipped = '本次只比对部分区块'
+  else {
+    let tree: ReturnType<typeof designRoot>
+    try { const html = await readOptional(root, manifest.root.html, 8_000_000); tree = html ? designRoot(parseNodeTree(html)) : undefined }
+    catch (error) { tree = undefined }
+    if (!tree) layoutSkipped = '读不到设计稿根结构 ' + manifest.root.html
+    else {
+      const known = new Map<string, { explicit: { width?: number; height?: number }; preview?: { width: number; height: number } }>()
+      for (const block of manifest.blocks) if (block.status === 'ok') known.set(block.nodeId, { explicit: { width: block.width, height: block.height }, preview: await previewSize(root, block) })
+      const skeletonRoot = tree
+      page = {
+        rootId: manifest.root.nodeId, ids: [...new Set([manifest.root.nodeId, ...jobs.map(job => job.nodeId)])],
+        build: rendered => {
+          const sizes = new Map<string, { width?: number; height?: number }>()
+          for (const [id, entry] of known) {
+            const size = designSize(entry.explicit, entry.preview, rendered[id])
+            if (!size.widthReliable) widthsReliable = false
+            sizes.set(id, { width: size.width, height: size.height })
+          }
+          return pageSkeleton(skeletonRoot, sizes)
+        },
+      }
+    }
+  }
+  const measured = await input.measurer({ url, width, height, blocks: jobs, ...(page ? { page } : {}) })
   warnings.push(...measured.warnings)
   // 设计稿本身放大的位图（补导出证实原图就这么大）：页面按同样倍数放大不算拉伸。
   const designScaled = new Set(manifest.blocks.flatMap(block => block.assets.filter(asset => asset.scaledByDesign).map(asset => asset.path.split('/').pop()!)))
@@ -451,15 +627,18 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     // 导出 HTML 在回落字体下 nowrap 文字撑宽、内容溢出根盒时，渲染出的位置不代表稿面：只作提示，尺寸退回规格表。
     const overflow = designRoot && ((designRoot.scrollWidth ?? 0) > designRoot.rect.width + tolerance || (designRoot.scrollHeight ?? 0) > designRoot.rect.height + tolerance)
     if (overflow) { report.designOverflow = true; warnings.push(block.name + '（' + block.nodeId + '）：导出 HTML 渲染时内容溢出（' + Math.round(designRoot.scrollWidth ?? 0) + '×' + Math.round(designRoot.scrollHeight ?? 0) + ' > ' + Math.round(designRoot.rect.width) + '×' + Math.round(designRoot.rect.height) + '，常见于回落字体撑宽 nowrap 文字），该块位置差异只作提示，尺寸按规格表比对') }
-    const unmeasured: string[] = []
+    const unmeasured: string[] = [], own: Difference[] = []
+    const names = new Map(block.spec.map(item => [item.id, item.name] as const))
     for (const spec of block.spec) {
       const actual = result.nodes[spec.id]
       if (!actual) { unmeasured.push(spec.id); continue }
       report.measured += 1
-      const found = compareNode(block.nodeId, spec, actual, actualRoot, result.design?.[spec.id], designRoot, { tolerance, designUnreliable: !!overflow, designScaled })
-      for (const item of found) { if (item.level === 'fail') report.failures += 1; else report.hints += 1 }
-      differences.push(...found)
+      own.push(...compareNode(block.nodeId, spec, actual, actualRoot, result.design?.[spec.id], designRoot, { tolerance, designUnreliable: !!overflow, designScaled, library: input.library, ...(spec.absolute && spec.parent ? { parent: { id: spec.parent, name: names.get(spec.parent), measured: result.nodes[spec.parent], compared: names.has(spec.parent) } } : {}) }))
     }
+    // 三个以上节点朝同一方向偏了同样的距离：归并成一条，指向共同的父容器（它的 padding / gap / 对齐才是原因）。
+    const found = collapseOffsets(own, block.nodeId, block.spec)
+    for (const item of found) { if (item.level === 'fail') report.failures += 1; else report.hints += 1 }
+    differences.push(...found)
     // 文字、图标、位图和带内边距的节点必须能测到：字号、图标与文字的间距、图片尺寸都只能在这些节点上核对。
     // 只标区块根会让这些差异全部漏掉，因此缺 data-design 本身算失败（列表项按节点 ID 逐项绑定）。
     for (const id of unmeasured) {
@@ -473,6 +652,28 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     if (unmeasured.length > 50) report.unmeasured.push('…另 ' + (unmeasured.length - 50) + ' 个')
     await pixelCompare(root, block, result, report)
   }
+  // 整页位置：区块在设计稿整页（骨架页）与实现页面里的位置，纵向按与上方区块的间距比，横向按到页面左缘的距离比。
+  let layout: CompareResult['layout']
+  const designPage = measured.page?.design, designPageRoot = designPage?.[manifest.root.nodeId]?.rect
+  if (layoutSkipped || !designPage || !designPageRoot) layout = { compared: 0, rootMeasured: false, offset: { x: 0, y: 0 }, skipped: layoutSkipped || '测量函数没有返回整页布局（Playwright 渲染骨架页失败时见 warnings）' }
+  else {
+    const actualPageRoot = measured.page?.root?.rect
+    const placed: PlacedBlock[] = []
+    for (const block of candidates) {
+      const design = designPage[block.nodeId]?.rect, actual = measured.blocks.find(item => item.nodeId === block.nodeId)?.nodes[block.nodeId]?.rect
+      if (!design || !actual) continue
+      placed.push({ nodeId: block.nodeId, name: block.name, design: { x: design.x - designPageRoot.x, y: design.y - designPageRoot.y, width: design.width, height: design.height }, actual: { x: actual.x - (actualPageRoot?.x ?? 0), y: actual.y - (actualPageRoot?.y ?? 0), width: actual.width, height: actual.height } })
+    }
+    const outcome = compareLayout(placed, { tolerance, rootMeasured: !!actualPageRoot, rootId: manifest.root.nodeId })
+    for (const item of outcome.differences) {
+      // 有区块的设计宽度只能取自浏览器渲染（没有稿面显式宽度，也没有预览图）时，它右边区块的横向位置受字体影响，只提示。
+      if (item.field === 'page-x' && item.level === 'fail' && !widthsReliable) { item.level = 'hint'; item.weight = 0; item.actual += '（部分区块的设计宽度取自浏览器渲染，受字体影响，只作提示）' }
+      const report = blocks.find(block => block.nodeId === item.block)
+      if (report) { if (item.level === 'fail') report.failures += 1; else report.hints += 1 }
+      differences.push(item)
+    }
+    layout = { compared: outcome.compared, rootMeasured: !!actualPageRoot, offset: outcome.offset }
+  }
   differences.sort((a, b) => (a.level === b.level ? b.weight - a.weight : a.level === 'fail' ? -1 : 1))
   const measuredBlocks = blocks.filter(block => block.status === 'ok')
   const similarities = measuredBlocks.map(block => block.pixel?.similarity).filter((value): value is number => value !== undefined)
@@ -481,21 +682,40 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     failures: differences.filter(item => item.level === 'fail').length, hints: differences.filter(item => item.level === 'hint').length,
     fontHints: differences.filter(item => item.reason === 'font').length, overflowHints: differences.filter(item => item.reason === 'overflow').length,
     similarity: similarities.length ? Math.round(similarities.reduce((sum, value) => sum + value, 0) / similarities.length * 1000) / 1000 : undefined,
+    layoutFailures: differences.filter(item => item.level === 'fail' && (item.field === 'page-x' || item.field === 'page-y')).length,
   }
   const ready = issues.length === 0 && summary.failures === 0 && measuredBlocks.length === blocks.length
   const next = ready ? '几何与样式比对全部在容差内。像素相似度只反映趋势（字体渲染差异会计入），请对照 ' + COMPARE_DIR + '/ 下的差异图确认；再调用 design_review(stage=verify) 登记证据。'
     : round >= 3 ? '已比对 ' + round + ' 轮。把仍未消除的差异（节点、字段、设计值、实际值与原因）写进 ' + CHECKLIST_PATH + ' 的「四、剩余差异」，报告中如实说明，不得宣称 1:1。'
-    : '按差异清单从权重最高的开始修复（缺少 data-design 的区块根先补属性），再调用 design_review(stage=compare) 重查；最多三轮，第 ' + round + ' 轮。'
-  const full = { stage: 'compare' as const, generatedAt: new Date().toISOString(), round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences, summary }
+    : '按差异清单从上往下修复，先因后果：page-x / page-y（区块在整页里的位置）与带 count 的合并项（一批子节点一致偏移，改 node 指向的父容器）排在最前，改完它们后面许多单节点差异会一起消失；缺少 data-design 的区块根先补属性。相似度偏低的区块看 blocks[].pixel.hotspots 定位。再调用 design_review(stage=compare) 重查；最多三轮，第 ' + round + ' 轮。'
+  const full = { stage: 'compare' as const, generatedAt: new Date().toISOString(), round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences, summary, layout }
   await writeJsonAtomic(root, COMPARE_REPORT_PATH, full)
-  return { stage: 'compare', ready, round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, report: COMPARE_REPORT_PATH, next }
+  return { stage: 'compare', ready, round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, layout, report: COMPARE_REPORT_PATH, next }
 }
 
 /** 预览图的像素宽度（MasterGo 按节点实际尺寸渲染，1 倍导出时即设计宽度）；读不到返回 undefined。 */
 async function previewWidth(root: string, block: BlockRecord): Promise<number | undefined> {
+  return (await previewSize(root, block))?.width
+}
+
+/** 预览图的像素尺寸；读不到返回 undefined。 */
+async function previewSize(root: string, block: BlockRecord): Promise<{ width: number; height: number } | undefined> {
   if (!block.screenshot?.path) return undefined
-  try { return imageSize(await readFile(await inside(root, block.screenshot.path)), block.screenshot.path)?.width }
+  try { return imageSize(await readFile(await inside(root, block.screenshot.path)), block.screenshot.path) }
   catch (error) { return undefined }
+}
+
+/**
+ * 区块在设计稿里的尺寸，按可信度取：稿面显式写的宽高 → MasterGo 预览图的像素尺寸 → 导出 HTML 在浏览器里渲染出的尺寸。
+ * 预览图四周比渲染结果各多出同样的一圈（阴影外扩）时用渲染结果。
+ * @returns widthReliable 为 false 表示宽度只能取自浏览器渲染（受本机字体影响）。
+ */
+export function designSize(explicit: { width?: number; height?: number }, preview: { width: number; height: number } | undefined, rendered: { width: number; height: number } | undefined): { width?: number; height?: number; widthReliable: boolean } {
+  const outset = preview && rendered ? { x: preview.width - rendered.width, y: preview.height - rendered.height } : undefined
+  // 两边各外扩同样的量（2–128px）：预览图带了阴影或外发光，节点盒以渲染结果为准。
+  const shadowed = !!outset && outset.x >= 2 && outset.y >= 2 && outset.x <= 128 && outset.y <= 128 && Math.abs(outset.x - outset.y) <= 4
+  const measured = shadowed ? rendered : preview ?? rendered
+  return { width: explicit.width ?? measured?.width, height: explicit.height ?? measured?.height, widthReliable: explicit.width !== undefined || !!preview || !rendered }
 }
 
 /** 区块截图与预览图的像素比对；预览图缺失或格式不支持时只记录原因。 */
@@ -516,6 +736,26 @@ async function pixelCompare(root: string, block: BlockRecord, result: BlockMeasu
     const diffImage = COMPARE_DIR + '/' + slug + '-diff.png'
     await writeFile(join(root, diffImage), encodePng(diff.diff))
     report.pixel = { similarity: diff.similarity, mismatched: diff.mismatched, total: diff.total, width: diff.width, height: diff.height, designWidth: design.width, designHeight: design.height, scaled: diff.scaled, ...(cropped ? { cropped: true } : {}), diffImage, actualImage }
+    // 差异成片的区域 → 落在其中的节点：不能看图的模型也知道该去改哪里；稿面有而页面上没找到的节点单独列出。
+    const rootRect = result.nodes[block.nodeId]?.rect
+    if (diff.mismatched > 0 && rootRect) {
+      const names = new Map((block.spec ?? []).map(spec => [spec.id, spec.name ?? spec.text ?? ''] as const))
+      const label = (id: string) => id + (names.get(id) ? ' ' + names.get(id)!.slice(0, 24) : '')
+      const actualRects = new Map(Object.entries(result.nodes).filter(([id]) => id !== block.nodeId).map(([id, node]) => [id, { x: node.rect.x - rootRect.x, y: node.rect.y - rootRect.y, width: node.rect.width, height: node.rect.height }] as const))
+      const designRootRect = result.design?.[block.nodeId]?.rect
+      const designRects = new Map(designRootRect ? Object.entries(result.design ?? {}).filter(([id]) => id !== block.nodeId && !result.nodes[id]).map(([id, node]) => [id, { x: node.rect.x - designRootRect.x, y: node.rect.y - designRootRect.y, width: node.rect.width, height: node.rect.height }] as const) : [])
+      const hotspots = diffRegions(diff.mask, diff.width, diff.height).map((region): Hotspot => {
+        const designOnly = nodesIn(region, designRects).map(label)
+        return { x: region.x, y: region.y, width: region.width, height: region.height, share: Math.round(region.mismatched / diff.mismatched * 100) / 100, nodes: nodesIn(region, actualRects).map(label), ...(designOnly.length ? { designOnly } : {}) }
+      })
+      if (hotspots.length) report.pixel.hotspots = hotspots
+    }
+    // 相似度偏低的区块另存并排对照图，给人或支持图片的模型逐块复核。
+    if (diff.similarity < 0.9) {
+      const sideImage = COMPARE_DIR + '/' + slug + '-side.png'
+      await writeFile(join(root, sideImage), encodePng(sideBySide(cropped ?? design, actual, diff.diff)))
+      report.pixel.sideImage = sideImage
+    }
   } catch (error) { report.pixelIssue = '像素比对失败：' + (error instanceof Error ? error.message : String(error)) }
 }
 
