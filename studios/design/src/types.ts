@@ -26,6 +26,7 @@ export interface Workspace {
   root: string
   sessionId: string
   mappings: Mapping[]
+  /** 旧版「项目预览」保存的本机地址；页面已不再提供预览，字段只为读取已有的项目记录而保留。 */
   previewUrl: string
   /** 本项目的组件库模式：reborn 使用 Reborn 组件库，none 不使用组件库；缺省或空串表示未设置，按默认使用 Reborn。 */
   library?: 'reborn' | 'none' | ''
@@ -73,7 +74,6 @@ export interface Snapshot {
   workspace: Workspace | null
   components: Component[]
   connections: Record<'mastergo' | 'reborn', ConnectionStatus>
-  preview?: PreviewState
   source?: { kind: string; root: string; commit: string; contentCommit?: string; repository: string; knowledge?: 'repository' | 'builtin' }
   /** 配置流程各步骤最近一次「测试连接」的结果，按步骤保存。 */
   tests?: Partial<Record<SetupTarget, SetupTest>>

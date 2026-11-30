@@ -25,6 +25,8 @@ import type { Host, DesignAgent, AgentContext } from './host.ts'
 import { nestedToolExecutor } from './toolExecution.ts'
 import { syncSource, locateSource } from './source.ts'
 import { Previews, type PreviewHost } from './preview.ts'
+import { applyEngineering } from './engineering/index.ts'
+import { studioTasks } from './engineering/prompt.ts'
 import { plainStructureHints, projectUiPackages, resolveLibrary, type ComponentLibrary, type LibraryChoice } from './library.ts'
 
 /** 清单原文，供来源凭据核对；文件不存在时为空串（核对必然不通过）。 */
@@ -110,6 +112,12 @@ export async function apply(ctx: Host): Promise<void> {
   try { if (!config.reborn.command) await connectReborn() }
   catch (error) { /* Connections 保留失败状态，设置页可重试。 */ }
 
+  // 项目研发（原研发工作室）：代码知识图谱、项目体检、迭代方案与编码准则，界面在「项目工作区」里。
+  // 它出错不该连累设计稿流程：注册失败时页面上的研发工作台报告原因，其余功能照常。
+  let engineering: Awaited<ReturnType<typeof applyEngineering>> | undefined, engineeringIssue = ''
+  try { engineering = await applyEngineering(ctx, { skillsDir: fileURLToPath(new URL('../skills/', import.meta.url)), tasks: studioTasks() }) }
+  catch (error) { engineeringIssue = error instanceof Error ? error.message : String(error) }
+
   /** 配置流程各步骤最近一次测试结果；设置变化后对应步骤的结果作废。 */
   const tests = new Map<SetupTarget, SetupTest>()
 
@@ -133,7 +141,7 @@ export async function apply(ctx: Host): Promise<void> {
       workspace: project ? await store.workspace(project.root) : null,
       components: await catalog(join(sourceRoot() || builtin, 'knowledge')),
       connections: { ...connections.snapshot(), mastergo: selected?.agent ? scoped.peek(selected.agent)?.snapshot().mastergo ?? connections.snapshot().mastergo : connections.snapshot().mastergo },
-      preview: project ? await previews.snapshot(project.root) : undefined, source: source(), tests: Object.fromEntries(tests) }
+      source: source(), tests: Object.fromEntries(tests) }
   }
   ctx.effect(() => ctx.sessionProjections.register(participation), '设计工作室：会话参与投影')
   ctx.effect(() => ctx.systemPrompt.section({ name: 'studio-design-workspace', order: 920, interpolate: false,
@@ -280,7 +288,7 @@ export async function apply(ctx: Host): Promise<void> {
     description: '固定还原流程的检查：plan 登记节点语义、项目或 Reborn 组件、全部导出素材和应验证交互；check 核对实际组件与原图，按映射表与 Reborn 知识库的结构判定核对组件标签及必须写的属性，并执行知识库的模板用法规则（不存在的 ui 键、用 ui 覆盖仿造已有变体）；compare 用浏览器在设计稿基准宽度实测模板里 data-design 节点的位置、尺寸、字号、颜色、圆角、描边、阴影、渐变、不透明度、文字截断与 flex 间距并与预读规格表比对，把设计稿页面结构按各区块实际尺寸重排后核对区块在整页里的位置（page-x / page-y），把一批朝同一方向偏了同样距离的节点归并到共同父容器，再把区块截图与预览图做像素比对并把不一致的区域对应到节点（hotspots），相似度低的区块另存并排对照图，输出按「先因后果」排序的清单（位置尺寸容差 2px，颜色各通道容差 2，其余精确，字体族只提示）；interact 由工作室在宿主侧用浏览器按 docs/design/interactions.yaml 已填写条目执行交互（trigger 翻译为 点击 / 悬停 / 输入 / 按键 / 滚动，response 里的 出现 / 消失 / 文字 / aria 属性 / 路由 作断言），前后截图写到 docs/design/screenshots/，另截 390 宽窄屏整页图，报告写 docs/design/interaction-report.json；verify 登记证据，有 interact 报告时直接采用其结果与截图。check 与 verify 不修改项目，compare 只把报告与差异图写进 docs/design/compare。本会话的任务不使用组件库（design_workspace 返回 library.value 为 none）时：plan 的 source 用 native 或 project，check 不核对 Reborn 组件与取值，改查原生写法（可点击的 div / span 算问题），compare 不要求位图用 RebornImage。',
     parameters: { type: 'object', properties: {
       stage: { type: 'string', enum: ['plan', 'check', 'compare', 'interact', 'verify'] },
-      url: { type: 'string', maxLength: 512, description: 'compare / interact：预览地址（本机回环地址）；缺省读实现清单「预览地址」行，再回退到工作室预览设置' },
+      url: { type: 'string', maxLength: 512, description: 'compare / interact：预览地址（本机回环地址）；缺省读实现清单「预览地址」行；地址不可达时工作室用项目自己的 dev 脚本在宿主侧启动' },
       blocks: { type: 'array', maxItems: 100, items: { type: 'string', maxLength: 128 }, description: 'compare：只比对这些区块节点 ID' },
       requirements: { type: 'array', maxItems: 100, items: { type: 'object', properties: { node: { type: 'string', maxLength: 256 }, component: { type: 'string', maxLength: 128 }, file: { type: 'string', maxLength: 2048 }, source: { type: 'string', enum: ['project', 'reborn', 'custom', 'native'], description: 'reborn = Reborn 组件；project = 项目已有组件（evidence 填源码路径）；custom = 自定义并说明依据；native = 不使用组件库的任务里的原生标签或本次新写的组件' }, pattern: { type: 'string', enum: [...reviewPatterns] }, evidence: { type: 'string', maxLength: 2048 } }, required: ['node', 'component', 'file'], additionalProperties: false } },
       assets: { type: 'array', maxItems: 200, items: { type: 'object', properties: { node: { type: 'string', maxLength: 256 }, exported: { type: 'string', maxLength: 2048 }, used: { type: 'string', maxLength: 2048 } }, required: ['node', 'exported', 'used'], additionalProperties: false } },
@@ -302,8 +310,8 @@ export async function apply(ctx: Host): Promise<void> {
       }
       const result = args.stage === 'plan' ? await reviews.plan(agent, project.root, args)
         : args.stage === 'check' ? await reviews.check(agent, project.root) : args.stage === 'verify' ? await reviews.verify(agent, project.root, args)
-        : args.stage === 'compare' ? await reviews.compare(agent, project.root, args, { measurer: await measurerFor(project.root, execution.signal), workspaceUrl: (await store.workspace(project.root)).previewUrl || undefined, fallbackUrl: project.framework === 'Nuxt' ? 'http://localhost:3000/' : undefined, startPreview: () => startPreview(project, agent.session.id, execution.signal) })
-        : args.stage === 'interact' ? await reviews.interact(agent, project.root, args, { open: await driverFor(project.root, execution.signal), signal: execution.signal, workspaceUrl: (await store.workspace(project.root)).previewUrl || undefined, fallbackUrl: project.framework === 'Nuxt' ? 'http://localhost:3000/' : undefined, startPreview: () => startPreview(project, agent.session.id, execution.signal) }) : null
+        : args.stage === 'compare' ? await reviews.compare(agent, project.root, args, { measurer: await measurerFor(project.root, execution.signal), fallbackUrl: project.framework === 'Nuxt' ? 'http://localhost:3000/' : undefined, startPreview: () => startPreview(project, agent.session.id, execution.signal) })
+        : args.stage === 'interact' ? await reviews.interact(agent, project.root, args, { open: await driverFor(project.root, execution.signal), signal: execution.signal, fallbackUrl: project.framework === 'Nuxt' ? 'http://localhost:3000/' : undefined, startPreview: () => startPreview(project, agent.session.id, execution.signal) }) : null
       if (!result) throw new Error('未知检查阶段')
       execution.signal.throwIfAborted()
       return JSON.stringify(result)
@@ -385,13 +393,11 @@ export async function apply(ctx: Host): Promise<void> {
     } else if (input.action === 'connect') {
       if (input.target !== 'reborn') throw new Error('MasterGo 会在当前会话发起设计任务时自动连接')
       await connections.disconnect('reborn'); await connectReborn()
-    } else if (input.action === 'preview-start' || input.action === 'preview-stop' || input.action === 'save-workspace') {
+    } else if (input.action === 'save-workspace') {
       const selected = context(input.sessionId)
       if (!selected) throw new Error('请先在 dsh 工作区打开项目会话')
       const project = await inspectProject(selected.root)
-      if (input.action === 'preview-start') await previews.start(project, selected.sessionId, text(input.script, 128))
-      else if (input.action === 'preview-stop') await previews.stop(project.root)
-      else await store.saveWorkspace(project.root, input.workspace)
+      await store.saveWorkspace(project.root, input.workspace)
     } else if (input.action !== 'snapshot' && input.action !== 'refresh') throw new Error('未知工作室操作')
     return snapshot(input.sessionId)
   }
@@ -400,9 +406,9 @@ export async function apply(ctx: Host): Promise<void> {
     res.end(JSON.stringify(value))
   }
   ctx.effect(() => ctx.studioProjects.register({ id: 'design', ...STUDIO_PROJECT, root: fileURLToPath(new URL('../static/', import.meta.url)), async handle(req: IncomingMessage, res, path) {
-    if (path !== 'api') return false
+    if (path !== 'api' && path !== 'eng') return false
     try {
-      if (req.method === 'GET') { send(res, 200, await snapshot()); return true }
+      if (path === 'api' && req.method === 'GET') { send(res, 200, await snapshot()); return true }
       if (req.method !== 'POST') { send(res, 405, { error: '仅支持 GET 与 POST' }); return true }
       if (req.headers['sec-fetch-site'] === 'cross-site' || req.headers['content-type']?.split(';')[0] !== 'application/json') { send(res, 403, { error: '请求来源或格式无效' }); return true }
       let size = 0
@@ -410,6 +416,12 @@ export async function apply(ctx: Host): Promise<void> {
       for await (const chunk of req) { size += chunk.length; if (size > 256_000) { send(res, 413, { error: '配置内容过大' }); return true }; chunks.push(chunk) }
       const input = object(JSON.parse(Buffer.concat(chunks).toString('utf8')))
       text(input.action, 64)
+      // 研发接口不进配置队列：建图、体检可能持续几十秒，不能挡住设置页的请求。
+      if (path === 'eng') {
+        if (!engineering) throw new Error('研发工作台没有启动：' + engineeringIssue)
+        send(res, 200, await engineering.dispatch(input))
+        return true
+      }
       send(res, 200, await enqueue(() => dispatch(input)))
     } catch (error) { send(res, 400, { error: error instanceof Error ? error.message : '工作室操作失败，请查看 dsh 日志' }) }
     return true

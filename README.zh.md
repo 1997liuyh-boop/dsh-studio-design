@@ -20,6 +20,7 @@
 - 按项目会话登记导出的图标与图片、组件决策、设计规则和实现证据。
 - 在项目预览可访问时执行 plan、check、compare、interact、verify，生成几何、像素和交互报告。compare 除逐节点的尺寸、位置与样式（含阴影、渐变、不透明度、文字截断、flex 间距）外，还核对区块在整页里的位置，把一批一致的偏移归并到共同父容器，并把像素差异对应到节点。
 - 隔离每个项目会话的 MasterGo 连接、组件映射和预览证据。
+- 「项目工作区」里的研发工作台（原独立的研发工作室，0.6.0 起并入）：跟随当前会话的项目，提供项目总览（质量、依赖、迭代情况与改动难度的体检）、代码探索（知识图谱画布、架构、执行流程、路由、循环依赖、路径追踪）、改动分析、迭代方案与编码准则。会话里用 `eng_workspace`、`eng_graph`、`eng_plan` 三个工具和十个 `eng-*` 技能，快捷任务写作 `@设计工作室:建立知识图谱`、`@设计工作室:分析需求文档` 等。这部分不需要 MasterGo 与组件库。
 - 通过 `@设计工作室` 或 `@studio:design` 发送快捷任务，不创建第二个聊天。
 
 ## 安装
@@ -51,6 +52,10 @@ npm run pack
 
 状态样式表只来自稿面里实际出现的节点：稿面没有画出来的状态（如只给了默认态的按钮）无从得知，需要在需求里补充对应状态的链接。整页位置比对靠导出结构在浏览器里重排，区块既没有显式宽度也没有预览图时，横向位置只作提示。几何审计不调用视觉模型；相似度偏低的区块会另存并排对照图，供人或支持图片输入的模型复核。
 
+页面只负责配置与查看：任务在项目会话里用 `@设计工作室:<任务>` 发起，页面上不再有「发起任务」；也不再提供「项目预览」面板，几何审计需要预览时由工作室用项目自己的 dev 脚本在宿主侧启动。
+
+从独立的研发工作室迁移：图谱缓存与编码准则设置沿用原来的数据目录（`DSH_HOME/studio/engineering`），项目里的 `docs/iterations/`、`docs/engineering/` 不受影响。升级到 0.6.0 后请卸载 `dsh-studio-engineering`；两者同时安装时，研发工具仍由独立的那一个提供，「项目工作区」里会给出提示。图谱只解析 TypeScript、JavaScript 与 Vue，结论来自静态分析与提交记录，删除「没有被用到」的代码前要用文本搜索确认。
+
 ## 来源与许可
 
-宿主为 [1997liuyh-boop/deepseek-harness](https://github.com/1997liuyh-boop/deepseek-harness)，组件知识库来自 [1997liuyh-boop/Reborn-UI](https://github.com/1997liuyh-boop/Reborn-UI)，MasterGo 接入遵循 [Vibe MCP 文档](https://mastergo.com/help/ai-features/vibe-mcp.html)。固定提交、适配信息和许可记录见 [UPSTREAM.json](UPSTREAM.json)、[REBORN-SNAPSHOT.json](REBORN-SNAPSHOT.json) 和 [SDK-SNAPSHOT.json](SDK-SNAPSHOT.json)。本仓库原创集成代码采用 MIT 许可，详见 [LICENSE](LICENSE)。
+宿主为 [1997liuyh-boop/deepseek-harness](https://github.com/1997liuyh-boop/deepseek-harness)，组件知识库来自 [1997liuyh-boop/Reborn-UI](https://github.com/1997liuyh-boop/Reborn-UI)，MasterGo 接入遵循 [Vibe MCP 文档](https://mastergo.com/help/ai-features/vibe-mcp.html)。固定提交、适配信息和许可记录见 [UPSTREAM.json](UPSTREAM.json)、[REBORN-SNAPSHOT.json](REBORN-SNAPSHOT.json) 和 [SDK-SNAPSHOT.json](SDK-SNAPSHOT.json)。研发工作台随包分发的第三方内容与方法、设计上的参考来源见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。本仓库原创集成代码采用 MIT 许可，详见 [LICENSE](LICENSE)。

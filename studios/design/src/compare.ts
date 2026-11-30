@@ -210,7 +210,7 @@ export function checklistPreviewUrl(markdown: string | null): string | undefined
   return url && loopback.test(url) ? url : undefined
 }
 
-/** 预览地址只接受回环地址：工具参数 → 实现清单 → 工作室预览设置 → 框架默认。 */
+/** 预览地址只接受回环地址：工具参数 → 实现清单 → 框架默认（workspaceUrl 是旧版页面保存的地址，现在不再传入）。 */
 export function resolvePreviewUrl(options: { override?: unknown; checklist: string | null; workspaceUrl?: string; fallback?: string }): string {
   const override = options.override === undefined ? '' : text(options.override, 512).trim()
   const candidate = override || checklistPreviewUrl(options.checklist) || options.workspaceUrl || options.fallback || ''

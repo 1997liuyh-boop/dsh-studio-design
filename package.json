@@ -1,9 +1,9 @@
 {
   "name": "dsh-studio-design",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "type": "module",
   "license": "MIT",
-  "description": "MasterGo 与 Reborn UI 设计协作工作室",
+  "description": "MasterGo 与 Reborn UI 设计协作、项目代码图谱与迭代方案工作室",
   "engines": {
     "node": ">=22.19",
     "dsh": "0.2.1-rc.2 || >=0.2.2-rc.1 <0.2.2"
@@ -28,7 +28,9 @@
     "README.md",
     "LICENSE",
     "UPSTREAM.json",
-    "scripts/start.ps1"
+    "scripts/start.ps1",
+    "skills",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "dsh": {
     "bundle": {
@@ -92,10 +94,13 @@
     "postcss": "8.5.32",
     "react": "19.2.6",
     "tailwindcss": "4.3.3",
+    "tree-sitter-javascript": "0.25.0",
+    "tree-sitter-typescript": "0.23.2",
     "tsx": "4.22.4",
     "typescript": "6.0.3",
     "vue": "3.5.42",
     "vue-tsc": "3.2.5",
+    "web-tree-sitter": "0.27.2",
     "zod": "3.25.76"
   }
 }

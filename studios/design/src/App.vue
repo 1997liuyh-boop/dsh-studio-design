@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { DshSelectOption, SetupTarget, SetupTest, Snapshot } from './types.ts'
-import { rpc } from './session.ts'
 import { pickDirectory, workspaceContext } from './picker.ts'
 import { mastergoAdapter, mastergoForm, mastergoSpec } from './mastergo.ts'
-import { builtInPrompts, designTaskRequest, designTasks } from './prompt.ts'
+import { builtInPrompts } from './prompt.ts'
 import DshSelect from './DshSelect.vue'
+import ProjectWorkbench from './engineering/page/ProjectWorkbench.vue'
 
 /** GitHub 来源的默认地址：设计工作室每次发布都会把完整知识库同步到这个仓库的 knowledge 分支。 */
 const PUBLISHED_REPOSITORY = 'https://github.com/1997liuyh-boop/dsh-studio-design'
@@ -15,9 +15,8 @@ const MAGIC_DOC = 'https://mastergo.com/help/ai-features/magic-mcp.html'
 const state = ref<Snapshot | null>(null), selected = ref<{ sessionId: string; root: string } | null>(null)
 const busy = ref(false), settingsOpen = ref(true), error = ref(''), status = ref('')
 const testing = ref<SetupTarget | ''>('')
-const nodeLink = ref(''), promptsOpen = ref(false), promptId = ref('generate')
+const promptsOpen = ref(false), promptId = ref('generate')
 const prompts = builtInPrompts()
-const tasks = designTasks()
 const selectedPrompt = computed(() => prompts.find(item => item.id === promptId.value) ?? prompts[0]!)
 const promptOptions = computed<DshSelectOption[]>(() => prompts.map(item => ({ value: item.id, label: item.title })))
 const rebornSource = ref('builtin'), rebornRoot = ref(''), repository = ref(''), sourceRef = ref('')
@@ -25,13 +24,6 @@ const rebornSource = ref('builtin'), rebornRoot = ref(''), repository = ref(''),
 const readMethod = ref<'vibe' | 'magic' | 'custom'>('vibe'), mastergoToken = ref('')
 const mastergoAddress = ref(''), mastergoVersion = ref('')
 const mastergoCommand = ref(''), mastergoArgs = ref('[]'), rebornCommand = ref(''), rebornArgs = ref('[]')
-const script = ref(''), preview = ref(''), renderedPreview = ref(''), showLogs = ref(false)
-const previewDirty = ref(false)
-const scripts = computed(() => Object.entries(state.value?.project?.scripts ?? {}))
-const scriptOptions = computed<DshSelectOption[]>(() => scripts.value.map(([name, command]) => ({ value: name, label: name, description: command })))
-const configured = computed(() => !!selected.value && state.value?.context?.sessionId === selected.value.sessionId && !!state.value.project)
-const previewActive = computed(() => ['starting', 'running', 'ready', 'stopping'].includes(state.value?.preview?.state ?? ''))
-const previewLabels = { idle: '尚未启动', starting: '正在启动', running: '等待服务地址', ready: '预览已就绪', completed: '服务已退出', failed: '启动失败，请查看日志', killed: '服务已停止', stopping: '正在停止' }
 
 const readOptions: DshSelectOption[] = [
   { value: 'vibe', label: 'Vibe MCP · 本机画布', description: '在 MasterGo 桌面端打开文件并开启文件内 MCP，无需令牌' },
@@ -57,7 +49,7 @@ const libraryOptions: DshSelectOption[] = [
 const library = ref('reborn')
 /** 本项目是否不使用组件库。 */
 const plain = computed(() => library.value === 'none')
-/** 流程图上的四个节点：前三个是配置步骤，最后一个是发起任务。 */
+/** 流程图上的三个步骤；配置一次，之后在项目会话里用 @设计工作室 发起任务。 */
 const steps = computed(() => [
   { id: 'mastergo' as const, title: '设计稿读取', summary: readOptions.find(item => item.value === readMethod.value)?.label ?? '' },
   { id: 'reborn' as const, title: '组件知识库', summary: plain.value ? '不使用组件库' : sourceOptions.find(item => item.value === rebornSource.value)?.label ?? '' },
@@ -70,8 +62,6 @@ function badge(test: SetupTest | undefined, target: SetupTarget) {
   if (!test) return { tone: 'idle', text: '未测试' }
   return test.ok ? { tone: 'ok', text: '成功' } : { tone: 'fail', text: '失败' }
 }
-/** 需要测试的步骤是否都通过了。不使用组件库时，组件知识库这一步不算在内。 */
-const allPassed = computed(() => steps.value.every(step => (step.id === 'reborn' && plain.value) || tests.value[step.id]?.ok))
 const lifetime = new AbortController()
 let mounted = false, polling = false, initialized = false, timer: ReturnType<typeof setInterval> | undefined
 let refreshedAt = 0
@@ -95,19 +85,15 @@ function receive(value: Snapshot, settings = false) {
     rebornCommand.value = config.reborn.command; rebornArgs.value = JSON.stringify(config.reborn.args)
     initialized = true
   }
-  const available = Object.keys(value.project?.scripts ?? {})
-  if (!available.includes(script.value)) script.value = available.includes('dev') ? 'dev' : available.includes('preview') ? 'preview' : available[0] ?? ''
-  if (value.preview?.state === 'ready' && value.preview.url) renderedPreview.value = value.preview.url
-  if (!previewDirty.value) preview.value = value.workspace?.previewUrl || value.preview?.url || ''
 }
 async function refresh(force = true) {
   const context = await workspaceContext(lifetime.signal)
   if (!mounted) return
   if (context?.sessionId !== selected.value?.sessionId || context?.root !== selected.value?.root) {
-    selected.value = context; state.value = null; renderedPreview.value = ''; preview.value = ''; nodeLink.value = ''; previewDirty.value = false; error.value = ''; status.value = ''
+    selected.value = context; state.value = null; error.value = ''; status.value = ''
     refreshedAt = 0
   }
-  if (!force && !previewActive.value && Date.now() - refreshedAt < 10_000) return
+  if (!force && Date.now() - refreshedAt < 10_000) return
   receive(await api())
   refreshedAt = Date.now()
 }
@@ -160,22 +146,10 @@ function testStep(target: SetupTarget) {
   })
 }
 function chooseKnowledge() { void perform(async () => { const path = await pickDirectory(); if (path) rebornRoot.value = path }) }
-function submitTask(kind: 'rules' | 'read' | 'generate' | 'optimize') {
-  void perform(async () => {
-    const origin = await workspaceContext(lifetime.signal)
-    if (!origin || origin.sessionId !== selected.value?.sessionId) { await refresh(); throw new Error('工作区已切换，请确认当前项目后重试') }
-    const request = designTaskRequest(kind, kind === 'rules' ? '' : nodeLink.value)
-    try { await rpc('session/prompt', { sessionId: origin.sessionId, requestId: crypto.randomUUID(), mode: 'queue', content: [{ type: 'text', text: '@工作室:design ' + request }] }, lifetime.signal) }
-    catch (cause) { throw new Error('任务提交结果未确认，请先查看当前 dsh 会话，避免重复发送', { cause }) }
-    if (origin.sessionId === selected.value?.sessionId) status.value = '已发送到当前 dsh 会话，可在聊天中继续补充需求并查看进度'
-  })
-}
 function copyPrompt() { void perform(async () => { await navigator.clipboard.writeText(selectedPrompt.value.content); status.value = '内置提示词已复制' }) }
-function previewAction(action: 'preview-start' | 'preview-stop') { void perform(async () => { receive(await api({ action, script: script.value })); showLogs.value = true }) }
-function openPreview() { void perform(async () => { if (!state.value?.workspace) throw new Error('请先打开项目会话'); receive(await api({ action: 'save-workspace', workspace: { ...state.value.workspace, previewUrl: preview.value } })); previewDirty.value = false; renderedPreview.value = state.value?.workspace?.previewUrl ?? '' }) }
 watch(() => state.value?.workspace?.library, value => { library.value = value || 'reborn' }, { immediate: true })
 function saveLibrary(value: string) { void perform(async () => { if (!state.value?.workspace) throw new Error('请先打开项目会话'); receive(await api({ action: 'save-workspace', workspace: { ...state.value.workspace, library: value } })); status.value = value === 'none' ? '本项目已设为不使用组件库' : '本项目已设为使用 Reborn UI' }) }
-function focusStep(id: string) { if (!settingsOpen.value && id !== 'task') settingsOpen.value = true; requestAnimationFrame(() => document.getElementById('step-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
+function focusStep(id: string) { if (!settingsOpen.value) settingsOpen.value = true; requestAnimationFrame(() => document.getElementById('step-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
 onMounted(() => {
   mounted = true
   void perform(refresh)
@@ -191,7 +165,7 @@ onUnmounted(() => { mounted = false; clearInterval(timer); lifetime.abort() })
 
 <template>
   <main class="min-h-screen bg-canvas px-4 py-6 font-sans text-sm text-ink sm:px-8">
-    <div class="mx-auto max-w-4xl space-y-5">
+    <div class="mx-auto max-w-5xl space-y-5">
       <header class="flex items-start justify-between gap-4 border-b border-line pb-5">
         <div><h1 class="text-2xl font-medium tracking-tight">设计工作室</h1><p class="mt-2 text-muted">按流程配置一次，之后在项目会话里输入 <code class="rounded bg-panel px-1">@设计工作室:实现设计稿 链接或需求</code> 即可开始。</p></div>
         <div class="flex shrink-0 flex-wrap justify-end gap-2"><button class="rounded-lg border border-line bg-panel px-3 py-2 hover:border-accent" :aria-expanded="promptsOpen" aria-controls="built-in-prompts" @click="promptsOpen = !promptsOpen">内置提示词</button><button class="rounded-lg border border-line bg-panel px-3 py-2 hover:border-accent" :aria-expanded="settingsOpen" aria-controls="setup-steps" @click="settingsOpen = !settingsOpen">{{ settingsOpen ? '收起配置' : '展开配置' }}</button></div>
@@ -200,7 +174,7 @@ onUnmounted(() => { mounted = false; clearInterval(timer); lifetime.abort() })
       <p v-if="error" role="alert" class="rounded-lg border border-[#f3c4c4] bg-[#fff5f5] p-3 text-[#b42318]">{{ error }}</p>
       <p v-if="status" role="status" class="text-muted">{{ status }}</p>
 
-      <!-- 流程图总览：三个配置步骤 → 发起任务，节点上显示最近一次测试结果，点击跳到对应步骤 -->
+      <!-- 流程图总览：三个配置步骤，节点上显示最近一次测试结果，点击跳到对应步骤 -->
       <nav aria-label="配置流程" class="rounded-xl border border-line bg-panel p-4">
         <ol class="flex flex-wrap items-stretch gap-2">
           <template v-for="(step, index) in steps" :key="step.id">
@@ -211,14 +185,8 @@ onUnmounted(() => { mounted = false; clearInterval(timer); lifetime.abort() })
                 <span class="flow-badge" :data-tone="badge(tests[step.id], step.id).tone">{{ badge(tests[step.id], step.id).text }}</span>
               </button>
             </li>
-            <li aria-hidden="true" class="flow-arrow">→</li>
+            <li v-if="index < steps.length - 1" aria-hidden="true" class="flow-arrow">→</li>
           </template>
-          <li class="min-w-[150px] flex-1">
-            <button type="button" class="flow-node" :data-tone="allPassed ? 'ok' : 'idle'" @click="focusStep('task')">
-              <span class="flow-index">4</span>
-              <span class="min-w-0 flex-1 text-left"><span class="block font-medium">发起任务</span><span class="block truncate text-xs text-muted">{{ allPassed ? '可以开始' : plain ? '第 1、3 步测试通过后开始' : '前三步测试通过后开始' }}</span></span>
-            </button>
-          </li>
         </ol>
       </nav>
 
@@ -297,20 +265,10 @@ onUnmounted(() => { mounted = false; clearInterval(timer); lifetime.abort() })
               <button :disabled="busy" class="rounded-lg bg-accent px-4 py-2 text-white hover:brightness-110 disabled:opacity-40" @click="testStep('project')">检测项目</button>
               <p v-if="tests.project" class="flow-result" :data-tone="tests.project.ok ? 'ok' : 'fail'">{{ tests.project.ok ? '✓' : '✕' }} {{ tests.project.message }}</p>
             </div>
+            <!-- 研发工作台：当前项目的总览、代码探索、改动分析、迭代方案与编码准则 -->
+            <ProjectWorkbench class="mt-5 border-t border-line pt-5" :root="state?.context?.root ?? ''" :project-name="state?.project?.name ?? ''" />
           </div>
         </article>
-      </section>
-
-      <!-- 第 4 步：发起任务 -->
-      <section id="step-task" aria-labelledby="task-title" class="rounded-xl border border-line bg-panel p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2"><h2 id="task-title" class="text-base font-medium"><span class="flow-index mr-2 inline-flex">4</span>发起任务</h2><span v-if="!allPassed" class="text-xs text-muted">{{ plain ? '建议先完成第 1、3 步的测试' : '建议先完成前三步的测试' }}</span></div>
-        <label class="mt-4 block text-xs text-muted">MasterGo 节点链接<input v-model="nodeLink" :disabled="busy" placeholder="留空使用 MasterGo 当前选区" class="field text-sm text-ink"></label>
-        <div class="mt-4 flex flex-wrap gap-3"><button :disabled="busy || !configured" class="rounded-lg bg-accent px-4 py-2 text-white hover:brightness-110 disabled:opacity-40" @click="submitTask('generate')">实现设计稿</button><button :disabled="busy || !configured" class="rounded-lg border border-line px-3 py-2 hover:bg-canvas disabled:opacity-40" @click="submitTask('optimize')">优化对应节点</button><button :disabled="busy || !configured" class="rounded-lg border border-line px-3 py-2 hover:bg-canvas disabled:opacity-40" @click="submitTask('read')">查看节点</button><button :disabled="busy || !configured" class="rounded-lg border border-line px-3 py-2 hover:bg-canvas disabled:opacity-40" @click="submitTask('rules')">生成设计规则</button></div>
-        <div class="mt-4 rounded-lg bg-canvas p-3 text-xs leading-6 text-muted">
-          <p>在聊天里直接输入，工作室会把任务类型换成对应的内置提示词，后面的内容作为你的需求：</p>
-          <ul class="mt-1 space-y-0.5"><li v-for="task in tasks" :key="task.id"><code class="text-ink">@设计工作室:{{ task.label }}</code> <span>{{ task.description }}</span></li></ul>
-          <p class="mt-1">例如：<code class="text-ink">@设计工作室:实现设计稿 https://mastergo.com/file/…?layer_id=… 用项目已有的头部组件</code></p>
-        </div>
       </section>
 
       <section v-if="promptsOpen" id="built-in-prompts" class="min-w-0 space-y-4 rounded-xl border border-line bg-panel p-5" aria-label="内置提示词">
@@ -320,10 +278,6 @@ onUnmounted(() => { mounted = false; clearInterval(timer); lifetime.abort() })
         <pre tabindex="0" aria-label="提示词内容" class="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-canvas p-4 font-mono text-xs leading-6">{{ selectedPrompt.content }}</pre>
       </section>
 
-      <details class="rounded-xl border border-line bg-panel p-5">
-        <summary class="cursor-pointer font-medium">项目预览<span class="ml-3 text-xs font-normal text-muted">{{ previewLabels[state?.preview?.state ?? 'idle'] }}</span></summary>
-        <div class="mt-4 space-y-4"><div class="flex flex-wrap items-center gap-3"><DshSelect v-model="script" :options="scriptOptions" :disabled="busy || previewActive" aria-label="项目启动脚本" placeholder="没有可用脚本" class="min-w-0 flex-1" /><button :disabled="busy || !configured || !script || previewActive" class="rounded-lg border border-line px-3 py-2 disabled:opacity-40" @click="previewAction('preview-start')">启动预览</button><button :disabled="busy || !previewActive" class="rounded-lg border border-line px-3 py-2 disabled:opacity-40" @click="previewAction('preview-stop')">停止服务</button></div><div class="flex flex-wrap gap-3"><input v-model="preview" aria-label="本机预览地址" :disabled="busy" @input="previewDirty = true" placeholder="http://127.0.0.1:5173" class="field mt-0 min-w-0 flex-1"><button :disabled="busy || !configured" class="rounded-lg border border-line px-3 py-2 disabled:opacity-40" @click="openPreview">打开预览</button></div><button class="text-xs text-muted underline" @click="showLogs = !showLogs">{{ showLogs ? '收起日志' : '查看日志' }}</button><pre v-if="showLogs" class="max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-canvas p-3 text-xs">{{ state?.preview?.log || '暂无日志' }}</pre><iframe v-if="renderedPreview" :src="renderedPreview" title="项目隔离预览" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" class="h-[32rem] w-full rounded-lg border border-line bg-white"></iframe></div>
-      </details>
     </div>
   </main>
 </template>

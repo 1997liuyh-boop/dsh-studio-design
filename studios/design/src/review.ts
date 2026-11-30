@@ -247,7 +247,7 @@ async function reachablePreview(root: string, override: unknown, options: Previe
   let reachable = await probe(url)
   // 预览没起来时由工作室用项目脚本启动（宿主侧，不经模型沙箱），再按它报告的地址访问。
   if (!reachable && options.startPreview) { const started = await options.startPreview(); if (started) { url = started; reachable = await probe(url) } }
-  if (!reachable) throw new Error('预览地址无法访问：' + url + '。请启动项目预览脚本（或在工作室面板启动预览）后再试')
+  if (!reachable) throw new Error('预览地址无法访问：' + url + '。请启动项目自己的 dev 脚本后再试')
   return url
 }
 

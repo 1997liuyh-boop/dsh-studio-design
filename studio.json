@@ -3,7 +3,7 @@
   "id": "design",
   "name": "设计工作室",
   "icon": "✦",
-  "description": "MasterGo 设计稿 · Reborn 组件 · 项目配置与代码协作",
+  "description": "MasterGo 设计稿 · Reborn 组件 · 项目代码图谱与迭代方案",
   "order": 17,
   "entry": "/studio-projects/design",
   "capabilities": [
@@ -12,7 +12,8 @@
     "mastergo-mcp",
     "reborn-mcp",
     "dsh-session",
-    "sandbox-preview"
+    "code-graph",
+    "iteration-plan"
   ],
   "compatibility": {
     "host": "0.2.1-rc.2",
@@ -43,6 +44,36 @@
       "label": "优化对应节点",
       "description": "重新读取节点并核对、修正已有实现",
       "text": "【任务类型：优化对应节点】调用 design_workspace（task=optimize），按返回的内置提示词执行。优化指定节点或当前选区：先通过 MCP 重新读取节点原始素材、组件变体与布局，核对已有实现，修正图标、组件及交互，并实际测试和截图对照。"
+    },
+    {
+      "id": "graph",
+      "label": "建立知识图谱",
+      "description": "解析项目代码，生成符号与依赖关系图谱",
+      "text": "【任务类型：建立知识图谱】调用 eng_workspace（task=graph），按返回的内置流程执行。为当前项目建立或刷新代码知识图谱，并说明图谱概况。"
+    },
+    {
+      "id": "analyze",
+      "label": "分析需求文档",
+      "description": "读需求，产出功能点、步骤、影响范围与接口设计",
+      "text": "【任务类型：分析需求文档】调用 eng_workspace（task=analyze），按返回的内置流程执行。读取下面给出的需求文档或需求描述，产出迭代方案：功能点、迭代步骤、影响范围、参数与方法设计。"
+    },
+    {
+      "id": "impact",
+      "label": "影响分析",
+      "description": "查看改动某个符号或当前改动会波及哪里",
+      "text": "【任务类型：影响分析】调用 eng_workspace（task=impact），按返回的内置流程执行。分析下面指定的符号、文件或当前改动会影响哪些地方。"
+    },
+    {
+      "id": "implement",
+      "label": "按方案实现",
+      "description": "按迭代方案逐步实现并核对",
+      "text": "【任务类型：按方案实现】调用 eng_workspace（task=implement），按返回的内置流程执行。按 docs/iterations 下的迭代方案逐步实现并验证。"
+    },
+    {
+      "id": "review",
+      "label": "评审改动",
+      "description": "对照需求与图谱评审改动",
+      "text": "【任务类型：评审改动】调用 eng_workspace（task=review），按返回的内置流程执行。评审当前工作区或指定分支的代码改动。"
     }
   ]
 }

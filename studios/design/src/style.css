@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @source "./*.vue";
+@source "./engineering/page/*.vue";
 
 @theme {
   --color-canvas: #f7f8fa;
@@ -8,15 +9,22 @@
   --color-muted: #636e7d;
   --color-line: #e2e6ed;
   --color-accent: #4465bf;
+  /* 研发工作台用到的辅助色：次要说明、通过、提醒、风险 */
+  --color-faint: #8a94a3;
+  --color-jade: #17723d;
+  --color-amber: #a8650a;
+  --color-danger: #b42318;
 }
 
-/* 表单输入框 */
-.field {
-  display: block; width: 100%; margin-top: 8px; padding: 8px 12px; border: 1px solid var(--color-line); border-radius: 8px;
-  background: var(--color-canvas); color: var(--color-ink); font-size: 13px; line-height: 20px;
+/* 表单输入框；放在组件层，模板上的 mt-0 等工具类可以覆盖它 */
+@layer components {
+  .field {
+    display: block; width: 100%; margin-top: 8px; padding: 8px 12px; border: 1px solid var(--color-line); border-radius: 8px;
+    background: var(--color-canvas); color: var(--color-ink); font-size: 13px; line-height: 20px;
+  }
+  .field:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 0; }
+  .field:disabled { opacity: 0.6; }
 }
-.field:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 0; }
-.field:disabled { opacity: 0.6; }
 
 /* 配置流程：顶部总览的节点与箭头，状态色 idle 灰 / running 蓝 / ok 绿 / fail 红 */
 .flow-node {
@@ -83,3 +91,89 @@
 .dsh-select-item[data-active="true"] { background: var(--dsw-alias-interactive-bg-hover, #f2f4f7); }
 .dsh-select-description { display: block; font-size: 11px; line-height: 15px; color: var(--dsw-alias-label-tertiary, #8a94a3); }
 .dsh-select-check { flex: none; width: 14px; height: 14px; color: var(--dsw-alias-label-primary, #222831); }
+
+/* ───────── 项目工作区里的研发工作台 ─────────
+   组件来自原研发工作室，这里按设计工作室的浅色主题重写样式；全部限定在 .workbench 内，不影响页面其它部分。 */
+.workbench { --graph-node-fill: #ffffff; min-width: 0; }
+.workbench button { cursor: pointer; }
+.workbench button:disabled { cursor: not-allowed; opacity: 0.45; }
+.workbench code, .workbench pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+@layer components {
+  .workbench .studio-nav { @apply flex w-max max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-line bg-canvas p-1; scrollbar-width: thin; }
+  .workbench .nav-item { @apply inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] text-muted hover:text-ink; }
+  .workbench .nav-item[aria-current="page"] { @apply bg-panel font-medium text-ink shadow-sm; }
+  .workbench .primary { @apply inline-flex items-center justify-center rounded-lg bg-accent px-4 py-2 text-xs font-medium text-white hover:brightness-110; }
+  .workbench .ghost { @apply inline-flex items-center justify-center rounded-lg border border-line bg-panel px-3 py-2 text-xs text-ink hover:border-accent; }
+  .workbench .card { @apply rounded-xl border border-line bg-panel; }
+  .workbench .stat-tile { @apply min-w-0 rounded-lg border border-line bg-canvas px-4 py-3; }
+  .workbench .project { @apply block w-full rounded-lg border border-line bg-panel px-4 py-3 text-left hover:border-accent; }
+  .workbench .project[data-on="true"] { @apply border-accent bg-accent/8; }
+  .workbench .row { @apply flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left hover:bg-canvas; }
+  .workbench .row[data-on="true"] { @apply bg-accent/10 text-ink; }
+  .workbench .code { @apply m-0 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-line bg-canvas px-4 py-3 text-xs leading-6; }
+  .workbench .chip, .workbench .tab { @apply inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1.5 text-xs text-muted hover:border-accent hover:text-ink; }
+  .workbench .chip[data-on="true"], .workbench .tab[data-on="true"] { @apply border-accent bg-accent/10 font-medium text-accent; }
+  .workbench .chip[data-off="true"] { @apply opacity-50; }
+  .workbench .link { @apply cursor-pointer text-accent underline-offset-4 hover:underline; }
+  .workbench .notice { @apply rounded-lg border border-[#f0d9a8] bg-[#fff8e8] px-4 py-3 text-xs leading-6 text-ink; }
+  .workbench .empty-state { @apply flex min-h-44 flex-col items-center justify-center rounded-xl border border-dashed border-line bg-canvas px-6 py-10 text-center text-xs text-muted; }
+  .workbench .risk { @apply whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium; }
+  .workbench .risk[data-risk="LOW"], .workbench .risk[data-level="good"], .workbench .risk[data-level="低"] { @apply bg-jade/12 text-jade; }
+  .workbench .risk[data-risk="MEDIUM"], .workbench .risk[data-level="watch"], .workbench .risk[data-level="中"] { @apply bg-amber/12 text-amber; }
+  .workbench .risk[data-risk="HIGH"], .workbench .risk[data-level="risk"], .workbench .risk[data-level="高"] { @apply bg-danger/10 text-danger; }
+  .workbench .sheet { @apply w-full text-xs; }
+  .workbench .sheet th { @apply whitespace-nowrap border-b border-line py-2.5 pr-3 text-left font-medium text-muted; }
+  .workbench .sheet td { @apply border-b border-line py-2.5 pr-3 align-top; }
+  .workbench .sheet tr[data-click="true"] { @apply cursor-pointer hover:bg-canvas; }
+  .workbench .meter { @apply h-1.5 overflow-hidden rounded-full bg-line; }
+  .workbench .meter > span { @apply block h-full rounded-full bg-jade; }
+  .workbench .meter[data-level="中"] > span { @apply bg-amber; }
+  .workbench .meter[data-level="高"] > span { @apply bg-danger; }
+  .workbench .graph { @apply relative overflow-hidden rounded-xl border border-line bg-canvas; touch-action: none; user-select: none; }
+  .workbench .graph-float { @apply absolute rounded-lg border border-line bg-panel/95 text-xs text-muted shadow-sm; }
+  .workbench .graph-round { @apply flex size-9 cursor-pointer items-center justify-center rounded-full border border-line bg-panel text-base leading-none text-ink shadow-sm hover:border-accent hover:text-accent; }
+  .workbench .graph-tip, .workbench .map-tip { @apply pointer-events-none absolute z-10 max-w-72 rounded-lg border border-line bg-panel px-3 py-2 text-xs leading-5 text-muted shadow-md; transform: translate(-50%, calc(-100% - 10px)); }
+  .workbench .spark { @apply flex h-14 items-end gap-[3px]; }
+  .workbench .spark > span { @apply min-h-0.5 flex-1 rounded-t-sm bg-jade opacity-75; }
+  .workbench .spark > span[data-empty="true"] { @apply bg-line opacity-100; }
+}
+/* 图谱节点用不透明底色，关系线不会透过标签影响阅读。 */
+.workbench .graph-stage { display: block; width: 100%; height: 100%; cursor: grab; }
+.workbench .graph-stage[data-dragging="true"] { cursor: grabbing; }
+.workbench .graph-wash { opacity: 0.2; transition: opacity 0.2s; }
+.workbench .graph-wash[data-tone="dim"] { opacity: 0.07; }
+.workbench .graph-wash[data-tone="on"] { opacity: 0.34; }
+.workbench .graph-area { fill: var(--color-muted); font-size: 13.5px; letter-spacing: 0.06em; cursor: pointer; paint-order: stroke; stroke: var(--color-canvas); stroke-width: 4px; stroke-linejoin: round; }
+.workbench .graph-area:hover { fill: var(--color-accent); }
+.workbench .graph-edge { stroke: #8a94a3; stroke-opacity: 0.4; stroke-linecap: round; fill: none; transition: stroke-opacity 0.15s; }
+.workbench .graph-edge[data-inferred="true"] { stroke-dasharray: 5 4; }
+.workbench .graph-edge[data-tone="on"] { stroke: var(--color-accent); stroke-opacity: 0.9; }
+.workbench .graph-edge[data-tone="dim"] { stroke-opacity: 0.08; }
+.workbench .graph-node { cursor: pointer; outline: none; transition: opacity 0.15s; }
+.workbench .graph-node rect.body, .workbench .graph-key { fill: var(--graph-node-fill); stroke: #c3cad6; stroke-width: 1px; }
+.workbench .graph-node text { fill: var(--color-ink); font-size: 12px; pointer-events: none; }
+.workbench .graph-node[data-major="true"] rect.body { stroke: #8a94a3; stroke-width: 1.4px; }
+.workbench .graph-node[data-major="true"] text { font-weight: 500; }
+.workbench .graph-node:hover rect.body, .workbench .graph-node:focus-visible rect.body { stroke: var(--color-accent); stroke-width: 2px; }
+.workbench .graph-node[data-tone="on"] rect.body { stroke: var(--color-accent); stroke-width: 2px; fill: #eef1fb; }
+.workbench .graph-node[data-tone="near"] rect.body { stroke: var(--color-accent); }
+.workbench .graph-node[data-tone="dim"] { opacity: 0.25; }
+.workbench .graph-node[data-match="true"] rect.body { fill: #fff4dc; stroke: var(--color-amber); stroke-width: 1.6px; }
+.workbench .graph-tab[data-kind="entry"] { fill: var(--color-accent); }
+.workbench .graph-tab[data-kind="component"] { fill: var(--color-jade); }
+.workbench .graph-tab[data-kind="module"] { fill: #8b74d6; }
+.workbench .graph-tab[data-kind="test"] { fill: var(--color-amber); }
+.workbench .graph-mini { fill: rgb(68 101 191 / 0.08); stroke: var(--color-accent); stroke-width: 1px; }
+/* 架构图与图谱画布共用节点和高亮颜色。 */
+.workbench .map-link { stroke: #aab3c2; stroke-linecap: round; transition: opacity 0.15s, stroke 0.15s; }
+.workbench .map-link[data-tone="on"] { stroke: var(--color-accent); }
+.workbench .map-link[data-tone="dim"] { opacity: 0.2; }
+.workbench .map-node { cursor: pointer; outline: none; transition: opacity 0.15s; }
+.workbench .map-dot { fill: #8fa2c9; stroke: var(--graph-node-fill); stroke-width: 2px; transition: fill 0.15s; }
+.workbench .map-node:hover .map-dot, .workbench .map-node:focus-visible .map-dot { fill: var(--color-accent); }
+.workbench .map-node[data-tone="on"] .map-dot { fill: var(--color-accent); }
+.workbench .map-node[data-tone="near"] .map-dot { fill: #6f86c4; }
+.workbench .map-node[data-tone="dim"] { opacity: 0.35; }
+.workbench .map-label { fill: var(--color-muted); font-size: 11px; pointer-events: none; paint-order: stroke; stroke: var(--color-panel); stroke-width: 3px; stroke-linejoin: round; }
+.workbench .map-node[data-tone="on"] .map-label { fill: var(--color-ink); font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .workbench *, .workbench *::before, .workbench *::after { transition-duration: 0s !important; animation-duration: 0s !important; } }
