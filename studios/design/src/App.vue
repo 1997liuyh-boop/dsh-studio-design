@@ -49,18 +49,29 @@ const detected = computed(() => {
   try { return mastergoAdapter({ command: mastergoCommand.value, args: JSON.parse(mastergoArgs.value) }) } catch { return null }
 })
 const tests = computed(() => state.value?.tests ?? {})
+/** 本项目的组件库模式：没有设置过时按默认使用 Reborn。在第 2 步「组件知识库」里选择。 */
+const libraryOptions: DshSelectOption[] = [
+  { value: 'reborn', label: '使用 Reborn UI', description: '按映射表与知识库选组件，缺失的组件由工作室安装' },
+  { value: 'none', label: '不使用组件库', description: '语义化原生标签 + Tailwind，复用项目已有组件' },
+]
+const library = ref('reborn')
+/** 本项目是否不使用组件库。 */
+const plain = computed(() => library.value === 'none')
 /** 流程图上的四个节点：前三个是配置步骤，最后一个是发起任务。 */
 const steps = computed(() => [
   { id: 'mastergo' as const, title: '设计稿读取', summary: readOptions.find(item => item.value === readMethod.value)?.label ?? '' },
-  { id: 'reborn' as const, title: '组件知识库', summary: sourceOptions.find(item => item.value === rebornSource.value)?.label ?? '' },
+  { id: 'reborn' as const, title: '组件知识库', summary: plain.value ? '不使用组件库' : sourceOptions.find(item => item.value === rebornSource.value)?.label ?? '' },
   { id: 'project' as const, title: '项目工作区', summary: state.value?.project?.name || selected.value?.root.split(/[\\/]/).pop() || '未打开项目会话' },
 ])
 function badge(test: SetupTest | undefined, target: SetupTarget) {
+  // 本项目不使用组件库时，组件知识库这一步不用配置也不用测试
+  if (target === 'reborn' && plain.value) return { tone: 'idle', text: '不使用' }
   if (testing.value === target) return { tone: 'running', text: '测试中' }
   if (!test) return { tone: 'idle', text: '未测试' }
   return test.ok ? { tone: 'ok', text: '成功' } : { tone: 'fail', text: '失败' }
 }
-const allPassed = computed(() => steps.value.every(step => tests.value[step.id]?.ok))
+/** 需要测试的步骤是否都通过了。不使用组件库时，组件知识库这一步不算在内。 */
+const allPassed = computed(() => steps.value.every(step => (step.id === 'reborn' && plain.value) || tests.value[step.id]?.ok))
 const lifetime = new AbortController()
 let mounted = false, polling = false, initialized = false, timer: ReturnType<typeof setInterval> | undefined
 let refreshedAt = 0
@@ -162,12 +173,6 @@ function submitTask(kind: 'rules' | 'read' | 'generate' | 'optimize') {
 function copyPrompt() { void perform(async () => { await navigator.clipboard.writeText(selectedPrompt.value.content); status.value = '内置提示词已复制' }) }
 function previewAction(action: 'preview-start' | 'preview-stop') { void perform(async () => { receive(await api({ action, script: script.value })); showLogs.value = true }) }
 function openPreview() { void perform(async () => { if (!state.value?.workspace) throw new Error('请先打开项目会话'); receive(await api({ action: 'save-workspace', workspace: { ...state.value.workspace, previewUrl: preview.value } })); previewDirty.value = false; renderedPreview.value = state.value?.workspace?.previewUrl ?? '' }) }
-/** 本项目的组件库模式：没有设置过时按默认使用 Reborn。 */
-const libraryOptions: DshSelectOption[] = [
-  { value: 'reborn', label: '使用 Reborn UI', description: '按映射表与知识库选组件，缺失的组件由工作室安装' },
-  { value: 'none', label: '不使用组件库', description: '语义化原生标签 + Tailwind，复用项目已有组件' },
-]
-const library = ref('reborn')
 watch(() => state.value?.workspace?.library, value => { library.value = value || 'reborn' }, { immediate: true })
 function saveLibrary(value: string) { void perform(async () => { if (!state.value?.workspace) throw new Error('请先打开项目会话'); receive(await api({ action: 'save-workspace', workspace: { ...state.value.workspace, library: value } })); status.value = value === 'none' ? '本项目已设为不使用组件库' : '本项目已设为使用 Reborn UI' }) }
 function focusStep(id: string) { if (!settingsOpen.value && id !== 'task') settingsOpen.value = true; requestAnimationFrame(() => document.getElementById('step-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
@@ -211,7 +216,7 @@ onUnmounted(() => { mounted = false; clearInterval(timer); lifetime.abort() })
           <li class="min-w-[150px] flex-1">
             <button type="button" class="flow-node" :data-tone="allPassed ? 'ok' : 'idle'" @click="focusStep('task')">
               <span class="flow-index">4</span>
-              <span class="min-w-0 flex-1 text-left"><span class="block font-medium">发起任务</span><span class="block truncate text-xs text-muted">{{ allPassed ? '可以开始' : '前三步测试通过后开始' }}</span></span>
+              <span class="min-w-0 flex-1 text-left"><span class="block font-medium">发起任务</span><span class="block truncate text-xs text-muted">{{ allPassed ? '可以开始' : plain ? '第 1、3 步测试通过后开始' : '前三步测试通过后开始' }}</span></span>
             </button>
           </li>
         </ol>
@@ -254,6 +259,10 @@ onUnmounted(() => { mounted = false; clearInterval(timer); lifetime.abort() })
           <div class="flow-card">
             <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-base font-medium">组件知识库 · Reborn UI</h2><span class="flow-badge" :data-tone="badge(tests.reborn, 'reborn').tone">{{ badge(tests.reborn, 'reborn').text }}</span></div>
             <div class="mt-4 space-y-3">
+              <!-- 用不用组件库按项目保存，所以要先打开项目会话才能选 -->
+              <div class="flex flex-wrap items-center gap-3"><span class="w-20 shrink-0 text-muted">组件库</span><DshSelect v-model="library" :options="libraryOptions" :disabled="busy || !state?.workspace" aria-label="本项目使用的组件库" @change="saveLibrary" /></div>
+              <p class="text-xs text-muted">{{ !state?.workspace ? '用不用组件库按项目保存：先在 dsh 左侧工作区打开项目会话，再在这里选择。不需要组件库的项目可以选「不使用组件库」，这一步就不用配置了。' : plain ? '本项目的设计任务不调用 Reborn，也不往项目里安装组件：按稿面用原生标签与 Tailwind 实现，审计照常核对尺寸、样式与位置。这一步不用配置，也不用测试。' : '只对本项目生效。单次任务想换做法，在需求里写「不使用组件库」或「使用 Reborn 组件库」即可。' }}</p>
+              <template v-if="!plain">
               <div class="flex flex-wrap items-center gap-3"><span class="w-20 shrink-0 text-muted">来源</span><DshSelect v-model="rebornSource" :options="sourceOptions" :disabled="busy" aria-label="知识库来源" @change="changeSource" /></div>
               <p class="text-xs text-muted">当前 {{ state?.components.length ?? 0 }} 个组件 · {{ state?.connections.reborn.state === 'connected' ? 'Reborn MCP 已连接' : state?.connections.reborn.message || '正在读取组件资料' }}</p>
               <div v-if="rebornSource === 'github'" class="space-y-3">
@@ -271,6 +280,7 @@ onUnmounted(() => { mounted = false; clearInterval(timer); lifetime.abort() })
               </details>
               <button :disabled="busy" class="rounded-lg bg-accent px-4 py-2 text-white hover:brightness-110 disabled:opacity-40" @click="testStep('reborn')">{{ rebornSource === 'github' ? '保存、拉取并测试' : '保存并测试连接' }}</button>
               <p v-if="tests.reborn" class="flow-result" :data-tone="tests.reborn.ok ? 'ok' : 'fail'">{{ tests.reborn.ok ? '✓' : '✕' }} {{ tests.reborn.message }}</p>
+              </template>
             </div>
           </div>
         </article>
@@ -282,8 +292,7 @@ onUnmounted(() => { mounted = false; clearInterval(timer); lifetime.abort() })
             <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-base font-medium">项目工作区</h2><span class="flow-badge" :data-tone="badge(tests.project, 'project').tone">{{ badge(tests.project, 'project').text }}</span></div>
             <div class="mt-4 space-y-3">
               <template v-if="selected"><p class="font-medium">{{ state?.project?.name || selected.root.split(/[\\/]/).pop() }}</p><p class="break-all text-xs text-muted">{{ state?.context?.root || selected.root }}</p><p v-if="state?.projectError" class="text-[#b42318]">{{ state.projectError }}</p><p class="text-xs text-muted">跟随当前 dsh 会话。切换工作区后自动更新，已提交任务仍在原会话执行。</p>
-                <div v-if="state?.workspace" class="flex flex-wrap items-center gap-3"><span class="w-20 shrink-0 text-muted">组件库</span><DshSelect v-model="library" :options="libraryOptions" :disabled="busy" aria-label="本项目使用的组件库" @change="saveLibrary" /></div>
-                <p v-if="state?.workspace" class="text-xs text-muted">{{ library === 'none' ? '本项目的设计任务不调用 Reborn，也不往项目里安装组件：按稿面用原生标签与 Tailwind 实现，审计照常核对尺寸、样式与位置。' : '只对本项目生效。单次任务想换做法，在需求里写「不使用组件库」或「使用 Reborn 组件库」即可。' }}</p></template>
+                <p v-if="state?.workspace" class="text-xs text-muted">组件库：{{ plain ? '不使用组件库' : '使用 Reborn UI' }}（在第 2 步「组件知识库」里修改）</p></template>
               <p v-else class="text-muted">先在 dsh 左侧工作区打开项目会话。</p>
               <button :disabled="busy" class="rounded-lg bg-accent px-4 py-2 text-white hover:brightness-110 disabled:opacity-40" @click="testStep('project')">检测项目</button>
               <p v-if="tests.project" class="flow-result" :data-tone="tests.project.ok ? 'ok' : 'fail'">{{ tests.project.ok ? '✓' : '✕' }} {{ tests.project.message }}</p>
@@ -294,7 +303,7 @@ onUnmounted(() => { mounted = false; clearInterval(timer); lifetime.abort() })
 
       <!-- 第 4 步：发起任务 -->
       <section id="step-task" aria-labelledby="task-title" class="rounded-xl border border-line bg-panel p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2"><h2 id="task-title" class="text-base font-medium"><span class="flow-index mr-2 inline-flex">4</span>发起任务</h2><span v-if="!allPassed" class="text-xs text-muted">建议先完成前三步的测试</span></div>
+        <div class="flex flex-wrap items-center justify-between gap-2"><h2 id="task-title" class="text-base font-medium"><span class="flow-index mr-2 inline-flex">4</span>发起任务</h2><span v-if="!allPassed" class="text-xs text-muted">{{ plain ? '建议先完成第 1、3 步的测试' : '建议先完成前三步的测试' }}</span></div>
         <label class="mt-4 block text-xs text-muted">MasterGo 节点链接<input v-model="nodeLink" :disabled="busy" placeholder="留空使用 MasterGo 当前选区" class="field text-sm text-ink"></label>
         <div class="mt-4 flex flex-wrap gap-3"><button :disabled="busy || !configured" class="rounded-lg bg-accent px-4 py-2 text-white hover:brightness-110 disabled:opacity-40" @click="submitTask('generate')">实现设计稿</button><button :disabled="busy || !configured" class="rounded-lg border border-line px-3 py-2 hover:bg-canvas disabled:opacity-40" @click="submitTask('optimize')">优化对应节点</button><button :disabled="busy || !configured" class="rounded-lg border border-line px-3 py-2 hover:bg-canvas disabled:opacity-40" @click="submitTask('read')">查看节点</button><button :disabled="busy || !configured" class="rounded-lg border border-line px-3 py-2 hover:bg-canvas disabled:opacity-40" @click="submitTask('rules')">生成设计规则</button></div>
         <div class="mt-4 rounded-lg bg-canvas p-3 text-xs leading-6 text-muted">

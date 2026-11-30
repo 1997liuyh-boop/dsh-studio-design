@@ -268,7 +268,7 @@ export async function apply(ctx: Host): Promise<void> {
       execution.signal.throwIfAborted()
       // library 说明本次按哪种方式实现以及这个结论从哪来（参数、需求原文、项目设置或默认），模型据此向用户交代。
       return JSON.stringify({ ready: true, sessionId: agent.session.id, root: project.root, target, canvas, canvasMismatch: mismatch || undefined,
-        library: { value: choice.library, source: choice.source, note: plain ? '本次不使用组件库：按原生语义标签与 Tailwind 实现，不调用 Reborn MCP，不安装组件。' + (choice.source === 'project' ? '' : '想让本项目一直如此，在设计工作室面板「项目工作区」把组件库设为「不使用组件库」。') : undefined },
+        library: { value: choice.library, source: choice.source, note: plain ? '本次不使用组件库：按原生语义标签与 Tailwind 实现，不调用 Reborn MCP，不安装组件。' + (choice.source === 'project' ? '' : '想让本项目一直如此，在设计工作室面板第 2 步「组件知识库」把组件库设为「不使用组件库」。') : undefined },
         preRead: manifest ? { done: true } : { done: false, reason: preReadBlocked || (wantsPreRead ? '' : '本次任务不预读') },
         imageInput, manifest, interactions, installation, workflow: task === 'generate' || task === 'optimize' ? { version: 3, preset: plain ? 'mastergo-plain' : 'mastergo-reborn', phases: [manifest ? 'manifest-ready' : 'read-design', ...(interactions ? ['interactions-spec'] : []), 'design_review:plan', 'implement', 'design_review:check', 'design_review:compare', 'design_review:interact', 'design_review:verify'] } : undefined, instructions })
     },

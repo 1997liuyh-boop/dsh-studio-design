@@ -10638,7 +10638,7 @@ async function apply(ctx) {
         target,
         canvas,
         canvasMismatch: mismatch || void 0,
-        library: { value: choice.library, source: choice.source, note: plain ? "\u672C\u6B21\u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\uFF1A\u6309\u539F\u751F\u8BED\u4E49\u6807\u7B7E\u4E0E Tailwind \u5B9E\u73B0\uFF0C\u4E0D\u8C03\u7528 Reborn MCP\uFF0C\u4E0D\u5B89\u88C5\u7EC4\u4EF6\u3002" + (choice.source === "project" ? "" : "\u60F3\u8BA9\u672C\u9879\u76EE\u4E00\u76F4\u5982\u6B64\uFF0C\u5728\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u9762\u677F\u300C\u9879\u76EE\u5DE5\u4F5C\u533A\u300D\u628A\u7EC4\u4EF6\u5E93\u8BBE\u4E3A\u300C\u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\u300D\u3002") : void 0 },
+        library: { value: choice.library, source: choice.source, note: plain ? "\u672C\u6B21\u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\uFF1A\u6309\u539F\u751F\u8BED\u4E49\u6807\u7B7E\u4E0E Tailwind \u5B9E\u73B0\uFF0C\u4E0D\u8C03\u7528 Reborn MCP\uFF0C\u4E0D\u5B89\u88C5\u7EC4\u4EF6\u3002" + (choice.source === "project" ? "" : "\u60F3\u8BA9\u672C\u9879\u76EE\u4E00\u76F4\u5982\u6B64\uFF0C\u5728\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u9762\u677F\u7B2C 2 \u6B65\u300C\u7EC4\u4EF6\u77E5\u8BC6\u5E93\u300D\u628A\u7EC4\u4EF6\u5E93\u8BBE\u4E3A\u300C\u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\u300D\u3002") : void 0 },
         preRead: manifest ? { done: true } : { done: false, reason: preReadBlocked || (wantsPreRead ? "" : "\u672C\u6B21\u4EFB\u52A1\u4E0D\u9884\u8BFB") },
         imageInput,
         manifest,
