@@ -12,7 +12,7 @@ import { childDirectory } from './childDirectory.ts'
 import { AgentConnections } from './agentConnections.ts'
 import { participation } from './participation.ts'
 import { designPrompt, workspaceInstructions } from './prompt.ts'
-import { Reviews, customAllowances, reviewPatterns } from './review.ts'
+import { Reviews, customAllowances, reviewPatterns, transpiledPages } from './review.ts'
 import { ManifestSeals } from './manifestSeal.ts'
 import { locatePlaywright, playwrightMeasurer } from './measure.ts'
 import { playwrightDriver } from './interact.ts'
@@ -240,6 +240,8 @@ export async function apply(ctx: Host): Promise<void> {
       let structure: string[] = []
       // 预读：Vibe 连接就绪且链接带 layer_id 时，由工作室按区块读取并落盘；模型随后只读本地文件。
       let manifest: object | undefined, reused = false, preReadIssue = '', mapping: PromptMapping | undefined, interactions: object | undefined, installation: InstallReport | undefined
+      /** 项目里已经存在、含这次设计稿节点的整树转写页面：在上面打补丁过不了静态检查，开工前就要说。 */
+      let transpiled: { file: string; nodes: number }[] = []
       // 没有链接时读取画布当前选区（工作室首页按钮与「读取当前选区」提示词走这条路），根节点 ID 由返回头部给出。
       // 预读条件不满足时记下原因：以前这里静默退回「模型自行读取」，模型和用户都不知道规格表、结构判定与几何审计为什么全没了。
       const wantsPreRead = (task === 'generate' || task === 'optimize' || task === 'read') && args.preRead !== false
@@ -273,9 +275,10 @@ export async function apply(ctx: Host): Promise<void> {
           // 第二条几何通道：设置里填了 MasterGo 个人访问令牌时，直接向 MasterGo 请求一次区块清单（整页绝对坐标），纠正导出里缺失或写偏的位置。
           // 不经过 Magic 适配器：它的服务说明超过宿主上限会连不上，说明内容进入会话后还会和工作室的流程打架。读不到只是少了这层校正，原因写进 manifest.geometry。
           const token = config.mastergoToken
-          const safeGeometry = token && source.fileId && source.nodeId ? () => fetchSectionGeometry({ fileId: source.fileId, layerId: source.nodeId!, token, signal }) : undefined
+          // 没贴链接、读的是当前选区时，根节点 ID 要等预读读到根结构才知道，由预读传进来；选中的是多画板容器时传进来的是选作默认态的那块画板。
+          const safeGeometry = token && source.fileId ? (rootId: string) => fetchSectionGeometry({ fileId: source.fileId, layerId: rootId, token, signal }) : undefined
           // 整份设计数据：同一个令牌、同一个站点，多一次请求（一张活动页约十几秒）。读到了就不再单独请求区块坐标；读不到退回区块坐标。
-          const safeDsl = token && source.fileId && source.nodeId ? () => fetchDesignDsl({ fileId: source.fileId, layerId: source.nodeId!, token, signal }) : undefined
+          const safeDsl = token && source.fileId ? (rootId: string) => fetchDesignDsl({ fileId: source.fileId, layerId: rootId, token, signal }) : undefined
           const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source, readVariables: !mismatch, frames, request, geometry: safeGeometry, dsl: safeDsl, declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request) })
           if (!result.ok) { preReadIssue = result.issue; return undefined }
           await seals.seal(project.root)
@@ -283,6 +286,7 @@ export async function apply(ctx: Host): Promise<void> {
         })
         execution.signal.throwIfAborted()
         designWidth = outcome?.root.width
+        if (outcome && (task === 'generate' || task === 'optimize')) transpiled = await transpiledPages(project.root, [outcome.root.nodeId, ...outcome.blocks.map(block => block.nodeId)])
         if (outcome && plain) {
           // 不使用组件库：不建映射表、不问知识库、不往项目里装组件；结构信号只作为原生写法的提示。
           structure = plainStructureHints(outcome.signals ?? [])
@@ -321,9 +325,10 @@ export async function apply(ctx: Host): Promise<void> {
       const unreadNote = !manifest && preReadBlocked && task !== 'read' ? plain
         ? '\n\n【未预读】工作室这次没有预读设计稿，原因：' + preReadBlocked + '。没有预读就没有规格表、状态样式表和结构提示，design_review(stage=compare) 也不可用，尺寸与样式只能靠你自己逐节点核对：读到节点后把每个节点的宽高、内边距、间距、字号、行高、字重、颜色、圆角、描边、阴影记进实现清单再动手，同款节点之间的样式差异（选中 / 未选中、展开 / 收起）单独列出。报告开头向用户说明本次未经工作室预读与几何审计以及上述原因，不要当成正常流程略过。'
         : '\n\n【未预读】工作室这次没有预读设计稿，原因：' + preReadBlocked + '。没有预读就没有规格表、结构判定和知识库建议，design_review(stage=compare) 也不可用，组件选型只能靠你自己把关：读到节点后，把实例名、变体、子节点名，连同能从结构里量出来的特征（只有底边一条线的输入 = underline-field、图标或头像角上的数字 = corner-badge、一列同款项里只有一项带底色 = selection-list、每行「标题 + 加减号」且有一行展开 = accordion、文字 + 下拉箭头 = select-trigger）作为 signals，稿面的宽高、圆角、描边作为 style，整批传给 mcp__design_reborn__match_design_nodes，按返回的 component / requires / resolved 实现；写完模板调 mcp__design_reborn__check_usage 自查。报告开头向用户说明本次未经工作室预读与几何审计以及上述原因，不要当成正常流程略过。' : ''
+      const transpiledNote = transpiled.length ? '\n\n【已有页面是整树转写的】' + transpiled.map(item => item.file + '（' + item.nodes + ' 处 data-node-id）').join('、') + ' 是以前把导出 HTML 整树转写出来的页面，里面就有这次设计稿的节点。在它上面修改、或写脚本对照新旧导出给它打补丁，都过不了 design_review(stage=check)，后面的 compare 也就做不了。这次按区块重新实现：新建组件文件，数值取规格表、设计树与数据异常清单，写完让页面改用新组件，再删掉旧文件；动手前先在回复里告诉用户旧页面会被整体重写。' : ''
       const unitPlan = prepared.unit ? withDesignWidth(prepared.unit, designWidth) : undefined
       if (unitPlan) units.set(agent, unitPlan)
-      const instructions = designPrompt(project, workspace, request, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan, reader: magicDirect && manifest ? 'magic' : undefined }) + installNote + unreadNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
+      const instructions = designPrompt(project, workspace, request, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan, reader: magicDirect && manifest ? 'magic' : undefined }) + installNote + unreadNote + transpiledNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
       execution.signal.throwIfAborted()
       // library 说明本次按哪种方式实现以及这个结论从哪来（参数、需求原文、项目设置或默认），模型据此向用户交代。
       return JSON.stringify({ ready: true, sessionId: agent.session.id, root: project.root, target, canvas, canvasMismatch: mismatch || undefined,
@@ -331,6 +336,8 @@ export async function apply(ctx: Host): Promise<void> {
         // unit 说明本次所有尺寸用什么单位写、稿面 1px 折合多少；rpx 而项目还没有转换配置时附上接入步骤。
         unit: unitPlan ? { value: unitPlan.unit, source: unitPlan.source, designWidth: unitPlan.designWidth, factor: unitPlan.factor, ...(unitPlan.unit === 'rpx' ? { projectReady: unitPlan.projectReady, ...(unitPlan.projectReady ? {} : { setup: rpxSetup() }) } : {}) } : undefined,
         preRead: manifest ? { done: true } : { done: false, reason: preReadBlocked || (wantsPreRead ? '' : '本次任务不预读') },
+        // 已有的整树转写页面：要整体重写，不能在上面打补丁。
+        rewrite: transpiled.length ? transpiled : undefined,
         imageInput, manifest, interactions, installation, workflow: task === 'generate' || task === 'optimize' ? { version: 3, preset: plain ? 'mastergo-plain' : 'mastergo-reborn', phases: [manifest ? 'manifest-ready' : 'read-design', ...(interactions ? ['interactions-spec'] : []), 'design_review:plan', 'implement', 'design_review:check', 'design_review:compare', 'design_review:interact', 'design_review:verify'] } : undefined, instructions })
     },
     presentCall(input) { const args = object(input); const labels: Record<string, string> = { rules: '生成设计规则', read: '读取设计稿', generate: '实现页面', optimize: '优化节点', sync: '同步画布' }; return { card: 'generic', title: '设计工作室 · ' + (labels[String(args.task)] ?? '准备工作区'), kind: 'read', rawInput: input } },
@@ -365,7 +372,7 @@ export async function apply(ctx: Host): Promise<void> {
         : args.stage === 'check' ? await reviews.check(agent, project.root) : args.stage === 'verify' ? await reviews.verify(agent, project.root, args)
         : args.stage === 'compare' ? await reviews.compare(agent, project.root, args, { measurer: await measurerFor(project.root, execution.signal), fallbackUrl: project.framework === 'Nuxt' ? 'http://localhost:3000/' : undefined, startPreview: () => startPreview(project, agent.session.id, execution.signal) })
         : args.stage === 'interact' ? await reviews.interact(agent, project.root, args, { open: await driverFor(project.root, execution.signal), signal: execution.signal, fallbackUrl: project.framework === 'Nuxt' ? 'http://localhost:3000/' : undefined, startPreview: () => startPreview(project, agent.session.id, execution.signal) }) : null
-      if (!result) throw new Error('未知检查阶段')
+      if (!result) throw new Error('未知检查阶段：' + (args.stage === undefined ? '这次调用没有带 stage。' : '') + 'stage 只能是 plan、check、compare、interact、verify 之一，参数名也只有 stage、url、blocks、requirements、assets、interactions、visuals')
       execution.signal.throwIfAborted()
       return JSON.stringify(result)
     },

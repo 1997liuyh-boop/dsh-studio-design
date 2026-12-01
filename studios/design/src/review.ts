@@ -1,6 +1,7 @@
 /** 固定还原流程的只读检查；任务计划先登记，代码与素材随后逐项核对。 */
 import { createHash } from 'node:crypto'
-import { readFile, stat } from 'node:fs/promises'
+import { readdir, readFile, stat } from 'node:fs/promises'
+import { join } from 'node:path'
 import { inside, object, readOptional, text } from './project.ts'
 import { imageSize, MANIFEST_PATH, type Manifest } from './reader.ts'
 import { INTERACTION_SPEC_PATH, interactionTemplateIssues, isPending, loadInteractions, type InteractionSpec } from './interactions.ts'
@@ -70,6 +71,42 @@ export function manifestAssets(manifest: Manifest | null, registered: readonly s
   return [...new Set(manifest?.blocks.filter(block => block.status === 'ok').flatMap(block => block.assets.filter(asset => ['icon', 'image', 'shape'].includes(asset.kind)).map(asset => asset.path)) ?? [])].filter(path => !exempt.has(path))
 }
 
+/** 字节是不是合法的 UTF-8。 */
+export function validUtf8(bytes: Uint8Array): boolean {
+  try { new TextDecoder('utf-8', { fatal: true }).decode(bytes); return true } catch (error) { return false }
+}
+
+/**
+ * 项目里已经存在的「整树转写」页面：模板里带着大量导出结构的 data-node-id，而且其中有这次设计稿的节点。
+ * 在这种文件上打补丁过不了静态检查；任务开始时就告诉模型，按区块重写。只看常见源码目录，文件数与大小都有上限。
+ * @param nodeIds 这次设计稿的节点 ID（根与各区块）。
+ */
+export async function transpiledPages(root: string, nodeIds: readonly string[]): Promise<{ file: string; nodes: number }[]> {
+  const found: { file: string; nodes: number }[] = []
+  let budget = 800
+  const visit = async (dir: string, depth: number): Promise<void> => {
+    if (depth > 6 || budget <= 0) return
+    let entries
+    try { entries = await readdir(join(root, dir), { withFileTypes: true }) } catch (error) { return }
+    for (const entry of entries) {
+      if (budget <= 0) return
+      const path = dir + '/' + entry.name
+      if (entry.isSymbolicLink() || entry.name.startsWith('.') || entry.name === 'node_modules') continue
+      if (entry.isDirectory()) { await visit(path, depth + 1); continue }
+      if (!entry.isFile() || !entry.name.endsWith('.vue')) continue
+      budget -= 1
+      try {
+        if ((await stat(join(root, path))).size > 2_000_000) continue
+        const text = await readFile(join(root, path), 'utf8')
+        const nodes = (text.match(/\sdata-node-id=["']/g) ?? []).length
+        if (nodes > TRANSPILED_RULES && nodeIds.some(id => text.includes('data-node-id="' + id + '"'))) found.push({ file: path, nodes })
+      } catch (error) { /* 读不了的文件不管 */ }
+    }
+  }
+  for (const dir of ['app', 'src', 'pages', 'components', 'layouts']) await visit(dir, 0)
+  return found
+}
+
 /** 按节点 ID 批量写出的样式规则数：超过这个数就是把导出 HTML 整树转写成了页面。 */
 const TRANSPILED_RULES = 20
 
@@ -82,7 +119,11 @@ export function anomalyIssues(file: string, source: string, flattened: readonly 
   const issues: string[] = []
   const code = source.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '')
   const styled = [...code.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].flatMap(match => [...match[1]!.matchAll(/\[data-(?:node-id|design)(?:[~|^$*]?=)[^\]]*\]\s*(?:,|\{)/g)]).length
-  if (styled > TRANSPILED_RULES) issues.push(file + '：样式里有 ' + styled + ' 条按节点 ID 写的规则（[data-node-id="…"] / [data-design="…"]）：这是把导出 HTML 整树转写成页面。导出结构没有蒙版、描边与实例位置，转写会把它的缺口原样带进页面；按区块写组件，数值取规格表与数据异常清单')
+  // 导出结构特有的 data-node-id 属性出现在模板里：结构是从导出 HTML 原样搬过来的（工作室要的节点标记是 data-design）。
+  const copied = (code.replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, '').match(/\sdata-node-id=["']/g) ?? []).length
+  const rewrite = '。这个文件如果是以前转写出来的旧页面，不要在它上面打补丁，也不要用脚本批量改：按区块重新写组件（数值取规格表、设计树与数据异常清单），写完再替换它'
+  if (styled > TRANSPILED_RULES) issues.push(file + '：样式里有 ' + styled + ' 条按节点 ID 写的规则（[data-node-id="…"] / [data-design="…"]）：这是把导出 HTML 整树转写成页面。导出结构没有蒙版、描边与实例位置，转写会把它的缺口原样带进页面；按区块写组件，数值取规格表与数据异常清单' + rewrite)
+  else if (copied > TRANSPILED_RULES) issues.push(file + '：模板里有 ' + copied + ' 个 data-node-id 属性：这是把导出 HTML 的结构原样搬进了页面（工作室要的节点标记是 data-design，不是 data-node-id）。导出结构没有蒙版、描边与实例位置，照搬会把它的缺口原样带进页面' + rewrite)
   for (const [tag] of code.matchAll(/<[A-Za-z][^>]*\sdata-design="([^"]+)"[^>]*>/g)) {
     const id = /data-design="([^"]+)"/.exec(tag)![1]!
     if (/\shidden(?=[\s/>=])|v-show="false"|display:\s*none|class="[^"]*\bhidden\b/.test(tag) && unpositioned.includes(id)) issues.push(file + '：节点 ' + id + ' 被隐藏。它在稿面上是显示的，只是导出里没有坐标：按数据异常清单给出的位置摆放；清单没有给位置时保留可见并在实现清单登记待补，不得隐藏或删除')
@@ -301,6 +342,19 @@ function specsSummary(specs: InteractionSpec[] | null, issue?: string): Pick<Rev
 export class Reviews {
   private readonly plans = new WeakMap<object, Plan>()
   private readonly checked = new WeakSet<object>()
+  /** 上一次没通过的静态检查留下的问题，门禁报错时带上。 */
+  private readonly failedChecks = new WeakMap<object, string[]>()
+
+  /** 后续阶段的门禁：静态检查没通过时说清差哪一步、上一次卡在哪。 */
+  private requireChecked(owner: object, purpose: string): void {
+    if (this.checked.has(owner)) return
+    const failed = this.failedChecks.get(owner)
+    throw new Error('请先在本会话通过 design_review(stage=check)，' + purpose + '。'
+      + (!this.plans.get(owner) ? '现在连还原计划都还没有登记：按顺序调用 stage=plan、stage=check。'
+        : failed?.length ? '上一次 check 没有通过，还有 ' + failed.length + ' 个问题，例如：' + failed.slice(0, 2).map(issue => issue.slice(0, 160)).join('；') + '。按 check 返回的问题改实现，再调用 check。'
+          : '计划已登记，还没有调用过 check。')
+      + '这一步由工作室在宿主侧用真实浏览器来做，不要自己启动浏览器、截图或写脚本去代替')
+  }
   /** 每个 Agent 已运行的几何与像素审计轮数，超过三轮后提示把剩余差异写进清单。 */
   private readonly rounds = new WeakMap<object, number>()
   /** 用户在需求里允许自定义的节点名，按 Agent 记录；plan 据此放行 custom。 */
@@ -328,7 +382,7 @@ export class Reviews {
   }
 
   /** @param owner 新任务所属 Agent；旧任务的登记不得用于新稿件。 */
-  reset(owner: object): void { this.plans.delete(owner); this.checked.delete(owner); this.rounds.delete(owner); this.compares.delete(owner); this.interacts.delete(owner) }
+  reset(owner: object): void { this.plans.delete(owner); this.checked.delete(owner); this.failedChecks.delete(owner); this.rounds.delete(owner); this.compares.delete(owner); this.interacts.delete(owner) }
 
   /** 记录用户本次需求里允许自定义的节点名（design_workspace 解析后传入）。 */
   allow(owner: object, names: string[]): void { this.allowances.set(owner, names) }
@@ -344,15 +398,18 @@ export class Reviews {
     this.reset(owner)
     const plain = await this.plain(owner, root)
     const manifest = await readManifest(root, this.seals)
-    const requirements: Requirement[] = rows(input.requirements, '组件', 100).map(row => {
+    const requirements: Requirement[] = rows(input.requirements, '组件', 100).map((row, index) => {
       const component = text(row.component, 128), file = localPath(row.file)
+      const where = 'requirements 第 ' + (index + 1) + ' 项' + (typeof row.node === 'string' ? '（' + row.node.slice(0, 40) + '）' : '')
       const source = row.source ?? (plain ? 'native' : 'reborn')
       if (source !== 'reborn' && source !== 'project' && source !== 'custom' && source !== 'native') throw new Error('组件来源无效')
       if (plain && source === 'reborn') throw new Error('本次任务不使用组件库：source 填 native（原生标签或本次新写的组件）或 project（项目已有组件，evidence 填它的源码路径），不要登记 Reborn 组件；确实要用 Reborn 时在需求里写「使用 Reborn 组件库」后重新调用 design_workspace')
       if (!plain && source === 'native') throw new Error('source=native 只用于不使用组件库的任务；本次任务使用 Reborn 组件库，按 reborn / project / custom 登记')
       // 原生标签可以是单个小写单词（button、nav、ul），组件名仍是大驼峰或带连字符。
       const identifier = source === 'reborn' ? /^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/ : source === 'native' ? /^(?:[A-Z][A-Za-z0-9]*|[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/ : /^(?:[A-Z][A-Za-z0-9]*|[a-z][a-z0-9]*(?:-[a-z0-9]+)+)$/
-      if (!identifier.test(component) || !file.endsWith('.vue')) throw new Error('组件标识无效，实施文件需要 Vue 文件')
+      if (!file.endsWith('.vue')) throw new Error('组件标识无效，实施文件需要 Vue 文件：' + where + '的 file 是「' + file.slice(0, 120) + '」，要填使用这个组件的 .vue 文件')
+      if (!identifier.test(component)) throw new Error('组件标识无效：' + where + '的 component 是「' + component.slice(0, 60) + '」。这里只填标签名或组件名本身，不带选择器、括号说明和空格（'
+        + (source === 'reborn' ? '如 reborn-button' : source === 'native' ? '如 div、button、img，或本次新写的组件 PrizeCard' : '如 PrizeCard 或 prize-card') + '）；说明文字写进 node')
       const node = requiredText(row.node), pattern = row.pattern === undefined ? inferredPattern(nodeNames(manifest, node)) ?? inferredComponent(component) : text(row.pattern, 64)
       if (pattern !== undefined && !reviewPatterns.some(value => value === pattern)) throw new Error('未知组件语义')
       return { node, component, file, source, pattern: pattern as Pattern | undefined, evidence: row.evidence === undefined ? undefined : requiredText(row.evidence, 2048) }
@@ -470,6 +527,8 @@ export class Reviews {
       if (templates.has(item.file)) continue
       const source = await readOptional(root, item.file)
       if (source === null) { issues.push('缺少实现文件：' + item.file); templates.set(item.file, ''); continue }
+      // 不是合法 UTF-8 的源码构建时直接失败（stream did not contain valid UTF-8）：多半是脚本或命令行重定向写出来的。
+      if (!validUtf8(await readFile(await inside(root, item.file)))) issues.push(item.file + '：文件不是合法的 UTF-8，构建会直接失败。多半是用脚本或命令行重定向（PowerShell 的 Set-Content / Out-File / > ）改写的：用编辑工具把这个文件重新写一遍，不要再用脚本或命令行改源码')
       const template = markup(source)
       sources.push(source.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, ''))
       templates.set(item.file, template)
@@ -531,8 +590,8 @@ export class Reviews {
       const found = interactionTemplateIssues(specs, templates, await readOptional(root, INTERACTION_SPEC_PATH), await boundDesignIds(root, templates.keys()))
       issues.push(...found.issues); warnings.push(...found.warnings)
     }
-    if (issues.length === 0) this.checked.add(owner)
-    else this.checked.delete(owner)
+    if (issues.length === 0) { this.checked.add(owner); this.failedChecks.delete(owner) }
+    else { this.checked.delete(owner); this.failedChecks.set(owner, [...issues]) }
     return { stage: 'check', ready: issues.length === 0, issues, warnings, components: plan.requirements.length, assets: plan.assets.length, visualStatus: 'pending-comparison', verificationStatus: 'pending', interactions: plan.interactions, ...specsSummary(specs, specIssue),
       next: issues.length ? '修正列出的问题后重新检查，不得宣称还原完成。' : '静态检查通过。接着调用 design_review(stage=compare) 做几何与像素审计，再调用 design_review(stage=interact) 由工作室在宿主侧执行交互断言并截图（含窄屏），然后调用 verify 登记结果；不要自己启动浏览器，不能把静态通过当作视觉通过。' + (specs?.some(spec => !isPending(spec)) ? ' docs/design/interactions.yaml 已填写的条目会由 interact 按 trigger / response 执行与判定。' : '') }
   }
@@ -641,7 +700,7 @@ export class Reviews {
    */
   async interact(owner: object, root: string, input: Record<string, unknown>, options: PreviewOptions & { open?: DriverFactory; signal?: AbortSignal }): Promise<InteractResult> {
     if (!options.open) throw new Error('未找到 Playwright：请设置 DSH_PLAYWRIGHT_MODULE 指向 playwright 的 index.js，或在目标项目 / dsh 仓库中安装 playwright 后重试')
-    if (!this.checked.has(owner)) throw new Error('请先在本会话通过 design_review(stage=check)，再执行交互断言')
+    this.requireChecked(owner, '再执行交互断言')
     const { specs, issue } = await readSpecs(root)
     if (issue) throw new Error(issue)
     if (!specs?.length) throw new Error('没有交互规范 docs/design/interactions.yaml，或其中没有条目；请先填写 trigger 与 response')
@@ -664,7 +723,7 @@ export class Reviews {
   async compare(owner: object, root: string, input: Record<string, unknown>, options: PreviewOptions & { measurer?: Measurer }): Promise<CompareResult> {
     if (!options.measurer) throw new Error('未找到 Playwright：请设置 DSH_PLAYWRIGHT_MODULE 指向 playwright 的 index.js，或在目标项目 / dsh 仓库中安装 playwright 后重试')
     // 门禁：先 plan、check 通过才比对；最多三轮，之后把剩余差异写进清单而不是继续刷轮次。
-    if (!this.checked.has(owner)) throw new Error('请先在本会话通过 design_review(stage=check)，再做几何与像素审计')
+    this.requireChecked(owner, '再做几何与像素审计')
     const round = (this.rounds.get(owner) ?? 0) + 1
     // 上一轮还有不能靠说明放行的问题时，三轮之后可以继续查，直到清完或到六轮。
     const previous = this.compares.get(owner)

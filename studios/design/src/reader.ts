@@ -462,8 +462,11 @@ export function parseExportResult(text: string): { files: string[]; screenshots:
     const exported = /^-\s*\[\d+\]\s+(.+?\.html?)(?:\s*（|\s*\(|\s*$)/i.exec(line)
     if (exported) { files.push(exported[1]!.trim()); continue }
     const shot = /(screenshots:\/\/\S+|[A-Za-z]:\\[^\s（）()]+\.(?:png|jpe?g|webp)|\/[^\s（）()]+\.(?:png|jpe?g|webp))/i.exec(line)
-    if (shot && !exported) screenshots.push(shot[1]!)
+    // 画布会先写一行说明保存规则的模板（screenshots://{documentId}/{rootId}/…）：带花括号的不是文件。
+    if (shot && !exported && !/[{}]/.test(shot[1]!)) screenshots.push(shot[1]!)
   }
+  // 本地文件路径排在资源地址前面：调用方取第一个去复制。
+  screenshots.sort((a, b) => Number(isAbsolute(b)) - Number(isAbsolute(a)))
   return { files, screenshots, screenshotFailed: /预览图保存失败|截图失败/.test(text) }
 }
 
@@ -716,7 +719,7 @@ export interface PreReadInput {
    * 第二条几何通道：返回节点 ID → 整页绝对盒子（Magic 区块清单）。导出结构里缺失或写偏的位置按它纠正。
    * 没配置、读不到或抛错都只是少了这层校正，不影响预读。
    */
-  geometry?: () => Promise<GeometryMap | undefined>
+  geometry?: (rootId: string) => Promise<GeometryMap | undefined>
   /**
    * 整份设计数据：返回 MasterGo 节点数据接口的原始结果。有它时每个节点的盒子、文字描边、蒙版、翻转都按它来，
    * 并写出精简设计树文件；读不到时退回 geometry（只有区块坐标），再读不到就只用导出结构。
@@ -919,7 +922,7 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
   }
   if (!geometry && input.geometry) {
     const earlier = geometryState?.note
-    try { geometry = await input.geometry(); geometryState = geometry ? { source: 'magic', status: 'ok', nodes: geometry.size, detail: 'sections', ...(earlier ? { note: '整份设计数据没有读到（' + earlier + '），只用了区块坐标' } : {}) } : { source: 'magic', status: 'unavailable', note: earlier ?? '没有返回区块坐标' } }
+    try { geometry = await input.geometry(rootNode.id); geometryState = geometry ? { source: 'magic', status: 'ok', nodes: geometry.size, detail: 'sections', ...(earlier ? { note: '整份设计数据没有读到（' + earlier + '），只用了区块坐标' } : {}) } : { source: 'magic', status: 'unavailable', note: earlier ?? '没有返回区块坐标' } }
     catch (error) { if (host.signal.aborted) throw error; geometryState = { source: 'magic', status: 'unavailable', note: reason(error) } }
   }
   const trees = await blockTrees(input.root, records)

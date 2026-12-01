@@ -112,6 +112,8 @@ export function designPrompt(project: Project, workspace: Workspace, request: st
       ? '先读取目标项目 AGENTS.md、docs/design-rules.md 和已有页面。本次不使用组件库：优先复用项目已有组件与样式约定，其余用语义化原生标签与 Tailwind 自己写；不引入 Reborn 或任何新的组件库，不安装 UI 依赖。不得删除业务逻辑或全量覆盖项目。'
       : '先读取目标项目 AGENTS.md、docs/design-rules.md 和已有页面。优先复用项目已有组件，其次 Reborn，最后自定义。不得删除业务逻辑、全量覆盖项目或安装全部组件。',
     ...reading,
+    // 工作方式：真实还原里模型写了几十个脚本去转换、打补丁，文件被写成非 UTF-8；静态检查不过就自己起浏览器。
+    ...(kind === 'generate' || kind === 'optimize' ? ['【工作方式】实现文件用编辑工具直接写。不要写脚本（.cjs / .mjs / .py / PowerShell）去生成、转换、对照新旧导出打补丁或批量改写页面与样式，也不要用命令行重定向写源码：PowerShell 的 Set-Content / Out-File / > 会把文件写成非 UTF-8 或带 BOM，构建直接失败（stream did not contain valid UTF-8）。读清单、规格表、设计树用文件读取与检索工具；确实要算数时可以跑一次性的只读命令，但不要把分析脚本和中间产物留在项目里（.mastergo/ 只放工作室的导出）。设计稿与页面的对比只通过 design_review(stage=compare)：它由工作室在宿主侧用真实浏览器测量、截图并出对照图；你所在的沙箱起不了浏览器，自己运行 Playwright、Chrome 调试端口或截图脚本都会被拦（spawn EPERM、ECONNREFUSED），不要尝试。design_review 的各阶段有先后门禁（plan → check → compare → interact → verify）：某一阶段不通过，就按它返回的问题逐条改，再调用同一阶段；不要跳到后面的阶段，也不要另找办法代替它。同一个问题改了两轮仍不通过时停下来，把卡住的问题原样告诉用户。'] : []),
     '【目标定位】Vibe 的 targetNodeId / targetNodeIds 使用完整 https://mastergo.com/goto?file=<文件ID>&page_id=<页面ID>&layer_id=<节点ID>，由实际适配器解析定位，不能只传可能跨文档重复的节点 ID。保留用户指定文档与页面；get_variables 不支持目标文档时，仅在活动画布一致时读取，否则标记变量待补，不能借用其他文档的主题。',
     '【图片能力】当前实际请求模型的图片输入：' + imageInput + '。只有 supported 时才调用会向会话返回图片的截图/查看工具。unsupported 或 unknown 时仅读取 DSL、布局、颜色和素材路径，不调用 get_selection_image、返回图片的 get_screenshot 或图片查看工具，避免下一步请求被图片准入拒绝；可继续结构实现，但视觉验收明确保持待完成。需要视觉核对时提示用户选择真实支持图片的模型；第三方可在模型选项声明真实图片能力，聚合队列应含图片模型。不要为继续任务删除历史图片或推理内容，也不要盲目把纯文本模型改成支持图片。',
     // 素材：只用导出的原始素材，禁止从截图裁切。
