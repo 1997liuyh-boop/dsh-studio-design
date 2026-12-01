@@ -3,8 +3,7 @@ import { runTest, testMastergo } from './setupTests.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
-import { randomUUID } from 'node:crypto'
-import { mastergoAdapter, mastergoCanvas, mastergoSpec, mastergoTarget, mastergoTargets } from './mastergo.ts'
+import { mastergoAdapter, mastergoCanvas, mastergoTarget, mastergoTargets } from './mastergo.ts'
 import { syncInteractions } from './interactions.ts'
 import { Store, settings } from './storage.ts'
 import { catalog, inspectProject, object, readOptional, text } from './project.ts'
@@ -18,7 +17,8 @@ import { locatePlaywright, playwrightMeasurer } from './measure.ts'
 import { playwrightDriver } from './interact.ts'
 import { installComponents, locateRegistry, type InstallReport } from './install.ts'
 import { MANIFEST_PATH, manifestSummary, preRead, requestedWholeImages, reusableManifest } from './reader.ts'
-import { declaredFontFamilies, parseSectionList } from './anomalies.ts'
+import { declaredFontFamilies } from './anomalies.ts'
+import { fetchSectionGeometry } from './magicGeometry.ts'
 import type { PromptMapping } from './componentMap.ts'
 import { loadKnowledge } from './knowledge.ts'
 import { resolveMapping } from './knowledgeMapping.ts'
@@ -251,20 +251,10 @@ export async function apply(ctx: Host): Promise<void> {
           // 只复用工作室自己写出的清单：模型手写或改过的清单内容与凭据对不上，直接重新预读覆盖它
           if (previous && await seals.verify(project.root, await readManifestText(project.root))) { reused = true; return previous }
           const executor = await nestedToolExecutor(ctx, execution)
-          // 第二条几何通道：设置里填了 MasterGo 个人访问令牌时，另起一条 Magic 连接取区块清单（整页绝对坐标），纠正导出里缺失或写偏的位置。
-          // 连不上、没有这个工具或解析不了都只是少了这层校正，原因写进 manifest.geometry。
+          // 第二条几何通道：设置里填了 MasterGo 个人访问令牌时，直接向 MasterGo 请求一次区块清单（整页绝对坐标），纠正导出里缺失或写偏的位置。
+          // 不经过 Magic 适配器：它的服务说明超过宿主上限会连不上，说明内容进入会话后还会和工作室的流程打架。读不到只是少了这层校正，原因写进 manifest.geometry。
           const token = config.mastergoToken
-          const geometry = token && source.fileId && source.nodeId ? async () => {
-            await connection!.connect('magic', { ...mastergoSpec('https://mastergo.com', 'latest', 'magic'), env: { MG_MCP_TOKEN: token } }, project.root)
-            const name = ['mcp__getDesignSections', 'mcp_getDesignSections', 'getDesignSections'].map(tool => 'mcp__design_magic__' + tool).find(tool => !!ctx.tools.get(tool, agent))
-            if (!name) throw new Error('Magic 适配器没有提供 getDesignSections 工具')
-            const outcome = await executor({ callId: 'design-' + randomUUID(), rootCallId: execution.rootCallId ?? execution.callId, name, arguments: { fileId: source.fileId, layerId: source.nodeId }, agent, parent: execution.token, signal })
-            const body = (outcome.content ?? []).map(block => block.text ?? '').join('\n') || (typeof outcome.value === 'string' ? outcome.value : '')
-            if (outcome.isError) throw new Error(outcome.error?.message || body || 'getDesignSections 调用失败')
-            return parseSectionList(body)
-          } : undefined
-          // 连接或调用失败的原因会写进清单：先把令牌从报错里去掉。
-          const safeGeometry = geometry && (async () => { try { return await geometry() } catch (error) { throw new Error((error instanceof Error ? error.message : String(error)).replaceAll(token || '\0', '[已隐藏]')) } })
+          const safeGeometry = token && source.fileId && source.nodeId ? () => fetchSectionGeometry({ fileId: source.fileId, layerId: source.nodeId!, token, signal }) : undefined
           const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source, readVariables: !mismatch, frames, request, geometry: safeGeometry, declaredFonts: declaredFontFamilies(Object.values(project.config).filter((value): value is string => typeof value === 'string')), wholeImageNodes: requestedWholeImages(request) })
           if (!result.ok) { preReadIssue = result.issue; return undefined }
           await seals.seal(project.root)

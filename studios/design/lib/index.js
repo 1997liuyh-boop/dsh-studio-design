@@ -142,7 +142,6 @@ async function runTest(target, action) {
 // studios/design/src/index.ts
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 import { join as join20 } from "node:path";
-import { randomUUID as randomUUID7 } from "node:crypto";
 
 // studios/design/src/interactions.ts
 import { randomUUID } from "node:crypto";
@@ -804,8 +803,8 @@ var Store = class {
 var mastergoReaders = ["get_frontend_code", "get_selection_node", "get_selection_code", "mcp_getDsl", "mcp_getD2c"];
 var mastergoTools = [...mastergoReaders, "get_screenshot", "get_selection_image", "get_variables", "agent_sync_design"];
 var toolName = (name3, tool) => "mcp__design_" + name3 + "__" + tool;
-var toolCallTimeouts = { mastergo: 18e4, reborn: 6e4, magic: 12e4 };
-var magicReaders = ["mcp__getDesignSections", "mcp_getDesignSections", "getDesignSections", "mcp__getDsl", "mcp_getDsl"];
+var toolCallTimeouts = { mastergo: 18e4, reborn: 6e4 };
+var instructionLimits = { mastergo: 262144, reborn: 32768 };
 var Connections = class {
   constructor(start2, hasTool) {
     this.start = start2;
@@ -819,37 +818,35 @@ var Connections = class {
   pending = /* @__PURE__ */ new Set();
   statuses = {
     mastergo: { state: "disconnected", message: "\u8BF7\u8FD0\u884C MasterGo \u684C\u9762\u7AEF\u5E76\u6253\u5F00\u8BBE\u8BA1\u6587\u6863" },
-    reborn: { state: "disconnected", message: "\u8FDE\u63A5\u540E\u53EF\u67E5\u8BE2\u771F\u5B9E\u53C2\u6570\u4E0E\u793A\u4F8B" },
-    // 第二条几何通道：只在设置里填了个人访问令牌、预读需要整页坐标时才连接。
-    magic: { state: "disconnected", message: "\u586B\u5199 MasterGo \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\u540E\uFF0C\u9884\u8BFB\u4F1A\u7528\u5B83\u6821\u6B63\u8282\u70B9\u4F4D\u7F6E" }
+    reborn: { state: "disconnected", message: "\u8FDE\u63A5\u540E\u53EF\u67E5\u8BE2\u771F\u5B9E\u53C2\u6570\u4E0E\u793A\u4F8B" }
   };
   /** 已完成握手后仍检查工具是否在线。 */
   snapshot() {
-    return Object.fromEntries(Object.entries(this.statuses).map(([name3, status]) => [name3, status.state === "connected" && !status.tools?.some((tool) => (name3 !== "mastergo" || mastergoReaders.includes(tool)) && this.hasTool(toolName(name3, tool))) ? { state: "error", message: "MCP \u5DF2\u65AD\u5F00\uFF0C\u8BF7\u91CD\u65B0\u8FDE\u63A5" } : { ...status }]));
+    return Object.fromEntries(Object.entries(this.statuses).map(([name3, status]) => [name3, status.state === "connected" && !status.tools?.some((tool) => (name3 === "reborn" || mastergoReaders.includes(tool)) && this.hasTool(toolName(name3, tool))) ? { state: "error", message: "MCP \u5DF2\u65AD\u5F00\uFF0C\u8BF7\u91CD\u65B0\u8FDE\u63A5" } : { ...status }]));
   }
   /** 显式连接；失败时释放半启动子插件并保留可重试的错误。 */
   connect(name3, spec, cwd) {
     const task = this.queue.then(async () => {
       if (this.closed) throw new Error("\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u5DF2\u5378\u8F7D");
-      if (name3 === "magic" && this.fibers.has("magic") && this.statuses.magic.state === "connected") return;
       await this.disconnectOne(name3);
       if (!spec.command) throw new Error("MCP \u542F\u52A8\u547D\u4EE4\u4E3A\u7A7A");
       this.statuses[name3] = { state: "connecting", message: "\u6B63\u5728\u8FDE\u63A5" };
       let fiber;
       try {
-        fiber = await this.start({ serverName: "design_" + name3, transport: "stdio", ...spec, cwd, env: spec.env ?? {}, toolCallTimeoutMs: toolCallTimeouts[name3], failOnStartupError: true, reconnect: { enabled: false, initialDelayMs: 1e3, maxDelayMs: 3e4, maxAttempts: 3 } });
+        fiber = await this.start({ serverName: "design_" + name3, transport: "stdio", ...spec, cwd, env: spec.env ?? {}, toolCallTimeoutMs: toolCallTimeouts[name3], maxInstructionBytes: instructionLimits[name3], failOnStartupError: true, reconnect: { enabled: false, initialDelayMs: 1e3, maxDelayMs: 3e4, maxAttempts: 3 } });
         this.pending.add(fiber);
         if (this.closed) throw new Error("\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u5DF2\u5378\u8F7D");
         await fiber.await();
         if (this.closed) throw new Error("\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u5DF2\u5378\u8F7D");
-        const tools = (name3 === "reborn" ? ["get_component"] : name3 === "magic" ? magicReaders : mastergoTools).filter((tool) => this.hasTool(toolName(name3, tool)));
-        if (!tools.some((tool) => name3 !== "mastergo" || mastergoReaders.includes(tool))) throw new Error("MCP \u672A\u63D0\u4F9B\u8BBE\u8BA1\u8BFB\u53D6\u5DE5\u5177\uFF0C\u8BF7\u68C0\u67E5\u9002\u914D\u5668\u7684\u5DE5\u5177\u5217\u8868\u540E\u91CD\u8FDE");
+        const tools = (name3 === "reborn" ? ["get_component"] : mastergoTools).filter((tool) => this.hasTool(toolName(name3, tool)));
+        if (!tools.some((tool) => name3 === "reborn" || mastergoReaders.includes(tool))) throw new Error("MCP \u672A\u63D0\u4F9B\u8BBE\u8BA1\u8BFB\u53D6\u5DE5\u5177\uFF0C\u8BF7\u68C0\u67E5\u9002\u914D\u5668\u7684\u5DE5\u5177\u5217\u8868\u540E\u91CD\u8FDE");
         this.fibers.set(name3, fiber);
         this.statuses[name3] = { state: "connected", message: "\u5DE5\u5177\u5DF2\u5C31\u7EEA", tools };
       } catch (error) {
         if (fiber) await fiber.dispose();
         this.statuses[name3] = { state: "error", message: "\u8FDE\u63A5\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u542F\u52A8\u547D\u4EE4\u3001\u7F51\u7EDC\u53CA\u684C\u9762\u7AEF\u6587\u6863\u540E\u91CD\u8FDE" };
-        throw error;
+        const cause = error instanceof Error && error.cause instanceof Error ? error.cause.message : "";
+        throw cause && error instanceof Error && !error.message.includes(cause) ? new Error(error.message + "\uFF08" + cause.slice(0, 160) + "\uFF09", { cause: error.cause }) : error;
       } finally {
         if (fiber) this.pending.delete(fiber);
       }
@@ -873,7 +870,6 @@ var Connections = class {
       else {
         await this.disconnectOne("mastergo");
         await this.disconnectOne("reborn");
-        await this.disconnectOne("magic");
       }
     });
     this.queue = task.catch(() => {
@@ -10423,6 +10419,41 @@ async function installComponents(root, ids, options) {
   return report;
 }
 
+// studios/design/src/magicGeometry.ts
+var MAGIC_ORIGIN = "https://mastergo.com";
+async function fetchSectionGeometry(request) {
+  const origin = new URL((request.address ?? MAGIC_ORIGIN).trim());
+  if (origin.protocol !== "https:" || origin.hostname !== "mastergo.com") throw new Error("\u533A\u5757\u5750\u6807\u53EA\u4ECE https://mastergo.com \u8BFB\u53D6");
+  if (!request.token) throw new Error("\u6CA1\u6709\u586B\u5199 MasterGo \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C");
+  const url = new URL("/mcp/design-sections", origin.origin);
+  url.searchParams.set("fileId", request.fileId);
+  url.searchParams.set("layerId", request.layerId);
+  const timeout = AbortSignal.timeout(request.timeoutMs ?? 6e4);
+  let response;
+  try {
+    response = await (request.fetcher ?? fetch)(url, { headers: { Accept: "application/json", "X-MG-Client": "dsh-studio-design", "X-MG-UserAccessToken": request.token }, signal: request.signal ? AbortSignal.any([request.signal, timeout]) : timeout, redirect: "error" });
+  } catch (error) {
+    request.signal?.throwIfAborted();
+    throw new Error("\u65E0\u6CD5\u8BBF\u95EE " + origin.origin + "\uFF1A" + (error instanceof Error ? error.message : String(error)).replaceAll(request.token, "[\u5DF2\u9690\u85CF]"));
+  }
+  const body2 = await response.text();
+  if (response.status === 401 || response.status === 403) throw new Error("\u4EE4\u724C\u65E0\u6548\uFF0C\u6216\u6CA1\u6709\u8FD9\u4E2A\u6587\u4EF6\u7684\u6743\u9650\uFF08HTTP " + response.status + "\uFF09");
+  if (!response.ok) throw new Error("\u533A\u5757\u6E05\u5355\u63A5\u53E3\u8FD4\u56DE HTTP " + response.status + (body2 ? "\uFF1A" + body2.replace(/\s+/g, " ").slice(0, 120) : ""));
+  const boxes = parseSectionList(body2);
+  if (boxes) return boxes;
+  try {
+    const value = JSON.parse(body2);
+    if (value.data !== void 0) {
+      const inner = parseSectionList(JSON.stringify(value.data));
+      if (inner) return inner;
+    }
+    if (typeof value.message === "string" && value.message) throw new Error("\u533A\u5757\u6E05\u5355\u63A5\u53E3\u6CA1\u6709\u8FD4\u56DE\u533A\u5757\uFF1A" + value.message.slice(0, 160));
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("\u533A\u5757\u6E05\u5355\u63A5\u53E3")) throw error;
+  }
+  return void 0;
+}
+
 // studios/design/src/knowledge.ts
 import { readFile as readFile9 } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
@@ -18814,22 +18845,7 @@ async function apply(ctx) {
           }
           const executor = await nestedToolExecutor(ctx, execution);
           const token2 = config.mastergoToken;
-          const geometry = token2 && source2.fileId && source2.nodeId ? async () => {
-            await connection.connect("magic", { ...mastergoSpec("https://mastergo.com", "latest", "magic"), env: { MG_MCP_TOKEN: token2 } }, project.root);
-            const name3 = ["mcp__getDesignSections", "mcp_getDesignSections", "getDesignSections"].map((tool) => "mcp__design_magic__" + tool).find((tool) => !!ctx.tools.get(tool, agent));
-            if (!name3) throw new Error("Magic \u9002\u914D\u5668\u6CA1\u6709\u63D0\u4F9B getDesignSections \u5DE5\u5177");
-            const outcome2 = await executor({ callId: "design-" + randomUUID7(), rootCallId: execution.rootCallId ?? execution.callId, name: name3, arguments: { fileId: source2.fileId, layerId: source2.nodeId }, agent, parent: execution.token, signal });
-            const body2 = (outcome2.content ?? []).map((block) => block.text ?? "").join("\n") || (typeof outcome2.value === "string" ? outcome2.value : "");
-            if (outcome2.isError) throw new Error(outcome2.error?.message || body2 || "getDesignSections \u8C03\u7528\u5931\u8D25");
-            return parseSectionList(body2);
-          } : void 0;
-          const safeGeometry = geometry && (async () => {
-            try {
-              return await geometry();
-            } catch (error) {
-              throw new Error((error instanceof Error ? error.message : String(error)).replaceAll(token2 || "\0", "[\u5DF2\u9690\u85CF]"));
-            }
-          });
+          const safeGeometry = token2 && source2.fileId && source2.nodeId ? () => fetchSectionGeometry({ fileId: source2.fileId, layerId: source2.nodeId, token: token2, signal }) : void 0;
           const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source2, readVariables: !mismatch, frames, request, geometry: safeGeometry, declaredFonts: declaredFontFamilies(Object.values(project.config).filter((value) => typeof value === "string")), wholeImageNodes: requestedWholeImages(request) });
           if (!result.ok) {
             preReadIssue = result.issue;
