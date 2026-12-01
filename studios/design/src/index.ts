@@ -8,6 +8,7 @@ import { syncInteractions } from './interactions.ts'
 import { Store, settings } from './storage.ts'
 import { catalog, inspectProject, object, readOptional, text } from './project.ts'
 import { Connections } from './connections.ts'
+import { childDirectory } from './childDirectory.ts'
 import { AgentConnections } from './agentConnections.ts'
 import { participation } from './participation.ts'
 import { designPrompt, workspaceInstructions } from './prompt.ts'
@@ -59,6 +60,8 @@ export async function apply(ctx: Host): Promise<void> {
   const reviews = new Reviews(seals, () => loadKnowledge(knowledgeDir()), async (owner, root) => modes.get(owner) ?? ((await store.workspace(root)).library || undefined), owner => units.get(owner))
   let config = await store.loadSettings(), closed = false
   const builtin = fileURLToPath(new URL('../reborn/', import.meta.url))
+  /** 工作室安装目录：长驻子进程的工作目录不能落在它里面。 */
+  const installRoot = fileURLToPath(new URL('../', import.meta.url))
   // 几何与像素审计用的 Playwright 不随插件打包：从目标项目、插件目录、宿主工作目录或 DSH_HARNESS_ROOT 解析，找不到时审计阶段说明原因。
   // 审计时预览没起来：用项目自己的 dev / start / preview 脚本经 dsh Shell 与 Jobs 启动（宿主侧），等它报出本机地址。
   const startPreview = async (project: Project, sessionId: string, signal: AbortSignal): Promise<string | undefined> => {
@@ -115,7 +118,8 @@ export async function apply(ctx: Host): Promise<void> {
   const builtinSpec = () => ({ command: process.execPath, args: [fileURLToPath(new URL('./reborn-mcp.js', import.meta.url)), '--kb-dir', join(sourceRoot() || builtin, 'knowledge'), '--spec-dir', join(builtin, 'spec')] })
   const connectReborn = async () => {
     if (connections.snapshot().reborn.state === 'connected') return
-    await connections.connect('reborn', config.reborn.command ? config.reborn : builtinSpec(), builtin)
+    // 工作目录放在安装目录之外：子进程持有工作目录的句柄，设在安装目录里会让 Windows 上的升级换不掉目录
+    await connections.connect('reborn', config.reborn.command ? config.reborn : builtinSpec(), await childDirectory(store.dir, installRoot))
   }
   ctx.effect(() => async () => { closed = true; lifetime.abort(); await mutations; await Promise.all(readers.values()); await previews.dispose(); await scoped.dispose(); await connections.dispose() }, '设计工作室：结束在途操作并关闭连接')
   try { if (!config.reborn.command) await connectReborn() }
