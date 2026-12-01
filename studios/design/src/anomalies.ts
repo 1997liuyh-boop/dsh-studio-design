@@ -51,6 +51,11 @@ export interface AnomalyInput {
   declaredFonts?: readonly string[]
   /** 设计数据的节点树（需要个人访问令牌）：有它时蒙版与文字描边按真实数据判断，不靠图层名猜。 */
   tree?: ReadonlyMap<string, DesignTreeNode>
+  /**
+   * 导出结构是工作室用设计数据合成的（读取方式是 Magic）：位置、蒙版、文字描边都已经照设计数据写进结构，
+   * 不存在「导出里没有」的缺口，也没有另一份数据可以拿来对照；只查字体与被遮住的图层。
+   */
+  synthetic?: boolean
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10
@@ -106,7 +111,7 @@ export function detectAnomalies(input: AnomalyInput): Anomaly[] {
   }
 
   // 一、没有坐标的节点：兄弟节点都是绝对定位，只有它什么位置都没写（导出对组件实例常这样）。
-  walk(input.root, node => {
+  if (!input.synthetic) walk(input.root, node => {
     const children = node.children.filter(child => child.id)
     if (children.length < 2 || isFlow(node)) return
     const positioned = children.filter(isAbsolute)
@@ -125,7 +130,7 @@ export function detectAnomalies(input: AnomalyInput): Anomaly[] {
   })
 
   // 二、位置写偏：导出的 left / top 是变换原点，翻转或旋转的矢量件会偏出一个自身宽高。只有另一条通道给了坐标才能判断。
-  if (input.geometry) for (const [id, placed] of placedRoot) {
+  if (input.geometry && !input.synthetic) for (const [id, placed] of placedRoot) {
     const box = input.geometry.get(id)
     if (!box || !placed.origin || id === rootId || !placed.absolute) continue
     const actual = placed.box ?? { x: placed.origin.x, y: placed.origin.y, width: box.width, height: box.height }
@@ -170,7 +175,7 @@ export function detectAnomalies(input: AnomalyInput): Anomaly[] {
   }
   // 有设计数据：蒙版是哪一个节点、什么形状、有没有自己的底色都是确定的。矩形与正圆用 CSS 就能裁，不必整图；只有不规则路径才需要。
   const treeTexts = (node: DesignTreeNode): string[] => node.kind === 'text' ? [node.text ?? ''] : (node.children ?? []).flatMap(treeTexts)
-  for (const [id, group] of input.tree ?? []) {
+  for (const [id, group] of input.synthetic ? [] : input.tree ?? []) {
     if (group.id !== id || id === rootId) continue
     const mask = maskOf(group)
     if (!mask) continue
@@ -187,7 +192,7 @@ export function detectAnomalies(input: AnomalyInput): Anomaly[] {
   }
   // 文字描边：导出结构里完全没有。同一种描边的文字合成一条。
   const strokes = new Map<string, DesignTreeNode[]>()
-  for (const [id, node] of input.tree ?? []) {
+  for (const [id, node] of input.synthetic ? [] : input.tree ?? []) {
     if (node.id !== id || node.kind !== 'text' || !node.stroke) continue
     const key = [node.stroke.width, node.stroke.align, node.stroke.color ?? ''].join('|')
     strokes.set(key, [...(strokes.get(key) ?? []), node])
@@ -198,8 +203,11 @@ export function detectAnomalies(input: AnomalyInput): Anomaly[] {
     anomalies.push({
       kind: 'text-stroke', nodeId: group[0]!.id, name: group[0]!.name, block: blockOf(group[0]!.id), nodes: group.slice(0, 24).map(node => node.id),
       detail: group.length + ' 段文字带 ' + stroke.width + 'px ' + (stroke.align === 'outside' ? '外' : stroke.align === 'inside' ? '内' : '居中') + '描边' + (stroke.color ? '（' + stroke.color + '）' : '') + '，如「' + samples.join('」「') + '」；导出结构里没有描边，照导出写出来是没有描边的字',
-      fix: stroke.align === 'outside' ? '写 -webkit-text-stroke: ' + stroke.width * 2 + 'px ' + (stroke.color ?? '描边色') + ' 加 paint-order: stroke fill（外描边的线宽写两倍，填充盖住内侧一半）；用节点整图实现的装饰文字不用再写'
-        : '写 -webkit-text-stroke: ' + stroke.width + 'px ' + (stroke.color ?? '描边色') + (stroke.align === 'inside' ? '（CSS 画不出纯内描边，按居中描边近似，并在实现清单注明）' : '') + '；用节点整图实现的装饰文字不用再写',
+      fix: (stroke.align === 'outside' ? '写 -webkit-text-stroke: ' + stroke.width * 2 + 'px ' + (stroke.color ?? '描边色') + ' 加 paint-order: stroke fill（外描边的线宽写两倍，填充盖住内侧一半）'
+        : '写 -webkit-text-stroke: ' + stroke.width + 'px ' + (stroke.color ?? '描边色') + (stroke.align === 'inside' ? '（CSS 画不出纯内描边，按居中描边近似，并在实现清单注明）' : ''))
+        // 渐变字的填充是透明的（渐变靠背景裁切显示），盖不住描边的内侧，照上面写字形会被吃掉一圈。
+        + (group.some(node => node.runs?.some(run => /gradient\(/.test(run.color ?? ''))) ? '；其中渐变色的字不能这样写：用四个方向的 drop-shadow（filter: drop-shadow(' + stroke.width + 'px 0 0 色) drop-shadow(-' + stroke.width + 'px 0 0 色) drop-shadow(0 ' + stroke.width + 'px 0 色) drop-shadow(0 -' + stroke.width + 'px 0 色)），或在下面垫一层带描边的同文字' : '')
+        + '；用节点整图实现的装饰文字不用再写',
     })
   }
   for (const [id, entry] of masks) {

@@ -13,6 +13,8 @@ export interface PromptExtras {
   uiPackages?: readonly string[]
   /** 本次任务的基础单位与换算；生成、优化任务必有，其余任务没有。 */
   unit?: UnitPlan
+  /** 设计稿是工作室直接从 MasterGo 的设计数据接口读的（读取方式是 Magic），没有经过本机画布。 */
+  reader?: 'magic'
 }
 
 /**
@@ -82,6 +84,8 @@ export function designPrompt(project: Project, workspace: Workspace, request: st
     '【整图优先】预读摘要的 wholeImages 是工作室按节点导出的整图（' + '.mastergo/export/whole/，2 倍图、透明底，是那个节点自己的渲染，不是从整页截图里裁的）。reason=recommended 的节点（蒙版组、合成位图这类 CSS 还原不出来的纯图形）必须用整图整体实现：一个图片元素按 width × height 的稿面盒子摆放，不再用 div、渐变、碎 SVG 去拼它里面的结构，plan 会核对。reason=optional 的是「专用字体短文字 + 图形」的装饰组合（标题字、按钮面、徽章、券面）：文案固定时同样用整图，文字写进 alt（可点击的用 button 包住图片并带 aria-label）；文案会随数据变化（数量、金额、用户或商品信息）时保留文字，图形部分用导出素材，并在实现清单注明字体回落。用了整图的节点，data-design 写在图片元素上，它内部的碎片素材不必登记，内部节点也不必再标 data-design。status 不是 ok 的整图没有拿到，按导出结构实现并在实现清单「素材待补」登记。稿面里一个元素看上去就是一张完整的图、却不在 wholeImages 里时，不要自己截图，也不要用 CSS 硬拼出近似效果：在报告里列出节点，请用户在需求里写「整图 <节点名或节点 ID>」后重新调用 design_workspace，工作室会按节点导出它。',
     // 设计树、别名与整页参考图：0.8 起随预读提供。
     '【设计树与别名】预读摘要里有 designTree 时，docs/design/design-tree.json 是从 MasterGo 的整份设计数据整理出的精简节点树：一个节点一行，box 是 [相对父节点的 x, y, 宽, 高]（设计稿像素），文字节点带分段的字体、字号、字重、颜色，stroke 是描边（width、align、color），mask 标出蒙版形状，kind=vector 的节点是一张图形文件（asset 指向导出素材，内部不展开），sameAs 表示这个实例与另一个实例结构相同、只有 texts 不同（照那个实例的结构写一个组件，用 props 传文字）。查某个节点的结构、盒子与取值时按节点 ID 在这个文件里检索，比读导出 HTML 可靠——导出里没有的描边、蒙版与实例位置这里都有。规格表里来自它的字段：pageBox（整页盒子）、textStroke（文字描边）、stroke（形状描边及内外对齐）、maskedBy（被哪个蒙版裁切，shape 为 rect / ellipse 时用 overflow-hidden 加圆角还原，path 时用节点整图）、mirror、blend、component。没有 designTree（没填个人访问令牌或没读到）时这些字段没有，按导出结构与数据异常清单实现。预读摘要里 blocks、anomalies、wholeImages 的 alias 是语义别名：设计稿里自动命名的图层（「容器 19」「组 129766」）按内容与角色起的名字，设计树文件里每个节点也带；需求里写「整图 <别名>」同样能点名。给组件、文件与变量起名时用别名的含义（如「按钮 開啟1次」→ OpenOnceButton），向用户说明时也用别名加节点 ID；节点的身份仍是节点 ID，data-design 只写节点 ID。别名是按规则起的，明显不贴切时以稿面内容为准。',
+    // 读取方式是 Magic：导出结构是合成的，没有截图类的产物。
+    ...(extras.reader === 'magic' ? ['【读取方式：Magic】这次设计稿由工作室直接从 MasterGo 的设计数据接口读取，没有经过本机画布，上面各段里与此不同的地方以这一段为准。① 导出目录里的 HTML 是工作室按设计数据合成的结构，每个节点都有位置与尺寸，组件实例也有；行内样式里描边写成 outline 加 outline-offset（稿面的描边不占布局，照这个意思实现，不要改成会占宽度的 border），纯色字的描边写成 -webkit-text-stroke 加 paint-order，渐变字的描边写成四个方向的 drop-shadow（渐变字的填充是透明的，用 -webkit-text-stroke 会把字吃掉一圈，照导出的写法或用一层带描边的同文字垫在下面），蒙版写成 overflow: hidden、clip-path 或 mask-image（不带节点 ID 的那层 div 就是蒙版层，实现时保留这一层）。② asset/icons 里一个纯矢量编组是一张图形文件，翻转、旋转与实例缩放已经画在文件里，按行内样式的盒子摆放，不再加 rotate、镜像或缩放；asset/shapes 是只用来裁切、自己不显示的蒙版形状；asset/images 是图片填充的原图，没有被裁切或旋转过，照行内样式的盒子、object-fit 与 rotate 摆放。③ 被整体缩放过的组件实例，内部数值已经乘上缩放比例，小数是正常的，照写。④ 这种方式下数据异常清单只有字体与被遮住的图层两类：位置、蒙版、文字描边都已经在结构里，不会再单独列出。⑤ 预读摘要的 magic.render 为 unavailable 时，这个 MasterGo 账号没有开通图层渲染：区块预览图、节点整图与整页参考图都没有（blocks[].screenshot 为空、wholeImages 的 status 不是 ok、pageReference.status 不是 ok），compare 只做几何与样式核对，不做图片对比；报告里把视觉核对列为待完成，并告诉用户想要图片对比可以把读取方式换成本机画布。magic.missingVectors 不为 0 时有矢量节点没拿到图形数据（导出里是一个空的占位元素），在实现清单「素材待补」登记，不要自己画。⑥ 本轮没有可用的 MasterGo 读取工具，不要调用 get_frontend_code、get_screenshot 等画布工具，也不要调用 Magic 适配器的工具补读；缺内容时在需求里写「重新读取」再调用 design_workspace。'] : []),
     '预读摘要（数据）：' + JSON.stringify(manifest),
   ] : [
     // 读取设计稿：整页节点体积大，按区块分批读取，超时时缩小范围而不是重复整页读取。

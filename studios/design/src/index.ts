@@ -20,6 +20,7 @@ import { installComponents, locateRegistry, type InstallReport } from './install
 import { MANIFEST_PATH, manifestSummary, preRead, requestedWholeImages, reusableManifest } from './reader.ts'
 import { declaredFontFamilies } from './anomalies.ts'
 import { fetchDesignDsl, fetchSectionGeometry } from './magicGeometry.ts'
+import { MagicCanvas, magicSource } from './magicCanvas.ts'
 import type { PromptMapping } from './componentMap.ts'
 import { loadKnowledge } from './knowledge.ts'
 import { resolveMapping } from './knowledgeMapping.ts'
@@ -175,7 +176,7 @@ export async function apply(ctx: Host): Promise<void> {
       const requestFor = (library: ComponentLibrary) => !linkOnly ? bare : (library === 'none'
         ? '按链接节点 1:1 还原为页面：不使用组件库，优先复用项目已有组件，其余用语义化原生标签与 Tailwind 实现，素材用导出原图，完成后在设计稿基准宽度截图核对。链接：'
         : '按链接节点 1:1 还原为页面：优先复用项目组件与 Reborn 组件，素材用导出原图，完成后在设计稿基准宽度截图核对。链接：') + bare
-      type Prepared = { blocked: string } | { agent: DesignAgent; project: Project; workspace: Workspace; connection: Connections | undefined; canvas: Awaited<ReturnType<typeof mastergoCanvas>> | undefined; mismatch: string; imageInput: 'supported' | 'unsupported' | 'unknown'; choice: LibraryChoice; request: string; unit?: UnitPlan }
+      type Prepared = { blocked: string } | { agent: DesignAgent; project: Project; workspace: Workspace; connection: Connections | undefined; canvas: Awaited<ReturnType<typeof mastergoCanvas>> | undefined; mismatch: string; imageInput: 'supported' | 'unsupported' | 'unknown'; choice: LibraryChoice; request: string; unit?: UnitPlan; magicDirect: boolean }
       const prepared = await enqueue<Prepared>(async () => {
         execution.signal.throwIfAborted()
         const agent = execution.agent
@@ -198,6 +199,10 @@ export async function apply(ctx: Host): Promise<void> {
         if (task === 'generate' || task === 'optimize') { reviews.reset(agent); reviews.allow(agent, customAllowances(request)) }
         const connection = task === 'rules' ? undefined : scoped.get(agent)
         const canvas = task === 'rules' ? undefined : await mastergoCanvas(config.mastergo)
+        // 读取方式是 Magic、设置里有令牌、需求里的链接带文件与图层：工作室直接向 MasterGo 的数据接口读取并预读，不启动 Magic 适配器
+        //（它的服务说明有四万多字节，进了会话会要求「每个图层各出一个独立 HTML」，与工作室的流程打架）。
+        const magicDirect = (task === 'generate' || task === 'optimize' || task === 'read') && args.preRead !== false
+          && mastergoAdapter(config.mastergo)?.service === 'magic' && !!config.mastergoToken && !!target?.fileId && !!target.nodeId
         execution.signal.throwIfAborted()
         if (connection) {
           try {
@@ -208,7 +213,7 @@ export async function apply(ctx: Host): Promise<void> {
             // 不使用组件库的任务不依赖 Reborn MCP：它连不上也不该挡住设计稿读取。
             if (choice.library === 'reborn') await connectReborn()
             execution.signal.throwIfAborted()
-            if (connection.snapshot().mastergo.state !== 'connected') await connection.connect('mastergo', { ...config.mastergo, env: config.mastergoToken ? { MG_MCP_TOKEN: config.mastergoToken } : {} }, project.root)
+            if (connection.snapshot().mastergo.state !== 'connected' && !magicDirect) await connection.connect('mastergo', { ...config.mastergo, env: config.mastergoToken ? { MG_MCP_TOKEN: config.mastergoToken } : {} }, project.root)
           } catch (error) {
             execution.signal.throwIfAborted()
             return { blocked: JSON.stringify({ ready: false, root: project.root, target, canvas, issue: error instanceof Error ? error.message.replaceAll(config.mastergoToken || '\0', '[已隐藏]') : '设计稿连接失败', instructions: '尚未读取设计稿。停止页面生成、素材替换和画布修改，保留原文件。明确说明连接问题；不能使用想象或其他文档代替。修复连接后重试 design_workspace。' }) }
@@ -224,10 +229,10 @@ export async function apply(ctx: Host): Promise<void> {
           const model = await llm.resolveModelInfo(selected.provider, selected.model, execution.signal)
           if (model.inputModalities) imageInput = model.inputModalities.includes('image') ? 'supported' : 'unsupported'
         }
-        return { agent, project, workspace, connection, canvas, mismatch, imageInput, choice, request, unit }
+        return { agent, project, workspace, connection, canvas, mismatch, imageInput, choice, request, unit, magicDirect }
       })
       if ('blocked' in prepared) return prepared.blocked
-      const { agent, project, workspace, connection, canvas, mismatch, imageInput, choice, request } = prepared
+      const { agent, project, workspace, connection, canvas, mismatch, imageInput, choice, request, magicDirect } = prepared
       /** 设计稿根节点宽度：预读后才知道，用来算单位换算系数。 */
       let designWidth: number | undefined
       const plain = choice.library === 'none'
@@ -240,9 +245,10 @@ export async function apply(ctx: Host): Promise<void> {
       const wantsPreRead = (task === 'generate' || task === 'optimize' || task === 'read') && args.preRead !== false
       const adapter = mastergoAdapter(config.mastergo)
       const preReadBlocked = !wantsPreRead ? ''
+        : magicDirect ? ''
         : connection?.snapshot().mastergo.state !== 'connected' ? 'MasterGo 连接未就绪'
         : !adapter ? 'MasterGo 的连接命令不是工作室能识别的适配器写法（命令行里需要出现 @mastergo/vibe-mcp 与 --url=本机地址），工作室无法替它探测画布和预读；在设计工作室设置里改用表单配置，或把命令改成直接启动 @mastergo/vibe-mcp'
-        : adapter.service !== 'vibe' ? '当前是 Magic 适配器（读取远程团队文件），工作室的按区块预读只支持本机 Vibe 适配器'
+        : adapter.service !== 'vibe' ? '读取方式是 Magic（远程团队文件）时，工作室按链接直接读取设计数据来预读，但这次需求里没有带图层的 MasterGo 链接（Magic 读不到「当前选区」）。请在 MasterGo 里对要还原的图层「复制链接」（链接里要有 layer_id），把链接写进需求后重试'
         : canvas?.state !== 'ready' ? '画布未就绪：' + (canvas?.message ?? '请在 MasterGo 桌面端打开设计文件并开启 MCP')
         : typeof ctx.tools.execute !== 'function' ? '当前宿主版本不支持工具内嵌调用' : ''
       const canPreRead = wantsPreRead && !preReadBlocked
@@ -251,9 +257,18 @@ export async function apply(ctx: Host): Promise<void> {
         const source = { fileId: target?.fileId ?? canvas?.documentId ?? '', pageId: target?.pageId ?? canvas?.pageId ?? '', nodeId: target?.nodeId || undefined }
         const outcome = await serial(agent, async () => {
           const frames = frameTargets.map(frame => ({ pageId: frame.pageId || source.pageId, nodeId: frame.nodeId, ...(frame.label ? { label: frame.label } : {}) }))
-          const previous = await reusableManifest(project.root, source.nodeId, task === 'optimize' ? '重新读取 ' + request : request, source, frames.map(frame => frame.nodeId))
+          const previous = await reusableManifest(project.root, source.nodeId, task === 'optimize' ? '重新读取 ' + request : request, source, frames.map(frame => frame.nodeId), magicDirect ? 'magic' : 'canvas')
           // 只复用工作室自己写出的清单：模型手写或改过的清单内容与凭据对不上，直接重新预读覆盖它
           if (previous && await seals.verify(project.root, await readManifestText(project.root))) { reused = true; return previous }
+          const fonts = declaredFontFamilies(Object.values(project.config).filter((value): value is string => typeof value === 'string'))
+          if (magicDirect) {
+            // 虚拟画布：结构、矢量图与原图都直接来自 MasterGo 的设计数据接口，预读流程照常走。
+            const magic = new MagicCanvas(magicSource({ fileId: source.fileId, token: config.mastergoToken!, signal }), signal)
+            const result = await preRead({ execute: magic.execute, signal }, { root: project.root, target: source, readVariables: false, frames, request, dsl: rootId => magic.dsl(rootId), declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request), magic: () => magic.summary() })
+            if (!result.ok) { preReadIssue = result.issue.replaceAll(config.mastergoToken!, '[已隐藏]'); return undefined }
+            await seals.seal(project.root)
+            return result.manifest
+          }
           const executor = await nestedToolExecutor(ctx, execution)
           // 第二条几何通道：设置里填了 MasterGo 个人访问令牌时，直接向 MasterGo 请求一次区块清单（整页绝对坐标），纠正导出里缺失或写偏的位置。
           // 不经过 Magic 适配器：它的服务说明超过宿主上限会连不上，说明内容进入会话后还会和工作室的流程打架。读不到只是少了这层校正，原因写进 manifest.geometry。
@@ -261,7 +276,7 @@ export async function apply(ctx: Host): Promise<void> {
           const safeGeometry = token && source.fileId && source.nodeId ? () => fetchSectionGeometry({ fileId: source.fileId, layerId: source.nodeId!, token, signal }) : undefined
           // 整份设计数据：同一个令牌、同一个站点，多一次请求（一张活动页约十几秒）。读到了就不再单独请求区块坐标；读不到退回区块坐标。
           const safeDsl = token && source.fileId && source.nodeId ? () => fetchDesignDsl({ fileId: source.fileId, layerId: source.nodeId!, token, signal }) : undefined
-          const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source, readVariables: !mismatch, frames, request, geometry: safeGeometry, dsl: safeDsl, declaredFonts: declaredFontFamilies(Object.values(project.config).filter((value): value is string => typeof value === 'string')), wholeImageNodes: requestedWholeImages(request) })
+          const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source, readVariables: !mismatch, frames, request, geometry: safeGeometry, dsl: safeDsl, declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request) })
           if (!result.ok) { preReadIssue = result.issue; return undefined }
           await seals.seal(project.root)
           return result.manifest
@@ -299,14 +314,16 @@ export async function apply(ctx: Host): Promise<void> {
       }
       // 没有预读时也按项目映射表渲染提示词里的【组件】段（存在即用，不新建文件）。
       if (!mapping && task !== 'rules' && !plain) mapping = await loadComponentMap(project.root)
-      if (preReadIssue) return JSON.stringify({ ready: false, root: project.root, target, canvas, issue: preReadIssue, instructions: '设计稿未读到。停止页面生成和素材替换，保留原文件；把上述原因告诉用户，待其在 MasterGo 中打开目标文件并选中图层后重试 design_workspace。不能用想象或旧稿代替。' })
+      if (preReadIssue) return JSON.stringify({ ready: false, root: project.root, target, canvas, issue: preReadIssue, instructions: magicDirect
+        ? '设计稿未读到。停止页面生成和素材替换，保留原文件；把上述原因告诉用户（令牌是否有这个文件的权限、链接里的 layer_id 是否指向画板或容器、网络是否能访问 mastergo.com），待其确认后重试 design_workspace。不能用想象或旧稿代替。'
+        : '设计稿未读到。停止页面生成和素材替换，保留原文件；把上述原因告诉用户，待其在 MasterGo 中打开目标文件并选中图层后重试 design_workspace。不能用想象或旧稿代替。' })
       const installNote = installation ? '\n\n【组件安装】工作室已按映射命中把缺失的 Reborn 组件装进项目（数据）：' + JSON.stringify(installation) + '。installed 为本次写入、skipped 为项目已有；failed 的组件按 get_install_command 由用户在沙箱外安装；npmDependencies 列出组件引用但 package.json 没有的包，先在清单「已知差异」记录并提示用户安装，不要自己运行包管理器；missingShared 是组件引用的共享文件（lib / composables），缺失时按 Reborn 文档补齐。' : ''
       const unreadNote = !manifest && preReadBlocked && task !== 'read' ? plain
         ? '\n\n【未预读】工作室这次没有预读设计稿，原因：' + preReadBlocked + '。没有预读就没有规格表、状态样式表和结构提示，design_review(stage=compare) 也不可用，尺寸与样式只能靠你自己逐节点核对：读到节点后把每个节点的宽高、内边距、间距、字号、行高、字重、颜色、圆角、描边、阴影记进实现清单再动手，同款节点之间的样式差异（选中 / 未选中、展开 / 收起）单独列出。报告开头向用户说明本次未经工作室预读与几何审计以及上述原因，不要当成正常流程略过。'
         : '\n\n【未预读】工作室这次没有预读设计稿，原因：' + preReadBlocked + '。没有预读就没有规格表、结构判定和知识库建议，design_review(stage=compare) 也不可用，组件选型只能靠你自己把关：读到节点后，把实例名、变体、子节点名，连同能从结构里量出来的特征（只有底边一条线的输入 = underline-field、图标或头像角上的数字 = corner-badge、一列同款项里只有一项带底色 = selection-list、每行「标题 + 加减号」且有一行展开 = accordion、文字 + 下拉箭头 = select-trigger）作为 signals，稿面的宽高、圆角、描边作为 style，整批传给 mcp__design_reborn__match_design_nodes，按返回的 component / requires / resolved 实现；写完模板调 mcp__design_reborn__check_usage 自查。报告开头向用户说明本次未经工作室预读与几何审计以及上述原因，不要当成正常流程略过。' : ''
       const unitPlan = prepared.unit ? withDesignWidth(prepared.unit, designWidth) : undefined
       if (unitPlan) units.set(agent, unitPlan)
-      const instructions = designPrompt(project, workspace, request, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan }) + installNote + unreadNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
+      const instructions = designPrompt(project, workspace, request, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan, reader: magicDirect && manifest ? 'magic' : undefined }) + installNote + unreadNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
       execution.signal.throwIfAborted()
       // library 说明本次按哪种方式实现以及这个结论从哪来（参数、需求原文、项目设置或默认），模型据此向用户交代。
       return JSON.stringify({ ready: true, sessionId: agent.session.id, root: project.root, target, canvas, canvasMismatch: mismatch || undefined,

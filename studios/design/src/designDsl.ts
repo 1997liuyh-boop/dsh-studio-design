@@ -9,16 +9,26 @@ import type { Box } from './geometry.ts'
 import { normalizeColor, type NodeSpec } from './spec.ts'
 
 /** 接口返回的原始节点；只声明用到的字段。 */
-interface RawNode {
+export interface RawNode {
   id: string; name?: string; type: string
-  layoutStyle?: { width?: number; height?: number; relativeX?: number; relativeY?: number; rotate?: number; rotateX?: number; rotateY?: number }
+  layoutStyle?: { width?: number; height?: number; relativeX?: number; relativeY?: number; rotate?: number; rotateX?: number; rotateY?: number; flipV?: boolean; flipH?: boolean }
   fill?: string; strokeColor?: string; strokeWidth?: string | number; strokeAlign?: string; strokeType?: string
   text?: { text?: string; font?: string }[]; textColor?: { start?: number; end?: number; color?: string }[]; textAlign?: string
   borderRadius?: string; opacity?: number; blendMode?: string; mask?: string; effect?: string
+  /** 蒙版形状自己是否也画出来：轮廓蒙版为 true，透明度蒙版没有这个字段。 */
+  maskVisible?: boolean
+  /** 文字的排版方式：single-line 单行（宽度随文字），其余为定宽换行。 */
+  textMode?: string
   componentId?: string; componentInfo?: { name?: string; componentSetName?: string }
   flexContainerInfo?: Record<string, unknown>
+  /** 自动布局子项：STRETCH 表示交叉轴拉满，flexGrow 为 1 表示主轴占满剩余空间。 */
+  alignSelf?: string; flexGrow?: number
+  /** 节点在一个被整体缩放过的组件实例里：盒子已经换算好，字号、行高、描边宽度还要乘这个比例（由 Magic 预读写入）。 */
+  _scale?: number
   /** 矢量路径数据；编组被合并成一个矢量时，路径直接挂在编组节点上。 */
   path?: unknown[]
+  /** 服务端已经把这个编组合并成一张图：没有子节点，路径挂在它自己身上。 */
+  _mergedVector?: boolean
   children?: RawNode[]
 }
 export interface RawDsl { styles: Record<string, { value?: unknown; token?: string }>; nodes: RawNode[] }
@@ -81,8 +91,22 @@ export function parseDsl(text: string): RawDsl | undefined {
 
 const isVectorType = (type: string) => type === 'PATH' || type.startsWith('SVG')
 
+/**
+ * 「纯矢量子树」的判定：里面只有路径和不带图片的形状，没有文字、位图和组件实例，而且至少有一条路径。
+ * 设计工具把这样的编组导出成一张图形文件；只由矩形拼成的编组不算（那是 CSS 写得出来的色块）。
+ * 设计树与合成导出结构用同一个判定，两边认出的矢量节点才对得上。
+ */
+export function vectorClassifier(styles: RawDsl['styles']): { vectorNode(node: RawNode): boolean; pureVector(node: RawNode): boolean } {
+  const vectorNode = (node: RawNode) => isVectorType(node.type) || (Array.isArray(node.path) && node.path.length > 0 && node.type !== 'TEXT')
+  const drawable = (node: RawNode): boolean => vectorNode(node) || (node.type === 'LAYER' && !paint(styles, node.fill).image && !node.children?.length)
+    || ((node.type === 'GROUP' || node.type === 'FRAME') && !node.flexContainerInfo && !!node.children?.length && node.children.every(drawable))
+  const hasPath = (node: RawNode): boolean => vectorNode(node) || (node.children ?? []).some(hasPath)
+  const pureVector = (node: RawNode): boolean => vectorNode(node) || ((node.type === 'GROUP' || node.type === 'FRAME') && drawable(node) && hasPath(node))
+  return { vectorNode, pureVector }
+}
+
 /** 样式表里的一项填充：颜色或渐变返回 CSS 写法，图片返回地址。 */
-function paint(styles: RawDsl['styles'], key: string | undefined): { css?: string; image?: string } {
+export function paint(styles: RawDsl['styles'], key: string | undefined): { css?: string; image?: string } {
   const value = key ? styles[key]?.value : undefined
   const first = Array.isArray(value) ? value[0] : undefined
   if (typeof first === 'string') return { css: first }
@@ -97,13 +121,7 @@ function paint(styles: RawDsl['styles'], key: string | undefined): { css?: strin
 export function designTree(raw: RawDsl): { root: DesignTreeNode; nodes: Map<string, DesignTreeNode>; total: number } {
   const nodes = new Map<string, DesignTreeNode>()
   let total = 0
-  // 纯矢量子树：里面只有路径和不带图片的形状，没有文字、位图和组件实例，而且至少有一条路径。
-  // 设计工具把这样的编组导出成一张图形文件；只由矩形拼成的编组不算（那是 CSS 写得出来的色块）。
-  const vectorNode = (node: RawNode) => isVectorType(node.type) || (Array.isArray(node.path) && node.path.length > 0 && node.type !== 'TEXT')
-  const drawable = (node: RawNode): boolean => vectorNode(node) || (node.type === 'LAYER' && !paint(raw.styles, node.fill).image && !node.children?.length)
-    || ((node.type === 'GROUP' || node.type === 'FRAME') && !node.flexContainerInfo && !!node.children?.length && node.children.every(drawable))
-  const hasPath = (node: RawNode): boolean => vectorNode(node) || (node.children ?? []).some(hasPath)
-  const pureVector = (node: RawNode): boolean => vectorNode(node) || ((node.type === 'GROUP' || node.type === 'FRAME') && drawable(node) && hasPath(node))
+  const { pureVector } = vectorClassifier(raw.styles)
   const count = (node: RawNode): number => 1 + (node.children ?? []).reduce((sum, child) => sum + count(child), 0)
   const build = (node: RawNode, origin: { x: number; y: number }, parent: DesignTreeNode | undefined, transformed: boolean, isRoot: boolean): DesignTreeNode => {
     total += 1
@@ -124,7 +142,10 @@ export function designTree(raw: RawDsl): { root: DesignTreeNode; nodes: Map<stri
     if (transformed) result.approximate = true
     if (filled.css && kind !== 'text') result.fill = filled.css
     if (filled.image) result.image = filled.image
-    const strokeWidth = number(node.strokeWidth)
+    const scale = node._scale && node._scale > 0 ? node._scale : 1
+    const scaled = (value: number) => Math.round(value * scale * 100) / 100
+    const rawStroke = number(node.strokeWidth)
+    const strokeWidth = rawStroke === undefined ? undefined : scaled(rawStroke)
     if (node.strokeColor && strokeWidth) {
       const align = node.strokeAlign === 'inside' || node.strokeAlign === 'outside' ? node.strokeAlign : 'center'
       result.stroke = { width: strokeWidth, align, ...(paint(raw.styles, node.strokeColor).css ? { color: paint(raw.styles, node.strokeColor).css } : {}), ...(node.strokeType && node.strokeType !== 'solid' ? { dashed: true as const } : {}) }
@@ -144,7 +165,8 @@ export function designTree(raw: RawDsl): { root: DesignTreeNode; nodes: Map<stri
         const colored = (node.textColor ?? []).find(item => offset >= (item.start ?? 0) && offset < (item.end ?? Infinity)) ?? node.textColor?.[0]
         offset += text.length
         const color = paint(raw.styles, colored?.color).css
-        return { text, ...(font?.family ? { family: font.family } : {}), ...(font?.size ? { size: font.size } : {}), ...(number(font?.weight) ? { weight: number(font?.weight) } : {}), ...(font?.lineHeight && font.lineHeight !== 'auto' ? { lineHeight: String(font.lineHeight) } : {}), ...(font?.letterSpacing && font.letterSpacing !== 'auto' ? { letterSpacing: String(font.letterSpacing) } : {}), ...(color ? { color } : {}) }
+        const lineHeight = font?.lineHeight && font.lineHeight !== 'auto' ? (scale !== 1 && /^[\d.]+$/.test(String(font.lineHeight)) ? String(scaled(Number(font.lineHeight))) : String(font.lineHeight)) : undefined
+        return { text, ...(font?.family ? { family: font.family } : {}), ...(font?.size ? { size: scaled(font.size) } : {}), ...(number(font?.weight) ? { weight: number(font?.weight) } : {}), ...(lineHeight ? { lineHeight } : {}), ...(font?.letterSpacing && font.letterSpacing !== 'auto' ? { letterSpacing: String(font.letterSpacing) } : {}), ...(color ? { color } : {}) }
       })
       result.text = result.runs.map(run => run.text).join('')
     }
@@ -199,6 +221,8 @@ export function mergeTreeIntoSpec(specs: readonly (NodeSpec[] | undefined)[], no
       else item.stroke = { width: node.stroke.width, align: node.stroke.align, ...(color ? { color } : {}), ...(node.stroke.dashed ? { dashed: true } : {}) }
     }
     if (node.mirror) item.mirror = true
+    // 变换由 CSS 来做的节点：自己带旋转 / 翻转（矢量件除外，它的变换画在文件里），或者在一个带变换的祖先里面。已按可见区改写的位图不算。
+    if (!item.flattened && (node.approximate || ((node.rotate || node.mirror) && node.kind !== 'vector'))) item.turned = true
     if (node.blend) item.blend = node.blend
     const mask = maskOf(node)
     if (mask) item.maskedBy = { id: mask.id, shape: maskShape(mask), box: [round1(mask.box.x - node.box.x), round1(mask.box.y - node.box.y), mask.box.width, mask.box.height], ...(mask.radius ? { radius: mask.radius } : {}), ...(mask.fill ? { fill: mask.fill } : {}) }

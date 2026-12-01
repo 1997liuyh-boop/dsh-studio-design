@@ -155,7 +155,15 @@ export interface Manifest {
   aliases?: Record<string, Alias>
   /** 精简设计树文件：从整份设计数据整理出的节点树（矢量子树已折叠、同组件实例只展开一份），实现时查结构与取值用。 */
   designTree?: { path: string; nodes: number }
+  /**
+   * 读取方式是 Magic（远程团队文件）时的概况：导出结构由工作室用设计数据合成，没有经过本机画布。
+   * vectors 是合成出的图形文件数，missingVectors 是没拿到图形数据的矢量节点数，expandedMerged 是单独读回子节点的蒙版组数；
+   * render 说明截图是否可用（unavailable = 账号没有开通图层渲染，预览图、节点整图与整页参考图都没有）。
+   */
+  magic?: MagicSummary
 }
+
+export interface MagicSummary { vectors: number; missingVectors: number; expandedMerged: number; render: 'unused' | 'ok' | 'unavailable'; vectorIssue?: string }
 
 /** 精简设计树文件的位置。 */
 export const DESIGN_TREE_PATH = 'docs/design/design-tree.json'
@@ -713,11 +721,16 @@ export interface PreReadInput {
    * 整份设计数据：返回 MasterGo 节点数据接口的原始结果。有它时每个节点的盒子、文字描边、蒙版、翻转都按它来，
    * 并写出精简设计树文件；读不到时退回 geometry（只有区块坐标），再读不到就只用导出结构。
    */
-  dsl?: () => Promise<RawDsl | undefined>
+  dsl?: (rootId: string) => Promise<RawDsl | undefined>
   /** 项目里已用 @font-face 声明的字体族：用这些字体的文字不算缺字体。 */
   declaredFonts?: readonly string[]
   /** 用户在需求里点名要整体出图的节点（节点 ID 或图层名）：无论工作室自己怎么判断，都按节点导出整图。 */
   wholeImageNodes?: readonly string[]
+  /**
+   * 读取方式是 Magic：host.execute 是虚拟画布（magicCanvas.ts），导出结构由设计数据合成。给出它时预读按合成结构对待
+   * ——不做位置与蒙版的交叉校验，原图不算裁切或缩略图——并在结束时调用它取这次读取的概况写进清单。
+   */
+  magic?: () => Promise<MagicSummary>
 }
 
 /** 需求里的「整图 <节点名或节点 ID>」：用户点名某个元素整体出图。一行可以写多个，用顿号、逗号或空格隔开节点 ID。 */
@@ -819,7 +832,7 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
       rootHtml = parseSelectionResult(text); header = parseSelectionHeader(text); break
     } catch (error) {
       if (host.signal.aborted) return { ok: false, phase: 'aborted', issue: '预读已取消' }
-      if (attempt === 1 || !isTimeout(error)) return { ok: false, phase: 'root', issue: '读取设计稿根节点失败：' + (error instanceof Error ? error.message : String(error)) + '。请在 MasterGo 桌面端打开该文件和页面并选中该图层后重试。' }
+      if (attempt === 1 || !isTimeout(error)) return { ok: false, phase: 'root', issue: '读取设计稿根节点失败：' + (error instanceof Error ? error.message : String(error)) + (input.magic ? '。请确认设置里的个人访问令牌对这个文件有权限、链接里的 layer_id 指向一个画板或容器后重试。' : '。请在 MasterGo 桌面端打开该文件和页面并选中该图层后重试。') }
     }
   }
   const tree = parseNodeTree(rootHtml), rootNode = designRoot(tree)
@@ -875,15 +888,20 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     if (record.status === 'ok') {
       try { record.assets = await scanAssets(input.root, dir, record.html ? [record.html] : [], rootNode) }
       catch (error) { record.status = 'error'; record.error = '素材扫描失败：' + (error instanceof Error ? error.message : String(error)) }
+      // 合成结构里的位图是图片填充的原图：比稿面盒子窄不是被画布裁掉了半幅，比盒子小是设计稿自己把它放大了。
+      if (input.magic) for (const asset of record.assets) {
+        delete asset.clipped
+        if (asset.partial !== undefined) { asset.scaledByDesign = true; asset.recovery = '这是图片填充的原图（' + asset.width + '×' + asset.height + '），设计稿把它放大到稿面尺寸，实现时同样按 cover 放大即可' }
+      }
       try { record.spec = record.html ? await readSpec(input.root, record.html) : undefined; if (record.spec) applyFlattened(record.spec, record.assets) }
       catch (error) { record.status = 'error'; record.error = '规格抽取失败：' + (error instanceof Error ? error.message : String(error)) }
-      if (record.status === 'ok') await recoverPartialAssets(reader, host, input, record, remainingBudget, recoveries)
+      if (record.status === 'ok' && !input.magic) await recoverPartialAssets(reader, host, input, record, remainingBudget, recoveries)
     }
   }
   const recoveries = { left: MAX_RECOVERIES }
   for (const [index, block] of blocks.entries()) await exportBlock(block, index + 1, 0)
   if (frames) await exportFrameAdditions(reader, host, input, frames, remainingBudget)
-  let variables: Manifest['variables'] = { status: 'skipped', ...(input.readVariables === false ? { summary: '当前活动画布与目标文件不同，变量接口无法指定文件，已跳过以免混入其他文档变量' } : {}) }
+  let variables: Manifest['variables'] = { status: 'skipped', ...(input.magic ? { summary: '读取方式是 Magic，没有读取变量：颜色与字号按规格表与设计树取值' } : input.readVariables === false ? { summary: '当前活动画布与目标文件不同，变量接口无法指定文件，已跳过以免混入其他文档变量' } : {}) }
   if (input.readVariables !== false) {
     try { const text = await reader.call('get_variables', {}, 60_000); variables = { status: 'ok', summary: text.replace(/\s+/g, ' ').slice(0, 300) } }
     catch (error) { if (host.signal.aborted) throw error; variables = { status: isTimeout(error) ? 'timeout' : 'error', summary: error instanceof Error ? error.message.slice(0, 300) : undefined } }
@@ -894,7 +912,7 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
   const reason = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, 200)
   if (input.dsl) {
     try {
-      const raw = await input.dsl()
+      const raw = await input.dsl(rootNode.id)
       if (raw) { design = designTree(raw); geometry = treeBoxes(design.nodes); geometryState = { source: 'magic', status: 'ok', nodes: design.total, detail: 'dsl' } }
       else geometryState = { source: 'magic', status: 'unavailable', note: '没有返回设计数据' }
     } catch (error) { if (host.signal.aborted) throw error; geometryState = { source: 'magic', status: 'unavailable', note: reason(error) } }
@@ -905,7 +923,7 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     catch (error) { if (host.signal.aborted) throw error; geometryState = { source: 'magic', status: 'unavailable', note: reason(error) } }
   }
   const trees = await blockTrees(input.root, records)
-  const anomalies = detectAnomalies({ root: rootNode, blocks: records.map(record => ({ nodeId: record.nodeId, tree: trees.get(record.nodeId), assets: record.assets })), geometry, declaredFonts: input.declaredFonts, tree: design?.nodes })
+  const anomalies = detectAnomalies({ root: rootNode, blocks: records.map(record => ({ nodeId: record.nodeId, tree: trees.get(record.nodeId), assets: record.assets })), geometry, declaredFonts: input.declaredFonts, tree: design?.nodes, synthetic: !!input.magic })
   applyPlacements(records, anomalies)
   // 设计数据里有、导出结构里没有的字段并进规格表：整页盒子、文字描边、描边对齐、蒙版、翻转。
   if (design) mergeTreeIntoSpec(records.map(record => record.spec), design.nodes)
@@ -930,6 +948,8 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
   }
   // 整页参考图放在最后截：它是最重的一次画布请求，万一超时也不耽误前面的读取。
   const pageShot = await capturePageReference(reader, host, input, rootNode, rootDir, remainingBudget)
+  let magic: MagicSummary | undefined
+  if (input.magic) { try { magic = await input.magic() } catch (error) { if (host.signal.aborted) throw error } }
   const manifest: Manifest = {
     schemaVersion: 1, generatedAt: new Date().toISOString(), source,
     root: { nodeId: rootNode.id, name: rootNode.name ?? rootNode.tag, width: rootNode.width, height: rootNode.height, html: rootDir + '/root.html', screenshot: pageShot },
@@ -942,6 +962,7 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     ...(Object.keys(aliases).length ? { aliases } : {}),
     ...(designTreeFile ? { designTree: designTreeFile } : {}),
     ...(input.collection ? { collection: input.collection } : {}),
+    ...(magic ? { magic } : {}),
   }
   await writeJsonAtomic(input.root, MANIFEST_PATH, manifest)
   if (await readOptional(input.root, CHECKLIST_PATH) === null) {
@@ -1333,7 +1354,7 @@ async function exportFrameAdditions(reader: CanvasReader, host: ReaderHost, inpu
 }
 
 /** 只复用目标文件、页面和节点一致且本地导出仍完整的清单；优化或重读请求总是重新读取。 */
-export async function reusableManifest(root: string, nodeId: string | undefined, request: string, target?: PreReadInput['target'], frameIds: readonly string[] = []): Promise<Manifest | null> {
+export async function reusableManifest(root: string, nodeId: string | undefined, request: string, target?: PreReadInput['target'], frameIds: readonly string[] = [], reader: 'canvas' | 'magic' = 'canvas'): Promise<Manifest | null> {
   // 需求里点名了整图节点时也重新读取：整图要现导出。
   if (!nodeId || /重新读取|重读|刷新设计稿|refresh|优化|optimi[sz]e/i.test(request) || requestedWholeImages(request).length) return null
   const content = await readOptional(root, MANIFEST_PATH, 8_000_000)
@@ -1341,6 +1362,8 @@ export async function reusableManifest(root: string, nodeId: string | undefined,
   try {
     const value = JSON.parse(content) as Manifest
     if (value.schemaVersion !== 1 || value.source?.nodeId !== nodeId || !Array.isArray(value.blocks)) return null
+    // 换了读取方式（本机画布 ↔ Magic）就重新读取：两种方式的导出结构与素材不是一回事。
+    if ((value.magic ? 'magic' : 'canvas') !== reader) return null
     // 没有结构信号字段的是旧版预读写出的清单：重新预读一次，结构判定才有依据。
     if (!Array.isArray(value.signals)) return null
     // 没有数据异常字段的是旧版预读写出的清单：重新预读一次，异常清单与节点整图才有。
@@ -1392,6 +1415,7 @@ export function manifestSummary(manifest: Manifest, reused = false, mapping?: ob
     ...(manifest.designTree ? { designTree: manifest.designTree } : {}),
     ...(manifest.root.screenshot ? { pageReference: manifest.root.screenshot } : {}),
     ...(manifest.geometry ? { geometry: manifest.geometry } : {}),
+    ...(manifest.magic ? { magic: manifest.magic } : {}),
     ...(mapping ? { mapping } : {}),
     // 稿面里已经给出的状态：同款节点之间真正不同的样式，以及只出现一种状态的组件；由清单现算，不占画布请求。
     ...(() => { const states = collectStates(manifest); return states.tables.length || states.single.length ? { states } : {} })(),

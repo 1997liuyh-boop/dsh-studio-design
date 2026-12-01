@@ -73,6 +73,11 @@ export interface NodeSpec {
   stroke?: { width: number; align: 'inside' | 'outside' | 'center'; color?: string; dashed?: true }
   /** 节点带镜像翻转；导出的图形文件已包含翻转。 */
   mirror?: true
+  /**
+   * 节点自己或某层祖先带旋转 / 翻转，而且这个变换要由页面上的 CSS 来做（不是已经画进图形文件的矢量件）：
+   * 页面上量到的是变换之后的外接矩形，和稿面的 left / top / 宽高不是一回事，位置与尺寸不逐项核对。
+   */
+  turned?: true
   /** 混合模式。 */
   blend?: string
   /** 这个组被一个蒙版形状裁切：shape 为 rect / ellipse 时用 overflow-hidden 加圆角还原（fill 是蒙版自己的底色），path 时用节点整图。box 相对本节点。 */

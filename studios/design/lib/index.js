@@ -141,7 +141,7 @@ async function runTest(target, action) {
 
 // studios/design/src/index.ts
 import { fileURLToPath as fileURLToPath2 } from "node:url";
-import { join as join20 } from "node:path";
+import { join as join21 } from "node:path";
 
 // studios/design/src/interactions.ts
 import { randomUUID } from "node:crypto";
@@ -5267,8 +5267,8 @@ function withDesignWidth(plan, designWidth) {
   if (!designWidth) return plan;
   return { ...plan, designWidth, factor: plan.unit === "rpx" ? Math.round(RPX_BASE / designWidth * 1e4) / 1e4 : 1 };
 }
-function toUnit(px4, plan) {
-  const value = Math.round(px4 * (plan.factor ?? 1) * 100) / 100;
+function toUnit(px5, plan) {
+  const value = Math.round(px5 * (plan.factor ?? 1) * 100) / 100;
   return value + plan.unit;
 }
 function projectConvertsRpx(config, dependencies) {
@@ -5332,7 +5332,7 @@ function unitSection(plan, plain) {
   if (!plan) return [];
   const origin = plan.source === "request" ? "\u7528\u6237\u5728\u9700\u6C42\u91CC\u6307\u5B9A" : "\u7528\u6237\u56DE\u7B54\u5DE5\u4F5C\u5BA4\u63D0\u95EE\u65F6\u9009\u5B9A";
   if (plan.unit === "px") return ["\u3010\u5C3A\u5BF8\u5355\u4F4D\u3011\u672C\u6B21\u4EFB\u52A1\u7684\u57FA\u7840\u5355\u4F4D\u662F px\uFF08" + origin + "\uFF09\uFF1A\u6309\u7A3F\u9762\u50CF\u7D20\u539F\u6837\u5B9E\u73B0\uFF0C\u89C4\u683C\u8868\u91CC\u7684\u6570\u503C\u76F4\u63A5\u5199\u6210 px\u3002\u4E0D\u505A\u6574\u9875\u7F29\u653E\u2014\u2014\u4E0D\u6539 html \u6839\u5B57\u53F7\uFF0C\u4E0D\u628A\u6570\u503C\u6362\u7B97\u6210 rem / vw\uFF0C\u4E0D\u7528 transform: scale\u3002\u7A84\u5C4F\u4E0B\u7684\u8868\u73B0\u4E0D\u5728\u672C\u6B21\u8303\u56F4\u5185\uFF0C\u9664\u975E\u7528\u6237\u53E6\u6709\u8981\u6C42\u3002"];
-  const example = (px4) => px4 + "px \u2192 " + toUnit(px4, plan);
+  const example = (px5) => px5 + "px \u2192 " + toUnit(px5, plan);
   return [
     "\u3010\u5C3A\u5BF8\u5355\u4F4D\u3011\u672C\u6B21\u4EFB\u52A1\u7684\u57FA\u7840\u5355\u4F4D\u662F rpx\uFF08" + origin + "\uFF09\uFF1A\u6574\u5F20\u8BBE\u8BA1\u7A3F\u7684\u5BBD\u5EA6\u8BB0\u4E3A " + RPX_BASE + "rpx\uFF0C\u9875\u9762\u968F\u5C4F\u5E55\u5BBD\u5EA6\u7B49\u6BD4\u7F29\u653E\u3002" + (plan.factor ? "\u8BBE\u8BA1\u7A3F\u5BBD " + plan.designWidth + "px\uFF0C\u6362\u7B97\u7CFB\u6570 " + plan.factor + "\uFF1A\u89C4\u683C\u8868\u4E0E\u5BFC\u51FA HTML \u91CC\u7684\u6BCF\u4E2A px \u6570\u503C\u4E58\u4EE5\u5B83\u5199\u6210 rpx\uFF08" + example(343) + "\u3001" + example(28) + "\uFF09\u3002" : "\u6362\u7B97\u7CFB\u6570 = " + RPX_BASE + " \xF7 \u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u5BBD\u5EA6\uFF08" + RPX_BASE + " \u5BBD\u7684\u7A3F\u662F 1\uFF0C375 \u5BBD\u7684\u7A3F\u662F 2\uFF09\uFF1A\u89C4\u683C\u8868\u4E0E\u5BFC\u51FA HTML \u91CC\u7684\u6BCF\u4E2A px \u6570\u503C\u4E58\u4EE5\u5B83\u5199\u6210 rpx\u3002") + "\u5BBD\u9AD8\u3001left / top\u3001\u5185\u5916\u8FB9\u8DDD\u3001gap\u3001\u5B57\u53F7\u3001\u884C\u9AD8\u3001\u5706\u89D2\u3001\u63CF\u8FB9\u5BBD\u5EA6\u3001\u9634\u5F71\u7684\u504F\u79FB\u4E0E\u6A21\u7CCA\u5168\u90E8\u7528 rpx\uFF1B\u53EA\u6709 0 \u548C 1px \u7684\u7EC6\u7EBF\u53EF\u4EE5\u4FDD\u7559 px\u3002Tailwind \u4EFB\u610F\u503C\u7167\u5E38\u5199\uFF1Aw-[343rpx]\u3001left-[24rpx]\u3001rounded-[20rpx]\u3001leading-[40rpx]\uFF1B\u5B57\u53F7\u5FC5\u987B\u5199\u6210 text-[length:28rpx]\uFF08\u4E0D\u5E26 length: \u63D0\u793A\u4F1A\u88AB\u5F53\u6210\u989C\u8272\uFF09\uFF1B<style> \u91CC\u540C\u6837\u5199 rpx\u3002\u56FE\u7247\u4E0E SVG \u56FE\u6807\u7684\u5C3A\u5BF8\u5199\u5728 class \u6216\u6837\u5F0F\u91CC\uFF08w-[118rpx] h-[130rpx]\uFF09\uFF0C\u4E0D\u80FD\u53EA\u5199 width / height \u5C5E\u6027\u2014\u2014\u5C5E\u6027\u662F\u56FA\u5B9A\u50CF\u7D20\uFF0C\u4E0D\u968F\u5C4F\u5E55\u7F29\u653E\uFF0C\u5C0F\u5C4F\u4E0B\u56FE\u7247\u4F1A\u6BD4\u5468\u56F4\u5185\u5BB9\u5927\uFF1B\u5C5E\u6027\u53EF\u4EE5\u4FDD\u7559\u7528\u6765\u5360\u4F4D\u3002" + (plain ? "" : 'Reborn \u7EC4\u4EF6\u7684\u6570\u503C\u578B\u5C3A\u5BF8\u53C2\u6570\uFF08\u5982 RebornImage \u7684 :width / :height\uFF09\u6309\u50CF\u7D20\u89E3\u91CA\uFF1Arpx \u4EFB\u52A1\u91CC\u6539\u4F20\u5E26\u5355\u4F4D\u7684\u5B57\u7B26\u4E32\uFF08width="343rpx"\uFF09\u6216\u7528 class \u5199\u5C3A\u5BF8\uFF0C\u4F20\u4E4B\u524D\u8BFB\u5DF2\u5B89\u88C5\u7684\u7EC4\u4EF6\u6E90\u7801\u786E\u8BA4\u5B83\u63A5\u53D7\u5B57\u7B26\u4E32\u3002') + "\u4E0D\u8981\u7528 html \u6839\u5B57\u53F7\uFF08rem\uFF09\u3001vw \u6216 transform: scale \u53E6\u505A\u4E00\u5957\u6574\u9875\u7F29\u653E\uFF1A\u6839\u5B57\u53F7\u4E00\u65E6\u88AB\u653E\u5927\uFF0C\u6CA1\u6709\u81EA\u5DF1\u5199\u5B57\u53F7\u7684\u6587\u5B57\u5BB9\u5668\u4F1A\u7EE7\u627F\u5B83\uFF0C\u884C\u6846\u88AB\u6491\u9AD8\uFF0C\u6587\u5B57\u4E0B\u6C89\u3001\u884C\u8DDD\u53D8\u5927\u3002\u5305\u7740\u591A\u6BB5\u6587\u5B57\u7684\u5BB9\u5668\uFF08p\u3001span\u3001div\uFF09\u81EA\u5DF1\u5199 font-size \u4E0E line-height\uFF0C\u4E0D\u4F9D\u8D56\u7EE7\u627F\u3002\u9875\u9762\u91CC\u5BF9\u5E94\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u7684\u6700\u5916\u5C42\u5143\u7D20\u5199 w-[" + RPX_BASE + "rpx] \u5E76\u6C34\u5E73\u5C45\u4E2D\u3002" + (plan.projectReady ? "\u9879\u76EE\u91CC\u5DF2\u7ECF\u6709 rpx \u7684\u8F6C\u6362\u914D\u7F6E\uFF0C\u76F4\u63A5\u5199 rpx\u3002" : "rpx \u4E0D\u662F\u6D4F\u89C8\u5668\u539F\u751F\u5355\u4F4D\uFF0C\u8FD9\u4E2A\u9879\u76EE\u8FD8\u6CA1\u6709\u8F6C\u6362\u914D\u7F6E\uFF1A\u5148\u6309 design_workspace \u8FD4\u56DE\u7684 unit.setup \u63A5\u5165\uFF08\u4E00\u4E2A\u628A Nrpx \u6362\u6210 calc(N * var(--rpx)) \u7684 PostCSS \u63D2\u4EF6\uFF0C\u52A0\u4E0A :root \u91CC\u7684 --rpx \u5B9A\u4E49\uFF1B\u684C\u9762\u7AEF\u7531\u5B83\u9650\u5BBD\uFF09\uFF0C\u63A5\u5165\u540E\u5728\u6D4F\u89C8\u5668\u91CC\u786E\u8BA4 " + NARROW_WIDTH + " \u5BBD\u89C6\u53E3\u4E0B\u9875\u9762\u6839\u5143\u7D20\u5BBD " + NARROW_WIDTH + "px\uFF0C\u518D\u5199\u9875\u9762\u3002\u9879\u76EE\u5DF2\u6709\u522B\u7684 rpx \u65B9\u6848\u65F6\u6CBF\u7528\u5B83\uFF0C\u4E0D\u53E6\u88C5\u4E00\u5957\u3002") + "design_review(stage=check) \u4F1A\u62D2\u7EDD rpx \u4EFB\u52A1\u91CC\u7684\u56FA\u5B9A\u50CF\u7D20\u3001\u53EA\u6709\u5BBD\u9AD8\u5C5E\u6027\u7684\u56FE\u7247\u4E0E\u6839\u5B57\u53F7\u7F29\u653E\uFF1Bdesign_review(stage=compare) \u5728\u8BBE\u8BA1\u7A3F\u5BBD\u5EA6\uFF08\u6B64\u65F6 1rpx = 1px\uFF0C\u5B9E\u6D4B\u503C\u76F4\u63A5\u5BF9\u89C4\u683C\u8868\uFF09\u4E4B\u5916\uFF0C\u518D\u7528 " + NARROW_WIDTH + " \u5BBD\u6D4B\u4E00\u8F6E\uFF0C\u6838\u5BF9\u6BCF\u4E2A\u8282\u70B9\u662F\u5426\u7B49\u6BD4\u7F29\u5C0F\u3001\u6709\u6CA1\u6709\u6A2A\u5411\u6EA2\u51FA\u3002"
   ];
@@ -5372,6 +5372,8 @@ function designPrompt(project, workspace, request2, kind = "generate", source, m
     "\u3010\u6574\u56FE\u4F18\u5148\u3011\u9884\u8BFB\u6458\u8981\u7684 wholeImages \u662F\u5DE5\u4F5C\u5BA4\u6309\u8282\u70B9\u5BFC\u51FA\u7684\u6574\u56FE\uFF08.mastergo/export/whole/\uFF0C2 \u500D\u56FE\u3001\u900F\u660E\u5E95\uFF0C\u662F\u90A3\u4E2A\u8282\u70B9\u81EA\u5DF1\u7684\u6E32\u67D3\uFF0C\u4E0D\u662F\u4ECE\u6574\u9875\u622A\u56FE\u91CC\u88C1\u7684\uFF09\u3002reason=recommended \u7684\u8282\u70B9\uFF08\u8499\u7248\u7EC4\u3001\u5408\u6210\u4F4D\u56FE\u8FD9\u7C7B CSS \u8FD8\u539F\u4E0D\u51FA\u6765\u7684\u7EAF\u56FE\u5F62\uFF09\u5FC5\u987B\u7528\u6574\u56FE\u6574\u4F53\u5B9E\u73B0\uFF1A\u4E00\u4E2A\u56FE\u7247\u5143\u7D20\u6309 width \xD7 height \u7684\u7A3F\u9762\u76D2\u5B50\u6446\u653E\uFF0C\u4E0D\u518D\u7528 div\u3001\u6E10\u53D8\u3001\u788E SVG \u53BB\u62FC\u5B83\u91CC\u9762\u7684\u7ED3\u6784\uFF0Cplan \u4F1A\u6838\u5BF9\u3002reason=optional \u7684\u662F\u300C\u4E13\u7528\u5B57\u4F53\u77ED\u6587\u5B57 + \u56FE\u5F62\u300D\u7684\u88C5\u9970\u7EC4\u5408\uFF08\u6807\u9898\u5B57\u3001\u6309\u94AE\u9762\u3001\u5FBD\u7AE0\u3001\u5238\u9762\uFF09\uFF1A\u6587\u6848\u56FA\u5B9A\u65F6\u540C\u6837\u7528\u6574\u56FE\uFF0C\u6587\u5B57\u5199\u8FDB alt\uFF08\u53EF\u70B9\u51FB\u7684\u7528 button \u5305\u4F4F\u56FE\u7247\u5E76\u5E26 aria-label\uFF09\uFF1B\u6587\u6848\u4F1A\u968F\u6570\u636E\u53D8\u5316\uFF08\u6570\u91CF\u3001\u91D1\u989D\u3001\u7528\u6237\u6216\u5546\u54C1\u4FE1\u606F\uFF09\u65F6\u4FDD\u7559\u6587\u5B57\uFF0C\u56FE\u5F62\u90E8\u5206\u7528\u5BFC\u51FA\u7D20\u6750\uFF0C\u5E76\u5728\u5B9E\u73B0\u6E05\u5355\u6CE8\u660E\u5B57\u4F53\u56DE\u843D\u3002\u7528\u4E86\u6574\u56FE\u7684\u8282\u70B9\uFF0Cdata-design \u5199\u5728\u56FE\u7247\u5143\u7D20\u4E0A\uFF0C\u5B83\u5185\u90E8\u7684\u788E\u7247\u7D20\u6750\u4E0D\u5FC5\u767B\u8BB0\uFF0C\u5185\u90E8\u8282\u70B9\u4E5F\u4E0D\u5FC5\u518D\u6807 data-design\u3002status \u4E0D\u662F ok \u7684\u6574\u56FE\u6CA1\u6709\u62FF\u5230\uFF0C\u6309\u5BFC\u51FA\u7ED3\u6784\u5B9E\u73B0\u5E76\u5728\u5B9E\u73B0\u6E05\u5355\u300C\u7D20\u6750\u5F85\u8865\u300D\u767B\u8BB0\u3002\u7A3F\u9762\u91CC\u4E00\u4E2A\u5143\u7D20\u770B\u4E0A\u53BB\u5C31\u662F\u4E00\u5F20\u5B8C\u6574\u7684\u56FE\u3001\u5374\u4E0D\u5728 wholeImages \u91CC\u65F6\uFF0C\u4E0D\u8981\u81EA\u5DF1\u622A\u56FE\uFF0C\u4E5F\u4E0D\u8981\u7528 CSS \u786C\u62FC\u51FA\u8FD1\u4F3C\u6548\u679C\uFF1A\u5728\u62A5\u544A\u91CC\u5217\u51FA\u8282\u70B9\uFF0C\u8BF7\u7528\u6237\u5728\u9700\u6C42\u91CC\u5199\u300C\u6574\u56FE <\u8282\u70B9\u540D\u6216\u8282\u70B9 ID>\u300D\u540E\u91CD\u65B0\u8C03\u7528 design_workspace\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u6309\u8282\u70B9\u5BFC\u51FA\u5B83\u3002",
     // 设计树、别名与整页参考图：0.8 起随预读提供。
     "\u3010\u8BBE\u8BA1\u6811\u4E0E\u522B\u540D\u3011\u9884\u8BFB\u6458\u8981\u91CC\u6709 designTree \u65F6\uFF0Cdocs/design/design-tree.json \u662F\u4ECE MasterGo \u7684\u6574\u4EFD\u8BBE\u8BA1\u6570\u636E\u6574\u7406\u51FA\u7684\u7CBE\u7B80\u8282\u70B9\u6811\uFF1A\u4E00\u4E2A\u8282\u70B9\u4E00\u884C\uFF0Cbox \u662F [\u76F8\u5BF9\u7236\u8282\u70B9\u7684 x, y, \u5BBD, \u9AD8]\uFF08\u8BBE\u8BA1\u7A3F\u50CF\u7D20\uFF09\uFF0C\u6587\u5B57\u8282\u70B9\u5E26\u5206\u6BB5\u7684\u5B57\u4F53\u3001\u5B57\u53F7\u3001\u5B57\u91CD\u3001\u989C\u8272\uFF0Cstroke \u662F\u63CF\u8FB9\uFF08width\u3001align\u3001color\uFF09\uFF0Cmask \u6807\u51FA\u8499\u7248\u5F62\u72B6\uFF0Ckind=vector \u7684\u8282\u70B9\u662F\u4E00\u5F20\u56FE\u5F62\u6587\u4EF6\uFF08asset \u6307\u5411\u5BFC\u51FA\u7D20\u6750\uFF0C\u5185\u90E8\u4E0D\u5C55\u5F00\uFF09\uFF0CsameAs \u8868\u793A\u8FD9\u4E2A\u5B9E\u4F8B\u4E0E\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u7ED3\u6784\u76F8\u540C\u3001\u53EA\u6709 texts \u4E0D\u540C\uFF08\u7167\u90A3\u4E2A\u5B9E\u4F8B\u7684\u7ED3\u6784\u5199\u4E00\u4E2A\u7EC4\u4EF6\uFF0C\u7528 props \u4F20\u6587\u5B57\uFF09\u3002\u67E5\u67D0\u4E2A\u8282\u70B9\u7684\u7ED3\u6784\u3001\u76D2\u5B50\u4E0E\u53D6\u503C\u65F6\u6309\u8282\u70B9 ID \u5728\u8FD9\u4E2A\u6587\u4EF6\u91CC\u68C0\u7D22\uFF0C\u6BD4\u8BFB\u5BFC\u51FA HTML \u53EF\u9760\u2014\u2014\u5BFC\u51FA\u91CC\u6CA1\u6709\u7684\u63CF\u8FB9\u3001\u8499\u7248\u4E0E\u5B9E\u4F8B\u4F4D\u7F6E\u8FD9\u91CC\u90FD\u6709\u3002\u89C4\u683C\u8868\u91CC\u6765\u81EA\u5B83\u7684\u5B57\u6BB5\uFF1ApageBox\uFF08\u6574\u9875\u76D2\u5B50\uFF09\u3001textStroke\uFF08\u6587\u5B57\u63CF\u8FB9\uFF09\u3001stroke\uFF08\u5F62\u72B6\u63CF\u8FB9\u53CA\u5185\u5916\u5BF9\u9F50\uFF09\u3001maskedBy\uFF08\u88AB\u54EA\u4E2A\u8499\u7248\u88C1\u5207\uFF0Cshape \u4E3A rect / ellipse \u65F6\u7528 overflow-hidden \u52A0\u5706\u89D2\u8FD8\u539F\uFF0Cpath \u65F6\u7528\u8282\u70B9\u6574\u56FE\uFF09\u3001mirror\u3001blend\u3001component\u3002\u6CA1\u6709 designTree\uFF08\u6CA1\u586B\u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\u6216\u6CA1\u8BFB\u5230\uFF09\u65F6\u8FD9\u4E9B\u5B57\u6BB5\u6CA1\u6709\uFF0C\u6309\u5BFC\u51FA\u7ED3\u6784\u4E0E\u6570\u636E\u5F02\u5E38\u6E05\u5355\u5B9E\u73B0\u3002\u9884\u8BFB\u6458\u8981\u91CC blocks\u3001anomalies\u3001wholeImages \u7684 alias \u662F\u8BED\u4E49\u522B\u540D\uFF1A\u8BBE\u8BA1\u7A3F\u91CC\u81EA\u52A8\u547D\u540D\u7684\u56FE\u5C42\uFF08\u300C\u5BB9\u5668 19\u300D\u300C\u7EC4 129766\u300D\uFF09\u6309\u5185\u5BB9\u4E0E\u89D2\u8272\u8D77\u7684\u540D\u5B57\uFF0C\u8BBE\u8BA1\u6811\u6587\u4EF6\u91CC\u6BCF\u4E2A\u8282\u70B9\u4E5F\u5E26\uFF1B\u9700\u6C42\u91CC\u5199\u300C\u6574\u56FE <\u522B\u540D>\u300D\u540C\u6837\u80FD\u70B9\u540D\u3002\u7ED9\u7EC4\u4EF6\u3001\u6587\u4EF6\u4E0E\u53D8\u91CF\u8D77\u540D\u65F6\u7528\u522B\u540D\u7684\u542B\u4E49\uFF08\u5982\u300C\u6309\u94AE \u958B\u555F1\u6B21\u300D\u2192 OpenOnceButton\uFF09\uFF0C\u5411\u7528\u6237\u8BF4\u660E\u65F6\u4E5F\u7528\u522B\u540D\u52A0\u8282\u70B9 ID\uFF1B\u8282\u70B9\u7684\u8EAB\u4EFD\u4ECD\u662F\u8282\u70B9 ID\uFF0Cdata-design \u53EA\u5199\u8282\u70B9 ID\u3002\u522B\u540D\u662F\u6309\u89C4\u5219\u8D77\u7684\uFF0C\u660E\u663E\u4E0D\u8D34\u5207\u65F6\u4EE5\u7A3F\u9762\u5185\u5BB9\u4E3A\u51C6\u3002",
+    // 读取方式是 Magic：导出结构是合成的，没有截图类的产物。
+    ...extras.reader === "magic" ? ["\u3010\u8BFB\u53D6\u65B9\u5F0F\uFF1AMagic\u3011\u8FD9\u6B21\u8BBE\u8BA1\u7A3F\u7531\u5DE5\u4F5C\u5BA4\u76F4\u63A5\u4ECE MasterGo \u7684\u8BBE\u8BA1\u6570\u636E\u63A5\u53E3\u8BFB\u53D6\uFF0C\u6CA1\u6709\u7ECF\u8FC7\u672C\u673A\u753B\u5E03\uFF0C\u4E0A\u9762\u5404\u6BB5\u91CC\u4E0E\u6B64\u4E0D\u540C\u7684\u5730\u65B9\u4EE5\u8FD9\u4E00\u6BB5\u4E3A\u51C6\u3002\u2460 \u5BFC\u51FA\u76EE\u5F55\u91CC\u7684 HTML \u662F\u5DE5\u4F5C\u5BA4\u6309\u8BBE\u8BA1\u6570\u636E\u5408\u6210\u7684\u7ED3\u6784\uFF0C\u6BCF\u4E2A\u8282\u70B9\u90FD\u6709\u4F4D\u7F6E\u4E0E\u5C3A\u5BF8\uFF0C\u7EC4\u4EF6\u5B9E\u4F8B\u4E5F\u6709\uFF1B\u884C\u5185\u6837\u5F0F\u91CC\u63CF\u8FB9\u5199\u6210 outline \u52A0 outline-offset\uFF08\u7A3F\u9762\u7684\u63CF\u8FB9\u4E0D\u5360\u5E03\u5C40\uFF0C\u7167\u8FD9\u4E2A\u610F\u601D\u5B9E\u73B0\uFF0C\u4E0D\u8981\u6539\u6210\u4F1A\u5360\u5BBD\u5EA6\u7684 border\uFF09\uFF0C\u7EAF\u8272\u5B57\u7684\u63CF\u8FB9\u5199\u6210 -webkit-text-stroke \u52A0 paint-order\uFF0C\u6E10\u53D8\u5B57\u7684\u63CF\u8FB9\u5199\u6210\u56DB\u4E2A\u65B9\u5411\u7684 drop-shadow\uFF08\u6E10\u53D8\u5B57\u7684\u586B\u5145\u662F\u900F\u660E\u7684\uFF0C\u7528 -webkit-text-stroke \u4F1A\u628A\u5B57\u5403\u6389\u4E00\u5708\uFF0C\u7167\u5BFC\u51FA\u7684\u5199\u6CD5\u6216\u7528\u4E00\u5C42\u5E26\u63CF\u8FB9\u7684\u540C\u6587\u5B57\u57AB\u5728\u4E0B\u9762\uFF09\uFF0C\u8499\u7248\u5199\u6210 overflow: hidden\u3001clip-path \u6216 mask-image\uFF08\u4E0D\u5E26\u8282\u70B9 ID \u7684\u90A3\u5C42 div \u5C31\u662F\u8499\u7248\u5C42\uFF0C\u5B9E\u73B0\u65F6\u4FDD\u7559\u8FD9\u4E00\u5C42\uFF09\u3002\u2461 asset/icons \u91CC\u4E00\u4E2A\u7EAF\u77E2\u91CF\u7F16\u7EC4\u662F\u4E00\u5F20\u56FE\u5F62\u6587\u4EF6\uFF0C\u7FFB\u8F6C\u3001\u65CB\u8F6C\u4E0E\u5B9E\u4F8B\u7F29\u653E\u5DF2\u7ECF\u753B\u5728\u6587\u4EF6\u91CC\uFF0C\u6309\u884C\u5185\u6837\u5F0F\u7684\u76D2\u5B50\u6446\u653E\uFF0C\u4E0D\u518D\u52A0 rotate\u3001\u955C\u50CF\u6216\u7F29\u653E\uFF1Basset/shapes \u662F\u53EA\u7528\u6765\u88C1\u5207\u3001\u81EA\u5DF1\u4E0D\u663E\u793A\u7684\u8499\u7248\u5F62\u72B6\uFF1Basset/images \u662F\u56FE\u7247\u586B\u5145\u7684\u539F\u56FE\uFF0C\u6CA1\u6709\u88AB\u88C1\u5207\u6216\u65CB\u8F6C\u8FC7\uFF0C\u7167\u884C\u5185\u6837\u5F0F\u7684\u76D2\u5B50\u3001object-fit \u4E0E rotate \u6446\u653E\u3002\u2462 \u88AB\u6574\u4F53\u7F29\u653E\u8FC7\u7684\u7EC4\u4EF6\u5B9E\u4F8B\uFF0C\u5185\u90E8\u6570\u503C\u5DF2\u7ECF\u4E58\u4E0A\u7F29\u653E\u6BD4\u4F8B\uFF0C\u5C0F\u6570\u662F\u6B63\u5E38\u7684\uFF0C\u7167\u5199\u3002\u2463 \u8FD9\u79CD\u65B9\u5F0F\u4E0B\u6570\u636E\u5F02\u5E38\u6E05\u5355\u53EA\u6709\u5B57\u4F53\u4E0E\u88AB\u906E\u4F4F\u7684\u56FE\u5C42\u4E24\u7C7B\uFF1A\u4F4D\u7F6E\u3001\u8499\u7248\u3001\u6587\u5B57\u63CF\u8FB9\u90FD\u5DF2\u7ECF\u5728\u7ED3\u6784\u91CC\uFF0C\u4E0D\u4F1A\u518D\u5355\u72EC\u5217\u51FA\u3002\u2464 \u9884\u8BFB\u6458\u8981\u7684 magic.render \u4E3A unavailable \u65F6\uFF0C\u8FD9\u4E2A MasterGo \u8D26\u53F7\u6CA1\u6709\u5F00\u901A\u56FE\u5C42\u6E32\u67D3\uFF1A\u533A\u5757\u9884\u89C8\u56FE\u3001\u8282\u70B9\u6574\u56FE\u4E0E\u6574\u9875\u53C2\u8003\u56FE\u90FD\u6CA1\u6709\uFF08blocks[].screenshot \u4E3A\u7A7A\u3001wholeImages \u7684 status \u4E0D\u662F ok\u3001pageReference.status \u4E0D\u662F ok\uFF09\uFF0Ccompare \u53EA\u505A\u51E0\u4F55\u4E0E\u6837\u5F0F\u6838\u5BF9\uFF0C\u4E0D\u505A\u56FE\u7247\u5BF9\u6BD4\uFF1B\u62A5\u544A\u91CC\u628A\u89C6\u89C9\u6838\u5BF9\u5217\u4E3A\u5F85\u5B8C\u6210\uFF0C\u5E76\u544A\u8BC9\u7528\u6237\u60F3\u8981\u56FE\u7247\u5BF9\u6BD4\u53EF\u4EE5\u628A\u8BFB\u53D6\u65B9\u5F0F\u6362\u6210\u672C\u673A\u753B\u5E03\u3002magic.missingVectors \u4E0D\u4E3A 0 \u65F6\u6709\u77E2\u91CF\u8282\u70B9\u6CA1\u62FF\u5230\u56FE\u5F62\u6570\u636E\uFF08\u5BFC\u51FA\u91CC\u662F\u4E00\u4E2A\u7A7A\u7684\u5360\u4F4D\u5143\u7D20\uFF09\uFF0C\u5728\u5B9E\u73B0\u6E05\u5355\u300C\u7D20\u6750\u5F85\u8865\u300D\u767B\u8BB0\uFF0C\u4E0D\u8981\u81EA\u5DF1\u753B\u3002\u2465 \u672C\u8F6E\u6CA1\u6709\u53EF\u7528\u7684 MasterGo \u8BFB\u53D6\u5DE5\u5177\uFF0C\u4E0D\u8981\u8C03\u7528 get_frontend_code\u3001get_screenshot \u7B49\u753B\u5E03\u5DE5\u5177\uFF0C\u4E5F\u4E0D\u8981\u8C03\u7528 Magic \u9002\u914D\u5668\u7684\u5DE5\u5177\u8865\u8BFB\uFF1B\u7F3A\u5185\u5BB9\u65F6\u5728\u9700\u6C42\u91CC\u5199\u300C\u91CD\u65B0\u8BFB\u53D6\u300D\u518D\u8C03\u7528 design_workspace\u3002"] : [],
     "\u9884\u8BFB\u6458\u8981\uFF08\u6570\u636E\uFF09\uFF1A" + JSON.stringify(manifest)
   ] : [
     // 读取设计稿：整页节点体积大，按区块分批读取，超时时缩小范围而不是重复整页读取。
@@ -5500,8 +5502,8 @@ function parseWeight(value) {
   const text3 = value.trim().toLowerCase();
   if (text3 === "normal") return 400;
   if (text3 === "bold") return 700;
-  const number2 = Number(text3);
-  return Number.isFinite(number2) ? number2 : void 0;
+  const number3 = Number(text3);
+  return Number.isFinite(number3) ? number3 : void 0;
 }
 var rasterFile = /\.(?:png|jpe?g|webp|gif|avif)(?:[?#)"']|$)/i;
 function paddingOf(style) {
@@ -5534,7 +5536,7 @@ function parseShadows(value) {
     const color = normalizeColor(colorToken.exec(layer)?.[0]);
     const rest = layer.replace(colorToken, " ");
     const lengths = [...rest.matchAll(/(-?[\d.]+)(?:px)?(?=\s|$)/g)].map((match) => Math.round(Number(match[1]) * 10) / 10);
-    if (lengths.length < 2 || lengths.some((number2) => !Number.isFinite(number2))) return void 0;
+    if (lengths.length < 2 || lengths.some((number3) => !Number.isFinite(number3))) return void 0;
     const [x, y, blur = 0, spread = 0] = lengths;
     if (color?.length === 9 && color.endsWith("00") || x === 0 && y === 0 && blur === 0 && spread === 0) continue;
     layers.push((/\binset\b/i.test(rest) ? "inset " : "") + [x, y, blur, spread].join(" ") + (color ? " " + color : ""));
@@ -5950,6 +5952,13 @@ function parseDsl(text3) {
   return void 0;
 }
 var isVectorType = (type) => type === "PATH" || type.startsWith("SVG");
+function vectorClassifier(styles) {
+  const vectorNode = (node) => isVectorType(node.type) || Array.isArray(node.path) && node.path.length > 0 && node.type !== "TEXT";
+  const drawable = (node) => vectorNode(node) || node.type === "LAYER" && !paint(styles, node.fill).image && !node.children?.length || (node.type === "GROUP" || node.type === "FRAME") && !node.flexContainerInfo && !!node.children?.length && node.children.every(drawable);
+  const hasPath = (node) => vectorNode(node) || (node.children ?? []).some(hasPath);
+  const pureVector = (node) => vectorNode(node) || (node.type === "GROUP" || node.type === "FRAME") && drawable(node) && hasPath(node);
+  return { vectorNode, pureVector };
+}
 function paint(styles, key) {
   const value = key ? styles[key]?.value : void 0;
   const first = Array.isArray(value) ? value[0] : void 0;
@@ -5960,10 +5969,7 @@ function paint(styles, key) {
 function designTree(raw) {
   const nodes = /* @__PURE__ */ new Map();
   let total = 0;
-  const vectorNode = (node) => isVectorType(node.type) || Array.isArray(node.path) && node.path.length > 0 && node.type !== "TEXT";
-  const drawable = (node) => vectorNode(node) || node.type === "LAYER" && !paint(raw.styles, node.fill).image && !node.children?.length || (node.type === "GROUP" || node.type === "FRAME") && !node.flexContainerInfo && !!node.children?.length && node.children.every(drawable);
-  const hasPath = (node) => vectorNode(node) || (node.children ?? []).some(hasPath);
-  const pureVector = (node) => vectorNode(node) || (node.type === "GROUP" || node.type === "FRAME") && drawable(node) && hasPath(node);
+  const { pureVector } = vectorClassifier(raw.styles);
   const count = (node) => 1 + (node.children ?? []).reduce((sum, child) => sum + count(child), 0);
   const build = (node, origin, parent, transformed, isRoot) => {
     total += 1;
@@ -5983,7 +5989,10 @@ function designTree(raw) {
     if (transformed) result.approximate = true;
     if (filled.css && kind !== "text") result.fill = filled.css;
     if (filled.image) result.image = filled.image;
-    const strokeWidth = number(node.strokeWidth);
+    const scale = node._scale && node._scale > 0 ? node._scale : 1;
+    const scaled = (value) => Math.round(value * scale * 100) / 100;
+    const rawStroke = number(node.strokeWidth);
+    const strokeWidth = rawStroke === void 0 ? void 0 : scaled(rawStroke);
     if (node.strokeColor && strokeWidth) {
       const align = node.strokeAlign === "inside" || node.strokeAlign === "outside" ? node.strokeAlign : "center";
       result.stroke = { width: strokeWidth, align, ...paint(raw.styles, node.strokeColor).css ? { color: paint(raw.styles, node.strokeColor).css } : {}, ...node.strokeType && node.strokeType !== "solid" ? { dashed: true } : {} };
@@ -6003,7 +6012,8 @@ function designTree(raw) {
         const colored = (node.textColor ?? []).find((item) => offset >= (item.start ?? 0) && offset < (item.end ?? Infinity)) ?? node.textColor?.[0];
         offset += text3.length;
         const color = paint(raw.styles, colored?.color).css;
-        return { text: text3, ...font?.family ? { family: font.family } : {}, ...font?.size ? { size: font.size } : {}, ...number(font?.weight) ? { weight: number(font?.weight) } : {}, ...font?.lineHeight && font.lineHeight !== "auto" ? { lineHeight: String(font.lineHeight) } : {}, ...font?.letterSpacing && font.letterSpacing !== "auto" ? { letterSpacing: String(font.letterSpacing) } : {}, ...color ? { color } : {} };
+        const lineHeight = font?.lineHeight && font.lineHeight !== "auto" ? scale !== 1 && /^[\d.]+$/.test(String(font.lineHeight)) ? String(scaled(Number(font.lineHeight))) : String(font.lineHeight) : void 0;
+        return { text: text3, ...font?.family ? { family: font.family } : {}, ...font?.size ? { size: scaled(font.size) } : {}, ...number(font?.weight) ? { weight: number(font?.weight) } : {}, ...lineHeight ? { lineHeight } : {}, ...font?.letterSpacing && font.letterSpacing !== "auto" ? { letterSpacing: String(font.letterSpacing) } : {}, ...color ? { color } : {} };
       });
       result.text = result.runs.map((run2) => run2.text).join("");
     }
@@ -6050,6 +6060,7 @@ function mergeTreeIntoSpec(specs, nodes) {
       else item.stroke = { width: node.stroke.width, align: node.stroke.align, ...color ? { color } : {}, ...node.stroke.dashed ? { dashed: true } : {} };
     }
     if (node.mirror) item.mirror = true;
+    if (!item.flattened && (node.approximate || (node.rotate || node.mirror) && node.kind !== "vector")) item.turned = true;
     if (node.blend) item.blend = node.blend;
     const mask = maskOf(node);
     if (mask) item.maskedBy = { id: mask.id, shape: maskShape(mask), box: [round12(mask.box.x - node.box.x), round12(mask.box.y - node.box.y), mask.box.width, mask.box.height], ...mask.radius ? { radius: mask.radius } : {}, ...mask.fill ? { fill: mask.fill } : {} };
@@ -6134,7 +6145,7 @@ function detectAnomalies(input) {
     const base = input.geometry?.get(basis.node.id) ?? { x: basis.origin.x, y: basis.origin.y };
     return { basis: basis.node.id, left: round13(box.x - base.x), top: round13(box.y - base.y), width: round13(box.width), height: round13(box.height), source: "magic" };
   };
-  walk(input.root, (node) => {
+  if (!input.synthetic) walk(input.root, (node) => {
     const children = node.children.filter((child) => child.id);
     if (children.length < 2 || isFlow(node)) return;
     const positioned = children.filter(isAbsolute3);
@@ -6154,7 +6165,7 @@ function detectAnomalies(input) {
       });
     }
   });
-  if (input.geometry) for (const [id, placed] of placedRoot) {
+  if (input.geometry && !input.synthetic) for (const [id, placed] of placedRoot) {
     const box = input.geometry.get(id);
     if (!box || !placed.origin || id === rootId || !placed.absolute) continue;
     const actual = placed.box ?? { x: placed.origin.x, y: placed.origin.y, width: box.width, height: box.height };
@@ -6198,7 +6209,7 @@ function detectAnomalies(input) {
     for (const block of input.blocks) if (block.tree) walk(block.tree, (node) => considerMask(node, block.nodeId));
   }
   const treeTexts = (node) => node.kind === "text" ? [node.text ?? ""] : (node.children ?? []).flatMap(treeTexts);
-  for (const [id, group] of input.tree ?? []) {
+  for (const [id, group] of input.synthetic ? [] : input.tree ?? []) {
     if (group.id !== id || id === rootId) continue;
     const mask = maskOf(group);
     if (!mask) continue;
@@ -6216,7 +6227,7 @@ function detectAnomalies(input) {
     });
   }
   const strokes = /* @__PURE__ */ new Map();
-  for (const [id, node] of input.tree ?? []) {
+  for (const [id, node] of input.synthetic ? [] : input.tree ?? []) {
     if (node.id !== id || node.kind !== "text" || !node.stroke) continue;
     const key = [node.stroke.width, node.stroke.align, node.stroke.color ?? ""].join("|");
     strokes.set(key, [...strokes.get(key) ?? [], node]);
@@ -6231,7 +6242,7 @@ function detectAnomalies(input) {
       block: blockOf(group[0].id),
       nodes: group.slice(0, 24).map((node) => node.id),
       detail: group.length + " \u6BB5\u6587\u5B57\u5E26 " + stroke.width + "px " + (stroke.align === "outside" ? "\u5916" : stroke.align === "inside" ? "\u5185" : "\u5C45\u4E2D") + "\u63CF\u8FB9" + (stroke.color ? "\uFF08" + stroke.color + "\uFF09" : "") + "\uFF0C\u5982\u300C" + samples.join("\u300D\u300C") + "\u300D\uFF1B\u5BFC\u51FA\u7ED3\u6784\u91CC\u6CA1\u6709\u63CF\u8FB9\uFF0C\u7167\u5BFC\u51FA\u5199\u51FA\u6765\u662F\u6CA1\u6709\u63CF\u8FB9\u7684\u5B57",
-      fix: stroke.align === "outside" ? "\u5199 -webkit-text-stroke: " + stroke.width * 2 + "px " + (stroke.color ?? "\u63CF\u8FB9\u8272") + " \u52A0 paint-order: stroke fill\uFF08\u5916\u63CF\u8FB9\u7684\u7EBF\u5BBD\u5199\u4E24\u500D\uFF0C\u586B\u5145\u76D6\u4F4F\u5185\u4FA7\u4E00\u534A\uFF09\uFF1B\u7528\u8282\u70B9\u6574\u56FE\u5B9E\u73B0\u7684\u88C5\u9970\u6587\u5B57\u4E0D\u7528\u518D\u5199" : "\u5199 -webkit-text-stroke: " + stroke.width + "px " + (stroke.color ?? "\u63CF\u8FB9\u8272") + (stroke.align === "inside" ? "\uFF08CSS \u753B\u4E0D\u51FA\u7EAF\u5185\u63CF\u8FB9\uFF0C\u6309\u5C45\u4E2D\u63CF\u8FB9\u8FD1\u4F3C\uFF0C\u5E76\u5728\u5B9E\u73B0\u6E05\u5355\u6CE8\u660E\uFF09" : "") + "\uFF1B\u7528\u8282\u70B9\u6574\u56FE\u5B9E\u73B0\u7684\u88C5\u9970\u6587\u5B57\u4E0D\u7528\u518D\u5199"
+      fix: (stroke.align === "outside" ? "\u5199 -webkit-text-stroke: " + stroke.width * 2 + "px " + (stroke.color ?? "\u63CF\u8FB9\u8272") + " \u52A0 paint-order: stroke fill\uFF08\u5916\u63CF\u8FB9\u7684\u7EBF\u5BBD\u5199\u4E24\u500D\uFF0C\u586B\u5145\u76D6\u4F4F\u5185\u4FA7\u4E00\u534A\uFF09" : "\u5199 -webkit-text-stroke: " + stroke.width + "px " + (stroke.color ?? "\u63CF\u8FB9\u8272") + (stroke.align === "inside" ? "\uFF08CSS \u753B\u4E0D\u51FA\u7EAF\u5185\u63CF\u8FB9\uFF0C\u6309\u5C45\u4E2D\u63CF\u8FB9\u8FD1\u4F3C\uFF0C\u5E76\u5728\u5B9E\u73B0\u6E05\u5355\u6CE8\u660E\uFF09" : "")) + (group.some((node) => node.runs?.some((run2) => /gradient\(/.test(run2.color ?? ""))) ? "\uFF1B\u5176\u4E2D\u6E10\u53D8\u8272\u7684\u5B57\u4E0D\u80FD\u8FD9\u6837\u5199\uFF1A\u7528\u56DB\u4E2A\u65B9\u5411\u7684 drop-shadow\uFF08filter: drop-shadow(" + stroke.width + "px 0 0 \u8272) drop-shadow(-" + stroke.width + "px 0 0 \u8272) drop-shadow(0 " + stroke.width + "px 0 \u8272) drop-shadow(0 -" + stroke.width + "px 0 \u8272)\uFF09\uFF0C\u6216\u5728\u4E0B\u9762\u57AB\u4E00\u5C42\u5E26\u63CF\u8FB9\u7684\u540C\u6587\u5B57" : "") + "\uFF1B\u7528\u8282\u70B9\u6574\u56FE\u5B9E\u73B0\u7684\u88C5\u9970\u6587\u5B57\u4E0D\u7528\u518D\u5199"
     });
   }
   for (const [id, entry] of masks) {
@@ -6352,14 +6363,14 @@ function detectAnomalies(input) {
     const expanded = input.blocks.map((block) => block.tree && find(block.tree, instanceId)).find(Boolean);
     const node = expanded ?? find(input.root, instanceId);
     const inside3 = expanded ? texts(expanded) : [];
-    const hasMask = items.some((item) => item.kind === "mask-lost");
+    const hasMask2 = items.some((item) => item.kind === "mask-lost");
     const sample = [...new Set(inside3.map((item) => item.text))].slice(0, 5).join("\u3001");
     anomalies.push({
-      kind: hasMask ? "mask-lost" : "custom-font",
+      kind: hasMask2 ? "mask-lost" : "custom-font",
       nodeId: instanceId,
       name: node?.name,
       block: blockOf(instanceId),
-      detail: "\u7EC4\u4EF6\u5B9E\u4F8B\u300C" + (node?.name ?? instanceId) + "\u300D\u5185\u90E8\u6709" + (hasMask ? "\u8499\u7248\uFF08\u5F62\u72B6\u4E0E\u586B\u5145\u6CA1\u6709\u5BFC\u51FA\uFF09" : "") + (hasMask && inside3.some((item) => custom2(item.family)) ? "\u548C" : "") + (inside3.some((item) => custom2(item.family)) ? "\u4E13\u7528\u5B57\u4F53\u6587\u5B57\uFF08" + sample + "\uFF09" : "") + "\uFF0C\u7528 div \u9010\u5C42\u62FC\u51FA\u6765\u548C\u7A3F\u9762\u5BF9\u4E0D\u4E0A",
+      detail: "\u7EC4\u4EF6\u5B9E\u4F8B\u300C" + (node?.name ?? instanceId) + "\u300D\u5185\u90E8\u6709" + (hasMask2 ? "\u8499\u7248\uFF08\u5F62\u72B6\u4E0E\u586B\u5145\u6CA1\u6709\u5BFC\u51FA\uFF09" : "") + (hasMask2 && inside3.some((item) => custom2(item.family)) ? "\u548C" : "") + (inside3.some((item) => custom2(item.family)) ? "\u4E13\u7528\u5B57\u4F53\u6587\u5B57\uFF08" + sample + "\uFF09" : "") + "\uFF0C\u7528 div \u9010\u5C42\u62FC\u51FA\u6765\u548C\u7A3F\u9762\u5BF9\u4E0D\u4E0A",
       fix: inside3.length && inside3.every((item) => custom2(item.family)) ? "\u56FE\u5F62\u4E0E\u6587\u6848\u56FA\u5B9A\u65F6\u7528\u5DE5\u4F5C\u5BA4\u5BFC\u51FA\u7684\u5B9E\u4F8B\u6574\u56FE\u5B9E\u73B0\uFF0C\u6587\u5B57\u5199\u8FDB alt\uFF1B\u6587\u6848\u4F1A\u968F\u6570\u636E\u53D8\u5316\u65F6\u4FDD\u7559\u6587\u5B57\u3001\u5176\u4F59\u56FE\u5F62\u7528\u6574\u56FE\u94FA\u5E95" : "\u5F62\u72B6\u89C4\u5219\u65F6\u7528 overflow-hidden \u52A0\u5706\u89D2\u8FD8\u539F\u88C1\u5207\uFF0C\u5E95\u8272\u5BF9\u7167\u533A\u5757\u9884\u89C8\u56FE\u8865\u4E0A\uFF1B\u5B9E\u4F8B\u91CC\u7684\u6B63\u6587\u4FDD\u7559\u4E3A\u6587\u5B57",
       ...inside3.every((item) => custom2(item.family)) ? { wholeImage: inside3.length ? "optional" : "recommended" } : {}
     });
@@ -6440,7 +6451,7 @@ function parseSectionList(text3) {
   for (const item of sections) {
     const id = typeof item.id === "string" ? item.id : void 0;
     const numbers = [item.x, item.y, item.width, item.height].map(Number);
-    if (!id || numbers.some((number2) => !Number.isFinite(number2))) continue;
+    if (!id || numbers.some((number3) => !Number.isFinite(number3))) continue;
     if (!result.has(id)) result.set(id, { x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3] });
   }
   return result.size ? result : void 0;
@@ -6935,13 +6946,22 @@ async function runCompare(input) {
         continue;
       }
       report.measured += 1;
-      own.push(...compareNode(block.nodeId, spec, actual, actualRoot, result.design?.[spec.id], designRoot2, { tolerance, designUnreliable: !!overflow, designScaled, library: input.library, ...spec.absolute && spec.parent ? { parent: { id: spec.parent, name: names.get(spec.parent), measured: result.nodes[spec.parent], compared: names.has(spec.parent) } } : {} }));
+      const found2 = compareNode(block.nodeId, spec, actual, actualRoot, result.design?.[spec.id], designRoot2, { tolerance, designUnreliable: !!overflow, designScaled, library: input.library, ...spec.absolute && spec.parent ? { parent: { id: spec.parent, name: names.get(spec.parent), measured: result.nodes[spec.parent], compared: names.has(spec.parent) } } : {} });
+      const turned = spec.turned || spec.rotate !== void 0;
+      own.push(...turned ? found2.filter((item) => !["x", "y", "width", "height", "position"].includes(item.field)) : found2);
       if (spec.textStroke && !actual.image && actual.styles?.textStrokeWidth !== void 0) {
         const width2 = parseFloat(actual.styles.textStrokeWidth) || 0, wanted = spec.textStroke.width;
-        const matches = [wanted, wanted * 2].some((value) => Math.abs(width2 - value) <= Math.max(0.6, value * 0.15));
-        const color = normalizeColor(actual.styles.textStrokeColor) ?? actual.styles.textStrokeColor;
+        const shadowList = [...(actual.styles.filter ?? "").matchAll(/drop-shadow\(((?:[^()]|\([^()]*\))*)\)/g)].filter((match) => {
+          const lengths = [...match[1].replace(/rgba?\([^()]*\)|#[0-9a-f]+/gi, " ").matchAll(/(-?[\d.]+)px/g)].map((item) => Math.abs(Number(item[1])));
+          const reach = Math.max(lengths[0] ?? 0, lengths[1] ?? 0);
+          return reach > 0 && Math.abs(reach - wanted) <= Math.max(0.6, wanted * 0.5) && (lengths[2] ?? 0) <= wanted;
+        });
+        const shadows = shadowList.length;
+        const matches = shadows >= 2 || [wanted, wanted * 2].some((value) => Math.abs(width2 - value) <= Math.max(0.6, value * 0.15));
+        const shadowColor = shadows >= 2 ? /rgba?\([^()]*\)|#[0-9a-f]{3,8}\b/i.exec(shadowList[0][1])?.[0] : void 0;
+        const color = shadowColor ? normalizeColor(shadowColor) ?? shadowColor : normalizeColor(actual.styles.textStrokeColor) ?? actual.styles.textStrokeColor;
         const expected = wanted + "px " + (spec.textStroke.align === "outside" ? "\u5916" : spec.textStroke.align === "inside" ? "\u5185" : "\u5C45\u4E2D") + "\u63CF\u8FB9" + (spec.textStroke.color ? " " + spec.textStroke.color : "");
-        if (!matches) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: "textStroke", expected, actual: width2 ? "\u63CF\u8FB9 " + px2(width2) : "\u6CA1\u6709\u63CF\u8FB9\u3002\u6539\u6CD5\uFF1A-webkit-text-stroke: " + (spec.textStroke.align === "outside" ? wanted * 2 : wanted) + "px " + (spec.textStroke.color ?? "\u63CF\u8FB9\u8272") + (spec.textStroke.align === "outside" ? " \u52A0 paint-order: stroke fill" : ""), level: "fail", weight: weights.textStroke });
+        if (!matches) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: "textStroke", expected, actual: width2 ? "\u63CF\u8FB9 " + px2(width2) : "\u6CA1\u6709\u63CF\u8FB9\u3002\u6539\u6CD5\uFF1A" + (spec.gradient ? "\u8FD9\u662F\u6E10\u53D8\u5B57\uFF08\u586B\u5145\u900F\u660E\uFF0C-webkit-text-stroke \u4F1A\u5403\u6389\u5B57\u5F62\uFF09\uFF0C\u7528\u56DB\u4E2A\u65B9\u5411\u7684 drop-shadow\uFF1Afilter: " + [[wanted, 0], [-wanted, 0], [0, wanted], [0, -wanted]].map(([dx, dy]) => "drop-shadow(" + dx + "px " + dy + "px 0 " + (spec.textStroke.color ?? "\u63CF\u8FB9\u8272") + ")").join(" ") + "\uFF0C\u6216\u5728\u4E0B\u9762\u57AB\u4E00\u5C42\u5E26\u63CF\u8FB9\u7684\u540C\u6587\u5B57" : "-webkit-text-stroke: " + (spec.textStroke.align === "outside" ? wanted * 2 : wanted) + "px " + (spec.textStroke.color ?? "\u63CF\u8FB9\u8272") + (spec.textStroke.align === "outside" ? " \u52A0 paint-order: stroke fill" : "")), level: "fail", weight: weights.textStroke });
         else if (spec.textStroke.color && color && !sameColor(spec.textStroke.color, color)) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: "textStroke", expected, actual: "\u63CF\u8FB9\u989C\u8272 " + color, level: "fail", weight: weights.textStroke });
       }
       if (spec.text !== void 0) {
@@ -7213,9 +7233,9 @@ function mainText(texts2) {
   const meaningful = texts2.filter((item) => item.text.length >= 2 && !/^[\d\s.,:：%+\-/]+$/.test(item.text));
   const candidates = meaningful.length ? meaningful : texts2;
   const shallow = Math.min(...candidates.map((item) => item.depth ?? 0));
-  const pool = candidates.filter((item) => (item.depth ?? 0) === shallow);
+  const pool2 = candidates.filter((item) => (item.depth ?? 0) === shallow);
   let best;
-  for (const item of pool) if (!best || item.size > best.size || item.size === best.size && !!item.box && !!best.box && stacked(item.box, best.box)) best = item;
+  for (const item of pool2) if (!best || item.size > best.size || item.size === best.size && !!item.box && !!best.box && stacked(item.box, best.box)) best = item;
   return best ? best.text.slice(0, 12) : void 0;
 }
 var hasImage = (node) => node.kind === "image" || (node.children ?? []).some(hasImage);
@@ -8182,10 +8202,10 @@ var CanvasReader = class {
   async sleep(ms) {
     if (ms <= 0) return;
     if (this.host.sleep) return this.host.sleep(ms, this.host.signal);
-    await new Promise((resolve7, reject) => {
+    await new Promise((resolve8, reject) => {
       const timer = setTimeout(() => {
         this.host.signal.removeEventListener("abort", abort2);
-        resolve7();
+        resolve8();
       }, ms);
       const abort2 = () => {
         clearTimeout(timer);
@@ -8246,7 +8266,7 @@ async function preRead(host, input) {
       break;
     } catch (error) {
       if (host.signal.aborted) return { ok: false, phase: "aborted", issue: "\u9884\u8BFB\u5DF2\u53D6\u6D88" };
-      if (attempt === 1 || !isTimeout(error)) return { ok: false, phase: "root", issue: "\u8BFB\u53D6\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)) + "\u3002\u8BF7\u5728 MasterGo \u684C\u9762\u7AEF\u6253\u5F00\u8BE5\u6587\u4EF6\u548C\u9875\u9762\u5E76\u9009\u4E2D\u8BE5\u56FE\u5C42\u540E\u91CD\u8BD5\u3002" };
+      if (attempt === 1 || !isTimeout(error)) return { ok: false, phase: "root", issue: "\u8BFB\u53D6\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)) + (input.magic ? "\u3002\u8BF7\u786E\u8BA4\u8BBE\u7F6E\u91CC\u7684\u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\u5BF9\u8FD9\u4E2A\u6587\u4EF6\u6709\u6743\u9650\u3001\u94FE\u63A5\u91CC\u7684 layer_id \u6307\u5411\u4E00\u4E2A\u753B\u677F\u6216\u5BB9\u5668\u540E\u91CD\u8BD5\u3002" : "\u3002\u8BF7\u5728 MasterGo \u684C\u9762\u7AEF\u6253\u5F00\u8BE5\u6587\u4EF6\u548C\u9875\u9762\u5E76\u9009\u4E2D\u8BE5\u56FE\u5C42\u540E\u91CD\u8BD5\u3002") };
     }
   }
   const tree = parseNodeTree(rootHtml), rootNode = designRoot(tree);
@@ -8312,6 +8332,13 @@ async function preRead(host, input) {
         record3.status = "error";
         record3.error = "\u7D20\u6750\u626B\u63CF\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error));
       }
+      if (input.magic) for (const asset of record3.assets) {
+        delete asset.clipped;
+        if (asset.partial !== void 0) {
+          asset.scaledByDesign = true;
+          asset.recovery = "\u8FD9\u662F\u56FE\u7247\u586B\u5145\u7684\u539F\u56FE\uFF08" + asset.width + "\xD7" + asset.height + "\uFF09\uFF0C\u8BBE\u8BA1\u7A3F\u628A\u5B83\u653E\u5927\u5230\u7A3F\u9762\u5C3A\u5BF8\uFF0C\u5B9E\u73B0\u65F6\u540C\u6837\u6309 cover \u653E\u5927\u5373\u53EF";
+        }
+      }
       try {
         record3.spec = record3.html ? await readSpec(input.root, record3.html) : void 0;
         if (record3.spec) applyFlattened(record3.spec, record3.assets);
@@ -8319,13 +8346,13 @@ async function preRead(host, input) {
         record3.status = "error";
         record3.error = "\u89C4\u683C\u62BD\u53D6\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error));
       }
-      if (record3.status === "ok") await recoverPartialAssets(reader, host, input, record3, remainingBudget, recoveries);
+      if (record3.status === "ok" && !input.magic) await recoverPartialAssets(reader, host, input, record3, remainingBudget, recoveries);
     }
   };
   const recoveries = { left: MAX_RECOVERIES };
   for (const [index, block] of blocks.entries()) await exportBlock(block, index + 1, 0);
   if (frames) await exportFrameAdditions(reader, host, input, frames, remainingBudget);
-  let variables = { status: "skipped", ...input.readVariables === false ? { summary: "\u5F53\u524D\u6D3B\u52A8\u753B\u5E03\u4E0E\u76EE\u6807\u6587\u4EF6\u4E0D\u540C\uFF0C\u53D8\u91CF\u63A5\u53E3\u65E0\u6CD5\u6307\u5B9A\u6587\u4EF6\uFF0C\u5DF2\u8DF3\u8FC7\u4EE5\u514D\u6DF7\u5165\u5176\u4ED6\u6587\u6863\u53D8\u91CF" } : {} };
+  let variables = { status: "skipped", ...input.magic ? { summary: "\u8BFB\u53D6\u65B9\u5F0F\u662F Magic\uFF0C\u6CA1\u6709\u8BFB\u53D6\u53D8\u91CF\uFF1A\u989C\u8272\u4E0E\u5B57\u53F7\u6309\u89C4\u683C\u8868\u4E0E\u8BBE\u8BA1\u6811\u53D6\u503C" } : input.readVariables === false ? { summary: "\u5F53\u524D\u6D3B\u52A8\u753B\u5E03\u4E0E\u76EE\u6807\u6587\u4EF6\u4E0D\u540C\uFF0C\u53D8\u91CF\u63A5\u53E3\u65E0\u6CD5\u6307\u5B9A\u6587\u4EF6\uFF0C\u5DF2\u8DF3\u8FC7\u4EE5\u514D\u6DF7\u5165\u5176\u4ED6\u6587\u6863\u53D8\u91CF" } : {} };
   if (input.readVariables !== false) {
     try {
       const text3 = await reader.call("get_variables", {}, 6e4);
@@ -8340,7 +8367,7 @@ async function preRead(host, input) {
   const reason = (error) => (error instanceof Error ? error.message : String(error)).slice(0, 200);
   if (input.dsl) {
     try {
-      const raw = await input.dsl();
+      const raw = await input.dsl(rootNode.id);
       if (raw) {
         design = designTree(raw);
         geometry = treeBoxes(design.nodes);
@@ -8362,7 +8389,7 @@ async function preRead(host, input) {
     }
   }
   const trees = await blockTrees(input.root, records);
-  const anomalies = detectAnomalies({ root: rootNode, blocks: records.map((record3) => ({ nodeId: record3.nodeId, tree: trees.get(record3.nodeId), assets: record3.assets })), geometry, declaredFonts: input.declaredFonts, tree: design?.nodes });
+  const anomalies = detectAnomalies({ root: rootNode, blocks: records.map((record3) => ({ nodeId: record3.nodeId, tree: trees.get(record3.nodeId), assets: record3.assets })), geometry, declaredFonts: input.declaredFonts, tree: design?.nodes, synthetic: !!input.magic });
   applyPlacements(records, anomalies);
   if (design) mergeTreeIntoSpec(records.map((record3) => record3.spec), design.nodes);
   const aliasMap = design ? aliasTree(sourceFromTree(design.root)) : aliasTree(sourceFromExport(assembleTree(rootNode, trees), placeTree(rootNode)));
@@ -8392,6 +8419,14 @@ async function preRead(host, input) {
     designTreeFile = { path: DESIGN_TREE_PATH, nodes: lines.length };
   }
   const pageShot = await capturePageReference(reader, host, input, rootNode, rootDir, remainingBudget);
+  let magic;
+  if (input.magic) {
+    try {
+      magic = await input.magic();
+    } catch (error) {
+      if (host.signal.aborted) throw error;
+    }
+  }
   const manifest = {
     schemaVersion: 1,
     generatedAt: (/* @__PURE__ */ new Date()).toISOString(),
@@ -8409,7 +8444,8 @@ async function preRead(host, input) {
     ...geometryState ? { geometry: geometryState } : {},
     ...Object.keys(aliases).length ? { aliases } : {},
     ...designTreeFile ? { designTree: designTreeFile } : {},
-    ...input.collection ? { collection: input.collection } : {}
+    ...input.collection ? { collection: input.collection } : {},
+    ...magic ? { magic } : {}
   };
   await writeJsonAtomic(input.root, MANIFEST_PATH, manifest);
   if (await readOptional(input.root, CHECKLIST_PATH) === null) {
@@ -8836,13 +8872,14 @@ async function exportFrameAdditions(reader, host, input, reading, remaining) {
     }
   }
 }
-async function reusableManifest(root, nodeId2, request2, target, frameIds = []) {
+async function reusableManifest(root, nodeId2, request2, target, frameIds = [], reader = "canvas") {
   if (!nodeId2 || /重新读取|重读|刷新设计稿|refresh|优化|optimi[sz]e/i.test(request2) || requestedWholeImages(request2).length) return null;
   const content = await readOptional(root, MANIFEST_PATH, 8e6);
   if (content === null) return null;
   try {
     const value = JSON.parse(content);
     if (value.schemaVersion !== 1 || value.source?.nodeId !== nodeId2 || !Array.isArray(value.blocks)) return null;
+    if ((value.magic ? "magic" : "canvas") !== reader) return null;
     if (!Array.isArray(value.signals)) return null;
     if (!Array.isArray(value.anomalies)) return null;
     if (value.root.screenshot === void 0) return null;
@@ -8901,6 +8938,7 @@ function manifestSummary(manifest, reused = false, mapping) {
     ...manifest.designTree ? { designTree: manifest.designTree } : {},
     ...manifest.root.screenshot ? { pageReference: manifest.root.screenshot } : {},
     ...manifest.geometry ? { geometry: manifest.geometry } : {},
+    ...manifest.magic ? { magic: manifest.magic } : {},
     ...mapping ? { mapping } : {},
     // 稿面里已经给出的状态：同款节点之间真正不同的样式，以及只出现一种状态的组件；由清单现算，不占画布请求。
     ...(() => {
@@ -9430,6 +9468,7 @@ function collect(input) {
         lineClamp: style.webkitLineClamp || "none",
         textStrokeWidth: style.webkitTextStrokeWidth || "0px",
         textStrokeColor: convert.rgb(style.webkitTextStrokeColor || ""),
+        filter: style.filter,
         display: style.display,
         position: style.position,
         flexDirection: style.flexDirection,
@@ -9444,7 +9483,7 @@ async function scrollThrough() {
   const step = Math.max(400, window.innerHeight);
   for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
     window.scrollTo(0, y);
-    await new Promise((resolve7) => setTimeout(resolve7, 60));
+    await new Promise((resolve8) => setTimeout(resolve8, 60));
   }
   window.scrollTo(0, 0);
   await document.fonts?.ready;
@@ -10912,7 +10951,7 @@ async function installWithCli(root, ids, options = {}) {
   const [executable, ...prefix] = command.split(/\s+/);
   const target = await componentsBase(root);
   const args2 = [...prefix, "add", ...ids, "--yes", "--platform", "web", "--cwd", root, "--components-dir", target.dir, "--lib-dir", target.lib];
-  const output = await new Promise((resolve7, reject) => {
+  const output = await new Promise((resolve8, reject) => {
     const child = spawn(executable, args2, { cwd: root, shell: process.platform === "win32", windowsHide: true });
     let text3 = "";
     const timer = setTimeout(() => {
@@ -10938,7 +10977,7 @@ async function installWithCli(root, ids, options = {}) {
     child.on("close", (code2) => {
       clearTimeout(timer);
       options.signal?.removeEventListener("abort", abort2);
-      resolve7({ code: code2, text: text3 });
+      resolve8({ code: code2, text: text3 });
     });
   }).catch((error) => ({ code: -1, text: error instanceof Error ? error.message : String(error) }));
   const base = await componentsBase(root);
@@ -10962,48 +11001,90 @@ async function installComponents(root, ids, options) {
 
 // studios/design/src/magicGeometry.ts
 var MAGIC_ORIGIN = "https://mastergo.com";
-async function request(path2, input, timeoutMs) {
+var RATE_RETRIES = 3;
+var MAX_RATE_WAIT_MS = 75e3;
+var pausedUntil = 0;
+async function waitForQuota(input) {
+  const wait = pausedUntil - Date.now();
+  if (wait <= 0) return;
+  if (input.sleep) {
+    await input.sleep(wait);
+    pausedUntil = 0;
+    return;
+  }
+  await new Promise((resolve8, reject) => {
+    const timer = setTimeout(() => {
+      input.signal?.removeEventListener("abort", stop2);
+      resolve8();
+    }, wait);
+    const stop2 = () => {
+      clearTimeout(timer);
+      reject(input.signal?.reason instanceof Error ? input.signal.reason : new Error("\u5DF2\u53D6\u6D88"));
+    };
+    input.signal?.addEventListener("abort", stop2, { once: true });
+  });
+}
+async function request(path2, input, timeoutMs, options = {}) {
   const origin = new URL((input.address ?? MAGIC_ORIGIN).trim());
   if (origin.protocol !== "https:" || origin.hostname !== "mastergo.com") throw new Error("\u8BBE\u8BA1\u6570\u636E\u53EA\u4ECE https://mastergo.com \u8BFB\u53D6");
   if (!input.token) throw new Error("\u6CA1\u6709\u586B\u5199 MasterGo \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C");
   const url = new URL(path2, origin.origin);
-  url.searchParams.set("fileId", input.fileId);
-  url.searchParams.set("layerId", input.layerId);
-  const timeout = AbortSignal.timeout(input.timeoutMs ?? timeoutMs);
-  try {
-    const response = await (input.fetcher ?? fetch)(url, { headers: { Accept: "application/json", "X-MG-Client": "dsh-studio-design", "X-MG-UserAccessToken": input.token }, signal: input.signal ? AbortSignal.any([input.signal, timeout]) : timeout, redirect: "error" });
-    return { status: response.status, ok: response.ok, body: await response.text(), origin: origin.origin };
-  } catch (error) {
-    input.signal?.throwIfAborted();
-    throw new Error("\u65E0\u6CD5\u8BBF\u95EE " + origin.origin + "\uFF1A" + (error instanceof Error ? error.message : String(error)).replaceAll(input.token, "[\u5DF2\u9690\u85CF]"));
+  if (!options.body) {
+    url.searchParams.set("fileId", input.fileId);
+    url.searchParams.set("layerId", input.layerId);
+    for (const [key, value] of Object.entries(options.params ?? {})) url.searchParams.set(key, String(value));
   }
+  const headers = { Accept: options.accept ?? "application/json", "X-MG-Client": "dsh-studio-design", "X-MG-UserAccessToken": input.token };
+  if (options.body) headers["Content-Type"] = "application/json";
+  for (let attempt = 0; ; attempt += 1) {
+    input.signal?.throwIfAborted();
+    await waitForQuota(input);
+    const timeout = AbortSignal.timeout(input.timeoutMs ?? timeoutMs);
+    try {
+      const response = await (input.fetcher ?? fetch)(url, {
+        ...options.body ? { method: "POST", body: JSON.stringify({ fileId: input.fileId, layerId: input.layerId, ...options.body }) } : {},
+        headers,
+        signal: input.signal ? AbortSignal.any([input.signal, timeout]) : timeout,
+        redirect: "error"
+      });
+      const bytes = Buffer.from(await response.arrayBuffer());
+      if (response.status === 429 && attempt < RATE_RETRIES) {
+        const text3 = bytes.toString("utf8");
+        const seconds = Number(response.headers.get("retry-after")) || Number(/"retryAfter"\s*:\s*(\d+)/.exec(text3)?.[1]) || 30;
+        pausedUntil = Math.max(pausedUntil, Date.now() + Math.min(seconds * 1e3 + 500, MAX_RATE_WAIT_MS));
+        continue;
+      }
+      return { status: response.status, ok: response.ok, body: options.accept ? "" : bytes.toString("utf8"), bytes, origin: origin.origin };
+    } catch (error) {
+      input.signal?.throwIfAborted();
+      throw new Error("\u65E0\u6CD5\u8BBF\u95EE " + origin.origin + "\uFF1A" + (error instanceof Error ? error.message : String(error)).replaceAll(input.token, "[\u5DF2\u9690\u85CF]"));
+    }
+  }
+}
+function replyMessage(body2) {
+  try {
+    const value = JSON.parse(body2);
+    if (typeof value.message === "string" && value.message) return value.message.replace(/\s+/g, " ").slice(0, 160);
+  } catch (error) {
+  }
+  return body2.replace(/\s+/g, " ").slice(0, 120);
+}
+function rejectAuth(status) {
+  if (status === 401 || status === 403) throw new Error("\u4EE4\u724C\u65E0\u6548\uFF0C\u6216\u6CA1\u6709\u8FD9\u4E2A\u6587\u4EF6\u7684\u6743\u9650\uFF08HTTP " + status + "\uFF09");
 }
 var MAX_DSL_BYTES = 24e6;
 async function fetchDesignDsl(input) {
   const reply = await request("/mcp/dsl", input, 12e4);
-  if (reply.status === 401 || reply.status === 403) throw new Error("\u4EE4\u724C\u65E0\u6548\uFF0C\u6216\u6CA1\u6709\u8FD9\u4E2A\u6587\u4EF6\u7684\u6743\u9650\uFF08HTTP " + reply.status + "\uFF09");
+  rejectAuth(reply.status);
   if (!reply.ok) throw new Error("\u8BBE\u8BA1\u6570\u636E\u63A5\u53E3\u8FD4\u56DE HTTP " + reply.status + (reply.body ? "\uFF1A" + reply.body.replace(/\s+/g, " ").slice(0, 120) : ""));
   if (reply.body.length > MAX_DSL_BYTES) throw new Error("\u8BBE\u8BA1\u6570\u636E\u6709 " + Math.round(reply.body.length / 1e6) + " MB\uFF0C\u8D85\u8FC7\u6574\u4EFD\u8BFB\u53D6\u7684\u4E0A\u9650");
   return parseDsl(reply.body);
 }
-async function fetchSectionGeometry(request2) {
-  const origin = new URL((request2.address ?? MAGIC_ORIGIN).trim());
-  if (origin.protocol !== "https:" || origin.hostname !== "mastergo.com") throw new Error("\u533A\u5757\u5750\u6807\u53EA\u4ECE https://mastergo.com \u8BFB\u53D6");
-  if (!request2.token) throw new Error("\u6CA1\u6709\u586B\u5199 MasterGo \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C");
-  const url = new URL("/mcp/design-sections", origin.origin);
-  url.searchParams.set("fileId", request2.fileId);
-  url.searchParams.set("layerId", request2.layerId);
-  const timeout = AbortSignal.timeout(request2.timeoutMs ?? 6e4);
-  let response;
-  try {
-    response = await (request2.fetcher ?? fetch)(url, { headers: { Accept: "application/json", "X-MG-Client": "dsh-studio-design", "X-MG-UserAccessToken": request2.token }, signal: request2.signal ? AbortSignal.any([request2.signal, timeout]) : timeout, redirect: "error" });
-  } catch (error) {
-    request2.signal?.throwIfAborted();
-    throw new Error("\u65E0\u6CD5\u8BBF\u95EE " + origin.origin + "\uFF1A" + (error instanceof Error ? error.message : String(error)).replaceAll(request2.token, "[\u5DF2\u9690\u85CF]"));
-  }
-  const body2 = await response.text();
-  if (response.status === 401 || response.status === 403) throw new Error("\u4EE4\u724C\u65E0\u6548\uFF0C\u6216\u6CA1\u6709\u8FD9\u4E2A\u6587\u4EF6\u7684\u6743\u9650\uFF08HTTP " + response.status + "\uFF09");
-  if (!response.ok) throw new Error("\u533A\u5757\u6E05\u5355\u63A5\u53E3\u8FD4\u56DE HTTP " + response.status + (body2 ? "\uFF1A" + body2.replace(/\s+/g, " ").slice(0, 120) : ""));
+async function fetchSectionGeometry(input) {
+  const reply = await request("/mcp/design-sections", input, 6e4);
+  const body2 = reply.body;
+  rejectAuth(reply.status);
+  if (!reply.ok) throw new Error("\u533A\u5757\u6E05\u5355\u63A5\u53E3\u8FD4\u56DE HTTP " + reply.status + (body2 ? "\uFF1A" + body2.replace(/\s+/g, " ").slice(0, 120) : ""));
   const boxes = parseSectionList(body2);
   if (boxes) return boxes;
   try {
@@ -11018,11 +11099,941 @@ async function fetchSectionGeometry(request2) {
   }
   return void 0;
 }
+var MAX_SECTIONS = 600;
+async function fetchVectorSvgs(input) {
+  const list3 = await request("/mcp/design-sections", input, 6e4);
+  rejectAuth(list3.status);
+  if (!list3.ok) throw new Error("\u533A\u5757\u6E05\u5355\u63A5\u53E3\u8FD4\u56DE HTTP " + list3.status + "\uFF1A" + replyMessage(list3.body));
+  let total = 0;
+  try {
+    total = Number(JSON.parse(list3.body).totalSections) || 0;
+  } catch (error) {
+    throw new Error("\u533A\u5757\u6E05\u5355\u63A5\u53E3\u8FD4\u56DE\u7684\u4E0D\u662F\u9884\u671F\u683C\u5F0F");
+  }
+  if (total > MAX_SECTIONS) throw new Error("\u8BBE\u8BA1\u7A3F\u6709 " + total + " \u4E2A\u533A\u5757\uFF0C\u8D85\u8FC7\u4E00\u6B21\u8BFB\u53D6\u7684\u4E0A\u9650 " + MAX_SECTIONS + "\uFF1B\u8BF7\u9009\u66F4\u5C0F\u7684\u56FE\u5C42");
+  const keys = /* @__PURE__ */ new Map(), props = /* @__PURE__ */ new Map();
+  const walk3 = (node) => {
+    if (typeof node.id === "string") {
+      if (typeof node.svgShortKey === "string" && /^[\w#.:-]+$/.test(node.svgShortKey)) keys.set(node.svgShortKey, node.id);
+      if (node._variantProps && typeof node._variantProps === "object") {
+        const entries = Object.entries(node._variantProps).filter((entry) => ["string", "number", "boolean"].includes(typeof entry[1]));
+        if (entries.length) props.set(node.id, Object.fromEntries(entries));
+      }
+    }
+    for (const child of node.children ?? []) walk3(child);
+  };
+  const issues = [];
+  const readSections = async (indexes, concurrency) => {
+    const queue = [...indexes], failed2 = [];
+    await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
+      while (queue.length) {
+        const index = queue.shift();
+        input.signal?.throwIfAborted();
+        try {
+          const reply = await request("/mcp/design-sections", input, 6e4, { params: { sectionIndex: index } });
+          if (!reply.ok) {
+            failed2.push(index);
+            if (issues.length < 3) issues.push("\u533A\u5757 " + index + "\uFF1AHTTP " + reply.status + " " + replyMessage(reply.body));
+            continue;
+          }
+          const value = JSON.parse(reply.body);
+          for (const node of value.dsl?.nodes ?? []) walk3(node);
+        } catch (error) {
+          input.signal?.throwIfAborted();
+          failed2.push(index);
+          if (issues.length < 3) issues.push("\u533A\u5757 " + index + "\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 120));
+        }
+      }
+    }));
+    return failed2;
+  };
+  let failed = await readSections(Array.from({ length: total }, (_, index) => index), 3);
+  if (failed.length) failed = await readSections(failed, 1);
+  const svgs = /* @__PURE__ */ new Map();
+  if (keys.size) {
+    const code2 = [...keys.keys()].map((key) => '<i data-k="' + key + '">@@SVG:' + key + "@@</i>").join("\n");
+    const reply = await request("/mcp/apply-design", input, 12e4, { body: { code: code2, targetLang: "html" } });
+    rejectAuth(reply.status);
+    if (!reply.ok) throw new Error("\u77E2\u91CF\u56FE\u63A5\u53E3\u8FD4\u56DE HTTP " + reply.status + "\uFF1A" + replyMessage(reply.body));
+    let patched = "";
+    try {
+      patched = String(JSON.parse(reply.body).patchedCode ?? "");
+    } catch (error) {
+      throw new Error("\u77E2\u91CF\u56FE\u63A5\u53E3\u8FD4\u56DE\u7684\u4E0D\u662F\u9884\u671F\u683C\u5F0F");
+    }
+    for (const [, key, svg] of patched.matchAll(/<i data-k="([^"]+)">([\s\S]*?)<\/i>/g)) if (svg.includes("<svg") && keys.has(key)) svgs.set(keys.get(key), svg.trim());
+  }
+  return { svgs, props, sections: total - failed.length, unresolved: keys.size - svgs.size, ...failed.length ? { failed: failed.length, issues } : {} };
+}
+var RenderUnavailable = class extends Error {
+};
+var PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+async function renderLayer(input, nodeId2, scale = 1) {
+  const reply = await request("/mcp/render-layers", input, 3e5, { body: { layerIds: [nodeId2], scale } });
+  if (/"code"\s*:\s*"?10020/.test(reply.body)) throw new RenderUnavailable("\u8FD9\u4E2A MasterGo \u8D26\u53F7\u6CA1\u6709\u5F00\u901A\u56FE\u5C42\u6E32\u67D3");
+  rejectAuth(reply.status);
+  if (!reply.ok) throw new Error("\u56FE\u5C42\u6E32\u67D3\u63A5\u53E3\u8FD4\u56DE HTTP " + reply.status + "\uFF1A" + replyMessage(reply.body));
+  let exportId = "";
+  try {
+    const value = JSON.parse(reply.body);
+    const asset = value.assets?.find((item) => item.layerId === nodeId2 || item.exportId === nodeId2) ?? value.assets?.[0];
+    if (typeof asset?.exportId === "string") exportId = asset.exportId;
+    else throw new Error("\u56FE\u5C42\u6CA1\u6709\u6E32\u67D3\u51FA\u6765" + (typeof value.skipped?.[0]?.reason === "string" ? "\uFF1A" + value.skipped[0].reason.slice(0, 120) : ""));
+  } catch (error) {
+    throw error instanceof Error && error.message.startsWith("\u56FE\u5C42\u6CA1\u6709") ? error : new Error("\u56FE\u5C42\u6E32\u67D3\u63A5\u53E3\u8FD4\u56DE\u7684\u4E0D\u662F\u9884\u671F\u683C\u5F0F");
+  }
+  const file = await request("/mcp/export-asset", input, 12e4, { params: { exportId }, accept: "application/octet-stream" });
+  if (!file.ok) throw new Error("\u6E32\u67D3\u7ED3\u679C\u4E0B\u8F7D\u5931\u8D25\uFF08HTTP " + file.status + "\uFF09");
+  if (file.bytes.length < 24 || !file.bytes.subarray(0, 8).equals(PNG_SIGNATURE)) throw new Error("\u6E32\u67D3\u7ED3\u679C\u4E0D\u662F PNG \u56FE\u7247");
+  return file.bytes;
+}
+var MAX_IMAGE_BYTES = 32e6;
+async function downloadImage(address, options = {}) {
+  let url;
+  try {
+    url = new URL(address);
+  } catch (error) {
+    throw new Error("\u539F\u56FE\u5730\u5740\u4E0D\u5408\u6CD5");
+  }
+  if (url.protocol !== "https:" || !(url.hostname === "mastergo.com" || url.hostname.endsWith(".mastergo.com"))) throw new Error("\u539F\u56FE\u5730\u5740\u4E0D\u5728 mastergo.com \u4E0A\uFF1A" + url.hostname);
+  const timeout = AbortSignal.timeout(options.timeoutMs ?? 9e4);
+  let response;
+  try {
+    response = await (options.fetcher ?? fetch)(url, { signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout, redirect: "error" });
+  } catch (error) {
+    options.signal?.throwIfAborted();
+    throw new Error("\u539F\u56FE\u4E0B\u8F7D\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)));
+  }
+  if (!response.ok) throw new Error("\u539F\u56FE\u4E0B\u8F7D\u5931\u8D25\uFF08HTTP " + response.status + "\uFF09");
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (!bytes.length || bytes.length > MAX_IMAGE_BYTES) throw new Error("\u539F\u56FE\u4E3A\u7A7A\u6216\u8D85\u8FC7\u5927\u5C0F\u4E0A\u9650");
+  return bytes;
+}
+
+// studios/design/src/magicCanvas.ts
+import { mkdir as mkdir9, writeFile as writeFile9 } from "node:fs/promises";
+import { dirname as dirname4, isAbsolute as isAbsolute5, join as join10, relative as relative5, resolve as resolve5, sep as sep3 } from "node:path";
+
+// studios/design/src/magicExport.ts
+var IDENTITY = [1, 0, 0, 1, 0, 0];
+var fmt = (value) => String(Math.round(value * 100) / 100);
+var px4 = (value) => fmt(value) + "px";
+var number2 = (value) => {
+  const parsed = typeof value === "number" ? value : parseFloat(String(value ?? ""));
+  return Number.isFinite(parsed) ? parsed : void 0;
+};
+var escapeText = (text3) => text3.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+var escapeAttribute = (text3) => escapeText(text3).replace(/"/g, "&quot;");
+var isPath = (type) => type === "PATH";
+var isBasicShape = (type) => type.startsWith("SVG");
+var firstColor = (css2) => css2.match(/#[0-9a-f]{3,8}\b|rgba?\([^()]*\)/i)?.[0];
+var scaleLengths = (text3, scale) => scale === 1 ? text3 : text3.replace(/(-?\d*\.?\d+)px/g, (_match, value) => px4(Number(value) * scale));
+var union = (a, b) => {
+  if (!a || !b) return a ?? b;
+  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+  return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
+};
+var intersect2 = (a, b) => {
+  if (!a || !b) return void 0;
+  const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y), width = Math.min(a.x + a.width, b.x + b.width) - x, height = Math.min(a.y + a.height, b.y + b.height) - y;
+  return width > 0 && height > 0 ? { x, y, width, height } : void 0;
+};
+var multiply = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+var mapBox = (box, m) => {
+  const xs = [], ys = [];
+  for (const [x2, y2] of [[box.x, box.y], [box.x + box.width, box.y], [box.x, box.y + box.height], [box.x + box.width, box.y + box.height]]) {
+    xs.push(m[0] * x2 + m[2] * y2 + m[4]);
+    ys.push(m[1] * x2 + m[3] * y2 + m[5]);
+  }
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+};
+var matrixText = (m) => "matrix(" + m.map((value) => String(Math.round(value * 1e5) / 1e5)).join(" ") + ")";
+function turn(node) {
+  const layout = node.layoutStyle ?? {};
+  return { rotate: layout.rotate ? Math.round(layout.rotate * 100) / 100 : 0, flipY: !!layout.rotateX || !!layout.flipV, flipX: !!layout.rotateY || !!layout.flipH };
+}
+function placementMatrix(node, scale = 1) {
+  const layout = node.layoutStyle ?? {}, width = (layout.width ?? 0) * scale, height = (layout.height ?? 0) * scale;
+  const { rotate, flipX, flipY } = turn(node);
+  let matrix = [1, 0, 0, 1, (layout.relativeX ?? 0) * scale, (layout.relativeY ?? 0) * scale];
+  if (rotate) {
+    const angle = rotate * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle), cx = width / 2, cy = height / 2;
+    matrix = multiply(matrix, [cos, sin, -sin, cos, cx - cos * cx + sin * cy, cy - sin * cx - cos * cy]);
+  }
+  if (flipY) matrix = multiply(matrix, [1, 0, 0, -1, 0, height]);
+  if (flipX) matrix = multiply(matrix, [-1, 0, 0, 1, width, 0]);
+  return matrix;
+}
+function cssTransform(node) {
+  const { rotate, flipX, flipY } = turn(node);
+  const parts2 = [...rotate ? ["rotate(" + fmt(rotate) + "deg)"] : [], ...flipY ? ["scaleY(-1)"] : [], ...flipX ? ["scaleX(-1)"] : []];
+  return parts2.length ? parts2.join(" ") : void 0;
+}
+function parseSvg(text3) {
+  const match = /<svg\b([^>]*)>([\s\S]*)<\/svg>/i.exec(text3);
+  if (!match) return void 0;
+  const inner = match[2].replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "").replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*')/gi, "").trim();
+  const view = /viewBox="([^"]+)"/.exec(match[1])?.[1]?.trim().split(/[\s,]+/).map(Number);
+  if (view?.length === 4 && view.every(Number.isFinite) && view[2] > 0 && view[3] > 0) return { box: { x: view[0], y: view[1], width: view[2], height: view[3] }, inner };
+  return { inner };
+}
+function parseTransform(text3) {
+  let matrix = IDENTITY;
+  const rest = text3.replace(/([a-zA-Z]+)\s*\(([^)]*)\)/g, (_match, name3, body2) => {
+    const values = body2.trim().split(/[\s,]+/).filter(Boolean).map(Number);
+    if (values.some((value) => !Number.isFinite(value))) return "?";
+    let next;
+    if (name3 === "matrix" && values.length === 6) next = values;
+    else if (name3 === "translate" && values.length >= 1) next = [1, 0, 0, 1, values[0], values[1] ?? 0];
+    else if (name3 === "scale" && values.length >= 1) next = [values[0], 0, 0, values[1] ?? values[0], 0, 0];
+    else if (name3 === "rotate" && values.length >= 1) {
+      const angle = values[0] * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle), cx = values[1] ?? 0, cy = values[2] ?? 0;
+      next = [cos, sin, -sin, cos, cx - cos * cx + sin * cy, cy - sin * cx - cos * cy];
+    }
+    if (!next) return "?";
+    matrix = multiply(matrix, next);
+    return "";
+  });
+  return rest.trim() ? void 0 : matrix;
+}
+function geometryBox(markup2) {
+  const stack = [IDENTITY];
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const tag of markup2.matchAll(/<(\/?)([a-zA-Z]+)\b((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g)) {
+    const closing3 = tag[1] === "/", name3 = tag[2], attributes = tag[3] ?? "";
+    if (closing3) {
+      if (name3 === "g" && stack.length > 1) stack.pop();
+      continue;
+    }
+    if (name3 !== "g" && name3 !== "path") continue;
+    const transform = /\stransform="([^"]*)"/.exec(attributes)?.[1];
+    const own = transform ? parseTransform(transform) : IDENTITY;
+    if (!own) return void 0;
+    const matrix = multiply(stack[stack.length - 1], own);
+    if (name3 === "g") {
+      if (tag[4] !== "/") stack.push(matrix);
+      continue;
+    }
+    const data = /\sd="([^"]*)"/.exec(attributes)?.[1]?.replace(/-?(?:\d+\.?\d*|\.\d+)e[-+]?\d+/gi, (value) => Number(value).toFixed(8));
+    if (!data) continue;
+    let x = 0, y = 0;
+    const point = (px0, py0) => {
+      const tx = matrix[0] * px0 + matrix[2] * py0 + matrix[4], ty = matrix[1] * px0 + matrix[3] * py0 + matrix[5];
+      minX = Math.min(minX, tx);
+      maxX = Math.max(maxX, tx);
+      minY = Math.min(minY, ty);
+      maxY = Math.max(maxY, ty);
+    };
+    for (const [, command, body2] of data.matchAll(/([A-Za-z])([^A-Za-z]*)/g)) {
+      const values = (body2.match(/-?(?:\d+\.?\d*|\.\d+)/g) ?? []).map(Number);
+      if (command === "M" || command === "L" || command === "C" || command === "Q") {
+        for (let i2 = 0; i2 + 1 < values.length; i2 += 2) {
+          x = values[i2];
+          y = values[i2 + 1];
+          point(x, y);
+        }
+      } else if (command === "H") {
+        for (const value of values) {
+          x = value;
+          point(x, y);
+        }
+      } else if (command === "V") {
+        for (const value of values) {
+          y = value;
+          point(x, y);
+        }
+      } else if (command !== "Z" && command !== "z") return void 0;
+    }
+  }
+  return Number.isFinite(minX) && maxX > minX && maxY > minY ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY } : void 0;
+}
+function prefixIds(markup2, prefix) {
+  if (!/\sid="/.test(markup2)) return markup2;
+  return markup2.replace(/(\s)id="([^"]+)"/g, '$1id="' + prefix + '$2"').replace(/url\(#([^)]+)\)/g, "url(#" + prefix + "$1)").replace(/((?:xlink:)?href)="#([^"]+)"/g, '$1="#' + prefix + '$2"');
+}
+function svgColor(name3, css2) {
+  const color = normalizeColor(css2);
+  const key = name3 === "flood" ? "flood-color" : name3 === "stop" ? "stop-color" : name3;
+  const opacity = name3 === "flood" ? "flood-opacity" : name3 === "stop" ? "stop-opacity" : name3 + "-opacity";
+  if (!color) return key + '="' + escapeAttribute(css2) + '"';
+  return key + '="' + color.slice(0, 7) + '"' + (color.length === 9 ? " " + opacity + '="' + fmt(parseInt(color.slice(7), 16) / 255) + '"' : "");
+}
+var VectorComposer = class {
+  constructor(styles, svgs) {
+    this.styles = styles;
+    this.svgs = svgs;
+  }
+  styles;
+  svgs;
+  serial = 0;
+  /** 这棵子树所在坐标系的缩放（在被整体缩放的组件实例里时不为 1）。 */
+  scale = 1;
+  /** @returns 这张图的内容与它实际画出来的范围（相对 node 的父节点）；拿不到图形数据时为 undefined。 */
+  file(node, scale = 1) {
+    this.serial = 0;
+    this.scale = scale;
+    const piece = this.compose(node, true);
+    if (!piece?.box || !piece.markup) return void 0;
+    const x = Math.floor(piece.box.x * 100) / 100, y = Math.floor(piece.box.y * 100) / 100;
+    const width = Math.ceil((piece.box.x + piece.box.width - x) * 100) / 100, height = Math.ceil((piece.box.y + piece.box.height - y) * 100) / 100;
+    if (!(width > 0 && height > 0)) return void 0;
+    return { svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + [x, y, width, height].map(fmt).join(" ") + '" width="' + fmt(width) + '" height="' + fmt(height) + '">' + piece.markup + "</svg>\n", box: { x, y, width, height } };
+  }
+  id(prefix) {
+    this.serial += 1;
+    return prefix + this.serial;
+  }
+  wrap(piece, matrix) {
+    return { markup: '<g transform="' + matrixText(matrix) + '">' + piece.markup + "</g>", box: piece.box && mapBox(piece.box, matrix) };
+  }
+  /** 一个节点的内容，坐标在它父节点的坐标系里（已含缩放）。 */
+  compose(node, top = false) {
+    const children = node.children ?? [], scale = this.scale;
+    const source = this.svgs.get(node.id);
+    let piece;
+    if (children.length) {
+      piece = this.group(children);
+      if (piece.markup) piece = this.wrap(piece, placementMatrix(node, scale));
+    } else if (source && isPath(node.type)) piece = this.path(node, source);
+    else if (source) {
+      const local = this.leaf(node, source);
+      if (local) piece = this.wrap(local, multiply(placementMatrix(node, scale), [scale, 0, 0, scale, 0, 0]));
+    } else if (node.type === "LAYER") piece = this.rect(node);
+    if (!piece?.markup) return void 0;
+    if (!top && (node.opacity !== void 0 && node.opacity < 0.995 || node.blendMode)) {
+      piece = { markup: "<g" + (node.opacity !== void 0 && node.opacity < 0.995 ? ' opacity="' + fmt(node.opacity) + '"' : "") + (node.blendMode ? ' style="mix-blend-mode: ' + escapeAttribute(node.blendMode) + '"' : "") + ">" + piece.markup + "</g>", box: piece.box };
+    }
+    return piece;
+  }
+  /**
+   * 路径节点：接口给的内容已经在父节点的坐标系里，自身的翻转与旋转也写在内容里，原样使用。
+   * 在被整体缩放的实例里，内容还是母版的大小：缩到位，位置看节点的布局盒——有的实例里它已经是缩放后的值，
+   * 有的还是母版的值（按它与内容大小的比例分辨），前一种按盒子中心对齐，后一种把内容的位置一起缩放。
+   */
+  path(node, source) {
+    const local = this.leaf(node, source);
+    if (!local?.box) return void 0;
+    const scale = this.scale;
+    if (scale === 1) return local;
+    const layout = node.layoutStyle ?? {}, box = local.box;
+    const ratio = (layout.width ?? 0) / box.width;
+    const scaledLayout = ratio > 0 && Math.abs(Math.log(ratio / scale)) < Math.abs(Math.log(ratio));
+    const centerX = scaledLayout ? (layout.relativeX ?? 0) + (layout.width ?? 0) / 2 : (box.x + box.width / 2) * scale;
+    const centerY = scaledLayout ? (layout.relativeY ?? 0) + (layout.height ?? 0) / 2 : (box.y + box.height / 2) * scale;
+    return this.wrap(local, [scale, 0, 0, scale, centerX - scale * (box.x + box.width / 2), centerY - scale * (box.y + box.height / 2)]);
+  }
+  /** 有原始 SVG 的节点：内容原样使用，补上接口没有带的镂空规则、描边与内阴影。 */
+  leaf(node, source) {
+    const parsed = parseSvg(source);
+    if (!parsed) return void 0;
+    let markup2 = prefixIds(parsed.inner, this.id("v") + "-");
+    markup2 = markup2.replace(/<path\b((?:[^>"']|"[^"]*"|'[^']*')*)>/g, (tag, attributes) => {
+      if (/\sfill-rule=/.test(attributes)) return tag;
+      const data = /\sd="([^"]*)"/.exec(attributes)?.[1] ?? "";
+      return (data.match(/M/gi)?.length ?? 0) > 1 ? '<path fill-rule="evenodd"' + attributes + ">" : tag;
+    });
+    let box = geometryBox(markup2) ?? parsed.box;
+    if (!box) return void 0;
+    const strokeWidth = number2(node.strokeWidth), stroke = paint(this.styles, node.strokeColor).css;
+    if (isBasicShape(node.type) && strokeWidth && stroke && !/\sstroke="/.test(markup2)) {
+      const color = /gradient\(/.test(stroke) ? firstColor(stroke) ?? "#000000" : stroke;
+      markup2 = markup2.replace(/<(path|ellipse|circle|rect|polygon|polyline)\b/g, "<$1 " + svgColor("stroke", color) + ' stroke-width="' + fmt(strokeWidth) + '"' + (node.strokeType && node.strokeType !== "solid" ? ' stroke-dasharray="' + fmt(strokeWidth * 2) + " " + fmt(strokeWidth * 2) + '"' : ""));
+      const fill = paint(this.styles, node.fill).css;
+      if (fill && !/gradient\(/.test(fill)) markup2 = markup2.replace(/\sfill="none"/g, " " + svgColor("fill", fill));
+      const grow = node.strokeAlign === "inside" ? 0 : strokeWidth / 2;
+      box = { x: box.x - grow, y: box.y - grow, width: box.width + grow * 2, height: box.height + grow * 2 };
+    }
+    const effects = node.effect ? this.styles[node.effect]?.value : void 0;
+    const shadows = Array.isArray(effects) ? parseShadows(effects.filter((item) => typeof item === "string").map((item) => item.replace(/^\s*box-shadow\s*:\s*/i, "").replace(/;\s*$/, "")).join(", ")) : void 0;
+    const inset = (shadows ?? []).filter((layer) => layer.startsWith("inset "));
+    if (inset.length && /<path\b/.test(markup2)) {
+      const id = this.id("f");
+      markup2 = this.innerShadow(id, inset) + markup2.replace(/<path\b/, '<path filter="url(#' + id + ')"');
+    }
+    return { markup: markup2, box };
+  }
+  /** 内阴影滤镜：把形状的透明度反相、偏移、模糊，裁回形状以内，着色后叠在原图上。先写的层在最上面。 */
+  innerShadow(id, layers) {
+    let out2 = '<filter id="' + id + '" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">';
+    const names = [];
+    layers.forEach((layer, index) => {
+      const [x = 0, y = 0, blur = 0] = layer.replace(/^inset\s+/, "").split(" ").slice(0, 3).map(Number);
+      const color = layer.split(" ").pop() ?? "#000000";
+      out2 += '<feComponentTransfer in="SourceAlpha" result="i' + index + '"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer><feOffset in="i' + index + '" dx="' + fmt(x) + '" dy="' + fmt(y) + '" result="o' + index + '"/>' + (blur ? '<feGaussianBlur in="o' + index + '" stdDeviation="' + fmt(blur / 2) + '" result="b' + index + '"/>' : "") + '<feComposite in="' + (blur ? "b" : "o") + index + '" in2="SourceAlpha" operator="in" result="c' + index + '"/><feFlood ' + svgColor("flood", color) + ' result="k' + index + '"/><feComposite in="k' + index + '" in2="c' + index + '" operator="in" result="s' + index + '"/>';
+      names.unshift("s" + index);
+    });
+    return out2 + '<feMerge><feMergeNode in="SourceGraphic"/>' + names.map((name3) => '<feMergeNode in="' + name3 + '"/>').join("") + "</feMerge></filter>";
+  }
+  /** 一组子节点：蒙版形状之后的同级节点被它裁切；蒙版标了「自己也显示」时把它画在最下面。 */
+  group(children) {
+    let markup2 = "", box;
+    let active;
+    const flush = () => {
+      if (active?.inner) {
+        markup2 += '<g mask="url(#' + active.id + ')">' + active.inner + "</g>";
+        box = union(box, active.innerBox);
+      }
+      active = void 0;
+    };
+    for (const child of children) {
+      const piece = this.compose(child);
+      if (child.mask) {
+        flush();
+        if (!piece) continue;
+        const id = this.id("m");
+        markup2 += '<mask id="' + id + '" style="mask-type: alpha">' + piece.markup.replace(/<filter[\s\S]*?<\/filter>/g, "").replace(/\sfilter="[^"]*"/g, "") + "</mask>";
+        if (child.maskVisible) {
+          markup2 += piece.markup;
+          box = union(box, piece.box);
+        }
+        active = { id, box: piece.box, inner: "" };
+      } else if (!piece) continue;
+      else if (active) {
+        active.inner += piece.markup;
+        active.innerBox = union(active.innerBox, intersect2(piece.box, active.box));
+      } else {
+        markup2 += piece.markup;
+        box = union(box, piece.box);
+      }
+    }
+    flush();
+    return { markup: markup2, box };
+  }
+  /** 矩形图层：填充、圆角与描边。 */
+  rect(node) {
+    const layout = node.layoutStyle ?? {}, scale = this.scale, width = (layout.width ?? 0) * scale, height = (layout.height ?? 0) * scale;
+    if (!(width > 0 && height > 0)) return void 0;
+    const fill = this.fill(paint(this.styles, node.fill).css, { x: 0, y: 0, width, height });
+    const strokeWidth = (number2(node.strokeWidth) ?? 0) * scale, stroke = paint(this.styles, node.strokeColor).css;
+    const radius = (number2(String(node.borderRadius ?? "").split(/\s+/)[0]) ?? 0) * scale;
+    if (!fill.attribute && !(strokeWidth && stroke)) return void 0;
+    const matrix = placementMatrix(node, scale);
+    const shift = strokeWidth && stroke ? node.strokeAlign === "inside" ? strokeWidth / 2 : node.strokeAlign === "outside" ? -strokeWidth / 2 : 0 : 0;
+    const strokeColor = stroke ? /gradient\(/.test(stroke) ? firstColor(stroke) ?? "#000000" : stroke : "";
+    let markup2 = fill.defs;
+    if (fill.attribute) markup2 += '<rect width="' + fmt(width) + '" height="' + fmt(height) + '"' + (radius ? ' rx="' + fmt(Math.min(radius, width / 2, height / 2)) + '"' : "") + " " + fill.attribute + ' transform="' + matrixText(matrix) + '"/>';
+    if (strokeWidth && stroke) markup2 += '<rect x="' + fmt(shift) + '" y="' + fmt(shift) + '" width="' + fmt(Math.max(0, width - shift * 2)) + '" height="' + fmt(Math.max(0, height - shift * 2)) + '"' + (radius ? ' rx="' + fmt(Math.max(0, Math.min(radius, width / 2, height / 2) - shift)) + '"' : "") + ' fill="none" ' + svgColor("stroke", strokeColor) + ' stroke-width="' + fmt(strokeWidth) + '"' + (node.strokeType && node.strokeType !== "solid" ? ' stroke-dasharray="' + fmt(strokeWidth * 2) + " " + fmt(strokeWidth * 2) + '"' : "") + ' transform="' + matrixText(matrix) + '"/>';
+    const grow = strokeWidth && stroke ? node.strokeAlign === "inside" ? 0 : node.strokeAlign === "outside" ? strokeWidth : strokeWidth / 2 : 0;
+    return { markup: markup2, box: mapBox({ x: -grow, y: -grow, width: width + grow * 2, height: height + grow * 2 }, matrix) };
+  }
+  /** 填充写成 SVG：纯色直接写属性，线性渐变按 CSS 的角度换算成起止点。 */
+  fill(css2, box) {
+    if (!css2) return { attribute: "", defs: "" };
+    const gradient = /^linear-gradient\(([\s\S]*)\)$/i.exec(css2.trim());
+    if (!gradient) return { attribute: svgColor("fill", firstColor(css2) ?? css2), defs: "" };
+    const parts2 = splitTopLevel(gradient[1]);
+    const angle = /^(-?[\d.]+)deg$/.exec(parts2[0] ?? "");
+    const degrees = angle ? Number(angle[1]) : 180;
+    const stops = (angle ? parts2.slice(1) : parts2).map((part, index, all) => {
+      const offset = /(-?[\d.]+)%\s*$/.exec(part)?.[1];
+      return '<stop offset="' + (offset !== void 0 ? fmt(Number(offset)) : fmt(all.length > 1 ? index * 100 / (all.length - 1) : 0)) + '%" ' + svgColor("stop", firstColor(part) ?? "#000000") + "/>";
+    });
+    const radians = degrees * Math.PI / 180, dx = Math.sin(radians), dy = -Math.cos(radians);
+    const half = (Math.abs(box.width * dx) + Math.abs(box.height * dy)) / 2, cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    const id = this.id("g");
+    return { attribute: 'fill="url(#' + id + ')"', defs: '<linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="' + fmt(cx - dx * half) + '" y1="' + fmt(cy - dy * half) + '" x2="' + fmt(cx + dx * half) + '" y2="' + fmt(cy + dy * half) + '">' + stops.join("") + "</linearGradient>" };
+  }
+};
+function maskedSize(node, vectors, scale) {
+  const mask = node.children?.[0];
+  if (!mask?.mask || node.flexContainerInfo) return void 0;
+  const layout = mask.layoutStyle ?? {};
+  const box = vectors.get(mask.id)?.box ?? { x: (layout.relativeX ?? 0) * scale, y: (layout.relativeY ?? 0) * scale, width: (layout.width ?? 0) * scale, height: (layout.height ?? 0) * scale };
+  return Math.abs(box.x) <= 1 && Math.abs(box.y) <= 1 && box.width > 0 && box.height > 0 ? { width: box.x + box.width, height: box.y + box.height } : void 0;
+}
+function mergedVectorNodes(raw) {
+  const found = [];
+  const visit = (node) => {
+    if (node._mergedVector && !node.children?.length && !isPath(node.type) && !isBasicShape(node.type)) found.push(node);
+    for (const child of node.children ?? []) visit(child);
+  };
+  for (const node of raw.nodes) visit(node);
+  return found;
+}
+function hasMask(node) {
+  return !!node.mask || (node.children ?? []).some(hasMask);
+}
+function graftMerged(raw, svgs, target, sub, subSvgs) {
+  const source = sub.nodes[0];
+  if (!source?.children?.length) return;
+  const prefix = target.id + "/";
+  const clone = (node) => ({ ...node, id: prefix + node.id, ...node.children ? { children: node.children.map(clone) } : {} });
+  target.children = source.children.map(clone);
+  delete target.path;
+  delete target._mergedVector;
+  svgs.delete(target.id);
+  for (const [id, svg] of subSvgs) if (id !== source.id) svgs.set(prefix + id, svg);
+  for (const [key, style] of Object.entries(sub.styles)) if (!(key in raw.styles)) raw.styles[key] = style;
+}
+function instanceScale(node, nodes) {
+  if (node.type !== "INSTANCE") return 1;
+  const layout = node.layoutStyle ?? {}, width = layout.width ?? 0, height = layout.height ?? 0;
+  if (!(width > 0 && height > 0)) return 1;
+  const master = node.componentId ? nodes.get(node.componentId)?.node : void 0;
+  let size = master?.type === "COMPONENT" && master.layoutStyle?.width && master.layoutStyle.height ? { width: master.layoutStyle.width, height: master.layoutStyle.height } : void 0;
+  if (!size) {
+    for (const child of node.children ?? []) {
+      const box = child.layoutStyle ?? {};
+      if (Math.abs(box.relativeX ?? 0) > 0.5 || Math.abs(box.relativeY ?? 0) > 0.5 || !(box.width && box.height) || turn(child).rotate) continue;
+      if (!size || box.width > size.width) size = { width: box.width, height: box.height };
+    }
+  }
+  if (!size) return 1;
+  const scale = width / size.width;
+  if (Math.abs(scale - height / size.height) > 0.02 * scale || Math.abs(scale - 1) < 0.03) return 1;
+  return scale;
+}
+function prepareDocument(layerId, raw, vectors = { svgs: /* @__PURE__ */ new Map() }) {
+  const root = raw.nodes[0];
+  const document2 = { layerId, styles: raw.styles, root, nodes: /* @__PURE__ */ new Map(), vectors: /* @__PURE__ */ new Map(), scales: /* @__PURE__ */ new Map(), props: vectors.props ?? /* @__PURE__ */ new Map(), missing: [] };
+  const { pureVector } = vectorClassifier(raw.styles);
+  const composer = new VectorComposer(raw.styles, vectors.svgs);
+  const index = (node, parent) => {
+    if (!document2.nodes.has(node.id)) document2.nodes.set(node.id, { node, parent });
+    for (const child of node.children ?? []) index(child, node);
+  };
+  index(root, void 0);
+  const visit = (node, scale) => {
+    if (scale !== 1) document2.scales.set(node.id, scale);
+    if (pureVector(node)) {
+      const file = composer.file(node, scale);
+      if (file) document2.vectors.set(node.id, file);
+      else document2.missing.push(node.id);
+      if (scale !== 1) {
+        const mark2 = (child) => {
+          document2.scales.set(child.id, scale);
+          (child.children ?? []).forEach(mark2);
+        };
+        (node.children ?? []).forEach(mark2);
+      }
+      return;
+    }
+    const inner = scale * instanceScale(node, document2.nodes);
+    for (const child of node.children ?? []) visit(child, inner);
+  };
+  visit(root, 1);
+  return document2;
+}
+function documentDsl(document2, rootId) {
+  const entry = document2.nodes.get(rootId);
+  if (!entry) return void 0;
+  const convert = (node) => {
+    const file = document2.vectors.get(node.id);
+    if (file) return { type: "PATH", id: node.id, name: node.name, layoutStyle: { width: file.box.width, height: file.box.height, relativeX: file.box.x, relativeY: file.box.y }, ...node.opacity !== void 0 ? { opacity: node.opacity } : {}, ...node.blendMode ? { blendMode: node.blendMode } : {}, ...node.mask ? { mask: node.mask } : {}, ...node.maskVisible ? { maskVisible: true } : {}, path: [{}] };
+    const scale = document2.scales.get(node.id) ?? 1;
+    const layout = node.layoutStyle;
+    let scaled = scale === 1 || !layout ? node : { ...node, _scale: scale, layoutStyle: { ...layout, width: (layout.width ?? 0) * scale, height: (layout.height ?? 0) * scale, relativeX: (layout.relativeX ?? 0) * scale, relativeY: (layout.relativeY ?? 0) * scale }, ...node.borderRadius ? { borderRadius: scaleLengths(node.borderRadius, scale) } : {} };
+    const clipped = maskedSize(node, document2.vectors, scale * instanceScale(node, document2.nodes));
+    if (clipped && scaled.layoutStyle) scaled = { ...scaled, layoutStyle: { ...scaled.layoutStyle, width: clipped.width, height: clipped.height } };
+    return node.children?.length ? { ...scaled, children: node.children.map(convert) } : scaled;
+  };
+  return { styles: document2.styles, nodes: [convert(entry.node)] };
+}
+function shortHash(text3) {
+  let hash = 2166136261;
+  for (let i2 = 0; i2 < text3.length; i2 += 1) hash = Math.imul(hash ^ text3.charCodeAt(i2), 16777619);
+  return (hash >>> 0).toString(36);
+}
+function assetStem(name3, id) {
+  const safe = name3.replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 24) || "node";
+  const tail = id.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return safe + "-" + (tail.length > 36 ? tail.slice(-24).replace(/^-+/, "") + "-" + shortHash(id) : tail);
+}
+var HtmlWriter = class {
+  constructor(document2, expand, exportRoot) {
+    this.document = document2;
+    this.expand = expand;
+    this.exportRoot = exportRoot;
+  }
+  document;
+  expand;
+  exportRoot;
+  assets = /* @__PURE__ */ new Map();
+  images = /* @__PURE__ */ new Map();
+  paint(key) {
+    return paint(this.document.styles, key);
+  }
+  imageFile(node, url) {
+    const known = this.images.get(url);
+    if (known) return known;
+    const extension = /\.(png|jpe?g|webp|gif|avif)(?:$|[?#])/i.exec(url)?.[1]?.toLowerCase() ?? "png";
+    const path2 = "asset/images/" + assetStem(node.name ?? "image", node.id) + "." + extension;
+    this.images.set(url, path2);
+    this.assets.set(path2, { path: path2, kind: "image", url });
+    return path2;
+  }
+  vectorFile(node, file, folder = "icons") {
+    const path2 = "asset/" + folder + "/" + (folder === "shapes" ? "mask-" : "") + assetStem(node.name ?? "vector", node.id) + ".svg";
+    this.assets.set(path2, { path: path2, kind: "svg", content: file.svg });
+    return path2;
+  }
+  /** 位置：区块根是定位基准；自动布局的子项随文档流；其余相对父节点绝对定位，后面的兄弟在上层。 */
+  position(mode, x, y, index) {
+    return mode === "root" ? ["position: relative"] : mode === "absolute" ? ["position: absolute", "left: " + px4(x), "top: " + px4(y), "z-index: " + index] : [];
+  }
+  /** 各类节点共用的外观：不透明度、混合模式、旋转与翻转。 */
+  look(node, transform = true) {
+    const turned = transform ? cssTransform(node) : void 0;
+    return [...node.opacity !== void 0 && node.opacity < 0.995 ? ["opacity: " + fmt(node.opacity)] : [], ...node.blendMode ? ["mix-blend-mode: " + node.blendMode] : [], ...turned ? ["transform: " + turned] : []];
+  }
+  /** 形状与容器的描边：稿面的描边不占布局，写成 outline，内外对齐用 outline-offset 表达。 */
+  stroke(node, scale) {
+    const width = (number2(node.strokeWidth) ?? 0) * scale, color = this.paint(node.strokeColor).css;
+    if (!width || !color) return [];
+    const solid = /gradient\(/.test(color) ? firstColor(color) ?? color : color;
+    const offset = node.strokeAlign === "inside" ? -width : node.strokeAlign === "outside" ? 0 : -width / 2;
+    return ["outline: " + px4(width) + " " + (node.strokeType && node.strokeType !== "solid" ? "dashed" : "solid") + " " + solid, ...offset ? ["outline-offset: " + px4(offset)] : []];
+  }
+  effects(node, scale) {
+    const value = node.effect ? this.document.styles[node.effect]?.value : void 0;
+    if (!Array.isArray(value)) return [];
+    const shadows = value.filter((item) => typeof item === "string").map((item) => /^\s*box-shadow\s*:\s*([\s\S]*?);?\s*$/i.exec(item)?.[1]).filter((item) => !!item);
+    return shadows.length ? ["box-shadow: " + scaleLengths(shadows.join(", "), scale)] : [];
+  }
+  /** 自动布局子项的尺寸：交叉轴拉满、主轴占满剩余空间时不写对应方向的固定值。 */
+  flowSizing(node, parent, mode) {
+    if (mode !== "flow") return { width: true, height: true, styles: [] };
+    const row = parent?.flexContainerInfo?.flexDirection !== "column";
+    const stretch = node.alignSelf === "STRETCH", grow = !!node.flexGrow;
+    return { width: !(row ? grow : stretch), height: !(row ? stretch : grow), styles: [...stretch ? ["align-self: stretch"] : [], ...grow ? ["flex: 1 0 0"] : ["flex: none"]] };
+  }
+  open(tag, node, styles, extra = "") {
+    return "<" + tag + ' data-node-id="' + escapeAttribute(node.id) + '" data-name="' + escapeAttribute(node.name ?? node.type) + '"' + (styles.length ? ' style="' + escapeAttribute(styles.join("; ")) + '"' : "") + extra;
+  }
+  /** @param scale 节点所在坐标系的缩放：它自己的盒子与数值都乘这个比例。 */
+  node(node, parent, index, mode, depth2, scale) {
+    const pad = "  ".repeat(depth2), layout = node.layoutStyle ?? {};
+    const x = (layout.relativeX ?? 0) * scale, y = (layout.relativeY ?? 0) * scale;
+    const clipped = maskedSize(node, this.document.vectors, scale * instanceScale(node, this.document.nodes));
+    const width = clipped?.width ?? (layout.width ?? 0) * scale, height = clipped?.height ?? (layout.height ?? 0) * scale;
+    const flow = this.flowSizing(node, parent, mode);
+    const vector = this.document.vectors.get(node.id);
+    if (vector) {
+      const path2 = this.vectorFile(node, vector);
+      const margins = mode === "flow" ? [vector.box.y - y, x + width - vector.box.x - vector.box.width, y + height - vector.box.y - vector.box.height, vector.box.x - x] : [];
+      const styles2 = [...this.position(mode, vector.box.x, vector.box.y, index), "width: " + px4(vector.box.width), "height: " + px4(vector.box.height), ...margins.some((value) => Math.abs(value) > 0.25) ? ["margin: " + margins.map(px4).join(" ")] : [], ...flow.styles, ...this.look(node, false)];
+      return pad + this.open("img", node, styles2, ' src="./' + path2 + '" />');
+    }
+    if (node.type === "TEXT") return pad + this.text(node, mode, index, flow, scale);
+    const filled = this.paint(node.fill);
+    const children = node.children ?? [];
+    const radius = node.borderRadius ? scaleLengths(node.borderRadius, scale) : "";
+    if (!children.length && filled.image && node.type !== "INSTANCE") {
+      const path2 = this.imageFile(node, filled.image);
+      const styles2 = [...this.position(mode, x, y, index), "width: " + px4(width), "height: " + px4(height), "object-fit: cover", ...radius ? ["border-radius: " + radius] : [], ...this.stroke(node, scale), ...flow.styles, ...this.look(node)];
+      return pad + this.open("img", node, styles2, ' src="./' + path2 + '" />');
+    }
+    const flex = node.flexContainerInfo;
+    const row = flex?.flexDirection !== "column";
+    const hugWidth = !!flex && (row ? flex.mainSizing : flex.crossSizing) === "auto", hugHeight = !!flex && (row ? flex.crossSizing : flex.mainSizing) === "auto";
+    const styles = [];
+    if (!hugWidth && flow.width) styles.push("width: " + px4(width));
+    if (!hugHeight && flow.height) styles.push("height: " + px4(height));
+    if (flex) {
+      styles.push("display: " + (mode === "root" && hugWidth ? "inline-flex" : "flex"), "flex-direction: " + (row ? "row" : "column"), "justify-content: " + (flex.justifyContent ?? "flex-start"), "align-items: " + (flex.alignItems ?? "flex-start"));
+      if (flex.flexWrap) styles.push("flex-wrap: " + flex.flexWrap);
+      if (flex.gap) styles.push("gap: " + scaleLengths(flex.gap, scale));
+      if (flex.padding) styles.push("padding: " + scaleLengths(flex.padding, scale));
+    }
+    if (filled.css) styles.push("background: " + filled.css);
+    else if (filled.image) styles.push("background: url(./" + this.imageFile(node, filled.image) + ") center / cover no-repeat");
+    if (radius) styles.push("border-radius: " + radius);
+    styles.push(...this.stroke(node, scale), ...this.effects(node, scale));
+    styles.push(...this.position(mode, x, y, index), ...flow.styles);
+    if (mode === "flow" && !flex && children.length) styles.push("position: relative");
+    styles.push(...this.look(node));
+    const instance2 = node.type === "INSTANCE";
+    if (instance2 && !this.expand && node.id !== this.exportRoot) {
+      const props = this.document.props.get(node.id);
+      const name3 = node.componentInfo?.name ?? node.name ?? "";
+      return pad + this.open("ui-component", node, styles, ' name="' + escapeAttribute(name3) + `" props='` + JSON.stringify(props ?? {}).replace(/&/g, "&amp;").replace(/'/g, "&#39;") + "'></ui-component>");
+    }
+    const inner = scale * instanceScale(node, this.document.nodes);
+    if (!parent && node.type === "FRAME" || inner !== scale) styles.push("overflow: hidden");
+    const extra = node.type === "COMPONENT" || instance2 ? ' data-type="' + (instance2 ? "instance" : "component") + '"' : "";
+    if (!children.length) return pad + this.open("div", node, styles, extra + "></div>");
+    const body2 = flex ? children.map((child, position) => this.node(child, node, position, "flow", depth2 + 1, inner)) : this.masked(node, children, styles, depth2, inner, width, height);
+    return pad + this.open("div", node, styles, extra + ">") + "\n" + body2.join("\n") + "\n" + pad + "</div>";
+  }
+  /**
+   * 绝对定位的一组子节点，带蒙版时把蒙版之后的同级节点裁进蒙版形状。
+   * 蒙版排在第一位、是矩形而且与容器一样大时，直接给容器写 overflow: hidden 与圆角；
+   * 其余情况用一个铺满容器的无名层包住蒙版与被裁的节点，矩形用 clip-path，不规则形状用 mask-image。
+   * 这一层不做定位（不写 position），里面的节点仍然相对容器绝对定位：坐标不变，定位基准也还是稿面里的父节点。
+   */
+  masked(node, children, styles, depth2, scale, boxWidth, boxHeight) {
+    const at = children.findIndex((child) => child.mask);
+    const plain = (list3, offset, level, flat = false) => list3.map((child, position) => this.node(child, node, flat ? 0 : offset + position, "absolute", level, scale));
+    if (at === -1) return plain(children, 0, depth2 + 1);
+    const mask = children[at], layout = mask.layoutStyle ?? {};
+    const vector = this.document.vectors.get(mask.id);
+    const rect = vector?.box ?? { x: (layout.relativeX ?? 0) * scale, y: (layout.relativeY ?? 0) * scale, width: (layout.width ?? 0) * scale, height: (layout.height ?? 0) * scale };
+    const sameBox = Math.abs(rect.x) <= 0.5 && Math.abs(rect.y) <= 0.5 && Math.abs(rect.width - boxWidth) <= 0.5 && Math.abs(rect.height - boxHeight) <= 0.5;
+    const visible = mask.maskVisible ? [mask] : [];
+    const maskRadius = mask.borderRadius ? scaleLengths(mask.borderRadius, scale) : "";
+    if (!vector && at === 0 && sameBox) {
+      styles.push("overflow: hidden", ...maskRadius && !styles.some((style) => style.startsWith("border-radius")) ? ["border-radius: " + maskRadius] : []);
+      return plain([...visible, ...children.slice(1)], visible.length ? 0 : 1, depth2 + 1);
+    }
+    let clip2;
+    if (vector) {
+      const path2 = this.vectorFile(mask, vector, mask.maskVisible ? "icons" : "shapes");
+      const size = px4(vector.box.width) + " " + px4(vector.box.height), place = px4(vector.box.x) + " " + px4(vector.box.y);
+      clip2 = ["-webkit-mask-image: url(./" + path2 + ")", "mask-image: url(./" + path2 + ")", "-webkit-mask-size: " + size, "mask-size: " + size, "-webkit-mask-position: " + place, "mask-position: " + place, "-webkit-mask-repeat: no-repeat", "mask-repeat: no-repeat"];
+    } else {
+      clip2 = ["clip-path: inset(" + [rect.y, boxWidth - rect.x - rect.width, boxHeight - rect.y - rect.height, rect.x].map(px4).join(" ") + (maskRadius ? " round " + maskRadius : "") + ")"];
+    }
+    const pad = "  ".repeat(depth2 + 1);
+    const inside3 = plain([...visible, ...children.slice(at + 1)], visible.length ? at : at + 1, depth2 + 2);
+    const wrapper = pad + '<div style="' + escapeAttribute(["width: " + px4(boxWidth), "height: " + px4(boxHeight), ...clip2].join("; ")) + '">\n' + inside3.join("\n") + "\n" + pad + "</div>";
+    return [...plain(children.slice(0, at), 0, depth2 + 1, true), wrapper];
+  }
+  /** 文字节点：单行文字宽度随内容；定宽文字写宽度并换行。各段样式不同时取最长的一段，逐段的取值在设计树文件里。 */
+  text(node, mode, index, flow, scale) {
+    const layout = node.layoutStyle ?? {};
+    const runs = node.text ?? [];
+    const content = runs.map((run2) => run2.text ?? "").join("");
+    const main = [...runs].sort((a, b) => (b.text ?? "").length - (a.text ?? "").length)[0];
+    const font = main?.font ? this.document.styles[main.font]?.value : void 0;
+    const color = this.paint(node.textColor?.[0]?.color ?? node.fill).css;
+    const gradient = !!color && /gradient\(/.test(color);
+    const styles = [];
+    if (gradient) styles.push("background-image: " + color, "background-clip: text", "-webkit-background-clip: text", "text-fill-color: transparent", "-webkit-text-fill-color: transparent");
+    else if (color) styles.push("color: " + color);
+    if (font?.size) styles.push("font-size: " + px4(font.size * scale));
+    if (font?.family) styles.push("font-family: " + font.family);
+    if (node.textAlign) styles.push("text-align: " + node.textAlign);
+    if (number2(font?.weight)) styles.push("font-weight: " + number2(font?.weight));
+    const lineHeight = font?.lineHeight === void 0 || font.lineHeight === "auto" ? void 0 : /^[\d.]+$/.test(String(font.lineHeight)) ? px4(Number(font.lineHeight) * scale) : scaleLengths(String(font.lineHeight), scale);
+    if (lineHeight) styles.push("line-height: " + lineHeight);
+    const spacing = font?.letterSpacing === void 0 || font.letterSpacing === "auto" ? void 0 : /%$/.test(String(font.letterSpacing)) ? fmt(parseFloat(String(font.letterSpacing)) / 100) + "em" : /^-?[\d.]+$/.test(String(font.letterSpacing)) ? px4(Number(font.letterSpacing) * scale) : scaleLengths(String(font.letterSpacing), scale);
+    if (spacing && spacing !== "0em" && spacing !== "0px") styles.push("letter-spacing: " + spacing);
+    if (font?.decoration && font.decoration !== "none") styles.push("text-decoration: " + (/strike|through/i.test(font.decoration) ? "line-through" : "underline"));
+    if (font?.case && font.case !== "none") styles.push("text-transform: " + (/upper/i.test(font.case) ? "uppercase" : /lower/i.test(font.case) ? "lowercase" : "capitalize"));
+    const strokeWidth = (number2(node.strokeWidth) ?? 0) * scale, stroke = this.paint(node.strokeColor).css;
+    if (strokeWidth && stroke) {
+      const solid = /gradient\(/.test(stroke) ? firstColor(stroke) ?? stroke : stroke;
+      if (gradient && node.strokeAlign !== "inside") {
+        const reach = px4(node.strokeAlign === "outside" ? strokeWidth : strokeWidth / 2);
+        styles.push("filter: " + [[reach, "0"], ["-" + reach, "0"], ["0", reach], ["0", "-" + reach]].map(([dx, dy]) => "drop-shadow(" + dx + " " + dy + " 0 " + solid + ")").join(" "));
+      } else styles.push("-webkit-text-stroke: " + px4(node.strokeAlign === "outside" ? strokeWidth * 2 : strokeWidth) + " " + solid, "paint-order: stroke fill");
+    }
+    if (mode === "root") styles.push("display: inline-block");
+    if (node.textMode === "single-line" || !node.textMode) styles.push("white-space: nowrap");
+    else if (flow.width) styles.push("width: " + px4((layout.width ?? 0) * scale));
+    styles.push(...this.position(mode, (layout.relativeX ?? 0) * scale, (layout.relativeY ?? 0) * scale, index), ...flow.styles.filter((style) => style !== "flex: none"), ...this.look(node));
+    return this.open("span", node, styles, ">") + content.split(/\r?\n/).map(escapeText).join("<br />") + "</span>";
+  }
+};
+function synthesize(document2, nodeId2, options) {
+  const entry = document2.nodes.get(nodeId2);
+  if (!entry) return void 0;
+  const writer = new HtmlWriter(document2, options.expand, nodeId2);
+  const body2 = writer.node(entry.node, nodeId2 === document2.root.id ? void 0 : entry.parent, 0, "root", 0, document2.scales.get(nodeId2) ?? 1);
+  const name3 = entry.node.name ?? entry.node.type;
+  const assets = [...writer.assets.values()];
+  const html = options.standalone ? '<!DOCTYPE html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>' + escapeText(name3) + "</title>\n    <style>\n      *,*::before,*::after { box-sizing: border-box }\n      body { padding: 0; margin: 0 }\n      p { margin: 0 }\n    </style>\n  </head>\n  <body>\n" + body2 + "\n\n  </body>\n</html>\n" : body2 + "\n";
+  return { nodeId: nodeId2, name: name3, html, assets, counts: { images: assets.filter((asset) => asset.path.startsWith("asset/images/")).length, icons: assets.filter((asset) => asset.path.startsWith("asset/icons/")).length, shapes: assets.filter((asset) => asset.path.startsWith("asset/shapes/")).length } };
+}
+
+// studios/design/src/magicCanvas.ts
+function magicSource(request2) {
+  return {
+    dsl: (layerId) => fetchDesignDsl({ ...request2, layerId }),
+    vectors: (layerId) => fetchVectorSvgs({ ...request2, layerId }),
+    image: (url) => downloadImage(url, { fetcher: request2.fetcher, signal: request2.signal }),
+    render: (layerId, nodeId2, scale) => renderLayer({ ...request2, layerId }, nodeId2, scale)
+  };
+}
+var MAX_MERGED_PROBES = 24;
+var maskLike = /蒙版|遮罩|mask/i;
+async function pool(items, limit, work) {
+  const queue = [...items];
+  await Promise.all(Array.from({ length: Math.min(limit, queue.length) }, async () => {
+    while (queue.length) await work(queue.shift());
+  }));
+}
+async function loadMagicDocument(source, layerId, signal) {
+  let vectorIssue;
+  const [raw, vectors] = await Promise.all([
+    source.dsl(layerId),
+    source.vectors(layerId).catch((error) => {
+      signal?.throwIfAborted();
+      vectorIssue = (error instanceof Error ? error.message : String(error)).slice(0, 200);
+      return { svgs: /* @__PURE__ */ new Map(), props: /* @__PURE__ */ new Map(), sections: 0, unresolved: 0 };
+    })
+  ]);
+  if (!raw) throw new Error("\u63A5\u53E3\u6CA1\u6709\u8FD4\u56DE\u8FD9\u4E2A\u56FE\u5C42\u7684\u8BBE\u8BA1\u6570\u636E\uFF0C\u8BF7\u786E\u8BA4\u94FE\u63A5\u91CC\u7684 layer_id \u6307\u5411\u4E00\u4E2A\u753B\u677F\u6216\u5BB9\u5668");
+  const svgs = new Map(vectors.svgs);
+  let expanded = 0;
+  if (!vectorIssue) {
+    const groups = /* @__PURE__ */ new Map();
+    for (const node of mergedVectorNodes(raw)) {
+      if (!maskLike.test(node.name ?? "")) continue;
+      const key = node.id.split("/").pop();
+      groups.set(key, [...groups.get(key) ?? [], node]);
+    }
+    await pool([...groups].slice(0, MAX_MERGED_PROBES), 2, async ([key, targets]) => {
+      signal?.throwIfAborted();
+      try {
+        const sub = await source.dsl(key);
+        if (!sub?.nodes[0]?.children?.length || !hasMask(sub.nodes[0])) return;
+        const subVectors = await source.vectors(key);
+        for (const target of targets) {
+          graftMerged(raw, svgs, target, sub, subVectors.svgs);
+          expanded += 1;
+        }
+      } catch (error) {
+        signal?.throwIfAborted();
+      }
+    });
+  }
+  return { document: prepareDocument(layerId, raw, { svgs, props: vectors.props }), ...vectorIssue ? { vectorIssue } : {}, expanded };
+}
+function targetId(value) {
+  const text3 = typeof value === "string" ? value.trim() : "";
+  if (!/^https?:\/\//i.test(text3)) return text3;
+  try {
+    return new URL(text3).searchParams.get("layer_id") ?? "";
+  } catch (error) {
+    return "";
+  }
+}
+var NO_RENDER = "\u8FD9\u4E2A MasterGo \u8D26\u53F7\u6CA1\u6709\u5F00\u901A\u56FE\u5C42\u6E32\u67D3\uFF0C\u62FF\u4E0D\u5230\u622A\u56FE\uFF08\u9884\u89C8\u56FE\u3001\u8282\u70B9\u6574\u56FE\u4E0E\u6574\u9875\u53C2\u8003\u56FE\u90FD\u6CA1\u6709\uFF09";
+var MagicCanvas = class {
+  constructor(source, signal) {
+    this.source = source;
+    this.signal = signal;
+  }
+  source;
+  signal;
+  documents = /* @__PURE__ */ new Map();
+  images = /* @__PURE__ */ new Map();
+  renderState = "unused";
+  first = "";
+  /** 预读用的工具执行入口：与宿主的嵌套工具调用同一个签名。 */
+  execute = async (input) => {
+    const tool = input.name.replace(/^mcp__design_mastergo__/, "");
+    const args2 = input.arguments && typeof input.arguments === "object" ? input.arguments : {};
+    const work = tool === "get_selection_node" ? this.selection(args2) : tool === "get_frontend_code" ? this.exportBlock(args2) : tool === "get_screenshot" ? this.screenshot(args2) : Promise.reject(new Error("\u8BFB\u53D6\u65B9\u5F0F\u662F Magic \u65F6\u6CA1\u6709\u8FD9\u4E2A\u753B\u5E03\u5DE5\u5177\uFF1A" + tool));
+    try {
+      const aborted = new Promise((_resolve, reject) => {
+        const stop2 = () => reject(input.signal.reason instanceof Error ? input.signal.reason : new Error("\u5DF2\u53D6\u6D88"));
+        if (input.signal.aborted) stop2();
+        else input.signal.addEventListener("abort", stop2, { once: true });
+      });
+      const text3 = await Promise.race([work, aborted]);
+      return { isError: false, content: [{ type: "text", text: text3 }] };
+    } catch (error) {
+      work.catch(() => void 0);
+      return { isError: true, error: { message: error instanceof Error ? error.message : String(error) }, content: [] };
+    }
+  };
+  /** 找到含有这个节点的文档；都没有时把它当作一个新的图层去读（状态帧、同文件里的其他画板）。 */
+  async documentFor(nodeId2) {
+    for (const pending2 of this.documents.values()) {
+      const loaded = await pending2.catch(() => void 0);
+      if (loaded?.document.nodes.has(nodeId2)) return loaded;
+    }
+    const pending = loadMagicDocument(this.source, nodeId2, this.signal);
+    this.documents.set(nodeId2, pending);
+    pending.catch(() => {
+      if (this.documents.get(nodeId2) === pending) this.documents.delete(nodeId2);
+    });
+    return pending;
+  }
+  /** 根节点结构：组件实例不展开，内部结构在各自的区块导出里。 */
+  async selection(args2) {
+    const id = targetId(args2.targetNodeId);
+    if (!id) throw new Error("\u8BFB\u53D6\u65B9\u5F0F\u662F Magic \u65F6\u8BFB\u4E0D\u5230\u300C\u5F53\u524D\u9009\u533A\u300D\uFF1A\u9700\u6C42\u91CC\u8981\u5E26 MasterGo \u94FE\u63A5\uFF08\u590D\u5236\u94FE\u63A5\u5230\u6240\u9009\u56FE\u5C42\uFF0C\u542B layer_id\uFF09");
+    const loaded = await this.documentFor(id);
+    const result = synthesize(loaded.document, id, { expand: false, standalone: false });
+    if (!result) throw new Error("\u8BBE\u8BA1\u6570\u636E\u91CC\u6CA1\u6709\u8282\u70B9 " + id);
+    if (!this.first) this.first = id;
+    return "- \u8282\u70B9: " + result.name + " (" + id + ")\n\u4EE3\u7801\u5185\u5BB9\uFF1A\n" + result.html;
+  }
+  /** 区块导出：HTML 写进 outDir，矢量图与原图写进它下面的 asset/。 */
+  async exportBlock(args2) {
+    const id = targetId(Array.isArray(args2.targetNodeIds) ? args2.targetNodeIds[0] : void 0);
+    const project = typeof args2.projectDir === "string" ? args2.projectDir : "", outDir = typeof args2.outDir === "string" ? args2.outDir : "";
+    if (!id || !project || !outDir) throw new Error("\u5BFC\u51FA\u7F3A\u5C11\u8282\u70B9\u6216\u8F93\u51FA\u76EE\u5F55");
+    const dir = resolve5(project, outDir), within2 = relative5(resolve5(project), dir);
+    if (!within2 || within2 === ".." || within2.startsWith(".." + sep3) || isAbsolute5(within2)) throw new Error("\u5BFC\u51FA\u76EE\u5F55\u4E0D\u5728\u9879\u76EE\u76EE\u5F55\u5185");
+    const loaded = await this.documentFor(id);
+    const result = synthesize(loaded.document, id, { expand: true, standalone: true });
+    if (!result) throw new Error("\u8BBE\u8BA1\u6570\u636E\u91CC\u6CA1\u6709\u8282\u70B9 " + id);
+    await mkdir9(dir, { recursive: true });
+    for (const asset of result.assets) {
+      const path2 = join10(dir, asset.path);
+      await mkdir9(dirname4(path2), { recursive: true });
+      if (asset.kind === "svg") {
+        await writeFile9(path2, asset.content, "utf8");
+        continue;
+      }
+      let pending = this.images.get(asset.url);
+      if (!pending) {
+        pending = this.source.image(asset.url);
+        this.images.set(asset.url, pending);
+        pending.catch(() => this.images.delete(asset.url));
+      }
+      await writeFile9(path2, await pending);
+    }
+    const file = join10(dir, assetStem(result.name, id) + ".html");
+    await writeFile9(file, result.html, "utf8");
+    return "\u2705 \u5DF2\u5BFC\u51FA HTML\uFF08\u5171 1 \u4E2A\u6587\u4EF6\uFF09\n- [1] " + file + "\uFF08\u56FE\u7247 " + result.counts.images + "\uFF0C\u56FE\u6807 " + result.counts.icons + "\uFF0C\u56FE\u5F62 " + result.counts.shapes + "\uFF09";
+  }
+  /** 截图：服务端渲染。账号没开通时第一次就记下来，后面的截图请求直接回绝，不再一个个去问。 */
+  async screenshot(args2) {
+    const id = targetId(args2.targetNodeId);
+    const project = typeof args2.projectDir === "string" ? args2.projectDir : "";
+    if (!id || !project) throw new Error("\u622A\u56FE\u7F3A\u5C11\u8282\u70B9");
+    if (!this.source.render || this.renderState === "unavailable") throw new Error(NO_RENDER);
+    const loaded = await this.documentFor(id);
+    const scale = Number(args2.scale) > 0 ? Number(args2.scale) : 1;
+    let bytes;
+    try {
+      bytes = await this.source.render(loaded.document.layerId, id, scale);
+    } catch (error) {
+      if (error instanceof RenderUnavailable) {
+        this.renderState = "unavailable";
+        throw new Error(NO_RENDER);
+      }
+      throw error;
+    }
+    this.renderState = "ok";
+    const node = loaded.document.nodes.get(id)?.node;
+    const file = join10(resolve5(project), ".mastergo", "export", ".render", assetStem(node?.name ?? "node", id) + "@" + scale + "x.png");
+    await mkdir9(dirname4(file), { recursive: true });
+    await writeFile9(file, bytes);
+    return "\u2705 \u5DF2\u4FDD\u5B58\u9884\u89C8\u56FE\n- [" + id + "] " + file;
+  }
+  /** 给设计树用的整份数据：以预读最终选定的根节点为根。 */
+  async dsl(rootId) {
+    const id = rootId || this.first;
+    if (!id) return void 0;
+    const loaded = await this.documentFor(id);
+    return documentDsl(loaded.document, id);
+  }
+  /** 这次读取的概况：写进清单，也用来告诉模型哪些东西没有。 */
+  async summary() {
+    let vectors = 0, missing = 0, expanded = 0, vectorIssue;
+    for (const pending of this.documents.values()) {
+      const loaded = await pending.catch(() => void 0);
+      if (!loaded) continue;
+      vectors += loaded.document.vectors.size;
+      missing += loaded.document.missing.length;
+      expanded += loaded.expanded;
+      vectorIssue ??= loaded.vectorIssue;
+    }
+    return { vectors, missingVectors: missing, expandedMerged: expanded, render: this.renderState, ...vectorIssue ? { vectorIssue } : {} };
+  }
+};
 
 // studios/design/src/knowledge.ts
 import { readFile as readFile9 } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
-import { join as join10 } from "node:path";
+import { join as join11 } from "node:path";
 
 // upstream/reborn/src/search.ts
 function searchComponents(entries, query) {
@@ -11623,7 +12634,7 @@ function lintTemplate(source, kb, options = {}) {
 async function loadKnowledge(dir) {
   let raw;
   try {
-    raw = JSON.parse(await readFile9(join10(dir, "index.json"), "utf8"));
+    raw = JSON.parse(await readFile9(join11(dir, "index.json"), "utf8"));
   } catch (error) {
     return void 0;
   }
@@ -11639,7 +12650,7 @@ async function loadKnowledge(dir) {
     if (cache3.has(id)) return cache3.get(id);
     let component = null;
     if (/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(id)) {
-      const file = join10(dir, "components", id + ".json");
+      const file = join11(dir, "components", id + ".json");
       try {
         if (existsSync(file)) component = JSON.parse(readFileSync(file, "utf8"));
       } catch (error) {
@@ -11681,16 +12692,16 @@ async function nestedToolExecutor(ctx, owner) {
 
 // studios/design/src/source.ts
 import { execFile } from "node:child_process";
-import { mkdir as mkdir9, mkdtemp, rename as rename5, rm as rm4, realpath as realpath2, stat as stat5 } from "node:fs/promises";
-import { join as join11, relative as relative5, isAbsolute as isAbsolute5, basename as basename2, dirname as dirname4 } from "node:path";
+import { mkdir as mkdir10, mkdtemp, rename as rename5, rm as rm4, realpath as realpath2, stat as stat5 } from "node:fs/promises";
+import { join as join12, relative as relative6, isAbsolute as isAbsolute6, basename as basename2, dirname as dirname5 } from "node:path";
 import { promisify } from "node:util";
 var execute = promisify(execFile);
 async function locateSource(input, allowUnbuilt = false) {
   const root = await realpath2(input);
-  const candidates = basename2(root) === "knowledge" ? [dirname4(root)] : [root, join11(root, "upstream/reborn"), join11(root, "packages/mcp")];
+  const candidates = basename2(root) === "knowledge" ? [dirname5(root)] : [root, join12(root, "upstream/reborn"), join12(root, "packages/mcp")];
   for (const candidate of candidates) {
-    const difference = relative5(root, candidate);
-    if (basename2(root) !== "knowledge" && (difference.startsWith("..") || isAbsolute5(difference))) throw new Error("\u77E5\u8BC6\u5E93\u76EE\u5F55\u8D8A\u754C");
+    const difference = relative6(root, candidate);
+    if (basename2(root) !== "knowledge" && (difference.startsWith("..") || isAbsolute6(difference))) throw new Error("\u77E5\u8BC6\u5E93\u76EE\u5F55\u8D8A\u754C");
     let index;
     try {
       index = await readOptional(candidate, "knowledge/index.json");
@@ -11709,10 +12720,10 @@ async function locateSource(input, allowUnbuilt = false) {
 }
 async function validateSource(root, allowUnbuilt = false) {
   root = await realpath2(root);
-  const entries = await catalog(join11(root, "knowledge"));
+  const entries = await catalog(join12(root, "knowledge"));
   if (!entries.length) throw new Error("Reborn \u77E5\u8BC6\u5E93\u6CA1\u6709\u7EC4\u4EF6");
   try {
-    await stat5(join11(root, "knowledge/components"));
+    await stat5(join12(root, "knowledge/components"));
   } catch (error) {
     if (allowUnbuilt && error instanceof Error && "code" in error && error.code === "ENOENT") return false;
     throw new Error("Reborn \u4ED3\u5E93\u6CA1\u6709\u751F\u6210\u540E\u7684 knowledge/components\uFF0C\u8BF7\u4F7F\u7528\u5185\u7F6E\u8D44\u6599\u6216\u9009\u62E9\u5DF2\u751F\u6210\u77E5\u8BC6\u5E93\u7684\u672C\u5730\u76EE\u5F55", { cause: error });
@@ -11739,11 +12750,11 @@ async function syncSource(base, repository, ref, signal) {
   const url = repositoryUrl(repository);
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(9e4)]);
   if (!/^[A-Za-z0-9][A-Za-z0-9._/-]{0,255}$/.test(ref) || ref.includes("..")) throw new Error("\u5206\u652F\u3001\u6807\u7B7E\u6216\u63D0\u4EA4\u683C\u5F0F\u65E0\u6548");
-  await mkdir9(base, { recursive: true });
-  const temporary = await mkdtemp(join11(base, "fetch-"));
-  const hooks = join11(temporary, "disabled-hooks"), root = join11(temporary, "source");
-  await mkdir9(hooks);
-  const git2 = async (args2, cwd = temporary) => execute("git", ["-c", "core.hooksPath=" + hooks, "-c", "core.symlinks=false", ...args2], { cwd, signal: deadline, timeout: 9e4, maxBuffer: 1e6, windowsHide: true, env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: join11(temporary, "no-global-config") } });
+  await mkdir10(base, { recursive: true });
+  const temporary = await mkdtemp(join12(base, "fetch-"));
+  const hooks = join12(temporary, "disabled-hooks"), root = join12(temporary, "source");
+  await mkdir10(hooks);
+  const git2 = async (args2, cwd = temporary) => execute("git", ["-c", "core.hooksPath=" + hooks, "-c", "core.symlinks=false", ...args2], { cwd, signal: deadline, timeout: 9e4, maxBuffer: 1e6, windowsHide: true, env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: join12(temporary, "no-global-config") } });
   try {
     await git2(["clone", "--no-checkout", "--depth=1", "--", url, root]);
     await git2(["fetch", "--depth=1", "origin", ref], root);
@@ -11751,20 +12762,20 @@ async function syncSource(base, repository, ref, signal) {
     const commit = (await git2(["rev-parse", "HEAD"], root)).stdout.trim();
     if (!/^[a-f0-9]{40,64}$/.test(commit)) throw new Error("\u65E0\u6CD5\u786E\u8BA4 Reborn \u7248\u672C");
     const source = await locateSource(root, true);
-    const target = join11(base, commit);
+    const target = join12(base, commit);
     try {
       await rename5(root, target);
     } catch (error) {
       if (!(error instanceof Error && "code" in error && ["EEXIST", "ENOTEMPTY", "EPERM"].includes(String(error.code)))) throw error;
       await locateSource(target, true);
     }
-    return { ...source, root: join11(target, relative5(root, source.root)), commit };
+    return { ...source, root: join12(target, relative6(root, source.root)), commit };
   } catch (error) {
     if (signal.aborted) throw new Error("\u8D44\u6599\u83B7\u53D6\u5DF2\u53D6\u6D88");
     throw new Error("\u65E0\u6CD5\u83B7\u53D6\u6216\u9A8C\u8BC1 GitHub \u77E5\u8BC6\u5E93\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u3001Git \u548C\u5206\u652F\uFF1B\u5F53\u524D\u8D44\u6599\u4FDD\u6301\u539F\u7248\u672C", { cause: error });
   } finally {
-    const child = relative5(base, temporary);
-    if (child && !child.startsWith("..") && !isAbsolute5(child)) await rm4(temporary, { recursive: true, force: true });
+    const child = relative6(base, temporary);
+    if (child && !child.startsWith("..") && !isAbsolute6(child)) await rm4(temporary, { recursive: true, force: true });
   }
 }
 
@@ -11848,9 +12859,9 @@ var Previews = class {
 };
 
 // studios/design/src/engineering/index.ts
-import { mkdir as mkdir13, writeFile as writeFile12 } from "node:fs/promises";
+import { mkdir as mkdir14, writeFile as writeFile13 } from "node:fs/promises";
 import { homedir as homedir4 } from "node:os";
-import { join as join19 } from "node:path";
+import { join as join20 } from "node:path";
 
 // studios/design/src/engineering/archive.ts
 var ARCHIVE_DIR = "docs/engineering";
@@ -11980,8 +12991,8 @@ function renderArchive(project, report, extras) {
 // studios/design/src/engineering/git.ts
 import { execFile as execFile2 } from "node:child_process";
 function git(root, args2, signal) {
-  return new Promise((resolve7) => {
-    execFile2("git", ["-c", "core.quotepath=off", ...args2], { cwd: root, windowsHide: true, maxBuffer: 128 * 1024 * 1024, signal }, (error, stdout) => resolve7(error ? void 0 : stdout));
+  return new Promise((resolve8) => {
+    execFile2("git", ["-c", "core.quotepath=off", ...args2], { cwd: root, windowsHide: true, maxBuffer: 128 * 1024 * 1024, signal }, (error, stdout) => resolve8(error ? void 0 : stdout));
   });
 }
 async function headCommit(root, signal) {
@@ -12039,13 +13050,13 @@ async function workingChanges(root, base = "HEAD", signal) {
 
 // studios/design/src/engineering/graph/engine.ts
 import { createHash as createHash5, randomUUID as randomUUID5 } from "node:crypto";
-import { mkdir as mkdir10, readFile as readFile12, readdir as readdir6, realpath as realpath3, rename as rename6, rm as rm5, stat as stat6, writeFile as writeFile9 } from "node:fs/promises";
+import { mkdir as mkdir11, readFile as readFile12, readdir as readdir6, realpath as realpath3, rename as rename6, rm as rm5, stat as stat6, writeFile as writeFile10 } from "node:fs/promises";
 import { homedir as homedir3 } from "node:os";
-import { isAbsolute as isAbsolute6, join as join15 } from "node:path";
+import { isAbsolute as isAbsolute7, join as join16 } from "node:path";
 
 // studios/design/src/engineering/graph/facts.ts
 import { createHash as createHash4 } from "node:crypto";
-import { basename as basename3, dirname as dirname6, extname } from "node:path";
+import { basename as basename3, dirname as dirname7, extname } from "node:path";
 
 // studios/design/src/engineering/graph/extract.ts
 var SIGNATURE_LIMIT = 400;
@@ -12412,7 +13423,7 @@ function extractScript(root, lineOffset = 0) {
 
 // studios/design/src/engineering/graph/parser.ts
 import { access as access2 } from "node:fs/promises";
-import { dirname as dirname5, join as join12 } from "node:path";
+import { dirname as dirname6, join as join13 } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // ../../../../studio-repositories/dsh-studio-engineering/node_modules/web-tree-sitter/web-tree-sitter.js
@@ -14009,13 +15020,13 @@ async function Module2(moduleArg = {}) {
       }
       readAsync = /* @__PURE__ */ __name(async (url) => {
         if (isFileURI(url)) {
-          return new Promise((resolve7, reject) => {
+          return new Promise((resolve8, reject) => {
             var xhr = new XMLHttpRequest();
             xhr.open("GET", url, true);
             xhr.responseType = "arraybuffer";
             xhr.onload = () => {
               if (xhr.status == 200 || xhr.status == 0 && xhr.response) {
-                resolve7(xhr.response);
+                resolve8(xhr.response);
                 return;
               }
               reject(xhr.status);
@@ -14211,9 +15222,9 @@ async function Module2(moduleArg = {}) {
     __name(receiveInstantiationResult, "receiveInstantiationResult");
     var info2 = getWasmImports();
     if (Module["instantiateWasm"]) {
-      return new Promise((resolve7, reject) => {
+      return new Promise((resolve8, reject) => {
         Module["instantiateWasm"](info2, (mod, inst) => {
-          resolve7(receiveInstance(mod, inst));
+          resolve8(receiveInstance(mod, inst));
         });
       });
     }
@@ -15546,8 +16557,8 @@ async function Module2(moduleArg = {}) {
   if (runtimeInitialized) {
     moduleRtn = Module;
   } else {
-    moduleRtn = new Promise((resolve7, reject) => {
-      readyPromiseResolve = resolve7;
+    moduleRtn = new Promise((resolve8, reject) => {
+      readyPromiseResolve = resolve8;
       readyPromiseReject = reject;
     });
   }
@@ -16448,13 +17459,13 @@ var packageOf = {
 };
 var exists3 = (path2) => access2(path2).then(() => true, () => false);
 async function locate(name3) {
-  const here = dirname5(fileURLToPath(import.meta.url));
-  const bundled = join12(here, "wasm", name3);
+  const here = dirname6(fileURLToPath(import.meta.url));
+  const bundled = join13(here, "wasm", name3);
   if (await exists3(bundled)) return bundled;
-  for (let dir = here; ; dir = dirname5(dir)) {
-    const candidate = join12(dir, "node_modules", packageOf[name3], name3);
+  for (let dir = here; ; dir = dirname6(dir)) {
+    const candidate = join13(dir, "node_modules", packageOf[name3], name3);
     if (await exists3(candidate)) return candidate;
-    if (dirname5(dir) === dir) break;
+    if (dirname6(dir) === dir) break;
   }
   throw new Error("\u627E\u4E0D\u5230\u8BED\u6CD5\u89E3\u6790\u6587\u4EF6\uFF1A" + name3);
 }
@@ -16482,7 +17493,7 @@ function languageOf(path2) {
 }
 function componentName(path2) {
   const stem = basename3(path2, extname(path2));
-  const raw = stem.toLowerCase() === "index" ? basename3(dirname6(path2)) : stem;
+  const raw = stem.toLowerCase() === "index" ? basename3(dirname7(path2)) : stem;
   return pascal2(raw);
 }
 function pascal2(name3) {
@@ -16570,7 +17581,7 @@ async function extractFile(path2, source, stat7) {
 
 // studios/design/src/engineering/graph/layout.ts
 import { readFile as readFile10 } from "node:fs/promises";
-import { posix, resolve as resolve5 } from "node:path";
+import { posix, resolve as resolve6 } from "node:path";
 function stripJsonComments(text3) {
   let out2 = "", inString = false;
   for (let index = 0; index < text3.length; index += 1) {
@@ -16596,13 +17607,13 @@ function stripJsonComments(text3) {
   return out2.replace(/,(\s*[}\]])/g, "$1");
 }
 var depth = (dir) => dir ? dir.split("/").length : 0;
-var join13 = (...parts2) => {
+var join14 = (...parts2) => {
   const joined = posix.normalize(parts2.filter(Boolean).join("/"));
   return joined === "." ? "" : joined.replace(/\/$/, "");
 };
 async function readJson(root, path2) {
   try {
-    const raw = await readFile10(resolve5(root, path2), "utf8");
+    const raw = await readFile10(resolve6(root, path2), "utf8");
     const value = JSON.parse(stripJsonComments(raw.charCodeAt(0) === 65279 ? raw.slice(1) : raw));
     return value && typeof value === "object" && !Array.isArray(value) ? value : void 0;
   } catch {
@@ -16616,23 +17627,23 @@ async function readAliases(root, path2, seen) {
   const config = await readJson(root, path2);
   if (!config) return result;
   const dir = posix.dirname(path2) === "." ? "" : posix.dirname(path2);
-  const relative6 = (item) => typeof item === "string" && item.startsWith(".");
+  const relative7 = (item) => typeof item === "string" && item.startsWith(".");
   const linked = [
-    ...(typeof config.extends === "string" ? [config.extends] : Array.isArray(config.extends) ? config.extends : []).filter(relative6).map((item) => item.endsWith(".json") ? item : item + ".json"),
-    ...(Array.isArray(config.references) ? config.references.map((item) => item && typeof item === "object" ? item.path : void 0) : []).filter(relative6).map((item) => item.endsWith(".json") ? item : item + "/tsconfig.json")
+    ...(typeof config.extends === "string" ? [config.extends] : Array.isArray(config.extends) ? config.extends : []).filter(relative7).map((item) => item.endsWith(".json") ? item : item + ".json"),
+    ...(Array.isArray(config.references) ? config.references.map((item) => item && typeof item === "object" ? item.path : void 0) : []).filter(relative7).map((item) => item.endsWith(".json") ? item : item + "/tsconfig.json")
   ];
   for (const link of linked) {
-    const target = join13(dir, link);
+    const target = join14(dir, link);
     if (target.startsWith("..")) continue;
     const inherited = await readAliases(root, target, seen);
     result.paths.push(...inherited.paths);
     result.baseUrl ??= inherited.baseUrl;
   }
   const options = config.compilerOptions && typeof config.compilerOptions === "object" ? config.compilerOptions : {};
-  const baseUrl = typeof options.baseUrl === "string" ? join13(dir, options.baseUrl) : void 0;
+  const baseUrl = typeof options.baseUrl === "string" ? join14(dir, options.baseUrl) : void 0;
   if (baseUrl !== void 0 && !baseUrl.startsWith("..")) result.baseUrl = baseUrl;
   if (options.paths && typeof options.paths === "object") {
-    const own = Object.entries(options.paths).flatMap(([pattern, targets]) => Array.isArray(targets) ? [{ pattern, targets: targets.filter((item) => typeof item === "string").map((item) => join13(baseUrl ?? dir, item)).filter((item) => !item.startsWith("..")) }] : []);
+    const own = Object.entries(options.paths).flatMap(([pattern, targets]) => Array.isArray(targets) ? [{ pattern, targets: targets.filter((item) => typeof item === "string").map((item) => join14(baseUrl ?? dir, item)).filter((item) => !item.startsWith("..")) }] : []);
     result.paths.unshift(...own);
   }
   return result;
@@ -16652,10 +17663,10 @@ async function loadLayout(root, sources, configs) {
       if (typeof pkg.name === "string" && dir) {
         const exported = pkg.exports && typeof pkg.exports === "object" ? pkg.exports["."] : pkg.exports;
         const entry = (value) => typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(entry) : [];
-        layout.packages.set(pkg.name, { dir, entries: [...entry(pkg.source), ...entry(exported), ...entry(pkg.module), ...entry(pkg.main)].map((item) => join13(dir, item)) });
+        layout.packages.set(pkg.name, { dir, entries: [...entry(pkg.source), ...entry(exported), ...entry(pkg.module), ...entry(pkg.main)].map((item) => join14(dir, item)) });
       }
     } else if (name3.startsWith("nuxt.config.")) {
-      layout.nuxt.push({ dir, srcDir: dirs.has(join13(dir, "app")) ? join13(dir, "app") : dir });
+      layout.nuxt.push({ dir, srcDir: dirs.has(join14(dir, "app")) ? join14(dir, "app") : dir });
       layout.autoImport = true;
     } else if (name3 === "tsconfig.json" || name3 === "jsconfig.json") {
       const aliases = await readAliases(root, path2, /* @__PURE__ */ new Set());
@@ -16683,7 +17694,7 @@ function toFile(layout, base) {
 }
 function resolveImport(layout, from, source) {
   const clean = source.split("?")[0];
-  if (clean.startsWith(".")) return toFile(layout, join13(posix.dirname(from) === "." ? "" : posix.dirname(from), clean));
+  if (clean.startsWith(".")) return toFile(layout, join14(posix.dirname(from) === "." ? "" : posix.dirname(from), clean));
   if (clean.startsWith("/") || clean.startsWith("node:")) return void 0;
   for (const config of layout.aliases) {
     if (!within(config.dir, from)) continue;
@@ -16697,28 +17708,28 @@ function resolveImport(layout, from, source) {
       }
     }
     if (config.baseUrl !== void 0) {
-      const hit = toFile(layout, join13(config.baseUrl, clean));
+      const hit = toFile(layout, join14(config.baseUrl, clean));
       if (hit) return hit;
     }
   }
   const convention = /^(~~|@@|~|@)\/(.*)$/.exec(clean);
   if (convention) {
     const nuxt = layout.nuxt.find((app) => within(app.dir, from));
-    if (nuxt) return toFile(layout, join13(convention[1].length === 2 ? nuxt.dir : nuxt.srcDir, convention[2])) ?? toFile(layout, join13(nuxt.dir, convention[2]));
+    if (nuxt) return toFile(layout, join14(convention[1].length === 2 ? nuxt.dir : nuxt.srcDir, convention[2])) ?? toFile(layout, join14(nuxt.dir, convention[2]));
     const packageDir = layout.packageDirs.find((dir) => within(dir, from)) ?? "";
-    return toFile(layout, join13(packageDir, "src", convention[2])) ?? toFile(layout, join13(packageDir, convention[2]));
+    return toFile(layout, join14(packageDir, "src", convention[2])) ?? toFile(layout, join14(packageDir, convention[2]));
   }
   const segments = clean.split("/");
   const name3 = clean.startsWith("@") ? segments.slice(0, 2).join("/") : segments[0];
   const workspace = layout.packages.get(name3);
   if (!workspace) return void 0;
   const rest = clean.slice(name3.length + 1);
-  if (rest) return toFile(layout, join13(workspace.dir, rest)) ?? toFile(layout, join13(workspace.dir, "src", rest));
+  if (rest) return toFile(layout, join14(workspace.dir, rest)) ?? toFile(layout, join14(workspace.dir, "src", rest));
   for (const entry of workspace.entries) {
     const hit = toFile(layout, entry.replace(/(^|\/)(lib|dist|build|out)\//, "$1src/")) ?? toFile(layout, entry);
     if (hit) return hit;
   }
-  return toFile(layout, join13(workspace.dir, "src/index")) ?? toFile(layout, join13(workspace.dir, "index"));
+  return toFile(layout, join14(workspace.dir, "src/index")) ?? toFile(layout, join14(workspace.dir, "index"));
 }
 function externalPackage(source) {
   if (/^(\.|\/|~|#|node:)/.test(source) || /^@\//.test(source) || /^@@\//.test(source)) return void 0;
@@ -17459,12 +18470,12 @@ function buildGraph(input) {
 
 // studios/design/src/engineering/graph/routes.ts
 import { readFile as readFile11 } from "node:fs/promises";
-import { posix as posix2, resolve as resolve6 } from "node:path";
+import { posix as posix2, resolve as resolve7 } from "node:path";
 var pageExtensions = [".vue", ".nvue", ".tsx", ".jsx", ".ts", ".js"];
 var httpMethods = /* @__PURE__ */ new Set(["get", "post", "put", "patch", "delete", "head", "options"]);
 async function readJson2(root, path2) {
   try {
-    const raw = await readFile11(resolve6(root, path2), "utf8");
+    const raw = await readFile11(resolve7(root, path2), "utf8");
     const value = JSON.parse(stripJsonComments(raw.charCodeAt(0) === 65279 ? raw.slice(1) : raw));
     return value && typeof value === "object" && !Array.isArray(value) ? value : void 0;
   } catch {
@@ -17509,8 +18520,8 @@ async function detectRoutes(root, layout, configs) {
         const path2 = "/" + file.slice(pagesDir.length).replace(/\.\w+$/, "").split("/").map(segment).filter(Boolean).join("/");
         routes.push({ path: path2, file, kind: "page", source: "nuxt-pages" });
       } else if (file.startsWith(serverDir + "api/") || file.startsWith(serverDir + "routes/")) {
-        const relative6 = file.slice(serverDir.length).replace(/\.(ts|js|mjs|mts)$/, "");
-        const parts2 = relative6.split(".");
+        const relative7 = file.slice(serverDir.length).replace(/\.(ts|js|mjs|mts)$/, "");
+        const parts2 = relative7.split(".");
         const method = parts2.length > 1 && httpMethods.has(parts2[parts2.length - 1]) ? parts2.pop().toUpperCase() : void 0;
         const route = parts2.join(".").replace(/^routes\//, "").split("/").map(segment).filter(Boolean).join("/");
         routes.push({ path: "/" + route, file, kind: "api", source: "nuxt-server", ...method ? { method } : {} });
@@ -17522,7 +18533,7 @@ async function detectRoutes(root, layout, configs) {
 
 // studios/design/src/engineering/graph/scan.ts
 import { lstat, readdir as readdir5 } from "node:fs/promises";
-import { join as join14 } from "node:path";
+import { join as join15 } from "node:path";
 var ignoredDirs = /* @__PURE__ */ new Set(["node_modules", ".git", "dist", "build", "out", ".nuxt", ".output", ".next", ".vite", ".turbo", ".cache", "coverage", "vendor", ".venv", "__pycache__", ".idea", ".vscode", ".dsh", ".claude-tmp", ".playwright-mcp"]);
 var configNames = /^(package\.json|tsconfig(\.[\w-]+)?\.json|jsconfig\.json|nuxt\.config\.(ts|js|mjs|mts)|pages\.json)$/;
 var MAX_FILES = 2e4;
@@ -17532,7 +18543,7 @@ async function walk2(root, signal) {
   const files = [];
   const visit = async (dir) => {
     signal?.throwIfAborted();
-    for (const entry of await readdir5(join14(root, dir), { withFileTypes: true })) {
+    for (const entry of await readdir5(join15(root, dir), { withFileTypes: true })) {
       if (entry.isSymbolicLink() || ignoredDirs.has(entry.name)) continue;
       const path2 = dir ? dir + "/" + entry.name : entry.name;
       if (entry.isDirectory()) {
@@ -17554,7 +18565,7 @@ async function scanProject(root, signal) {
       const dir = segments.slice(0, depth2).join("/");
       let known = linked.get(dir);
       if (known === void 0) {
-        known = await lstat(join14(root, dir)).then((info2) => info2.isSymbolicLink(), () => true);
+        known = await lstat(join15(root, dir)).then((info2) => info2.isSymbolicLink(), () => true);
         linked.set(dir, known);
       }
       if (known) return true;
@@ -17594,18 +18605,18 @@ var GraphEngine = class {
   /** 同一项目的建图串行执行，避免并发写同一份缓存。 */
   running = /* @__PURE__ */ new Map();
   /** @param dir 图谱存放目录，缺省为 DSH_HOME/studio/engineering/graphs。 */
-  constructor(dir = join15(process.env.DSH_HOME ?? join15(homedir3(), ".dsh"), "studio/engineering/graphs")) {
+  constructor(dir = join16(process.env.DSH_HOME ?? join16(homedir3(), ".dsh"), "studio/engineering/graphs")) {
     this.dir = dir;
   }
   async folder(root) {
-    if (!isAbsolute6(root)) throw new Error("\u9879\u76EE\u76EE\u5F55\u5FC5\u987B\u662F\u7EDD\u5BF9\u8DEF\u5F84");
+    if (!isAbsolute7(root)) throw new Error("\u9879\u76EE\u76EE\u5F55\u5FC5\u987B\u662F\u7EDD\u5BF9\u8DEF\u5F84");
     const real = await realpath3(root);
     const key = createHash5("sha1").update(process.platform === "win32" ? real.toLowerCase() : real).digest("hex").slice(0, 16);
-    return { key, root: real, path: join15(this.dir, key) };
+    return { key, root: real, path: join16(this.dir, key) };
   }
   async readCache(path2) {
     try {
-      const cache3 = JSON.parse(await readFile12(join15(path2, "facts.json"), "utf8"));
+      const cache3 = JSON.parse(await readFile12(join16(path2, "facts.json"), "utf8"));
       if (cache3.engineVersion !== ENGINE_VERSION || !Array.isArray(cache3.files)) return /* @__PURE__ */ new Map();
       return new Map(cache3.files.map((file) => [file.path, file]));
     } catch {
@@ -17613,11 +18624,11 @@ var GraphEngine = class {
     }
   }
   async write(path2, name3, value) {
-    await mkdir10(path2, { recursive: true });
-    const temp = join15(path2, randomUUID5() + ".tmp");
+    await mkdir11(path2, { recursive: true });
+    const temp = join16(path2, randomUUID5() + ".tmp");
     try {
-      await writeFile9(temp, JSON.stringify(value));
-      await rename6(temp, join15(path2, name3));
+      await writeFile10(temp, JSON.stringify(value));
+      await rename6(temp, join16(path2, name3));
     } catch (error) {
       await rm5(temp, { force: true });
       throw error;
@@ -17640,12 +18651,12 @@ var GraphEngine = class {
       let skipped2 = scan.dropped + scan.generated;
       for (const [position, path2] of scan.sources.entries()) {
         if (position % 200 === 199) {
-          await new Promise((resolve7) => setImmediate(resolve7));
+          await new Promise((resolve8) => setImmediate(resolve8));
           options.signal?.throwIfAborted();
         }
         let info2;
         try {
-          info2 = await stat6(join15(folder.root, path2));
+          info2 = await stat6(join16(folder.root, path2));
         } catch {
           continue;
         }
@@ -17658,7 +18669,7 @@ var GraphEngine = class {
       const configStamps = [];
       for (const path2 of [...scan.configs].sort()) {
         try {
-          const info2 = await stat6(join15(folder.root, path2));
+          const info2 = await stat6(join16(folder.root, path2));
           configStamps.push(path2 + ":" + info2.size + ":" + info2.mtimeMs);
         } catch {
         }
@@ -17682,12 +18693,12 @@ var GraphEngine = class {
           continue;
         }
         if (parsed++ % 25 === 24) {
-          await new Promise((resolve7) => setImmediate(resolve7));
+          await new Promise((resolve8) => setImmediate(resolve8));
           options.signal?.throwIfAborted();
         }
         let source;
         try {
-          source = await readFile12(join15(folder.root, path2), "utf8");
+          source = await readFile12(join16(folder.root, path2), "utf8");
         } catch {
           continue;
         }
@@ -17706,7 +18717,7 @@ var GraphEngine = class {
       if (changed === 0 && removed === 0 && previous.size > 0) {
         if (state && state.configKey === configKey) graph = state.index.graph;
         else if (!state) try {
-          const saved = JSON.parse(await readFile12(join15(folder.path, "graph.json"), "utf8"));
+          const saved = JSON.parse(await readFile12(join16(folder.path, "graph.json"), "utf8"));
           if (saved.schemaVersion === 1 && saved.engineVersion === ENGINE_VERSION && saved.configKey === configKey) graph = saved;
         } catch {
         }
@@ -17743,7 +18754,7 @@ var GraphEngine = class {
     const metas = [];
     for (const name3 of names) {
       try {
-        metas.push(JSON.parse(await readFile12(join15(this.dir, name3, "meta.json"), "utf8")));
+        metas.push(JSON.parse(await readFile12(join16(this.dir, name3, "meta.json"), "utf8")));
       } catch {
       }
     }
@@ -18508,7 +19519,7 @@ async function readHistory(root, commit, months = 12, signal) {
 
 // studios/design/src/engineering/project.ts
 import { access as access3, readFile as readFile13, readdir as readdir7, realpath as realpath4 } from "node:fs/promises";
-import { isAbsolute as isAbsolute7, join as join16 } from "node:path";
+import { isAbsolute as isAbsolute8, join as join17 } from "node:path";
 var object2 = (value) => {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("\u9700\u8981 JSON \u5BF9\u8C61");
   return value;
@@ -18522,27 +19533,27 @@ var frameworkPackages = [["nuxt", "Nuxt"], ["next", "Next.js"], ["@dcloudio/uni-
 var conventionFiles = ["AGENTS.md", "CLAUDE.md", "README.md", "README.zh.md", "CONTRIBUTING.md", "docs/glossary.md", "docs/design-rules.md", ".editorconfig"];
 var lockfiles = [["pnpm-lock.yaml", "pnpm"], ["yarn.lock", "yarn"], ["bun.lock", "bun"], ["bun.lockb", "bun"], ["package-lock.json", "npm"]];
 async function inspectProject2(input) {
-  if (!isAbsolute7(input)) throw new Error("\u9879\u76EE\u76EE\u5F55\u5FC5\u987B\u662F\u7EDD\u5BF9\u8DEF\u5F84");
+  if (!isAbsolute8(input)) throw new Error("\u9879\u76EE\u76EE\u5F55\u5FC5\u987B\u662F\u7EDD\u5BF9\u8DEF\u5F84");
   const root = await realpath4(input);
   let pkg = {};
   try {
-    pkg = object2(JSON.parse(await readFile13(join16(root, "package.json"), "utf8")));
+    pkg = object2(JSON.parse(await readFile13(join17(root, "package.json"), "utf8")));
   } catch {
   }
   const dependencies = { ...pkg.dependencies, ...pkg.devDependencies };
   const scripts = Object.fromEntries(Object.entries(pkg.scripts ?? {}).filter((entry) => typeof entry[1] === "string"));
   let packageManager = typeof pkg.packageManager === "string" ? pkg.packageManager.split("@")[0] : "";
   if (!packageManager) {
-    for (const [file, manager] of lockfiles) if (await exists4(join16(root, file))) {
+    for (const [file, manager] of lockfiles) if (await exists4(join17(root, file))) {
       packageManager = manager;
       break;
     }
   }
   const conventions = [];
-  for (const file of conventionFiles) if (await exists4(join16(root, file))) conventions.push(file);
+  for (const file of conventionFiles) if (await exists4(join17(root, file))) conventions.push(file);
   let iterations = [];
   try {
-    iterations = (await readdir7(join16(root, "docs/iterations"), { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+    iterations = (await readdir7(join17(root, "docs/iterations"), { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
   } catch {
   }
   return { root, name: typeof pkg.name === "string" ? pkg.name : root.split(/[\\/]/).pop() ?? root, frameworks: frameworkPackages.filter(([name3]) => name3 in dependencies).map(([, label]) => label), packageManager, scripts, conventions, iterations };
@@ -18550,7 +19561,7 @@ async function inspectProject2(input) {
 var versions = (value) => value && typeof value === "object" && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).filter((entry) => typeof entry[1] === "string")) : {};
 async function readManifest2(root) {
   try {
-    const pkg = object2(JSON.parse(await readFile13(join16(root, "package.json"), "utf8")));
+    const pkg = object2(JSON.parse(await readFile13(join17(root, "package.json"), "utf8")));
     return { dependencies: versions(pkg.dependencies), devDependencies: versions(pkg.devDependencies), peerDependencies: versions(pkg.peerDependencies) };
   } catch {
     return void 0;
@@ -18559,17 +19570,17 @@ async function readManifest2(root) {
 async function readPlans(root) {
   let names;
   try {
-    names = (await readdir7(join16(root, "docs/iterations"), { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+    names = (await readdir7(join17(root, "docs/iterations"), { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
   } catch {
     return [];
   }
   const plans = [];
   for (const slug2 of names.slice(-50)) {
     try {
-      const saved = object2(JSON.parse(await readFile13(join16(root, "docs/iterations", slug2, "iteration.json"), "utf8")));
+      const saved = object2(JSON.parse(await readFile13(join17(root, "docs/iterations", slug2, "iteration.json"), "utf8")));
       const plan = object2(saved.plan);
       const count = (value) => Array.isArray(value) ? value.length : 0;
-      plans.push({ slug: slug2, title: typeof plan.title === "string" ? plan.title : slug2, createdAt: typeof saved.createdAt === "string" ? saved.createdAt : "", features: count(plan.features), changes: count(plan.changes), steps: count(plan.steps), checked: await exists4(join16(root, "docs/iterations", slug2, "check-report.json")) });
+      plans.push({ slug: slug2, title: typeof plan.title === "string" ? plan.title : slug2, createdAt: typeof saved.createdAt === "string" ? saved.createdAt : "", features: count(plan.features), changes: count(plan.changes), steps: count(plan.steps), checked: await exists4(join17(root, "docs/iterations", slug2, "check-report.json")) });
     } catch {
     }
   }
@@ -18661,7 +19672,7 @@ function studioTasks() {
 
 // studios/design/src/engineering/skills.ts
 import { readFile as readFile14, readdir as readdir8 } from "node:fs/promises";
-import { join as join17, sep as sep3 } from "node:path";
+import { join as join18, sep as sep4 } from "node:path";
 var BUNDLED_RANK = 600;
 var PROVIDER_NAME = "dsh-studio-design";
 function parseSkill(raw, path2) {
@@ -18676,7 +19687,7 @@ async function loadSkills(root) {
   const skills = [];
   for (const entry of await readdir8(root, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    const directory = join17(root, entry.name), path2 = join17(directory, "SKILL.md");
+    const directory = join18(root, entry.name), path2 = join18(directory, "SKILL.md");
     const parsed = parseSkill(await readFile14(path2, "utf8"), path2);
     if (parsed.name !== entry.name) throw new Error("\u6280\u80FD\u76EE\u5F55\u540D\u4E0E name \u4E0D\u4E00\u81F4\uFF1A" + path2);
     skills.push({ ...parsed, path: path2, directory });
@@ -18692,7 +19703,7 @@ function skillProvider(skills) {
     provider: PROVIDER_NAME,
     source: "bundled",
     rank: BUNDLED_RANK,
-    resourceBase: { kind: "directory", path: skill.directory.split(sep3).join("/") },
+    resourceBase: { kind: "directory", path: skill.directory.split(sep4).join("/") },
     locator: skill.path
   }));
   return {
@@ -18708,8 +19719,8 @@ function skillProvider(skills) {
 
 // studios/design/src/engineering/settings.ts
 import { randomUUID as randomUUID6 } from "node:crypto";
-import { mkdir as mkdir11, readFile as readFile15, rename as rename7, rm as rm6, writeFile as writeFile10 } from "node:fs/promises";
-import { dirname as dirname7 } from "node:path";
+import { mkdir as mkdir12, readFile as readFile15, rename as rename7, rm as rm6, writeFile as writeFile11 } from "node:fs/promises";
+import { dirname as dirname8 } from "node:path";
 function parseSettings(value, previous = { schemaVersion: 1, principles: true, customRules: "" }) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("\u7F16\u7801\u51C6\u5219\u8BBE\u7F6E\u683C\u5F0F\u65E0\u6548");
   const record3 = value;
@@ -18741,10 +19752,10 @@ var SettingsStore = class {
   save(input) {
     const operation = this.pending.then(async () => {
       const next = parseSettings(input, this.current);
-      await mkdir11(dirname7(this.path), { recursive: true });
+      await mkdir12(dirname8(this.path), { recursive: true });
       const temporary = this.path + "." + randomUUID6() + ".tmp";
       try {
-        await writeFile10(temporary, JSON.stringify(next, null, 2) + "\n");
+        await writeFile11(temporary, JSON.stringify(next, null, 2) + "\n");
         await rename7(temporary, this.path);
       } catch (error) {
         await rm6(temporary, { force: true });
@@ -18761,14 +19772,14 @@ var SettingsStore = class {
 };
 
 // studios/design/src/engineering/plan-service.ts
-import { mkdir as mkdir12, readFile as readFile16, writeFile as writeFile11 } from "node:fs/promises";
-import { join as join18 } from "node:path";
+import { mkdir as mkdir13, readFile as readFile16, writeFile as writeFile12 } from "node:fs/promises";
+import { join as join19 } from "node:path";
 function planDirectory(root, slug2) {
   if (!/^[a-z0-9][a-z0-9-]{1,63}$/.test(slug2)) throw new Error("slug \u683C\u5F0F\u65E0\u6548");
-  return join18(root, "docs/iterations", slug2);
+  return join19(root, "docs/iterations", slug2);
 }
 async function readSavedPlan(root, slug2) {
-  const raw = object2(JSON.parse(await readFile16(join18(planDirectory(root, slug2), "iteration.json"), "utf8")));
+  const raw = object2(JSON.parse(await readFile16(join19(planDirectory(root, slug2), "iteration.json"), "utf8")));
   if (raw.schemaVersion !== 1) throw new Error("\u65B9\u6848\u6587\u4EF6\u7248\u672C\u4E0D\u53D7\u652F\u6301");
   const signatures = object2(raw.currentSignatures);
   if (Object.values(signatures).some((value) => typeof value !== "string")) throw new Error("\u65B9\u6848\u7B7E\u540D\u8BB0\u5F55\u683C\u5F0F\u65E0\u6548");
@@ -18785,7 +19796,7 @@ async function planDetail(root, slug2) {
   const saved = await readSavedPlan(root, slug2);
   let report = null;
   try {
-    report = parseCheck(JSON.parse(await readFile16(join18(planDirectory(root, slug2), "check-report.json"), "utf8")));
+    report = parseCheck(JSON.parse(await readFile16(join19(planDirectory(root, slug2), "check-report.json"), "utf8")));
   } catch (error) {
     if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
   }
@@ -18794,16 +19805,16 @@ async function planDetail(root, slug2) {
 async function verifyPlan(index, slug2, signal) {
   const root = index.graph.root, saved = await readSavedPlan(root, slug2);
   const changes = saved.baseCommit ? await workingChanges(root, saved.baseCommit, signal) : void 0;
-  const report = { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), commit: await headCommit(root, signal), ...await checkPlan(index, saved, changes, (path2) => exists4(join18(root, path2))) };
+  const report = { checkedAt: (/* @__PURE__ */ new Date()).toISOString(), commit: await headCommit(root, signal), ...await checkPlan(index, saved, changes, (path2) => exists4(join19(root, path2))) };
   signal?.throwIfAborted();
-  await mkdir12(planDirectory(root, slug2), { recursive: true });
-  await writeFile11(join18(planDirectory(root, slug2), "check-report.json"), JSON.stringify(report, null, 2) + "\n");
+  await mkdir13(planDirectory(root, slug2), { recursive: true });
+  await writeFile12(join19(planDirectory(root, slug2), "check-report.json"), JSON.stringify(report, null, 2) + "\n");
   return report;
 }
 
 // studios/design/src/engineering/page-service.ts
 import { realpath as realpath5 } from "node:fs/promises";
-import { isAbsolute as isAbsolute8 } from "node:path";
+import { isAbsolute as isAbsolute9 } from "node:path";
 
 // studios/design/src/engineering/graph/canvas.ts
 var GLOBAL_NODES = 140;
@@ -18900,7 +19911,7 @@ function createPageDispatch(services) {
       return { name: skill.name, description: skill.description, content: skill.content };
     }
     const root = text2(input.root, 2048);
-    if (!isAbsolute8(root)) throw new Error("\u8BF7\u586B\u5199\u9879\u76EE\u7684\u7EDD\u5BF9\u8DEF\u5F84");
+    if (!isAbsolute9(root)) throw new Error("\u8BF7\u586B\u5199\u9879\u76EE\u7684\u7EDD\u5BF9\u8DEF\u5F84");
     if (action === "status") {
       let real;
       try {
@@ -18962,15 +19973,15 @@ var graphActions = ["overview", "search", "context", "impact", "changes", "clust
 var healthSections = ["quality", "dependencies", "iteration", "difficulty"];
 var json = (value) => JSON.stringify(value);
 async function applyEngineering(ctx, options) {
-  const home = join19(process.env.DSH_HOME ?? join19(homedir4(), ".dsh"), "studio/engineering");
-  const engine = new GraphEngine(join19(home, "graphs"));
+  const home = join20(process.env.DSH_HOME ?? join20(homedir4(), ".dsh"), "studio/engineering");
+  const engine = new GraphEngine(join20(home, "graphs"));
   const lifetime = new AbortController();
   const skills = await loadSkills(options.skillsDir);
   const methods = (names) => names.flatMap((name3) => {
     const skill = skills.find((item) => item.name === name3);
     return skill ? [{ name: name3, content: skill.content }] : [];
   });
-  const settingsStore = new SettingsStore(join19(home, "settings.json"));
+  const settingsStore = new SettingsStore(join20(home, "settings.json"));
   await settingsStore.load();
   const standalone = !!ctx.tools.get?.("eng_workspace");
   ctx.effect(() => () => lifetime.abort(), "\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4 \xB7 \u9879\u76EE\u5DE5\u4F5C\u533A\uFF1A\u7ED3\u675F\u5728\u9014\u7684\u5EFA\u56FE");
@@ -19031,9 +20042,9 @@ async function applyEngineering(ctx, options) {
       routes: routeList(index, { limit: 2e3 }).routes.map((route) => ({ path: route.path, file: route.file, kind: route.kind, ...route.title ? { title: route.title } : {} }))
     };
     signal.throwIfAborted();
-    await mkdir13(join19(root, ARCHIVE_DIR), { recursive: true });
-    await writeFile12(join19(root, ARCHIVE_MARKDOWN), renderArchive(project, report, extras));
-    await writeFile12(join19(root, ARCHIVE_JSON), JSON.stringify({ generatedAt: (/* @__PURE__ */ new Date()).toISOString(), project: { name: project.name, frameworks: project.frameworks, packageManager: project.packageManager, conventions: project.conventions }, ...report, structure: extras }, null, 2) + "\n");
+    await mkdir14(join20(root, ARCHIVE_DIR), { recursive: true });
+    await writeFile13(join20(root, ARCHIVE_MARKDOWN), renderArchive(project, report, extras));
+    await writeFile13(join20(root, ARCHIVE_JSON), JSON.stringify({ generatedAt: (/* @__PURE__ */ new Date()).toISOString(), project: { name: project.name, frameworks: project.frameworks, packageManager: project.packageManager, conventions: project.conventions }, ...report, structure: extras }, null, 2) + "\n");
     return { document: ARCHIVE_MARKDOWN, data: ARCHIVE_JSON, grade: report.quality.grade, score: report.quality.score, highlights: report.highlights };
   };
   if (!standalone) {
@@ -19140,19 +20151,19 @@ async function applyEngineering(ctx, options) {
       output: { schema: { type: "string" }, render: (_args, value) => [{ type: "text", text: String(value) }] },
       async execute(input, execution) {
         const args2 = object2(input), root = workspace(execution);
-        const onDisk = (path2) => exists4(join19(root, path2));
+        const onDisk = (path2) => exists4(join20(root, path2));
         if (args2.stage === "submit") {
           const plan = parsePlan(args2.plan);
           const { index } = await ensure(root, execution.signal);
           const validation = await validatePlan(index, plan, onDisk);
           if (validation.issues.length) return json({ ok: false, issues: validation.issues, warnings: validation.warnings, instructions: "\u65B9\u6848\u6CA1\u6709\u4FDD\u5B58\u3002\u9010\u6761\u6539\u6B63 issues \u540E\u91CD\u65B0\u63D0\u4EA4\u5B8C\u6574\u7684 plan\uFF1B\u76EE\u6807\u627E\u4E0D\u5230\u65F6\u5148\u7528 eng_graph \u7684 search \u6216 context \u786E\u8BA4\uFF0C\u4E0D\u8981\u6539\u6210\u4E00\u4E2A\u731C\u6D4B\u7684\u540D\u5B57\u3002" });
           const createdAt = (/* @__PURE__ */ new Date()).toISOString(), baseCommit = await headCommit(root, execution.signal);
-          const directory = join19(root, "docs/iterations", plan.slug);
+          const directory = join20(root, "docs/iterations", plan.slug);
           const saved = { schemaVersion: 1, createdAt, baseCommit, plan, currentSignatures: Object.fromEntries(validation.resolved.flatMap((item) => item.node?.signature ? [[item.change.target, item.node.signature]] : [])) };
           execution.signal.throwIfAborted();
-          await mkdir13(directory, { recursive: true });
-          await writeFile12(join19(directory, "iteration.md"), renderPlan(plan, validation.resolved, { commit: index.graph.commit, createdAt }));
-          await writeFile12(join19(directory, "iteration.json"), JSON.stringify(saved, null, 2) + "\n");
+          await mkdir14(directory, { recursive: true });
+          await writeFile13(join20(directory, "iteration.md"), renderPlan(plan, validation.resolved, { commit: index.graph.commit, createdAt }));
+          await writeFile13(join20(directory, "iteration.json"), JSON.stringify(saved, null, 2) + "\n");
           return json({
             ok: true,
             document: "docs/iterations/" + plan.slug + "/iteration.md",
@@ -19211,7 +20222,7 @@ async function apply(ctx) {
       const state = await previews.snapshot(project.root);
       if (state.url) return state.url;
       if (["failed", "completed", "killed"].includes(state.state)) return void 0;
-      await new Promise((resolve7) => setTimeout(resolve7, 2e3));
+      await new Promise((resolve8) => setTimeout(resolve8, 2e3));
     }
     return void 0;
   };
@@ -19259,9 +20270,9 @@ async function apply(ctx) {
   }
   const codeRoot = () => config.rebornSource === "local" || config.rebornSource === "github" && config.rebornCommit ? config.rebornRoot : "";
   const sourceRoot = () => config.rebornSource === "github" && config.rebornKnowledge === false ? "" : codeRoot();
-  const knowledgeDir = () => join20(sourceRoot() || builtin, "knowledge");
+  const knowledgeDir = () => join21(sourceRoot() || builtin, "knowledge");
   const source = () => ({ kind: codeRoot() ? config.rebornSource : "builtin", root: codeRoot() || builtin, knowledge: sourceRoot() ? "repository" : "builtin", commit: config.rebornCommit || "", contentCommit: config.rebornContentCommit || "", repository: config.rebornCachedRepository || config.rebornRepository || "" });
-  const builtinSpec = () => ({ command: process.execPath, args: [fileURLToPath2(new URL("./reborn-mcp.js", import.meta.url)), "--kb-dir", join20(sourceRoot() || builtin, "knowledge"), "--spec-dir", join20(builtin, "spec")] });
+  const builtinSpec = () => ({ command: process.execPath, args: [fileURLToPath2(new URL("./reborn-mcp.js", import.meta.url)), "--kb-dir", join21(sourceRoot() || builtin, "knowledge"), "--spec-dir", join21(builtin, "spec")] });
   const connectReborn = async () => {
     if (connections.snapshot().reborn.state === "connected") return;
     await connections.connect("reborn", config.reborn.command ? config.reborn : builtinSpec(), await childDirectory(store.dir, installRoot));
@@ -19313,7 +20324,7 @@ async function apply(ctx) {
       project,
       projectError,
       workspace: project ? await store.workspace(project.root) : null,
-      components: await catalog(join20(sourceRoot() || builtin, "knowledge")),
+      components: await catalog(join21(sourceRoot() || builtin, "knowledge")),
       connections: { ...connections.snapshot(), mastergo: selected?.agent ? scoped.peek(selected.agent)?.snapshot().mastergo ?? connections.snapshot().mastergo : connections.snapshot().mastergo },
       source: source(),
       tests: Object.fromEntries(tests)
@@ -19366,6 +20377,7 @@ async function apply(ctx) {
         }
         const connection2 = task === "rules" ? void 0 : scoped.get(agent2);
         const canvas2 = task === "rules" ? void 0 : await mastergoCanvas(config.mastergo);
+        const magicDirect2 = (task === "generate" || task === "optimize" || task === "read") && args2.preRead !== false && mastergoAdapter(config.mastergo)?.service === "magic" && !!config.mastergoToken && !!target?.fileId && !!target.nodeId;
         execution.signal.throwIfAborted();
         if (connection2) {
           try {
@@ -19373,7 +20385,7 @@ async function apply(ctx) {
             if (mastergoAdapter(config.mastergo)?.service === "magic" && !config.mastergoToken) throw new Error("\u8BF7\u5728\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u8BBE\u7F6E\u4E2D\u586B\u5199 MasterGo \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\uFF0C\u5E76\u786E\u8BA4\u56E2\u961F\u6587\u4EF6\u6743\u9650");
             if (choice3.library === "reborn") await connectReborn();
             execution.signal.throwIfAborted();
-            if (connection2.snapshot().mastergo.state !== "connected") await connection2.connect("mastergo", { ...config.mastergo, env: config.mastergoToken ? { MG_MCP_TOKEN: config.mastergoToken } : {} }, project2.root);
+            if (connection2.snapshot().mastergo.state !== "connected" && !magicDirect2) await connection2.connect("mastergo", { ...config.mastergo, env: config.mastergoToken ? { MG_MCP_TOKEN: config.mastergoToken } : {} }, project2.root);
           } catch (error) {
             execution.signal.throwIfAborted();
             return { blocked: JSON.stringify({ ready: false, root: project2.root, target, canvas: canvas2, issue: error instanceof Error ? error.message.replaceAll(config.mastergoToken || "\0", "[\u5DF2\u9690\u85CF]") : "\u8BBE\u8BA1\u7A3F\u8FDE\u63A5\u5931\u8D25", instructions: "\u5C1A\u672A\u8BFB\u53D6\u8BBE\u8BA1\u7A3F\u3002\u505C\u6B62\u9875\u9762\u751F\u6210\u3001\u7D20\u6750\u66FF\u6362\u548C\u753B\u5E03\u4FEE\u6539\uFF0C\u4FDD\u7559\u539F\u6587\u4EF6\u3002\u660E\u786E\u8BF4\u660E\u8FDE\u63A5\u95EE\u9898\uFF1B\u4E0D\u80FD\u4F7F\u7528\u60F3\u8C61\u6216\u5176\u4ED6\u6587\u6863\u4EE3\u66FF\u3002\u4FEE\u590D\u8FDE\u63A5\u540E\u91CD\u8BD5 design_workspace\u3002" }) };
@@ -19387,33 +20399,44 @@ async function apply(ctx) {
           const model = await llm.resolveModelInfo(selected.provider, selected.model, execution.signal);
           if (model.inputModalities) imageInput2 = model.inputModalities.includes("image") ? "supported" : "unsupported";
         }
-        return { agent: agent2, project: project2, workspace: workspace2, connection: connection2, canvas: canvas2, mismatch: mismatch2, imageInput: imageInput2, choice: choice3, request: request3, unit };
+        return { agent: agent2, project: project2, workspace: workspace2, connection: connection2, canvas: canvas2, mismatch: mismatch2, imageInput: imageInput2, choice: choice3, request: request3, unit, magicDirect: magicDirect2 };
       });
       if ("blocked" in prepared) return prepared.blocked;
-      const { agent, project, workspace, connection, canvas, mismatch, imageInput, choice: choice2, request: request2 } = prepared;
+      const { agent, project, workspace, connection, canvas, mismatch, imageInput, choice: choice2, request: request2, magicDirect } = prepared;
       let designWidth;
       const plain = choice2.library === "none";
       let structure = [];
       let manifest, reused = false, preReadIssue = "", mapping, interactions, installation;
       const wantsPreRead = (task === "generate" || task === "optimize" || task === "read") && args2.preRead !== false;
       const adapter = mastergoAdapter(config.mastergo);
-      const preReadBlocked = !wantsPreRead ? "" : connection?.snapshot().mastergo.state !== "connected" ? "MasterGo \u8FDE\u63A5\u672A\u5C31\u7EEA" : !adapter ? "MasterGo \u7684\u8FDE\u63A5\u547D\u4EE4\u4E0D\u662F\u5DE5\u4F5C\u5BA4\u80FD\u8BC6\u522B\u7684\u9002\u914D\u5668\u5199\u6CD5\uFF08\u547D\u4EE4\u884C\u91CC\u9700\u8981\u51FA\u73B0 @mastergo/vibe-mcp \u4E0E --url=\u672C\u673A\u5730\u5740\uFF09\uFF0C\u5DE5\u4F5C\u5BA4\u65E0\u6CD5\u66FF\u5B83\u63A2\u6D4B\u753B\u5E03\u548C\u9884\u8BFB\uFF1B\u5728\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u8BBE\u7F6E\u91CC\u6539\u7528\u8868\u5355\u914D\u7F6E\uFF0C\u6216\u628A\u547D\u4EE4\u6539\u6210\u76F4\u63A5\u542F\u52A8 @mastergo/vibe-mcp" : adapter.service !== "vibe" ? "\u5F53\u524D\u662F Magic \u9002\u914D\u5668\uFF08\u8BFB\u53D6\u8FDC\u7A0B\u56E2\u961F\u6587\u4EF6\uFF09\uFF0C\u5DE5\u4F5C\u5BA4\u7684\u6309\u533A\u5757\u9884\u8BFB\u53EA\u652F\u6301\u672C\u673A Vibe \u9002\u914D\u5668" : canvas?.state !== "ready" ? "\u753B\u5E03\u672A\u5C31\u7EEA\uFF1A" + (canvas?.message ?? "\u8BF7\u5728 MasterGo \u684C\u9762\u7AEF\u6253\u5F00\u8BBE\u8BA1\u6587\u4EF6\u5E76\u5F00\u542F MCP") : typeof ctx.tools.execute !== "function" ? "\u5F53\u524D\u5BBF\u4E3B\u7248\u672C\u4E0D\u652F\u6301\u5DE5\u5177\u5185\u5D4C\u8C03\u7528" : "";
+      const preReadBlocked = !wantsPreRead ? "" : magicDirect ? "" : connection?.snapshot().mastergo.state !== "connected" ? "MasterGo \u8FDE\u63A5\u672A\u5C31\u7EEA" : !adapter ? "MasterGo \u7684\u8FDE\u63A5\u547D\u4EE4\u4E0D\u662F\u5DE5\u4F5C\u5BA4\u80FD\u8BC6\u522B\u7684\u9002\u914D\u5668\u5199\u6CD5\uFF08\u547D\u4EE4\u884C\u91CC\u9700\u8981\u51FA\u73B0 @mastergo/vibe-mcp \u4E0E --url=\u672C\u673A\u5730\u5740\uFF09\uFF0C\u5DE5\u4F5C\u5BA4\u65E0\u6CD5\u66FF\u5B83\u63A2\u6D4B\u753B\u5E03\u548C\u9884\u8BFB\uFF1B\u5728\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u8BBE\u7F6E\u91CC\u6539\u7528\u8868\u5355\u914D\u7F6E\uFF0C\u6216\u628A\u547D\u4EE4\u6539\u6210\u76F4\u63A5\u542F\u52A8 @mastergo/vibe-mcp" : adapter.service !== "vibe" ? "\u8BFB\u53D6\u65B9\u5F0F\u662F Magic\uFF08\u8FDC\u7A0B\u56E2\u961F\u6587\u4EF6\uFF09\u65F6\uFF0C\u5DE5\u4F5C\u5BA4\u6309\u94FE\u63A5\u76F4\u63A5\u8BFB\u53D6\u8BBE\u8BA1\u6570\u636E\u6765\u9884\u8BFB\uFF0C\u4F46\u8FD9\u6B21\u9700\u6C42\u91CC\u6CA1\u6709\u5E26\u56FE\u5C42\u7684 MasterGo \u94FE\u63A5\uFF08Magic \u8BFB\u4E0D\u5230\u300C\u5F53\u524D\u9009\u533A\u300D\uFF09\u3002\u8BF7\u5728 MasterGo \u91CC\u5BF9\u8981\u8FD8\u539F\u7684\u56FE\u5C42\u300C\u590D\u5236\u94FE\u63A5\u300D\uFF08\u94FE\u63A5\u91CC\u8981\u6709 layer_id\uFF09\uFF0C\u628A\u94FE\u63A5\u5199\u8FDB\u9700\u6C42\u540E\u91CD\u8BD5" : canvas?.state !== "ready" ? "\u753B\u5E03\u672A\u5C31\u7EEA\uFF1A" + (canvas?.message ?? "\u8BF7\u5728 MasterGo \u684C\u9762\u7AEF\u6253\u5F00\u8BBE\u8BA1\u6587\u4EF6\u5E76\u5F00\u542F MCP") : typeof ctx.tools.execute !== "function" ? "\u5F53\u524D\u5BBF\u4E3B\u7248\u672C\u4E0D\u652F\u6301\u5DE5\u5177\u5185\u5D4C\u8C03\u7528" : "";
       const canPreRead = wantsPreRead && !preReadBlocked;
       if (canPreRead) {
         const signal = AbortSignal.any([execution.signal, lifetime.signal]);
         const source2 = { fileId: target?.fileId ?? canvas?.documentId ?? "", pageId: target?.pageId ?? canvas?.pageId ?? "", nodeId: target?.nodeId || void 0 };
         const outcome = await serial(agent, async () => {
           const frames = frameTargets.map((frame) => ({ pageId: frame.pageId || source2.pageId, nodeId: frame.nodeId, ...frame.label ? { label: frame.label } : {} }));
-          const previous = await reusableManifest(project.root, source2.nodeId, task === "optimize" ? "\u91CD\u65B0\u8BFB\u53D6 " + request2 : request2, source2, frames.map((frame) => frame.nodeId));
+          const previous = await reusableManifest(project.root, source2.nodeId, task === "optimize" ? "\u91CD\u65B0\u8BFB\u53D6 " + request2 : request2, source2, frames.map((frame) => frame.nodeId), magicDirect ? "magic" : "canvas");
           if (previous && await seals.verify(project.root, await readManifestText(project.root))) {
             reused = true;
             return previous;
+          }
+          const fonts = declaredFontFamilies(Object.values(project.config).filter((value) => typeof value === "string"));
+          if (magicDirect) {
+            const magic = new MagicCanvas(magicSource({ fileId: source2.fileId, token: config.mastergoToken, signal }), signal);
+            const result2 = await preRead({ execute: magic.execute, signal }, { root: project.root, target: source2, readVariables: false, frames, request: request2, dsl: (rootId) => magic.dsl(rootId), declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request2), magic: () => magic.summary() });
+            if (!result2.ok) {
+              preReadIssue = result2.issue.replaceAll(config.mastergoToken, "[\u5DF2\u9690\u85CF]");
+              return void 0;
+            }
+            await seals.seal(project.root);
+            return result2.manifest;
           }
           const executor = await nestedToolExecutor(ctx, execution);
           const token2 = config.mastergoToken;
           const safeGeometry = token2 && source2.fileId && source2.nodeId ? () => fetchSectionGeometry({ fileId: source2.fileId, layerId: source2.nodeId, token: token2, signal }) : void 0;
           const safeDsl = token2 && source2.fileId && source2.nodeId ? () => fetchDesignDsl({ fileId: source2.fileId, layerId: source2.nodeId, token: token2, signal }) : void 0;
-          const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source2, readVariables: !mismatch, frames, request: request2, geometry: safeGeometry, dsl: safeDsl, declaredFonts: declaredFontFamilies(Object.values(project.config).filter((value) => typeof value === "string")), wholeImageNodes: requestedWholeImages(request2) });
+          const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source2, readVariables: !mismatch, frames, request: request2, geometry: safeGeometry, dsl: safeDsl, declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request2) });
           if (!result.ok) {
             preReadIssue = result.issue;
             return void 0;
@@ -19428,7 +20451,7 @@ async function apply(ctx) {
           manifest = manifestSummary(outcome, reused);
           if (task === "generate" || task === "optimize") interactions = await syncInteractions(project.root, outcome, request2);
         } else if (outcome) {
-          const known = new Set((await catalog(join20(sourceRoot() || builtin, "knowledge"))).map((component) => component.id));
+          const known = new Set((await catalog(join21(sourceRoot() || builtin, "knowledge"))).map((component) => component.id));
           const map = await loadComponentMap(project.root, { create: true, known });
           const result = resolveMapping(map.rules, outcome, await loadKnowledge(knowledgeDir()));
           await recordUnmapped(project.root, result);
@@ -19458,12 +20481,12 @@ async function apply(ctx) {
         }
       }
       if (!mapping && task !== "rules" && !plain) mapping = await loadComponentMap(project.root);
-      if (preReadIssue) return JSON.stringify({ ready: false, root: project.root, target, canvas, issue: preReadIssue, instructions: "\u8BBE\u8BA1\u7A3F\u672A\u8BFB\u5230\u3002\u505C\u6B62\u9875\u9762\u751F\u6210\u548C\u7D20\u6750\u66FF\u6362\uFF0C\u4FDD\u7559\u539F\u6587\u4EF6\uFF1B\u628A\u4E0A\u8FF0\u539F\u56E0\u544A\u8BC9\u7528\u6237\uFF0C\u5F85\u5176\u5728 MasterGo \u4E2D\u6253\u5F00\u76EE\u6807\u6587\u4EF6\u5E76\u9009\u4E2D\u56FE\u5C42\u540E\u91CD\u8BD5 design_workspace\u3002\u4E0D\u80FD\u7528\u60F3\u8C61\u6216\u65E7\u7A3F\u4EE3\u66FF\u3002" });
+      if (preReadIssue) return JSON.stringify({ ready: false, root: project.root, target, canvas, issue: preReadIssue, instructions: magicDirect ? "\u8BBE\u8BA1\u7A3F\u672A\u8BFB\u5230\u3002\u505C\u6B62\u9875\u9762\u751F\u6210\u548C\u7D20\u6750\u66FF\u6362\uFF0C\u4FDD\u7559\u539F\u6587\u4EF6\uFF1B\u628A\u4E0A\u8FF0\u539F\u56E0\u544A\u8BC9\u7528\u6237\uFF08\u4EE4\u724C\u662F\u5426\u6709\u8FD9\u4E2A\u6587\u4EF6\u7684\u6743\u9650\u3001\u94FE\u63A5\u91CC\u7684 layer_id \u662F\u5426\u6307\u5411\u753B\u677F\u6216\u5BB9\u5668\u3001\u7F51\u7EDC\u662F\u5426\u80FD\u8BBF\u95EE mastergo.com\uFF09\uFF0C\u5F85\u5176\u786E\u8BA4\u540E\u91CD\u8BD5 design_workspace\u3002\u4E0D\u80FD\u7528\u60F3\u8C61\u6216\u65E7\u7A3F\u4EE3\u66FF\u3002" : "\u8BBE\u8BA1\u7A3F\u672A\u8BFB\u5230\u3002\u505C\u6B62\u9875\u9762\u751F\u6210\u548C\u7D20\u6750\u66FF\u6362\uFF0C\u4FDD\u7559\u539F\u6587\u4EF6\uFF1B\u628A\u4E0A\u8FF0\u539F\u56E0\u544A\u8BC9\u7528\u6237\uFF0C\u5F85\u5176\u5728 MasterGo \u4E2D\u6253\u5F00\u76EE\u6807\u6587\u4EF6\u5E76\u9009\u4E2D\u56FE\u5C42\u540E\u91CD\u8BD5 design_workspace\u3002\u4E0D\u80FD\u7528\u60F3\u8C61\u6216\u65E7\u7A3F\u4EE3\u66FF\u3002" });
       const installNote = installation ? "\n\n\u3010\u7EC4\u4EF6\u5B89\u88C5\u3011\u5DE5\u4F5C\u5BA4\u5DF2\u6309\u6620\u5C04\u547D\u4E2D\u628A\u7F3A\u5931\u7684 Reborn \u7EC4\u4EF6\u88C5\u8FDB\u9879\u76EE\uFF08\u6570\u636E\uFF09\uFF1A" + JSON.stringify(installation) + "\u3002installed \u4E3A\u672C\u6B21\u5199\u5165\u3001skipped \u4E3A\u9879\u76EE\u5DF2\u6709\uFF1Bfailed \u7684\u7EC4\u4EF6\u6309 get_install_command \u7531\u7528\u6237\u5728\u6C99\u7BB1\u5916\u5B89\u88C5\uFF1BnpmDependencies \u5217\u51FA\u7EC4\u4EF6\u5F15\u7528\u4F46 package.json \u6CA1\u6709\u7684\u5305\uFF0C\u5148\u5728\u6E05\u5355\u300C\u5DF2\u77E5\u5DEE\u5F02\u300D\u8BB0\u5F55\u5E76\u63D0\u793A\u7528\u6237\u5B89\u88C5\uFF0C\u4E0D\u8981\u81EA\u5DF1\u8FD0\u884C\u5305\u7BA1\u7406\u5668\uFF1BmissingShared \u662F\u7EC4\u4EF6\u5F15\u7528\u7684\u5171\u4EAB\u6587\u4EF6\uFF08lib / composables\uFF09\uFF0C\u7F3A\u5931\u65F6\u6309 Reborn \u6587\u6863\u8865\u9F50\u3002" : "";
       const unreadNote = !manifest && preReadBlocked && task !== "read" ? plain ? "\n\n\u3010\u672A\u9884\u8BFB\u3011\u5DE5\u4F5C\u5BA4\u8FD9\u6B21\u6CA1\u6709\u9884\u8BFB\u8BBE\u8BA1\u7A3F\uFF0C\u539F\u56E0\uFF1A" + preReadBlocked + "\u3002\u6CA1\u6709\u9884\u8BFB\u5C31\u6CA1\u6709\u89C4\u683C\u8868\u3001\u72B6\u6001\u6837\u5F0F\u8868\u548C\u7ED3\u6784\u63D0\u793A\uFF0Cdesign_review(stage=compare) \u4E5F\u4E0D\u53EF\u7528\uFF0C\u5C3A\u5BF8\u4E0E\u6837\u5F0F\u53EA\u80FD\u9760\u4F60\u81EA\u5DF1\u9010\u8282\u70B9\u6838\u5BF9\uFF1A\u8BFB\u5230\u8282\u70B9\u540E\u628A\u6BCF\u4E2A\u8282\u70B9\u7684\u5BBD\u9AD8\u3001\u5185\u8FB9\u8DDD\u3001\u95F4\u8DDD\u3001\u5B57\u53F7\u3001\u884C\u9AD8\u3001\u5B57\u91CD\u3001\u989C\u8272\u3001\u5706\u89D2\u3001\u63CF\u8FB9\u3001\u9634\u5F71\u8BB0\u8FDB\u5B9E\u73B0\u6E05\u5355\u518D\u52A8\u624B\uFF0C\u540C\u6B3E\u8282\u70B9\u4E4B\u95F4\u7684\u6837\u5F0F\u5DEE\u5F02\uFF08\u9009\u4E2D / \u672A\u9009\u4E2D\u3001\u5C55\u5F00 / \u6536\u8D77\uFF09\u5355\u72EC\u5217\u51FA\u3002\u62A5\u544A\u5F00\u5934\u5411\u7528\u6237\u8BF4\u660E\u672C\u6B21\u672A\u7ECF\u5DE5\u4F5C\u5BA4\u9884\u8BFB\u4E0E\u51E0\u4F55\u5BA1\u8BA1\u4EE5\u53CA\u4E0A\u8FF0\u539F\u56E0\uFF0C\u4E0D\u8981\u5F53\u6210\u6B63\u5E38\u6D41\u7A0B\u7565\u8FC7\u3002" : "\n\n\u3010\u672A\u9884\u8BFB\u3011\u5DE5\u4F5C\u5BA4\u8FD9\u6B21\u6CA1\u6709\u9884\u8BFB\u8BBE\u8BA1\u7A3F\uFF0C\u539F\u56E0\uFF1A" + preReadBlocked + "\u3002\u6CA1\u6709\u9884\u8BFB\u5C31\u6CA1\u6709\u89C4\u683C\u8868\u3001\u7ED3\u6784\u5224\u5B9A\u548C\u77E5\u8BC6\u5E93\u5EFA\u8BAE\uFF0Cdesign_review(stage=compare) \u4E5F\u4E0D\u53EF\u7528\uFF0C\u7EC4\u4EF6\u9009\u578B\u53EA\u80FD\u9760\u4F60\u81EA\u5DF1\u628A\u5173\uFF1A\u8BFB\u5230\u8282\u70B9\u540E\uFF0C\u628A\u5B9E\u4F8B\u540D\u3001\u53D8\u4F53\u3001\u5B50\u8282\u70B9\u540D\uFF0C\u8FDE\u540C\u80FD\u4ECE\u7ED3\u6784\u91CC\u91CF\u51FA\u6765\u7684\u7279\u5F81\uFF08\u53EA\u6709\u5E95\u8FB9\u4E00\u6761\u7EBF\u7684\u8F93\u5165 = underline-field\u3001\u56FE\u6807\u6216\u5934\u50CF\u89D2\u4E0A\u7684\u6570\u5B57 = corner-badge\u3001\u4E00\u5217\u540C\u6B3E\u9879\u91CC\u53EA\u6709\u4E00\u9879\u5E26\u5E95\u8272 = selection-list\u3001\u6BCF\u884C\u300C\u6807\u9898 + \u52A0\u51CF\u53F7\u300D\u4E14\u6709\u4E00\u884C\u5C55\u5F00 = accordion\u3001\u6587\u5B57 + \u4E0B\u62C9\u7BAD\u5934 = select-trigger\uFF09\u4F5C\u4E3A signals\uFF0C\u7A3F\u9762\u7684\u5BBD\u9AD8\u3001\u5706\u89D2\u3001\u63CF\u8FB9\u4F5C\u4E3A style\uFF0C\u6574\u6279\u4F20\u7ED9 mcp__design_reborn__match_design_nodes\uFF0C\u6309\u8FD4\u56DE\u7684 component / requires / resolved \u5B9E\u73B0\uFF1B\u5199\u5B8C\u6A21\u677F\u8C03 mcp__design_reborn__check_usage \u81EA\u67E5\u3002\u62A5\u544A\u5F00\u5934\u5411\u7528\u6237\u8BF4\u660E\u672C\u6B21\u672A\u7ECF\u5DE5\u4F5C\u5BA4\u9884\u8BFB\u4E0E\u51E0\u4F55\u5BA1\u8BA1\u4EE5\u53CA\u4E0A\u8FF0\u539F\u56E0\uFF0C\u4E0D\u8981\u5F53\u6210\u6B63\u5E38\u6D41\u7A0B\u7565\u8FC7\u3002" : "";
       const unitPlan = prepared.unit ? withDesignWidth(prepared.unit, designWidth) : void 0;
       if (unitPlan) units.set(agent, unitPlan);
-      const instructions = designPrompt(project, workspace, request2, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice2.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan }) + installNote + unreadNote + (mismatch ? "\n\n\u753B\u5E03\u63D0\u793A\uFF1A" + mismatch : "");
+      const instructions = designPrompt(project, workspace, request2, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice2.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan, reader: magicDirect && manifest ? "magic" : void 0 }) + installNote + unreadNote + (mismatch ? "\n\n\u753B\u5E03\u63D0\u793A\uFF1A" + mismatch : "");
       execution.signal.throwIfAborted();
       return JSON.stringify({
         ready: true,
@@ -19509,7 +20532,7 @@ async function apply(ctx) {
       if (!agent?.session.header.cwd) throw new Error("\u8BF7\u5148\u5728\u5F53\u524D\u5DE5\u4F5C\u533A\u4F1A\u8BDD\u51C6\u5907\u8BBE\u8BA1\u4EFB\u52A1");
       const project = await inspectProject(agent.session.header.cwd), args2 = object(input);
       if (args2.stage === "plan" && Array.isArray(args2.requirements) && (modes.get(agent) ?? ((await store.workspace(project.root)).library || "reborn")) !== "none") {
-        const known = new Set((await catalog(join20(sourceRoot() || builtin, "knowledge"))).map((component) => component.id));
+        const known = new Set((await catalog(join21(sourceRoot() || builtin, "knowledge"))).map((component) => component.id));
         for (const value of args2.requirements) {
           const requirement = object(value);
           if ((requirement.source === void 0 || requirement.source === "reborn") && !known.has(String(requirement.component))) throw new Error("Reborn \u77E5\u8BC6\u5E93\u4E2D\u4E0D\u5B58\u5728\u7EC4\u4EF6\uFF1A" + String(requirement.component));
@@ -19560,7 +20583,7 @@ async function apply(ctx) {
       if (!config.reborn.command) await connectReborn();
     } else if (input.action === "sync-source") {
       if (config.rebornSource !== "github") throw new Error("\u8BF7\u5148\u9009\u62E9 GitHub \u8D44\u6599\u6765\u6E90");
-      const fetched = await syncSource(join20(store.dir, "sources"), config.rebornRepository || "", config.rebornRef || "main", lifetime.signal);
+      const fetched = await syncSource(join21(store.dir, "sources"), config.rebornRepository || "", config.rebornRef || "main", lifetime.signal);
       if (closed) throw new Error("\u5DE5\u4F5C\u5BA4\u5DF2\u5173\u95ED");
       const next = { ...config, rebornRoot: fetched.root, rebornCommit: fetched.commit, rebornContentCommit: fetched.contentCommit, rebornCachedRepository: config.rebornRepository, rebornKnowledge: fetched.knowledge };
       await store.saveSettings(next);
@@ -19593,7 +20616,7 @@ async function apply(ctx) {
             await connectReborn();
           }
           if (connections.snapshot().reborn.state !== "connected") throw new Error(connections.snapshot().reborn.message || "Reborn MCP \u672A\u8FDE\u63A5");
-          const count = (await catalog(join20(sourceRoot() || builtin, "knowledge"))).length;
+          const count = (await catalog(join21(sourceRoot() || builtin, "knowledge"))).length;
           const label = config.rebornSource === "github" ? "GitHub " + (config.rebornRef || "main") : config.rebornSource === "local" ? "\u672C\u5730\u76EE\u5F55" : "\u5185\u7F6E";
           return label + " \xB7 " + count + " \u4E2A\u7EC4\u4EF6 \xB7 Reborn MCP \u5DF2\u8FDE\u63A5" + (config.rebornCommit ? " \xB7 " + config.rebornCommit.slice(0, 7) : "");
         });

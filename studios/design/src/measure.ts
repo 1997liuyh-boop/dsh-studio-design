@@ -151,6 +151,7 @@ function collect(input: { attribute: string; ids: string[] }): Record<string, Me
         lineClamp: (style as CSSStyleDeclaration & { webkitLineClamp?: string }).webkitLineClamp || 'none',
         textStrokeWidth: (style as CSSStyleDeclaration & { webkitTextStrokeWidth?: string }).webkitTextStrokeWidth || '0px',
         textStrokeColor: convert.rgb((style as CSSStyleDeclaration & { webkitTextStrokeColor?: string }).webkitTextStrokeColor || ''),
+        filter: style.filter,
         display: style.display, position: style.position, flexDirection: style.flexDirection, rowGap: style.rowGap, columnGap: style.columnGap,
       },
     }

@@ -46,6 +46,8 @@ export interface MeasuredStyles {
   /** -webkit-text-stroke 的线宽与颜色。 */
   textStrokeWidth?: string
   textStrokeColor?: string
+  /** filter 的计算值：渐变字的描边常用几个方向的 drop-shadow 来做。 */
+  filter?: string
   display?: string
   /** position 的计算值：static / relative / absolute / fixed / sticky。 */
   position?: string
@@ -741,15 +743,29 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
       const actual = result.nodes[spec.id]
       if (!actual) { unmeasured.push(spec.id); continue }
       report.measured += 1
-      own.push(...compareNode(block.nodeId, spec, actual, actualRoot, result.design?.[spec.id], designRoot, { tolerance, designUnreliable: !!overflow, designScaled, library: input.library, ...(spec.absolute && spec.parent ? { parent: { id: spec.parent, name: names.get(spec.parent), measured: result.nodes[spec.parent], compared: names.has(spec.parent) } } : {}) }))
+      const found = compareNode(block.nodeId, spec, actual, actualRoot, result.design?.[spec.id], designRoot, { tolerance, designUnreliable: !!overflow, designScaled, library: input.library, ...(spec.absolute && spec.parent ? { parent: { id: spec.parent, name: names.get(spec.parent), measured: result.nodes[spec.parent], compared: names.has(spec.parent) } } : {}) })
+      // 带旋转 / 翻转的节点（或在这样的祖先里面）：页面上量到的是变换后的外接矩形，不和稿面的 left / top / 宽高逐项比；样式照常核对。
+      const turned = spec.turned || spec.rotate !== undefined
+      own.push(...(turned ? found.filter(item => !['x', 'y', 'width', 'height', 'position'].includes(item.field)) : found))
       // 文字描边（来自设计数据）：稿面有描边而页面上没有，标题字看上去就是另一种字。用整图实现的节点量不到文字样式，不核对。
       if (spec.textStroke && !actual.image && actual.styles?.textStrokeWidth !== undefined) {
         const width = parseFloat(actual.styles.textStrokeWidth) || 0, wanted = spec.textStroke.width
         // 外描边在 CSS 里写两倍线宽再用填充盖住内侧，两种线宽都算对。
-        const matches = [wanted, wanted * 2].some(value => Math.abs(width - value) <= Math.max(0.6, value * 0.15))
-        const color = normalizeColor(actual.styles.textStrokeColor) ?? actual.styles.textStrokeColor
+        // 渐变字的填充是透明的（渐变靠背景裁切显示），-webkit-text-stroke 会吃掉字形的内侧；这类字用几个方向的 drop-shadow 在外面长出一圈，同样算有描边。
+        const shadowList = [...(actual.styles.filter ?? '').matchAll(/drop-shadow\(((?:[^()]|\([^()]*\))*)\)/g)].filter(match => {
+          const lengths = [...match[1]!.replace(/rgba?\([^()]*\)|#[0-9a-f]+/gi, ' ').matchAll(/(-?[\d.]+)px/g)].map(item => Math.abs(Number(item[1])))
+          const reach = Math.max(lengths[0] ?? 0, lengths[1] ?? 0)
+          return reach > 0 && Math.abs(reach - wanted) <= Math.max(0.6, wanted * 0.5) && (lengths[2] ?? 0) <= wanted
+        })
+        const shadows = shadowList.length
+        const matches = shadows >= 2 || [wanted, wanted * 2].some(value => Math.abs(width - value) <= Math.max(0.6, value * 0.15))
+        // 用 drop-shadow 做的描边，颜色看阴影的颜色。
+        const shadowColor = shadows >= 2 ? /rgba?\([^()]*\)|#[0-9a-f]{3,8}\b/i.exec(shadowList[0]![1]!)?.[0] : undefined
+        const color = shadowColor ? normalizeColor(shadowColor) ?? shadowColor : normalizeColor(actual.styles.textStrokeColor) ?? actual.styles.textStrokeColor
         const expected = wanted + 'px ' + (spec.textStroke.align === 'outside' ? '外' : spec.textStroke.align === 'inside' ? '内' : '居中') + '描边' + (spec.textStroke.color ? ' ' + spec.textStroke.color : '')
-        if (!matches) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: 'textStroke', expected, actual: width ? '描边 ' + px(width) : '没有描边。改法：-webkit-text-stroke: ' + (spec.textStroke.align === 'outside' ? wanted * 2 : wanted) + 'px ' + (spec.textStroke.color ?? '描边色') + (spec.textStroke.align === 'outside' ? ' 加 paint-order: stroke fill' : ''), level: 'fail', weight: weights.textStroke })
+        if (!matches) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: 'textStroke', expected, actual: width ? '描边 ' + px(width) : '没有描边。改法：' + (spec.gradient
+            ? '这是渐变字（填充透明，-webkit-text-stroke 会吃掉字形），用四个方向的 drop-shadow：filter: ' + [[wanted, 0], [-wanted, 0], [0, wanted], [0, -wanted]].map(([dx, dy]) => 'drop-shadow(' + dx + 'px ' + dy + 'px 0 ' + (spec.textStroke!.color ?? '描边色') + ')').join(' ') + '，或在下面垫一层带描边的同文字'
+            : '-webkit-text-stroke: ' + (spec.textStroke.align === 'outside' ? wanted * 2 : wanted) + 'px ' + (spec.textStroke.color ?? '描边色') + (spec.textStroke.align === 'outside' ? ' 加 paint-order: stroke fill' : '')), level: 'fail', weight: weights.textStroke })
         else if (spec.textStroke.color && color && !sameColor(spec.textStroke.color, color)) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: 'textStroke', expected, actual: '描边颜色 ' + color, level: 'fail', weight: weights.textStroke })
       }
       // 文字必须完整可见：元素在、字号也对，但被隐藏或被容器裁掉一截，用户看到的就是缺字。

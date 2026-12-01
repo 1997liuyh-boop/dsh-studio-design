@@ -207,6 +207,7 @@ onUnmounted(() => { mounted = false; clearInterval(timer); lifetime.abort() })
               </template>
               <template v-else-if="readMethod === 'magic'">
                 <p class="text-xs leading-5 text-muted">读取有权限的团队文件，不需要打开桌面端。需要 MasterGo 团队版及以上的编辑或研发席位。<a :href="MAGIC_DOC" target="_blank" rel="noreferrer" class="text-accent underline">Magic MCP 说明</a></p>
+                <p class="text-xs leading-5 text-muted">这种方式读不到「当前选区」：在 MasterGo 里对要还原的图层点「复制链接」，把链接写进需求。工作室会按链接直接读取设计数据并预读（结构、矢量图与图片原图）；账号没有开通图层渲染时没有截图，实现后的图片对比不可用，只做尺寸与样式核对。</p>
                 <label class="block">服务地址<input v-model="mastergoAddress" :disabled="busy" class="field" placeholder="https://mastergo.com"></label>
                 <label class="block">个人访问令牌<input v-model="mastergoToken" type="password" autocomplete="off" :placeholder="state?.mastergoTokenSet ? '已保存，留空保留原令牌' : '粘贴个人访问令牌'" :disabled="busy" class="field">
                   <span class="mt-2 block text-xs leading-5 text-muted">获取：登录 mastergo.com → 个人设置 → 安全设置 → 个人访问令牌 → 生成令牌。令牌只保存在本机，以环境变量传给适配器，不进入会话或命令参数。</span></label>
