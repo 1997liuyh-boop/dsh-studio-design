@@ -6,6 +6,7 @@
  * 这里只需要一份坐标，一次 HTTP 请求就够。令牌只放在请求头里，只发往 mastergo.com。
  */
 import { parseSectionList } from './anomalies.ts'
+import { parseDsl, type RawDsl } from './designDsl.ts'
 import type { Box } from './geometry.ts'
 
 /** 区块清单接口所在的站点。 */
@@ -21,6 +22,41 @@ export interface GeometryRequest {
   fetcher?: typeof fetch
   signal?: AbortSignal
   timeoutMs?: number
+}
+
+/** 带令牌请求 mastergo.com 的一个只读接口，返回状态码与返回体；网络错误转成不含令牌的报错。 */
+async function request(path: string, input: GeometryRequest, timeoutMs: number): Promise<{ status: number; ok: boolean; body: string; origin: string }> {
+  const origin = new URL((input.address ?? MAGIC_ORIGIN).trim())
+  if (origin.protocol !== 'https:' || origin.hostname !== 'mastergo.com') throw new Error('设计数据只从 https://mastergo.com 读取')
+  if (!input.token) throw new Error('没有填写 MasterGo 个人访问令牌')
+  const url = new URL(path, origin.origin)
+  url.searchParams.set('fileId', input.fileId)
+  url.searchParams.set('layerId', input.layerId)
+  const timeout = AbortSignal.timeout(input.timeoutMs ?? timeoutMs)
+  try {
+    const response = await (input.fetcher ?? fetch)(url, { headers: { Accept: 'application/json', 'X-MG-Client': 'dsh-studio-design', 'X-MG-UserAccessToken': input.token }, signal: input.signal ? AbortSignal.any([input.signal, timeout]) : timeout, redirect: 'error' })
+    return { status: response.status, ok: response.ok, body: await response.text(), origin: origin.origin }
+  } catch (error) {
+    input.signal?.throwIfAborted()
+    throw new Error('无法访问 ' + origin.origin + '：' + (error instanceof Error ? error.message : String(error)).replaceAll(input.token, '[已隐藏]'))
+  }
+}
+
+/** 整份设计数据的体积上限：超过它的图层不整份读取，退回只读区块坐标。 */
+export const MAX_DSL_BYTES = 24_000_000
+
+/**
+ * 读取根节点的整份设计数据（节点树与样式表）：每个节点的盒子、文字描边、描边对齐、蒙版、翻转、原图地址都在里面。
+ * 一张活动页约一兆、十几秒。
+ * @returns 解析后的原始数据；返回体里没有节点树时为 undefined。
+ * @throws 令牌无效、没有权限、图层过大、网络不通时抛出带原因的错误（不含令牌）。
+ */
+export async function fetchDesignDsl(input: GeometryRequest): Promise<RawDsl | undefined> {
+  const reply = await request('/mcp/dsl', input, 120_000)
+  if (reply.status === 401 || reply.status === 403) throw new Error('令牌无效，或没有这个文件的权限（HTTP ' + reply.status + '）')
+  if (!reply.ok) throw new Error('设计数据接口返回 HTTP ' + reply.status + (reply.body ? '：' + reply.body.replace(/\s+/g, ' ').slice(0, 120) : ''))
+  if (reply.body.length > MAX_DSL_BYTES) throw new Error('设计数据有 ' + Math.round(reply.body.length / 1_000_000) + ' MB，超过整份读取的上限')
+  return parseDsl(reply.body)
 }
 
 /**

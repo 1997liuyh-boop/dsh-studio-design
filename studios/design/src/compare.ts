@@ -13,6 +13,7 @@ import { normalizeColor, parseGradient, parseShadows, pxValue, type NodeSpec } f
 import type { ComponentLibrary } from './library.ts'
 import { collapseOffsets, compareLayout, pageSkeleton, type PlacedBlock } from './layout.ts'
 import { diffRegions, nodesIn, sideBySide } from './regions.ts'
+import { readFile as readBinary } from 'node:fs/promises'
 import { designRoot, parseNodeTree } from './reader.ts'
 import { NARROW_WIDTH, type UnitPlan } from './unit.ts'
 import { applyPlacementsToTree } from './anomalies.ts'
@@ -42,6 +43,9 @@ export interface MeasuredStyles {
   whiteSpace?: string
   /** -webkit-line-clamp 的计算值：none 或行数。 */
   lineClamp?: string
+  /** -webkit-text-stroke 的线宽与颜色。 */
+  textStrokeWidth?: string
+  textStrokeColor?: string
   display?: string
   /** position 的计算值：static / relative / absolute / fixed / sticky。 */
   position?: string
@@ -88,6 +92,8 @@ export interface MeasureJob {
   page?: { rootId: string; ids: string[]; build(rendered: Record<string, { width: number; height: number }>): string }
   /** 小屏复测：基准宽度量完之后把视口缩到这个宽度，再量一遍 ids。 */
   narrow?: { width: number; ids: string[] }
+  /** 整页截图：在基准宽度下截一张整页图，并量出 rootId 对应元素的矩形。 */
+  pageShot?: { rootId: string }
 }
 export interface BlockMeasurement {
   nodeId: string
@@ -105,6 +111,8 @@ export interface MeasureResult {
   page?: { design: Record<string, MeasuredNode>; root?: MeasuredNode }
   /** 小屏复测的结果：视口宽度、各节点的矩形，以及文档内容宽度（大于视口即横向溢出）。 */
   narrow?: { width: number; nodes: Record<string, MeasuredNode>; documentWidth?: number }
+  /** 整页截图（PNG）与页面根元素的矩形。 */
+  pageShot?: { image: Buffer; root?: Rect }
 }
 /** 测量函数：真实实现用 Playwright，测试里可注入假数据。 */
 export type Measurer = (job: MeasureJob) => Promise<MeasureResult>
@@ -172,6 +180,8 @@ export interface BlockReport {
   failures: number
   hints: number
   pixel?: PixelResult
+  /** 整页图片对比里落在这个区块盒子内的结果：比逐区块的隔离预览图可信（那是单个图层的渲染，页面上却叠着别的内容）。 */
+  page?: { similarity: number; mismatched: number; total: number }
   pixelIssue?: string
   /** 导出 HTML 渲染溢出，位置差异已降为提示。 */
   designOverflow?: true
@@ -189,11 +199,47 @@ export interface CompareResult {
   blocks: BlockReport[]
   /** 按权重排序的差异（最多 150 条，完整清单在 report 文件里）。 */
   differences: Difference[]
-  summary: { blocks: number; measuredBlocks: number; specNodes: number; measured: number; failures: number; hints: number; /** 其中因本机缺字体降级的提示数。 */ fontHints: number; /** 其中因导出 HTML 渲染溢出降级的提示数。 */ overflowHints: number; similarity?: number; /** 整页位置（page-x / page-y）里需要修复的条数。 */ layoutFailures?: number; /** 小屏复测：视口宽度、核对的节点数与没有等比缩放的节点数；没做时没有此字段。 */ narrow?: { width: number; compared: number; failures: number }; /** 不能靠写进「剩余差异」放行的失败：缺字、图片被拉伸、小屏没缩放、元素找不到。按字段计数。 */ blocking?: { field: string; count: number }[] }
+  summary: { blocks: number; measuredBlocks: number; specNodes: number; measured: number; failures: number; hints: number; /** 其中因本机缺字体降级的提示数。 */ fontHints: number; /** 其中因导出 HTML 渲染溢出降级的提示数。 */ overflowHints: number; similarity?: number; /** 整页位置（page-x / page-y）里需要修复的条数。 */ layoutFailures?: number; /** 小屏复测：视口宽度、核对的节点数与没有等比缩放的节点数；没做时没有此字段。 */ narrow?: { width: number; compared: number; failures: number }; /** 不能靠写进「剩余差异」放行的失败：缺字、图片被拉伸、小屏没缩放、元素找不到。按字段计数。 */ blocking?: { field: string; count: number }[]; /** 整页图片对比的相似度；没做时没有此字段。 */ pageSimilarity?: number }
+  /**
+   * 整页图片对比：页面整页截图对设计稿整页参考图逐像素比。regions 是不一致最集中的区块（按不一致的面积排序）。
+   * 没有做（没有参考图、只比部分区块或截图失败）时没有此字段。
+   */
+  page?: PageCompare
   /** 整页位置比对的概况；没有做（只比部分区块、测量函数不支持或渲染失败）时说明原因。 */
   layout?: { compared: number; rootMeasured: boolean; offset: { x: number; y: number }; skipped?: string }
   report: string
   next: string
+}
+
+export interface PageCompare {
+  /** 1 - 不一致像素 / 比对像素。 */
+  similarity: number
+  width: number
+  /** 设计稿参考图与页面截图各自的高度（按页面宽度折算后），不相等时只比重叠的部分。 */
+  designHeight: number
+  actualHeight: number
+  /** 参考图按宽度缩放过（半尺寸截的参考图）。 */
+  scaled: boolean
+  /** 并排对照图：左设计稿、中页面、右差异标红。 */
+  sideImage?: string
+  diffImage?: string
+  regions: { nodeId: string; name: string; /** 这个区块盒子里不一致的比例。 */ ratio: number; x: number; y: number; width: number; height: number }[]
+}
+
+/**
+ * 把整页差异归到区块：统计每个盒子里不一致像素的比例。
+ * @param mask 每像素一字节，1 表示不一致；宽度为 width。
+ * @param scale 盒子坐标（设计稿像素）到差异图像素的倍数。
+ */
+export function attributeDiff(mask: Uint8Array, width: number, height: number, boxes: readonly { nodeId: string; name: string; box: Rect }[], scale = 1): { nodeId: string; name: string; ratio: number; mismatched: number; total: number; box: Rect }[] {
+  return boxes.map(entry => {
+    const x0 = Math.max(0, Math.round(entry.box.x * scale)), y0 = Math.max(0, Math.round(entry.box.y * scale))
+    const x1 = Math.min(width, Math.round((entry.box.x + entry.box.width) * scale)), y1 = Math.min(height, Math.round((entry.box.y + entry.box.height) * scale))
+    let mismatched = 0
+    for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) if (mask[y * width + x]) mismatched += 1
+    const total = Math.max(0, x1 - x0) * Math.max(0, y1 - y0)
+    return { nodeId: entry.nodeId, name: entry.name, ratio: total ? Math.round(mismatched / total * 1000) / 1000 : 0, mismatched, total, box: entry.box }
+  })
 }
 
 export const COMPARE_REPORT_PATH = 'docs/design/compare-report.json'
@@ -207,7 +253,7 @@ const MAX_DIFFERENCES = 150
 export const BLOCKING_FIELDS = ['text-hidden', 'text-clipped', 'stretch', 'narrow-size', 'data-design'] as const
 /** 绝对定位的根因诊断排在单节点差异的最前面：它一条顶替该节点的 x / y，并说明该改什么。 */
 const POSITION_WEIGHT = 520
-const weights = { textVisible: 510, narrow: 340, bitmap: 330, coverage: 60, truncate: 90, text: 100, radius: 150, border: 150, lineHeight: 200, shadow: 240, opacity: 260, fontWeight: 300, gap: 310, padding: 320, stretch: 350, fontSize: 400, gradient: 480, color: 500, background: 500 }
+const weights = { textVisible: 510, narrow: 340, textStroke: 270, bitmap: 330, coverage: 60, truncate: 90, text: 100, radius: 150, border: 150, lineHeight: 200, shadow: 240, opacity: 260, fontWeight: 300, gap: 310, padding: 320, stretch: 350, fontSize: 400, gradient: 480, color: 500, background: 500 }
 
 const loopback = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?(?:\/[^\s"'<>）)]*)?$/
 
@@ -668,7 +714,9 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
   }
   // 小屏复测：rpx 任务的页面要随屏幕等比缩放，基准宽度量完再用小屏宽度量一遍；只比部分区块时不做。
   const narrowWidth = input.unit?.unit === 'rpx' && !input.only && width > NARROW_WIDTH + 1 ? NARROW_WIDTH : undefined
-  const measured = await input.measurer({ url, width, height, blocks: jobs, ...(page ? { page } : {}), ...(narrowWidth ? { narrow: { width: narrowWidth, ids: [...new Set([manifest.root.nodeId, ...jobs.flatMap(job => job.ids)])] } } : {}) })
+  // 整页图片对比：预读截到了整页参考图、又是整页比对时，让测量函数在基准宽度下截一张整页图。
+  const reference = !input.only && manifest.root.screenshot?.status === 'ok' && manifest.root.screenshot.path && /\.png$/i.test(manifest.root.screenshot.path) ? manifest.root.screenshot.path : undefined
+  const measured = await input.measurer({ url, width, height, blocks: jobs, ...(page ? { page } : {}), ...(reference ? { pageShot: { rootId: manifest.root.nodeId } } : {}), ...(narrowWidth ? { narrow: { width: narrowWidth, ids: [...new Set([manifest.root.nodeId, ...jobs.flatMap(job => job.ids)])] } } : {}) })
   warnings.push(...measured.warnings)
   // 设计稿本身放大的位图（补导出证实原图就这么大）：页面按同样倍数放大不算拉伸。
   const designScaled = new Set(manifest.blocks.flatMap(block => block.assets.filter(asset => asset.scaledByDesign).map(asset => asset.path.split('/').pop()!)))
@@ -694,6 +742,16 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
       if (!actual) { unmeasured.push(spec.id); continue }
       report.measured += 1
       own.push(...compareNode(block.nodeId, spec, actual, actualRoot, result.design?.[spec.id], designRoot, { tolerance, designUnreliable: !!overflow, designScaled, library: input.library, ...(spec.absolute && spec.parent ? { parent: { id: spec.parent, name: names.get(spec.parent), measured: result.nodes[spec.parent], compared: names.has(spec.parent) } } : {}) }))
+      // 文字描边（来自设计数据）：稿面有描边而页面上没有，标题字看上去就是另一种字。用整图实现的节点量不到文字样式，不核对。
+      if (spec.textStroke && !actual.image && actual.styles?.textStrokeWidth !== undefined) {
+        const width = parseFloat(actual.styles.textStrokeWidth) || 0, wanted = spec.textStroke.width
+        // 外描边在 CSS 里写两倍线宽再用填充盖住内侧，两种线宽都算对。
+        const matches = [wanted, wanted * 2].some(value => Math.abs(width - value) <= Math.max(0.6, value * 0.15))
+        const color = normalizeColor(actual.styles.textStrokeColor) ?? actual.styles.textStrokeColor
+        const expected = wanted + 'px ' + (spec.textStroke.align === 'outside' ? '外' : spec.textStroke.align === 'inside' ? '内' : '居中') + '描边' + (spec.textStroke.color ? ' ' + spec.textStroke.color : '')
+        if (!matches) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: 'textStroke', expected, actual: width ? '描边 ' + px(width) : '没有描边。改法：-webkit-text-stroke: ' + (spec.textStroke.align === 'outside' ? wanted * 2 : wanted) + 'px ' + (spec.textStroke.color ?? '描边色') + (spec.textStroke.align === 'outside' ? ' 加 paint-order: stroke fill' : ''), level: 'fail', weight: weights.textStroke })
+        else if (spec.textStroke.color && color && !sameColor(spec.textStroke.color, color)) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: 'textStroke', expected, actual: '描边颜色 ' + color, level: 'fail', weight: weights.textStroke })
+      }
       // 文字必须完整可见：元素在、字号也对，但被隐藏或被容器裁掉一截，用户看到的就是缺字。
       if (spec.text !== undefined) {
         const label = '文字「' + spec.text.slice(0, 20) + '」'
@@ -740,6 +798,46 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     }
     layout = { compared: outcome.compared, rootMeasured: !!actualPageRoot, offset: outcome.offset }
   }
+  // 整页图片对比：页面整页截图裁到页面根，对设计稿整页参考图逐像素比；差异按各区块在稿面整页里的盒子归到区块。
+  let pageCompare: PageCompare | undefined
+  if (reference && measured.pageShot) {
+    try {
+      const design = decodePng(await readBinary(await inside(root, reference)))
+      let actual = decodePng(measured.pageShot.image)
+      const rect = measured.pageShot.root ?? measured.page?.root?.rect
+      if (rect) {
+        const x = Math.max(0, Math.round(rect.x)), y = Math.max(0, Math.round(rect.y))
+        actual = cropImage(actual, x, y, Math.max(1, Math.min(Math.round(rect.width), actual.width - x)), Math.max(1, Math.min(Math.round(rect.height), actual.height - y)))
+      } else warnings.push('页面上没有 data-design="' + manifest.root.nodeId + '" 的根元素，整页图片对比按整张页面截图比，页面顶部多出的内容会被算成差异')
+      const diff = diffImages(actual, design)
+      const designHeight = Math.round(design.height * actual.width / design.width)
+      // 区块在稿面整页里的盒子：优先取骨架页量出的位置，其次规格表里的整页盒子，最后才用页面上实测的位置。
+      const factor = actual.width / width
+      const boxes: { nodeId: string; name: string; box: Rect }[] = []
+      for (const block of candidates) {
+        const skeleton = designPage?.[block.nodeId]?.rect, own = block.spec?.[0]?.pageBox, live = measured.blocks.find(item => item.nodeId === block.nodeId)?.nodes[block.nodeId]?.rect
+        const box = skeleton && designPageRoot ? { x: skeleton.x - designPageRoot.x, y: skeleton.y - designPageRoot.y, width: skeleton.width, height: skeleton.height }
+          : own ? { x: own[0], y: own[1], width: own[2], height: own[3] } : live ? { x: live.x - (rect?.x ?? 0), y: live.y - (rect?.y ?? 0), width: live.width, height: live.height } : undefined
+        if (box && box.width > 0 && box.height > 0) boxes.push({ nodeId: block.nodeId, name: block.alias ?? block.name, box })
+      }
+      const attributed = attributeDiff(diff.mask, diff.width, diff.height, boxes, factor)
+      for (const item of attributed) { const report = blocks.find(block => block.nodeId === item.nodeId); if (report && item.total) report.page = { similarity: Math.round((1 - item.ratio) * 1000) / 1000, mismatched: item.mismatched, total: item.total } }
+      // 按不一致的比例排：盒子里大半都不对的区块（缺元素、用错图）排前面；通栏背景这类大盒子只是被别的内容连带，比例低，排后面。
+      const regions = attributed.filter(item => item.total >= 400 && item.ratio >= 0.15).sort((a, b) => b.ratio - a.ratio || b.total - a.total).slice(0, 12).map(item => ({ nodeId: item.nodeId, name: item.name, ratio: item.ratio, x: round1(item.box.x), y: round1(item.box.y), width: round1(item.box.width), height: round1(item.box.height) }))
+      pageCompare = { similarity: diff.similarity, width: diff.width, designHeight, actualHeight: actual.height, scaled: diff.scaled, regions }
+      // 并排对照图：三栏都缩到不超过 400 宽，整页长图也只有几兆。
+      const panel = Math.min(400, diff.width), shrink = (image: Image) => scaleImage(image, panel, Math.max(1, Math.round(image.height * panel / image.width)))
+      const marked = new Uint8Array(diff.diff.data)
+      for (let i = 0; i < diff.mask.length; i += 1) if (diff.mask[i]) { marked[i * 4] = 230; marked[i * 4 + 1] = 40; marked[i * 4 + 2] = 40; marked[i * 4 + 3] = 255 }
+      const reference2 = diff.scaled ? scaleImage(design, actual.width, designHeight) : design
+      const sidePath = COMPARE_DIR + '/page-side.png', diffPath = COMPARE_DIR + '/page-diff.png'
+      await writeFile(join(root, sidePath), encodePng(sideBySide(shrink(cropImage(reference2, 0, 0, diff.width, diff.height)), shrink(cropImage(actual, 0, 0, diff.width, diff.height)), shrink({ width: diff.width, height: diff.height, data: marked }))))
+      await writeFile(join(root, diffPath), encodePng({ width: diff.width, height: diff.height, data: marked }))
+      pageCompare.sideImage = sidePath; pageCompare.diffImage = diffPath
+      if (Math.abs(designHeight - actual.height) > Math.max(tolerance, designHeight * 0.005)) warnings.push('页面根高 ' + actual.height + 'px，设计稿高 ' + designHeight + 'px：整页图片对比只比了重叠的 ' + diff.height + 'px')
+      for (const region of regions.filter(item => item.ratio >= 0.25)) differences.push({ block: region.nodeId, node: region.nodeId, name: region.name, field: 'page-pixel', expected: '与设计稿整页参考图一致', actual: '这个区块所在的区域有 ' + Math.round(region.ratio * 100) + '% 的像素与设计稿不同（看 ' + sidePath + '）：多半是缺元素、用错图、位置或尺寸不对', level: 'hint', weight: 0 })
+    } catch (error) { warnings.push('整页图片对比没有完成：' + (error instanceof Error ? error.message : String(error)).slice(0, 200)) }
+  } else if (reference) warnings.push('整页图片对比没有做：测量函数没有返回整页截图')
   // 小屏复测：各节点相对页面根的位置与尺寸应按宽度比例缩小；页面根没缩或出现横向滚动直接算问题。
   let narrowSummary: CompareResult['summary']['narrow']
   if (narrowWidth && measured.narrow) {
@@ -771,6 +869,7 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     similarity: similarities.length ? Math.round(similarities.reduce((sum, value) => sum + value, 0) / similarities.length * 1000) / 1000 : undefined,
     layoutFailures: differences.filter(item => item.level === 'fail' && (item.field === 'page-x' || item.field === 'page-y')).length,
     ...(narrowSummary ? { narrow: narrowSummary } : {}),
+    ...(pageCompare ? { pageSimilarity: pageCompare.similarity } : {}),
     blocking: BLOCKING_FIELDS.map(field => ({ field, count: differences.filter(item => item.level === 'fail' && item.field === field).length })).filter(item => item.count > 0),
   }
   const ready = issues.length === 0 && summary.failures === 0 && measuredBlocks.length === blocks.length
@@ -779,9 +878,10 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     : '按差异清单从上往下修复，先因后果：page-x / page-y（区块在整页里的位置）与带 count 的合并项（一批子节点一致偏移，改 node 指向的父容器）排在最前，改完它们后面许多单节点差异会一起消失；缺少 data-design 的区块根先补属性。相似度偏低的区块看 blocks[].pixel.hotspots 定位。再调用 design_review(stage=compare) 重查；最多三轮，第 ' + round + ' 轮。'
   // 用户一眼能看到的缺陷排在最前面说：它们不能靠写进「剩余差异」放行，没清完时三轮之后还可以继续查。
   const blockingNote = !ready && (summary.blocking?.length || issues.length) ? '有不能靠说明放行的问题（' + [...(summary.blocking ?? []).map(item => item.field + ' ' + item.count + ' 条'), ...(issues.length ? ['issues ' + issues.length + ' 条'] : [])].join('、') + '）：文字被隐藏或裁掉、图片被拉伸、小屏下没有缩放、元素找不到都是用户一眼能看到的缺陷，必须修复后重新 compare（这类问题没清完时不受三轮限制，最多六轮）。' : ''
-  const full = { stage: 'compare' as const, generatedAt: new Date().toISOString(), round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences, summary, layout }
+  const pageNote = pageCompare ? '整页图片对比相似度 ' + pageCompare.similarity + (pageCompare.regions.length ? '，不一致最集中的区块：' + pageCompare.regions.slice(0, 5).map(region => region.name + '（' + region.nodeId + '，' + Math.round(region.ratio * 100) + '%）').join('、') + '；并排对照图 ' + pageCompare.sideImage : '') + '。' : ''
+  const full = { stage: 'compare' as const, generatedAt: new Date().toISOString(), round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences, summary, layout, ...(pageCompare ? { page: pageCompare } : {}) }
   await writeJsonAtomic(root, COMPARE_REPORT_PATH, full)
-  return { stage: 'compare', ready, round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, layout, report: COMPARE_REPORT_PATH, next: blockingNote + next }
+  return { stage: 'compare', ready, round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, layout, ...(pageCompare ? { page: pageCompare } : {}), report: COMPARE_REPORT_PATH, next: blockingNote + pageNote + next }
 }
 
 /** 预览图的像素宽度（MasterGo 按节点实际尺寸渲染，1 倍导出时即设计宽度）；读不到返回 undefined。 */

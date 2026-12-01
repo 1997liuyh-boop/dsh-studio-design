@@ -19,7 +19,7 @@ import { playwrightDriver } from './interact.ts'
 import { installComponents, locateRegistry, type InstallReport } from './install.ts'
 import { MANIFEST_PATH, manifestSummary, preRead, requestedWholeImages, reusableManifest } from './reader.ts'
 import { declaredFontFamilies } from './anomalies.ts'
-import { fetchSectionGeometry } from './magicGeometry.ts'
+import { fetchDesignDsl, fetchSectionGeometry } from './magicGeometry.ts'
 import type { PromptMapping } from './componentMap.ts'
 import { loadKnowledge } from './knowledge.ts'
 import { resolveMapping } from './knowledgeMapping.ts'
@@ -259,7 +259,9 @@ export async function apply(ctx: Host): Promise<void> {
           // 不经过 Magic 适配器：它的服务说明超过宿主上限会连不上，说明内容进入会话后还会和工作室的流程打架。读不到只是少了这层校正，原因写进 manifest.geometry。
           const token = config.mastergoToken
           const safeGeometry = token && source.fileId && source.nodeId ? () => fetchSectionGeometry({ fileId: source.fileId, layerId: source.nodeId!, token, signal }) : undefined
-          const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source, readVariables: !mismatch, frames, request, geometry: safeGeometry, declaredFonts: declaredFontFamilies(Object.values(project.config).filter((value): value is string => typeof value === 'string')), wholeImageNodes: requestedWholeImages(request) })
+          // 整份设计数据：同一个令牌、同一个站点，多一次请求（一张活动页约十几秒）。读到了就不再单独请求区块坐标；读不到退回区块坐标。
+          const safeDsl = token && source.fileId && source.nodeId ? () => fetchDesignDsl({ fileId: source.fileId, layerId: source.nodeId!, token, signal }) : undefined
+          const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source, readVariables: !mismatch, frames, request, geometry: safeGeometry, dsl: safeDsl, declaredFonts: declaredFontFamilies(Object.values(project.config).filter((value): value is string => typeof value === 'string')), wholeImageNodes: requestedWholeImages(request) })
           if (!result.ok) { preReadIssue = result.issue; return undefined }
           await seals.seal(project.root)
           return result.manifest

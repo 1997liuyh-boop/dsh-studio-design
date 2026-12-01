@@ -64,6 +64,21 @@ export interface NodeSpec {
   rotate?: number
   /** 这个图片节点的导出文件已是裁切（旋转）后的可见区：宽高、left / top 已改成可见区的值，照它摆放，不旋转、不放大。 */
   flattened?: true
+  /** 以下字段来自设计数据（需要个人访问令牌），导出结构里没有。 */
+  /** 整页绝对包围盒 [x, y, 宽, 高]，相对设计稿根节点左上角。 */
+  pageBox?: [number, number, number, number]
+  /** 文字描边：稿面的描边画在字形边缘的外侧 / 内侧 / 居中。CSS 用 -webkit-text-stroke 加 paint-order: stroke fill，外侧描边的线宽写两倍。 */
+  textStroke?: { width: number; align: 'inside' | 'outside' | 'center'; color?: string }
+  /** 形状与容器的描边：稿面的描边不占布局。内侧用 inset 的 box-shadow 或 outline-offset 负值，外侧用 outline 或 box-shadow；写成 border 要同时扣掉内边距。 */
+  stroke?: { width: number; align: 'inside' | 'outside' | 'center'; color?: string; dashed?: true }
+  /** 节点带镜像翻转；导出的图形文件已包含翻转。 */
+  mirror?: true
+  /** 混合模式。 */
+  blend?: string
+  /** 这个组被一个蒙版形状裁切：shape 为 rect / ellipse 时用 overflow-hidden 加圆角还原（fill 是蒙版自己的底色），path 时用节点整图。box 相对本节点。 */
+  maskedBy?: { id: string; shape: 'rect' | 'ellipse' | 'path'; box: [number, number, number, number]; radius?: string; fill?: string }
+  /** 组件实例对应的组件名。 */
+  component?: string
 }
 
 /**

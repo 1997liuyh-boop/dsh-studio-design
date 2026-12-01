@@ -19,6 +19,7 @@ interface Page {
   addStyleTag(options: { content: string }): Promise<unknown>
   waitForTimeout(ms: number): Promise<void>
   locator(selector: string): Locator
+  screenshot(options: object): Promise<Buffer>
   close(): Promise<void>
 }
 interface Browser { newContext(options: object): Promise<{ newPage(): Promise<Page> }>; close(): Promise<void> }
@@ -148,6 +149,8 @@ function collect(input: { attribute: string; ids: string[] }): Record<string, Me
         padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
         opacity: style.opacity, boxShadow: convert.colors(style.boxShadow), backgroundImage: convert.colors(style.backgroundImage), textOverflow: style.textOverflow, whiteSpace: style.whiteSpace,
         lineClamp: (style as CSSStyleDeclaration & { webkitLineClamp?: string }).webkitLineClamp || 'none',
+        textStrokeWidth: (style as CSSStyleDeclaration & { webkitTextStrokeWidth?: string }).webkitTextStrokeWidth || '0px',
+        textStrokeColor: convert.rgb((style as CSSStyleDeclaration & { webkitTextStrokeColor?: string }).webkitTextStrokeColor || ''),
         display: style.display, position: style.position, flexDirection: style.flexDirection, rowGap: style.rowGap, columnGap: style.columnGap,
       },
     }
@@ -209,6 +212,16 @@ export function playwrightMeasurer(options: { module: string; signal?: AbortSign
         options.signal?.throwIfAborted()
         measured.set(block.nodeId, await page.evaluate(collect, { attribute: 'data-design', ids: block.ids }))
       }
+      // 整页截图：在任何区块截图之前截，页面还没有被滚动过；连同页面根的矩形一起返回，compare 按它裁出设计稿对应的范围。
+      let pageShot: { image: Buffer; root?: MeasuredNode['rect'] } | undefined
+      if (job.pageShot) {
+        try {
+          options.signal?.throwIfAborted()
+          await page.evaluate(resetScroll)
+          const root = (await page.evaluate(collect, { attribute: 'data-design', ids: [job.pageShot.rootId] }))[job.pageShot.rootId]
+          pageShot = { image: await page.screenshot({ type: 'png', fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css', timeout }), ...(root ? { root: root.rect } : {}) }
+        } catch (error) { warnings.push('整页截图失败，整页图片对比没有做：' + (error instanceof Error ? error.message : String(error)).slice(0, 200)) }
+      }
       for (const block of job.blocks) {
         options.signal?.throwIfAborted()
         const nodes = measured.get(block.nodeId)!
@@ -257,7 +270,7 @@ export function playwrightMeasurer(options: { module: string; signal?: AbortSign
           narrow = { width: job.narrow.width, nodes: await page.evaluate(collect, { attribute: 'data-design', ids: job.narrow.ids }), documentWidth: await page.evaluate(contentWidth) }
         } catch (error) { warnings.push('小屏复测没有完成：' + (error instanceof Error ? error.message : String(error))) }
       }
-      return { blocks, warnings, ...(layout ? { page: layout } : {}), ...(narrow ? { narrow } : {}) }
+      return { blocks, warnings, ...(layout ? { page: layout } : {}), ...(narrow ? { narrow } : {}), ...(pageShot ? { pageShot } : {}) }
     } finally {
       options.signal?.removeEventListener('abort', abort)
       await browser.close().catch(() => {})

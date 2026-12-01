@@ -8,13 +8,18 @@
 import type { BlockAsset, DesignNode } from './reader.ts'
 import { paddingOf, pxValue, styleProperty } from './spec.ts'
 import { placeTree, type Box, type Placed } from './geometry.ts'
+import { maskOf, maskShape, type DesignTreeNode } from './designDsl.ts'
 
-export type AnomalyKind = 'unpositioned' | 'misplaced' | 'flattened-bitmap' | 'mask-lost' | 'border-squeeze' | 'custom-font' | 'occluded'
+export type AnomalyKind = 'unpositioned' | 'misplaced' | 'flattened-bitmap' | 'mask-lost' | 'border-squeeze' | 'text-stroke' | 'custom-font' | 'occluded'
 
 export interface Anomaly {
   kind: AnomalyKind
   nodeId: string
   name?: string
+  /** 语义别名：图层名是自动生成的时，按内容与角色起的名字。 */
+  alias?: string
+  /** 同一条异常涉及多个节点时的全部节点 ID（最多 24 个）。 */
+  nodes?: string[]
   /** 所在的预读区块（节点自己是区块时就是它）。 */
   block?: string
   /** 发生了什么，带具体数值。 */
@@ -44,6 +49,8 @@ export interface AnomalyInput {
   geometry?: GeometryMap
   /** 项目里已经用 @font-face 声明的字体族；没有传时所有非系统字体都算缺失。 */
   declaredFonts?: readonly string[]
+  /** 设计数据的节点树（需要个人访问令牌）：有它时蒙版与文字描边按真实数据判断，不靠图层名猜。 */
+  tree?: ReadonlyMap<string, DesignTreeNode>
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10
@@ -157,8 +164,44 @@ export function detectAnomalies(input: AnomalyInput): Anomaly[] {
     if (!node.id || node.id === rootId || masks.has(node.id)) return
     if (/蒙版|mask/i.test(node.name ?? '') || clippers.has(node.id)) masks.set(node.id, { node, block })
   }
-  walk(input.root, node => considerMask(node, node.id ? blockOf(node.id) : undefined))
-  for (const block of input.blocks) if (block.tree) walk(block.tree, node => considerMask(node, block.nodeId))
+  if (!input.tree) {
+    walk(input.root, node => considerMask(node, node.id ? blockOf(node.id) : undefined))
+    for (const block of input.blocks) if (block.tree) walk(block.tree, node => considerMask(node, block.nodeId))
+  }
+  // 有设计数据：蒙版是哪一个节点、什么形状、有没有自己的底色都是确定的。矩形与正圆用 CSS 就能裁，不必整图；只有不规则路径才需要。
+  const treeTexts = (node: DesignTreeNode): string[] => node.kind === 'text' ? [node.text ?? ''] : (node.children ?? []).flatMap(treeTexts)
+  for (const [id, group] of input.tree ?? []) {
+    if (group.id !== id || id === rootId) continue
+    const mask = maskOf(group)
+    if (!mask) continue
+    const shape = maskShape(mask), inside = treeTexts(group).filter(Boolean)
+    const size = mask.box.width + '×' + mask.box.height
+    const css = shape !== 'path'
+    anomalies.push({
+      kind: 'mask-lost', nodeId: id, name: group.name, block: blockOf(id),
+      detail: '「' + group.name + '」被蒙版「' + mask.name + '」裁切：蒙版是' + (shape === 'rect' ? '矩形' : shape === 'ellipse' ? '圆形' : '不规则路径') + '（' + size + (mask.radius ? '，圆角 ' + mask.radius : '') + (mask.fill ? '，自带底色 ' + mask.fill : '') + '），导出里没有它' + (inside.length ? '；组内有 ' + inside.length + ' 段文字' : '；组内没有文字'),
+      fix: css ? '给这个组对应的元素写 ' + size + ' 的盒子加 overflow-hidden' + (shape === 'ellipse' ? ' 与 rounded-full' : mask.radius ? ' 与圆角 ' + mask.radius : '') + (mask.fill ? '，底色 ' + mask.fill : '') + '，内容按各自的位置放进去；不需要整图'
+        : inside.length ? '形状不规则，CSS 裁不出来：图形部分用节点整图铺底，文字叠在上面' : '形状不规则，CSS 裁不出来：用工作室导出的节点整图整体实现',
+      ...(!css && !inside.length ? { wholeImage: 'recommended' as const } : {}),
+    })
+  }
+  // 文字描边：导出结构里完全没有。同一种描边的文字合成一条。
+  const strokes = new Map<string, DesignTreeNode[]>()
+  for (const [id, node] of input.tree ?? []) {
+    if (node.id !== id || node.kind !== 'text' || !node.stroke) continue
+    const key = [node.stroke.width, node.stroke.align, node.stroke.color ?? ''].join('|')
+    strokes.set(key, [...(strokes.get(key) ?? []), node])
+  }
+  for (const group of strokes.values()) {
+    const stroke = group[0]!.stroke!
+    const samples = [...new Set(group.map(node => (node.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 10)).filter(Boolean))].slice(0, 4)
+    anomalies.push({
+      kind: 'text-stroke', nodeId: group[0]!.id, name: group[0]!.name, block: blockOf(group[0]!.id), nodes: group.slice(0, 24).map(node => node.id),
+      detail: group.length + ' 段文字带 ' + stroke.width + 'px ' + (stroke.align === 'outside' ? '外' : stroke.align === 'inside' ? '内' : '居中') + '描边' + (stroke.color ? '（' + stroke.color + '）' : '') + '，如「' + samples.join('」「') + '」；导出结构里没有描边，照导出写出来是没有描边的字',
+      fix: stroke.align === 'outside' ? '写 -webkit-text-stroke: ' + stroke.width * 2 + 'px ' + (stroke.color ?? '描边色') + ' 加 paint-order: stroke fill（外描边的线宽写两倍，填充盖住内侧一半）；用节点整图实现的装饰文字不用再写'
+        : '写 -webkit-text-stroke: ' + stroke.width + 'px ' + (stroke.color ?? '描边色') + (stroke.align === 'inside' ? '（CSS 画不出纯内描边，按居中描边近似，并在实现清单注明）' : '') + '；用节点整图实现的装饰文字不用再写',
+    })
+  }
   for (const [id, entry] of masks) {
     // 展开后的结构优先：区块导出里才有实例内部与完整子树。
     const expanded = input.blocks.map(block => block.tree && find(block.tree, id)).find(Boolean) ?? entry.node
@@ -308,7 +351,7 @@ export function detectAnomalies(input: AnomalyInput): Anomaly[] {
     const covers = input.blocks.flatMap(block => block.assets.filter(asset => ids.has(block.nodeId) || (asset.usedBy !== undefined && ids.has(asset.usedBy))).map(asset => asset.path))
     if (covers.length) anomaly.covers = [...new Set(covers)]
   }
-  const order: AnomalyKind[] = ['unpositioned', 'misplaced', 'flattened-bitmap', 'mask-lost', 'border-squeeze', 'custom-font', 'occluded']
+  const order: AnomalyKind[] = ['unpositioned', 'misplaced', 'flattened-bitmap', 'mask-lost', 'border-squeeze', 'text-stroke', 'custom-font', 'occluded']
   return anomalies.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
 }
 

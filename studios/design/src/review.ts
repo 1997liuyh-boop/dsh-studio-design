@@ -598,8 +598,10 @@ export class Reviews {
         const checklist = await readOptional(root, 'docs/design/implementation-checklist.md') ?? ''
         const remaining = /##\s*(?:[一二三四五六七八九十\d]+[、.．]\s*)?剩余差异[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m.exec(checklist)?.[1] ?? ''
         for (const block of last.blocks) {
-          const unexplained = block.status !== 'ok' || block.failures > 0 || (block.pixel !== undefined && block.pixel.similarity < 0.9)
-          if (unexplained && !remaining.includes(block.nodeId) && !remaining.includes(block.name)) issues.push('审计未通过且未说明：区块「' + block.name + '」（' + block.nodeId + '）' + (block.status !== 'ok' ? '状态 ' + block.status : block.failures + ' 条失败' + (block.pixel ? '，相似度 ' + block.pixel.similarity : '')) + '；修复后重查，或把原因写进清单「四、剩余差异」')
+          // 有整页图片对比时用它在这个区块盒子里的结果：逐区块的隔离预览图是单个图层的渲染，页面上叠着别的内容时天然对不上。
+          const similarity = block.page?.similarity ?? block.pixel?.similarity
+          const unexplained = block.status !== 'ok' || block.failures > 0 || (similarity !== undefined && similarity < 0.9)
+          if (unexplained && !remaining.includes(block.nodeId) && !remaining.includes(block.name)) issues.push('审计未通过且未说明：区块「' + block.name + '」（' + block.nodeId + '）' + (block.status !== 'ok' ? '状态 ' + block.status : block.failures + ' 条失败' + (similarity !== undefined ? '，相似度 ' + similarity : '')) + '；修复后重查，或把原因写进清单「四、剩余差异」')
         }
       }
     }
