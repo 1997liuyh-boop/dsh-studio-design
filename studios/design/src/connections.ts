@@ -3,8 +3,16 @@ import type { ConnectionSpec, ConnectionStatus } from './types.ts'
 /** Cordis 子插件拥有 MCP 传输；工作室不实现自己的 JSON-RPC。 */
 export interface McpFiber { await(): Promise<unknown>; dispose(): Promise<unknown> }
 export type StartMcp = (config: Record<string, unknown>) => Promise<McpFiber>
-const mastergoReaders = ['get_frontend_code', 'get_selection_node', 'get_selection_code', 'mcp_getDsl', 'mcp_getD2c']
-const mastergoTools = [...mastergoReaders, 'get_screenshot', 'get_selection_image', 'get_variables', 'agent_sync_design']
+/**
+ * 能读取设计稿的工具。前三个是本机画布（Vibe）适配器的；其余是 Magic 适配器的。
+ * Magic 的工具名自带 mcp__ 前缀（适配器的 tools/list 返回 mcp__getDsl、mcp__getDesignSections……，
+ * 宿主登记成 mcp__design_mastergo__mcp__getDsl）；以前这里写成单下划线的 mcp_getDsl，一个也对不上，
+ * 连接明明成功却报「MCP 未提供设计读取工具」。设了 MG_NO_PREFIX 的适配器没有前缀，一并认。
+ */
+const mastergoReaders = ['get_frontend_code', 'get_selection_node', 'get_selection_code',
+  'mcp__getDesignSections', 'mcp__getDsl', 'mcp__getD2c', 'mcp__getPageLayers', 'getDesignSections', 'getDsl', 'getD2c', 'getPageLayers', 'mcp_getDsl', 'mcp_getD2c']
+const mastergoTools = [...mastergoReaders, 'get_screenshot', 'get_selection_image', 'get_variables', 'agent_sync_design',
+  'mcp__getMeta', 'mcp__extractSvg', 'mcp__applyDesign', 'mcp__getComponentLink', 'mcp__getExportList', 'mcp__downloadExportAssets', 'mcp__renderLayers', 'extractSvg', 'applyDesign', 'getComponentLink']
 const toolName = (name: string, tool: string) => 'mcp__design_' + name + '__' + tool
 /**
  * 工具调用超时：MasterGo 读取整页或大区块时桌面端解析常超过 60 秒（1920×5989 的首页节点实测 1–3 分钟），
