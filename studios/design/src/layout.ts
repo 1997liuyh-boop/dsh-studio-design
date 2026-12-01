@@ -56,7 +56,7 @@ const COLLAPSED_WEIGHT = 550
  * 上面某个区块高了 40px，下面所有区块都会低 40px，但它们与上方区块的间距没变，就只在出问题的地方报一次。
  * @param rootMeasured 实现页面上是否找到了标记设计稿根节点的元素；没有时坐标相对文档左上角，整体纵向偏移只作提示。
  */
-export function compareLayout(blocks: readonly PlacedBlock[], options: { tolerance: number; rootMeasured: boolean; rootId: string }): LayoutOutcome {
+export function compareLayout(blocks: readonly PlacedBlock[], options: { tolerance: number; rootMeasured: boolean; rootId: string; /** 页面根下的区块大多是绝对定位、互相叠放（活动页、运营页）：纵向直接比到页面顶部的距离，不比「与上方区块的间距」。 */ absolute?: boolean }): LayoutOutcome {
   const { tolerance } = options
   const differences: Difference[] = []
   if (!blocks.length) return { differences, offset: { x: 0, y: 0 }, compared: 0 }
@@ -65,7 +65,19 @@ export function compareLayout(blocks: readonly PlacedBlock[], options: { toleran
   const offset = { x: 0, y: options.rootMeasured ? 0 : round1(sorted[0]!.actual.y - sorted[0]!.design.y) }
   if (Math.abs(offset.y) > tolerance) differences.push({ block: sorted[0]!.nodeId, node: options.rootId, name: '整页', field: 'page-y', expected: '第一个区块距页面顶部 ' + px(sorted[0]!.design.y), actual: px(sorted[0]!.actual.y) + '（页面整体比稿面低 ' + px(offset.y) + '：稿面之外的内容，如布局里的公共头部；给对应设计稿根节点的元素加 data-design="' + options.rootId + '" 后按它对齐，这条提示才会变成确定的结论）', delta: Math.abs(offset.y), level: 'hint', weight: 0 })
   const overlap = (a: Rect, b: Rect) => Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)
-  for (const block of sorted) {
+  // 叠放的页面里「正上方的区块」没有意义：一个区块错位，所有以它为参照的区块都会被连带报错，稿面与页面取到的参照还可能不是同一个。
+  // 这时每个区块各自对页面顶部比；多个区块偏了同样的距离时合并成一条。
+  if (options.absolute) {
+    const moved = sorted.map(block => ({ block, signed: round1(block.actual.y - offset.y - block.design.y) })).filter(item => Math.abs(item.signed) > tolerance)
+    const byDelta = new Map<number, typeof moved>()
+    for (const item of moved) { const key = Math.round(item.signed); byDelta.set(key, [...(byDelta.get(key) ?? []), item]) }
+    for (const items of byDelta.values()) {
+      const first = items[0]!, delta = Math.abs(first.signed)
+      if (items.length >= 3) differences.push({ block: first.block.nodeId, node: options.rootId, name: '整页', field: 'page-y', expected: items.length + ' 个区块到页面顶部的距离（如「' + first.block.name + '」距顶 ' + px(first.block.design.y) + '）', actual: '一致偏' + (first.signed > 0 ? '下' : '上') + ' ' + px(delta) + '（' + items.slice(0, 4).map(item => item.block.name).join('、') + (items.length > 4 ? ' 等' : '') + '：它们共同的定位容器位置不对，或页面根上方多了 / 少了内容）', delta: round1(delta), signed: first.signed, level: 'fail', weight: LAYOUT_WEIGHT + delta + 20, count: items.length, nodes: items.slice(0, 12).map(item => item.block.nodeId) })
+      else for (const item of items) differences.push({ block: item.block.nodeId, node: item.block.nodeId, name: item.block.name, field: 'page-y', expected: '距页面顶部 ' + px(item.block.design.y), actual: px(item.block.actual.y - offset.y) + '（偏' + (item.signed > 0 ? '下' : '上') + ' ' + px(Math.abs(item.signed)) + '：它是绝对定位的区块，top 直接取稿面的值）', delta: round1(Math.abs(item.signed)), signed: item.signed, level: 'fail', weight: LAYOUT_WEIGHT + Math.abs(item.signed) })
+    }
+  }
+  else for (const block of sorted) {
     // 正上方的区块：底边不低于当前区块顶边（留容差）、水平方向有交叠，取底边最靠下的一个。
     let above: PlacedBlock | undefined
     for (const other of sorted) {

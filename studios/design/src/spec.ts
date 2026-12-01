@@ -62,6 +62,8 @@ export interface NodeSpec {
   z?: number
   /** 旋转角度（deg）。 */
   rotate?: number
+  /** 这个图片节点的导出文件已是裁切（旋转）后的可见区：宽高、left / top 已改成可见区的值，照它摆放，不旋转、不放大。 */
+  flattened?: true
 }
 
 /**

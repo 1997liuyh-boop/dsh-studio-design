@@ -13,6 +13,7 @@ import { resolveMapping } from './knowledgeMapping.ts'
 import type { Knowledge } from './knowledge.ts'
 import { UNSEALED_MANIFEST } from './manifestSeal.ts'
 import type { ComponentLibrary } from './library.ts'
+import { unitIssues, type UnitPlan } from './unit.ts'
 
 /** 需求里「允许自定义 <节点名>」声明的节点：只有这些节点可以把映射命中的实例登记为 custom。 */
 export function customAllowances(request: string): string[] {
@@ -56,8 +57,43 @@ function nodeNames(manifest: Manifest | null, node: string): string {
   return [node, ...(manifest?.blocks.flatMap(block => [block, ...(block.spec ?? [])]).filter(item => refersTo('nodeId' in item ? item.nodeId : item.id)).map(item => item.name ?? '') ?? [])].join(' ')
 }
 
-function manifestAssets(manifest: Manifest | null): string[] {
-  return [...new Set(manifest?.blocks.filter(block => block.status === 'ok').flatMap(block => block.assets.filter(asset => ['icon', 'image', 'shape'].includes(asset.kind)).map(asset => asset.path)) ?? [])]
+/**
+ * 必须登记使用的导出素材。两类可以不登记：被完全遮住的图层的素材（稿面上看不到，不用实现），
+ * 以及已经用节点整图整体实现的节点里的碎片素材（登记了那张整图即可）。
+ * 以前这两类也被要求逐个登记，结果是为了过登记把遮住的旧图做成隐藏层、有整图不敢用。
+ * @param registered 本次计划登记的导出素材路径。
+ */
+export function manifestAssets(manifest: Manifest | null, registered: readonly string[] = []): string[] {
+  const exempt = new Set<string>()
+  for (const anomaly of manifest?.anomalies ?? []) if (anomaly.kind === 'occluded') for (const path of anomaly.covers ?? []) exempt.add(path)
+  for (const whole of manifest?.wholeImages ?? []) if (whole.image && registered.includes(whole.image)) for (const path of whole.covers ?? []) exempt.add(path)
+  return [...new Set(manifest?.blocks.filter(block => block.status === 'ok').flatMap(block => block.assets.filter(asset => ['icon', 'image', 'shape'].includes(asset.kind)).map(asset => asset.path)) ?? [])].filter(path => !exempt.has(path))
+}
+
+/** 按节点 ID 批量写出的样式规则数：超过这个数就是把导出 HTML 整树转写成了页面。 */
+const TRANSPILED_RULES = 20
+
+/**
+ * 实现文件对照数据异常的检查：整树转写、把没有坐标的节点藏起来、对已裁切位图再旋转或拉伸。
+ * @param flattened 已裁切位图在页面里的引用路径。
+ * @param unpositioned 导出里没有坐标的节点 ID。
+ */
+export function anomalyIssues(file: string, source: string, flattened: readonly string[], unpositioned: readonly string[]): string[] {
+  const issues: string[] = []
+  const code = source.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '')
+  const styled = [...code.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].flatMap(match => [...match[1]!.matchAll(/\[data-(?:node-id|design)(?:[~|^$*]?=)[^\]]*\]\s*(?:,|\{)/g)]).length
+  if (styled > TRANSPILED_RULES) issues.push(file + '：样式里有 ' + styled + ' 条按节点 ID 写的规则（[data-node-id="…"] / [data-design="…"]）：这是把导出 HTML 整树转写成页面。导出结构没有蒙版、描边与实例位置，转写会把它的缺口原样带进页面；按区块写组件，数值取规格表与数据异常清单')
+  for (const [tag] of code.matchAll(/<[A-Za-z][^>]*\sdata-design="([^"]+)"[^>]*>/g)) {
+    const id = /data-design="([^"]+)"/.exec(tag)![1]!
+    if (/\shidden(?=[\s/>=])|v-show="false"|display:\s*none|class="[^"]*\bhidden\b/.test(tag) && unpositioned.includes(id)) issues.push(file + '：节点 ' + id + ' 被隐藏。它在稿面上是显示的，只是导出里没有坐标：按数据异常清单给出的位置摆放；清单没有给位置时保留可见并在实现清单登记待补，不得隐藏或删除')
+  }
+  for (const [, attrs] of code.matchAll(/<img\b([^>]*)>/g)) {
+    const src = /\bsrc="([^"]*)"/.exec(attrs!)?.[1] ?? ''
+    if (!flattened.includes(src)) continue
+    if (/(?:^|[\s"'])-?rotate-|\brotate\(/.test(attrs!)) issues.push(file + '：' + src + ' 的导出文件已经是旋转并裁切后的结果，不能再加 rotate；按数据异常清单给出的盒子摆放')
+    if (/\bobject-cover\b|object-fit:\s*cover/.test(attrs!)) issues.push(file + '：' + src + ' 的导出文件已经是裁切后的可见区，不要用 object-cover 铺到原始盒子上；宽高取文件自身的像素（规格表已改成这组值）')
+  }
+  return issues
 }
 
 function rows(value: unknown, name: string, max: number): Record<string, unknown>[] {
@@ -280,7 +316,7 @@ export class Reviews {
    *   并在 check 里执行知识库的模板用法规则。不传时只按映射表核对（单元测试与没有知识库的环境）。
    * @param library 取本次任务的组件库模式（design_workspace 决定并记在会话上，没有时回退到项目设置）；不传按使用 Reborn 处理。
    */
-  constructor(private readonly seals?: ManifestVerifier, private readonly knowledge?: () => Promise<Knowledge | undefined>, private readonly library?: (owner: object, root: string) => Promise<ComponentLibrary | undefined> | ComponentLibrary | undefined) {}
+  constructor(private readonly seals?: ManifestVerifier, private readonly knowledge?: () => Promise<Knowledge | undefined>, private readonly library?: (owner: object, root: string) => Promise<ComponentLibrary | undefined> | ComponentLibrary | undefined, /** 取本次任务的基础单位（design_workspace 决定并记在会话上）；没有时不做单位核对。 */ private readonly unit?: (owner: object) => UnitPlan | undefined) {}
 
   /** 本次任务是否不使用组件库：是的话跳过映射表、知识库与 Reborn 用法的核对，换成原生写法的检查。 */
   private async plain(owner: object, root: string): Promise<boolean> { return (await this.library?.(owner, root)) === 'none' }
@@ -368,7 +404,8 @@ export class Reviews {
     }
     for (const row of rows(input.assets ?? [], '素材', 200)) {
       const node = requiredText(row.node), exported = localPath(row.exported), used = localPath(row.used)
-      if (screenshotName.test(exported)) { issues.push(node + '：截图不能充当原始素材'); continue }
+      // 工作室按节点导出的整图不是「从截图里裁的」：它是那个节点自己的渲染，可以登记为素材。
+      if (screenshotName.test(exported) && !manifest?.wholeImages?.some(whole => whole.image === exported)) { issues.push(node + '：截图不能充当原始素材'); continue }
       try { assets.push({ node, exported, used, digest: await digest(root, exported) }) }
       catch (error) { issues.push(node + '：' + (error instanceof Error ? error.message : '无法读取导出素材')) }
     }
@@ -377,7 +414,14 @@ export class Reviews {
     if (manifest) {
       const mentioned = requirements.map(item => item.node).join('\n')
       for (const block of manifest.blocks) if (block.status === 'ok' && !mentioned.includes(block.nodeId) && !mentioned.includes(block.name)) warnings.push('预读区块未登记映射：' + block.name + '（' + block.nodeId + '）')
-      for (const path of manifestAssets(manifest)) if (!assets.some(item => item.exported === path)) issues.push('原始素材未登记使用：' + path + '；不得用相似图标或自绘图形替代')
+      for (const path of manifestAssets(manifest, assets.map(item => item.exported))) if (!assets.some(item => item.exported === path)) issues.push('原始素材未登记使用：' + path + '；不得用相似图标或自绘图形替代')
+      // 数据异常：应当整体出图的节点必须登记并使用工作室导出的整图；导出里没有坐标的节点必须有登记，不能悄悄略过。
+      for (const whole of manifest.wholeImages ?? []) {
+        if (whole.reason === 'recommended' && whole.status === 'ok' && whole.image && !assets.some(item => item.exported === whole.image)) issues.push('节点 ' + whole.nodeId + (whole.name ? '「' + whole.name + '」' : '') + ' 应当用节点整图 ' + whole.image + ' 整体实现（蒙版与合成效果用 CSS 还原不出来）：在 assets 里登记它（exported 填这个路径），页面按 ' + whole.width + '×' + whole.height + ' 的盒子摆放；登记后它里面的碎片素材不必再逐个登记')
+      }
+      for (const anomaly of manifest.anomalies ?? []) {
+        if (anomaly.kind === 'unpositioned' && !requirements.some(item => refersTo(item.node, anomaly.nodeId))) issues.push('节点 ' + anomaly.nodeId + (anomaly.name ? '「' + anomaly.name + '」' : '') + ' 在导出里没有坐标，但稿面上是显示的：在 requirements 里登记它落在哪个文件、用什么实现，' + (anomaly.placement ? '位置按数据异常清单给出的 left ' + anomaly.placement.left + ' / top ' + anomaly.placement.top : '位置待补时在实现清单登记') + '；不得删除或隐藏')
+      }
       // 稿面有位图（图片节点或图片填充）时，图片统一用 reborn-image：必须登记，工作室才会安装并在 check / compare 核对。
       const bitmaps = plain ? [] : manifest.blocks.flatMap(block => (block.spec ?? []).filter(node => node.bitmap).map(node => node.id))
       if (bitmaps.length && !requirements.some(item => item.component === 'reborn-image')) issues.push('稿面有 ' + bitmaps.length + ' 个位图节点（如 ' + bitmaps.slice(0, 3).join('、') + '），需登记 reborn-image（node 填其中一个节点 ID，file 填使用它的组件）；位图不用原生 img 或 CSS 背景图')
@@ -413,7 +457,7 @@ export class Reviews {
     const issues: string[] = [], warnings: string[] = [], templates = new Map<string, string>(), sources: string[] = [], originals = new Map<string, string>()
     const plain = await this.plain(owner, root)
     const manifest = await readManifest(root, this.seals)
-    for (const path of manifestAssets(manifest)) if (!plan.assets.some(item => item.exported === path)) issues.push('预读素材未登记：' + path + '，请重新 plan')
+    for (const path of manifestAssets(manifest, plan.assets.map(item => item.exported))) if (!plan.assets.some(item => item.exported === path)) issues.push('预读素材未登记：' + path + '，请重新 plan')
     const clippedExports = new Set(manifest?.blocks.flatMap(block => block.assets.filter(asset => asset.clipped).map(asset => asset.path)) ?? [])
     const clippedReferences = plan.assets.filter(asset => clippedExports.has(asset.exported)).map(asset => asset.used.replace(/^public\//, '/').replaceAll('\\', '/'))
     // 裁切 / 缩略导出：登记了它却没登记预读补导出的全图，算问题；页面引用它时不得拉伸。
@@ -450,6 +494,14 @@ export class Reviews {
       const mapped = await mappingIssues(root, manifest, templates, await this.mapping(root, manifest))
       issues.push(...mapped.issues); warnings.push(...mapped.warnings)
     }
+    // 数据异常：整树转写导出 HTML、把没有坐标的节点藏起来、对已裁切位图再旋转或拉伸。
+    const usedPath = (exported: string) => plan.assets.filter(asset => asset.exported === exported).map(asset => asset.used.replace(/^public\//, '/').replaceAll('\\', '/'))
+    const flattenedReferences = manifest?.blocks.flatMap(block => block.assets.filter(asset => asset.flattened).flatMap(asset => usedPath(asset.path))) ?? []
+    const unpositioned = manifest?.anomalies?.filter(anomaly => anomaly.kind === 'unpositioned').map(anomaly => anomaly.nodeId) ?? []
+    for (const [file, source] of originals) issues.push(...anomalyIssues(file, source, flattenedReferences, unpositioned))
+    // 基础单位：rpx 任务里的固定像素、只有宽高属性的图片、根字号缩放都算问题（小屏错位的直接原因）。
+    const unitPlan = this.unit?.(owner)
+    if (unitPlan) for (const [file, source] of originals) issues.push(...unitIssues(file, source, unitPlan))
     // Reborn 知识库的模板用法规则（与 MCP 的 check_usage 同一实现）：不存在的 ui 键、不合法的枚举取值算问题，
     // 「组件有现成变体却用 ui 覆盖硬改」按规则级别算问题或提醒。取值是否合法已由上面的已安装配置核对过，这里不重复报。
     const knowledge = plain ? undefined : await this.knowledge?.()
@@ -540,6 +592,9 @@ export class Reviews {
       const last = this.compares.get(owner)
       if (!last) issues.push('尚未运行 design_review(stage=compare)：有规格表的页面必须先做几何与像素审计')
       else {
+        // 用户一眼能看到的缺陷不接受「写进剩余差异」：缺字、图片被拉伸、小屏没缩放、元素找不到，以及审计自己报的 issues。
+        const blocking = last.summary.blocking ?? []
+        if (blocking.length || last.issues.length) issues.push('几何审计里有不能靠说明放行的问题：' + [...blocking.map(item => item.field + ' ' + item.count + ' 条'), ...last.issues.slice(0, 3)].join('；') + '。修复后重新运行 design_review(stage=compare)；确实修不了时停止，向用户如实报告本次还原未完成、卡在哪些节点和原因，不要登记为已验收')
         const checklist = await readOptional(root, 'docs/design/implementation-checklist.md') ?? ''
         const remaining = /##\s*(?:[一二三四五六七八九十\d]+[、.．]\s*)?剩余差异[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m.exec(checklist)?.[1] ?? ''
         for (const block of last.blocks) {
@@ -609,7 +664,11 @@ export class Reviews {
     // 门禁：先 plan、check 通过才比对；最多三轮，之后把剩余差异写进清单而不是继续刷轮次。
     if (!this.checked.has(owner)) throw new Error('请先在本会话通过 design_review(stage=check)，再做几何与像素审计')
     const round = (this.rounds.get(owner) ?? 0) + 1
-    if (round > MAX_COMPARE_ROUNDS) throw new Error('几何与像素审计已跑满 ' + MAX_COMPARE_ROUNDS + ' 轮。把仍未消除的差异逐条写进 docs/design/implementation-checklist.md「四、剩余差异」（节点、字段、设计值、实际值、原因），然后调用 design_review(stage=verify)；不要再调用 compare')
+    // 上一轮还有不能靠说明放行的问题时，三轮之后可以继续查，直到清完或到六轮。
+    const previous = this.compares.get(owner)
+    const stillBlocking = !!previous && ((previous.summary.blocking?.length ?? 0) > 0 || previous.issues.length > 0)
+    if (round > MAX_COMPARE_ROUNDS * 2) throw new Error('几何与像素审计已跑满 ' + MAX_COMPARE_ROUNDS * 2 + ' 轮，仍有不能靠说明放行的问题。停止修改，向用户如实报告本次还原未完成、剩下哪些节点和原因；不要调用 verify 登记为已验收')
+    if (round > MAX_COMPARE_ROUNDS && !stillBlocking) throw new Error('几何与像素审计已跑满 ' + MAX_COMPARE_ROUNDS + ' 轮。把仍未消除的差异逐条写进 docs/design/implementation-checklist.md「四、剩余差异」（节点、字段、设计值、实际值、原因），然后调用 design_review(stage=verify)；不要再调用 compare')
     // compare 必须有清单；先按来源核对，再按格式读取
     await readManifest(root, this.seals)
     const manifest = await readManifestForCompare(root)
@@ -617,7 +676,7 @@ export class Reviews {
     if (input.blocks !== undefined && (!Array.isArray(input.blocks) || input.blocks.length > 100)) throw new Error('blocks 需要区块节点 ID 数组')
     const blocks = input.blocks === undefined ? undefined : (input.blocks as unknown[]).map(value => text(value, 128))
     this.rounds.set(owner, round)
-    const result = await runCompare({ root, manifest, url, measurer: options.measurer, round, only: blocks, library: await this.plain(owner, root) ? 'none' : 'reborn' })
+    const result = await runCompare({ root, manifest, url, measurer: options.measurer, round, only: blocks, library: await this.plain(owner, root) ? 'none' : 'reborn', unit: this.unit?.(owner) })
     this.compares.set(owner, result)
     return result
   }

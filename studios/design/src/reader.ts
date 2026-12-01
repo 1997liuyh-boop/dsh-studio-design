@@ -8,7 +8,10 @@ import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type { DesignAgent, ToolCallInput, ToolCallOutcome } from './host.ts'
 import { inside, readOptional } from './project.ts'
-import { blockSpec, type NodeSpec } from './spec.ts'
+import { blockSpec, styleProperty, type NodeSpec } from './spec.ts'
+import { placeTree, visibleRegions } from './geometry.ts'
+import { decodePng } from './compare.ts'
+import { detectAnomalies, type Anomaly, type GeometryMap } from './anomalies.ts'
 import { assembleTree, detectSignals, type DesignSignal } from './signals.ts'
 import { collectStates, stateSection } from './states.ts'
 
@@ -85,6 +88,12 @@ export interface BlockAsset {
   recovery?: string
   /** 原图本身就这么小、是设计稿把它放大到稿面尺寸：实现按 cover 放大即可，check 与 compare 不按拉伸报错。 */
   scaledByDesign?: true
+  /**
+   * 导出文件已经是「可见区域」的合成结果：图片节点被画板或蒙版裁切（可能还带旋转、不透明度），MasterGo 导出的位图已经裁好、转好，
+   * 但导出 HTML 的样式仍是裁切前的原始几何（原始宽高、rotate、opacity）。照样式写会被二次旋转并拉伸。
+   * 实现时按这里的盒子摆放：left / top 相对 basis 节点，宽高取文件自身的像素（即可见区，不缩放）；不写 rotate，不用 cover 放大；opacityBaked 为 true 时不再写 opacity。
+   */
+  flattened?: { basis: string; left: number; top: number; width: number; height: number; /** 把它裁成这样的祖先节点。 */ clippedBy: string; /** 旋转已经画进文件。 */ rotated?: true; /** 不透明度已经画进文件的透明通道。 */ opacityBaked?: true }
 }
 
 export interface BlockRecord extends Block {
@@ -122,7 +131,38 @@ export interface Manifest {
   signals?: DesignSignal[]
   /** 链接或选区指向的是一个放着多块画板的容器时的拆分结果：哪块作默认态、哪些作状态帧、哪些没有读取。 */
   collection?: Collection
+  /**
+   * 数据异常：导出结构里照着写一定会错的地方（没有坐标的实例、写偏的翻转件、已裁切的位图、蒙版、会挤掉文字的描边、专用字体、被完全遮住的图层）。
+   * 每条带发生了什么与怎么处理，实现时逐条处理，plan 会核对。旧版 manifest 没有此字段。
+   */
+  anomalies?: Anomaly[]
+  /** 节点整图：CSS 表达不了或不值得用 div 拼的节点，由工作室按节点导出的整张图。 */
+  wholeImages?: WholeImage[]
+  /** 第二条几何通道（Magic 区块清单）的使用情况：有它时位置以它为准。 */
+  geometry?: { source: 'magic'; status: 'ok' | 'unavailable'; nodes?: number; note?: string }
 }
+
+/** 一个节点的整图。recommended = 应当用它整体实现；optional = 文案固定时用它，文案会变时保留文字。 */
+export interface WholeImage {
+  nodeId: string
+  name?: string
+  reason: 'recommended' | 'optional'
+  /** 项目内的图片路径（2 倍图）；没拿到时为空，status 说明原因。 */
+  image?: string
+  /** 图片像素尺寸。 */
+  pixelWidth?: number
+  pixelHeight?: number
+  /** 稿面盒子尺寸（px）：按它摆放。 */
+  width?: number
+  height?: number
+  /** 用它实现后，子树里不必再单独使用的导出素材。 */
+  covers?: string[]
+  status: 'ok' | 'failed' | 'skipped'
+  note?: string
+}
+
+/** 一次预读最多导出的节点整图数量，每张约 2–3 秒。 */
+export const MAX_WHOLE_IMAGES = 24
 
 /** 多画板容器里的一块画板。base = 作为默认态页面预读；state = 与它同宽的其它页面，作为状态帧；extra = 较小的画板（模块、按钮的变体），没有读取。 */
 export interface Artboard { nodeId: string; name: string; width: number; height: number; role: 'base' | 'state' | 'extra' }
@@ -476,7 +516,8 @@ async function validateExport(root: string, dir: string, htmlFiles: string[]): P
       for (const [, quoted, single] of attributes!.matchAll(/(?:src|href|xlink:href)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) references.add(quoted ?? single ?? '')
     }
     for (const [, quoted, single, plain] of html.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^\s)]*))\s*\)/gi)) references.add(quoted ?? single ?? plain ?? '')
-    for (const match of html.matchAll(/(?:\.\/)?asset\/(?:images|icons|shapes)\/[^"'<>\s)]+/g)) references.add(match[0])
+    // 文件名里可以有括号（「圣诞终稿5)-拷贝-53-580.jpg」）：优先取到素材扩展名为止，取不到扩展名时才在右括号处停下。
+    for (const match of html.matchAll(/(?:\.\/)?asset\/(?:images|icons|shapes)\/(?:[^"'<>\s]*?\.(?:png|jpe?g|webp|gif|svg|avif)(?![\w.-])|[^"'<>\s)]+)/gi)) references.add(match[0])
     for (const raw of references) {
       const reference = raw.replace(/&amp;/g, '&').trim()
       if (!reference || reference.startsWith('#') || reference.startsWith('data:')) continue
@@ -492,13 +533,17 @@ async function validateExport(root: string, dir: string, htmlFiles: string[]): P
 }
 
 /** 扫描一个区块目录：素材像素尺寸对照导出 HTML 的 CSS 尺寸，标出被画布裁掉一侧的图。 */
-export async function scanAssets(root: string, dir: string, htmlFiles: string[]): Promise<BlockAsset[]> {
+export async function scanAssets(root: string, dir: string, htmlFiles: string[], context?: DesignNode): Promise<BlockAsset[]> {
   await validateExport(root, dir, htmlFiles)
   const images = new Map<string, ReturnType<typeof collectImages> extends Map<string, infer V> ? V : never>()
+  // 认已裁切位图要知道图片节点的祖先：先看设计稿根结构（祖先最全），再看区块自己的导出结构（实例内部节点只在这里展开）。
+  const trees: DesignNode[] = context ? [context] : []
   for (const file of htmlFiles) {
     const html = await readOptional(root, file, 4_000_000)
     if (html === null) throw new Error('导出 HTML 已不可读取')
-    for (const [key, value] of collectImages(parseNodeTree(html))) if (!images.has(key)) images.set(key, value)
+    const tree = parseNodeTree(html)
+    trees.push(tree)
+    for (const [key, value] of collectImages(tree)) if (!images.has(key)) images.set(key, value)
   }
   const base = await inside(root, dir)
   const assets: BlockAsset[] = []
@@ -509,6 +554,9 @@ export async function scanAssets(root: string, dir: string, htmlFiles: string[])
     const size = imageSize(await readFile(file), file)
     const usage = images.get(relativeToBlock)
     const asset: BlockAsset = { path: (dir + '/' + relativeToBlock).replaceAll('\\', '/'), kind: kindOf(file), width: size?.width, height: size?.height, cssWidth: usage?.cssWidth, cssHeight: usage?.cssHeight, usedBy: usage?.usedBy }
+    // 文件像素与「图片盒子被祖先裁切后的可见区」一致：导出的是已经裁好（转好）的结果，不是被裁掉半幅，也不是缩略图。
+    if (asset.kind === 'image' && size && usage?.usedBy) asset.flattened = flattenedRegion(size, usage.usedBy, trees, /\.png$/i.test(file) ? await readFile(file) : undefined)
+    if (asset.flattened) { assets.push(asset); continue }
     if (asset.kind === 'image' && size && usage?.cssWidth && size.width + 1 < usage.cssWidth) asset.clipped = usage.position === 'first' ? 'left' : usage.position === 'last' ? 'right' : 'unknown'
     // 位图像素明显小于稿面盒子（任一边不足 90%）：画布裁切或缩略图，记录比例供补导出与拉伸检查。
     if (asset.kind === 'image' && size && usage?.cssWidth && usage.cssHeight) {
@@ -518,6 +566,52 @@ export async function scanAssets(root: string, dir: string, htmlFiles: string[])
     assets.push(asset)
   }
   return assets.sort((a, b) => a.path.localeCompare(b.path))
+}
+
+/**
+ * 判断一张导出位图是不是「已裁切合成」的结果：文件像素与图片节点自己的盒子不一致，却与它被某层祖先裁切后的可见区一致。
+ * @param trees 依次查找的导出结构：设计稿根结构在前，区块导出结构在后。
+ * @param png 文件是 PNG 时传入内容，用来判断不透明度是否已经画进透明通道。
+ */
+export function flattenedRegion(size: { width: number; height: number }, nodeId: string, trees: readonly DesignNode[], png?: Buffer): BlockAsset['flattened'] {
+  const close = (actual: number, expected: number) => Math.abs(actual - expected) <= Math.max(4, expected * 0.04)
+  for (const tree of trees) {
+    const placed = placeTree(tree).get(nodeId)
+    if (!placed?.box || placed.node.tag !== 'img' || placed.node.width === undefined || placed.node.height === undefined) continue
+    // 文件与未变换的盒子一致：原样导出，照样式写就对。
+    if (Math.abs(size.width - placed.node.width) <= 1.5 && Math.abs(size.height - placed.node.height) <= 1.5) return undefined
+    const distance = (box: { width: number; height: number }) => Math.abs(size.width - box.width) + Math.abs(size.height - box.height)
+    const best = visibleRegions(placed).filter(region => close(size.width, region.box.width) && close(size.height, region.box.height)).sort((a, b) => distance(a.box) - distance(b.box))[0]
+    if (!best?.basis.origin) continue
+    const opacity = Number(styleProperty(placed.node.style ?? '', 'opacity'))
+    let opacityBaked = false
+    if (png && Number.isFinite(opacity) && opacity > 0 && opacity < 1) {
+      try { const image = decodePng(png); let max = 0; for (let i = 3; i < image.data.length; i += 4) if (image.data[i]! > max) max = image.data[i]!; opacityBaked = max <= Math.round(opacity * 255) + 3 }
+      catch (error) { /* 解不开的 PNG 不下结论 */ }
+    }
+    const round1 = (value: number) => Math.round(value * 10) / 10
+    return { basis: best.basis.node.id!, left: round1(best.box.x - best.basis.origin.x), top: round1(best.box.y - best.basis.origin.y), width: size.width, height: size.height, clippedBy: best.clip.node.id!, ...(placed.rotate !== undefined ? { rotated: true as const } : {}), ...(opacityBaked ? { opacityBaked: true as const } : {}) }
+  }
+  return undefined
+}
+
+/**
+ * 已裁切合成的位图：把规格表里对应图片节点的几何改成可见区（相对 basis 节点），去掉已经画进文件的旋转与不透明度。
+ * 导出样式里的原始几何留着只会让实现和审计一起按错的值走。
+ */
+export function applyFlattened(spec: NodeSpec[], assets: readonly BlockAsset[]): void {
+  for (const asset of assets) {
+    const region = asset.flattened, node = region && spec.find(item => item.id === asset.usedBy)
+    if (!region || !node) continue
+    node.flattened = true
+    node.width = region.width; node.height = region.height
+    // 位置只在规格的父节点就是摆放基准时改写；区块根没有父节点，位置由整页结构决定。
+    if (node.parent === region.basis) { node.left = region.left; node.top = region.top }
+    else { delete node.left; delete node.top }
+    delete node.anchor
+    if (region.rotated) delete node.rotate
+    if (region.opacityBaked) delete node.opacity
+  }
 }
 
 /** 原子写入：先写临时文件再改名，照 storage.ts 的做法。 */
@@ -544,8 +638,13 @@ export function checklistSkeleton(manifest: Manifest): string {
     '## 二、素材待补', '',
     ...manifest.blocks.flatMap(block => block.assets.filter(asset => asset.clipped).map(asset => '- ' + asset.path + '：画布裁掉了' + (asset.clipped === 'left' ? '左' : asset.clipped === 'right' ? '右' : '一') + '侧，只有 ' + asset.width + '×' + asset.height + '（稿面 ' + asset.cssWidth + '×' + asset.cssHeight + '）')),
     ...manifest.blocks.flatMap(block => block.assets.filter(asset => asset.partial !== undefined).map(asset => '- ' + asset.path + '：导出只有 ' + asset.width + '×' + asset.height + '（稿面 ' + asset.cssWidth + '×' + asset.cssHeight + '，' + Math.round((asset.partial ?? 0) * 100) + '%）' + (asset.fullImage ? '，已按节点补导出全图 ' + asset.fullImage + '（' + asset.fullWidth + '×' + asset.fullHeight + '），实现时用全图' : asset.scaledByDesign ? '，' + asset.recovery : '，' + (asset.recovery ?? '未补导出') + '；不得用 cover 拉伸，按稿面位置用 object-fit: none'))),
+    ...manifest.blocks.flatMap(block => block.assets.filter(asset => asset.flattened).map(asset => '- ' + asset.path + '：导出文件已是裁切' + (asset.flattened!.rotated ? '并旋转' : '') + '后的可见区 ' + asset.width + '×' + asset.height + '（导出样式仍写原始几何 ' + asset.cssWidth + '×' + asset.cssHeight + '）。按 left ' + asset.flattened!.left + ' / top ' + asset.flattened!.top + '、' + asset.flattened!.width + '×' + asset.flattened!.height + '（相对 ' + asset.flattened!.basis + '）摆放，不旋转、不放大' + (asset.flattened!.opacityBaked ? '，不透明度已在文件里，不再写 opacity' : ''))),
     ...(manifest.pending.length ? ['- 未导出的节点：' + manifest.pending.join('、')] : []), '',
     '## 三、与稿面 / 组件的已知差异', '', '（实现时填写）', '',
+    ...(manifest.anomalies?.length ? [
+      '### 数据异常（预读认出的导出缺口，逐条处理并在行尾写明处理方式）', '',
+      ...manifest.anomalies.map(anomaly => '- [' + anomaly.kind + '] ' + anomaly.nodeId + '：' + anomaly.detail + '。处理：' + anomaly.fix + (anomaly.wholeImage ? '（' + (anomaly.wholeImage === 'recommended' ? '应当' : '可以') + '用节点整图' + (manifest.wholeImages?.find(item => item.nodeId === anomaly.nodeId)?.image ? ' ' + manifest.wholeImages!.find(item => item.nodeId === anomaly.nodeId)!.image : '') + '）' : '')), '',
+    ] : []),
     '## 四、剩余差异', '', '（实际浏览器对照后仍未消除的差异：节点、字段、设计值、实际值与原因；verify 只登记证据，不自动判断像素一致性）', '',
     '## 五、待映射组件', '', '（预读后由工作室按 docs/design/component-map.json 填写：未命中映射表的实例名在此登记，实现时写明所选组件并补进映射表）', '',
     ...(manifest.frames?.length ? [
@@ -583,6 +682,27 @@ export interface PreReadInput {
   request?: string
   /** 内部使用：已识别出多画板容器并改以其中一块画板为根重新预读时带上，写进清单。 */
   collection?: Collection
+  /**
+   * 第二条几何通道：返回节点 ID → 整页绝对盒子（Magic 区块清单）。导出结构里缺失或写偏的位置按它纠正。
+   * 没配置、读不到或抛错都只是少了这层校正，不影响预读。
+   */
+  geometry?: () => Promise<GeometryMap | undefined>
+  /** 项目里已用 @font-face 声明的字体族：用这些字体的文字不算缺字体。 */
+  declaredFonts?: readonly string[]
+  /** 用户在需求里点名要整体出图的节点（节点 ID 或图层名）：无论工作室自己怎么判断，都按节点导出整图。 */
+  wholeImageNodes?: readonly string[]
+}
+
+/** 需求里的「整图 <节点名或节点 ID>」：用户点名某个元素整体出图。一行可以写多个，用顿号、逗号或空格隔开节点 ID。 */
+export function requestedWholeImages(request: string): string[] {
+  const names: string[] = []
+  for (const [, body] of request.matchAll(/(?:整图|整張圖|整体出图|whole\s*image)\s*[:：]?\s*([^\n。；;]+)/gi)) {
+    for (const part of body!.split(/[、，,]|\s+(?=\d+:\d)/)) {
+      const name = part.trim().replace(/^[「“"']|[」”"']$/g, '').replace(/^https:\/\/\S+$/, '')
+      if (name && name.length <= 64 && !/^(?:优先|優先|实现|實現|处理)/.test(name)) names.push(name)
+    }
+  }
+  return [...new Set(names)]
 }
 
 /** 把 MasterGo 落盘的预览图复制进区块目录，模型与验收脚本按项目相对路径读取；资源 URI 或不存在的路径只记录来源。 */
@@ -726,9 +846,9 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
       catch (error) { if (host.signal.aborted) throw error; record.screenshot = { status: 'failed' } }
     }
     if (record.status === 'ok') {
-      try { record.assets = await scanAssets(input.root, dir, record.html ? [record.html] : []) }
+      try { record.assets = await scanAssets(input.root, dir, record.html ? [record.html] : [], rootNode) }
       catch (error) { record.status = 'error'; record.error = '素材扫描失败：' + (error instanceof Error ? error.message : String(error)) }
-      try { record.spec = record.html ? await readSpec(input.root, record.html) : undefined }
+      try { record.spec = record.html ? await readSpec(input.root, record.html) : undefined; if (record.spec) applyFlattened(record.spec, record.assets) }
       catch (error) { record.status = 'error'; record.error = '规格抽取失败：' + (error instanceof Error ? error.message : String(error)) }
       if (record.status === 'ok') await recoverPartialAssets(reader, host, input, record, remainingBudget, recoveries)
     }
@@ -742,6 +862,16 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     catch (error) { if (host.signal.aborted) throw error; variables = { status: isTimeout(error) ? 'timeout' : 'error', summary: error instanceof Error ? error.message.slice(0, 300) : undefined } }
   }
   const signals = await readSignals(input.root, rootNode, records)
+  // 数据异常：导出结构自身能判断的先判断；有第二条几何通道时再用它纠正缺失与写偏的位置。
+  let geometry: GeometryMap | undefined, geometryState: Manifest['geometry']
+  if (input.geometry) {
+    try { geometry = await input.geometry(); geometryState = geometry ? { source: 'magic', status: 'ok', nodes: geometry.size } : { source: 'magic', status: 'unavailable', note: '没有返回区块坐标' } }
+    catch (error) { if (host.signal.aborted) throw error; geometryState = { source: 'magic', status: 'unavailable', note: (error instanceof Error ? error.message : String(error)).slice(0, 200) } }
+  }
+  const trees = await blockTrees(input.root, records)
+  const anomalies = detectAnomalies({ root: rootNode, blocks: records.map(record => ({ nodeId: record.nodeId, tree: trees.get(record.nodeId), assets: record.assets })), geometry, declaredFonts: input.declaredFonts })
+  applyPlacements(records, anomalies)
+  const wholeImages = await captureWholeImages(reader, host, input, records, anomalies, trees, rootNode, remainingBudget)
   const manifest: Manifest = {
     schemaVersion: 1, generatedAt: new Date().toISOString(), source,
     root: { nodeId: rootNode.id, name: rootNode.name ?? rootNode.tag, width: rootNode.width, height: rootNode.height, html: rootDir + '/root.html' },
@@ -749,6 +879,8 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     timing: { startedAt, finishedAt: new Date().toISOString(), calls: reader.calls },
     ...(frames ? { frames: frames.records, stateDeltas: frames.deltas } : {}),
     signals,
+    anomalies, wholeImages,
+    ...(geometryState ? { geometry: geometryState } : {}),
     ...(input.collection ? { collection: input.collection } : {}),
   }
   await writeJsonAtomic(input.root, MANIFEST_PATH, manifest)
@@ -757,6 +889,90 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     await writeFile(join(input.root, CHECKLIST_PATH), checklistSkeleton(manifest), 'utf8')
   }
   return { ok: true, manifest }
+}
+
+/** 各区块导出结构的节点树（导出成功的区块）；读不到或解析失败的区块没有条目。 */
+async function blockTrees(root: string, records: readonly BlockRecord[]): Promise<Map<string, DesignNode>> {
+  const trees = new Map<string, DesignNode>()
+  for (const record of records) {
+    if (record.status !== 'ok' || !record.html) continue
+    try { const content = await readOptional(root, record.html, 4_000_000); const tree = content === null ? undefined : designRoot(parseNodeTree(content)); if (tree) trees.set(record.nodeId, tree) }
+    catch (error) { /* 该区块不参与异常检测 */ }
+  }
+  return trees
+}
+
+/**
+ * 把「另一条通道给出的正确位置」写进规格表：对应节点改成绝对定位，left / top 相对给出的基准节点。
+ * 实现照规格表写就落在对的位置，审计也按它核对。
+ */
+export function applyPlacements(records: readonly BlockRecord[], anomalies: readonly Anomaly[]): void {
+  for (const anomaly of anomalies) {
+    const placement = anomaly.placement
+    if (!placement) continue
+    for (const record of records) {
+      const node = record.spec?.find(item => item.id === anomaly.nodeId)
+      if (!node) continue
+      node.absolute = true; node.left = placement.left; node.top = placement.top; node.parent = placement.basis
+      node.width ??= placement.width; node.height ??= placement.height
+      delete node.anchor; delete node.rotate
+    }
+  }
+}
+
+/**
+ * 节点整图：对建议整体出图的节点调用一次 2 倍截图，存进导出目录。截图是这个节点自己的渲染（透明底），不是从整页截图里裁的。
+ * 应当整图的（recommended）排在前面；实例内部节点 MasterGo 不接受单独截图，记为 skipped；超出数量或预算的同样记为 skipped。
+ */
+async function captureWholeImages(reader: CanvasReader, host: ReaderHost, input: PreReadInput, records: readonly BlockRecord[], anomalies: readonly Anomaly[], trees: ReadonlyMap<string, DesignNode>, rootNode: DesignNode, remaining: () => number): Promise<WholeImage[]> {
+  const seen = new Set<string>(), result: WholeImage[] = []
+  const locate = (id: string): DesignNode | undefined => { for (const tree of trees.values()) { const found = findNode(tree, id); if (found) return found }; return findNode(rootNode, id) }
+  // 用户点名的节点排在最前：按节点 ID 找，找不到再按图层名找（同名取第一个）。
+  const named: Anomaly[] = []
+  for (const name of input.wholeImageNodes ?? []) {
+    const byName = (node: DesignNode): DesignNode | undefined => node.id && node.name === name ? node : node.children.map(byName).find(Boolean)
+    const node = locate(name) ?? byName(rootNode) ?? [...trees.values()].map(byName).find(Boolean)
+    if (!node?.id) { result.push({ nodeId: name, reason: 'recommended', status: 'failed', note: '需求里点名整图的「' + name + '」在设计稿结构里找不到：核对图层名，或改写节点 ID' }); continue }
+    const ids = new Set<string>()
+    const collect = (current: DesignNode) => { if (current.id) ids.add(current.id); current.children.forEach(collect) }
+    collect(node)
+    named.push({ kind: 'mask-lost', nodeId: node.id, name: node.name, detail: '用户点名整图', fix: '用节点整图整体实现', wholeImage: 'recommended', covers: [...new Set(records.flatMap(record => record.assets.filter(asset => ids.has(record.nodeId) || (asset.usedBy !== undefined && ids.has(asset.usedBy))).map(asset => asset.path)))] })
+  }
+  const candidates = [...named, ...anomalies.filter(anomaly => anomaly.wholeImage).sort((a, b) => Number(b.wholeImage === 'recommended') - Number(a.wholeImage === 'recommended'))]
+  let taken = 0
+  for (const anomaly of candidates) {
+    if (seen.has(anomaly.nodeId)) continue
+    seen.add(anomaly.nodeId)
+    const node = locate(anomaly.nodeId)
+    const entry: WholeImage = { nodeId: anomaly.nodeId, name: anomaly.name, reason: anomaly.wholeImage!, width: node?.width, height: node?.height, ...(anomaly.covers?.length ? { covers: anomaly.covers } : {}), status: 'skipped', ...(named.includes(anomaly) ? { note: '用户在需求里点名整图' } : {}) }
+    result.push(entry)
+    if (anomaly.nodeId.includes('/')) { entry.note = '实例内部节点不能单独截图：按它所在的实例整体出图，或保留为结构实现'; continue }
+    if (taken >= MAX_WHOLE_IMAGES) { entry.note = '节点整图数量已达上限'; continue }
+    if (remaining() < 30_000) { entry.note = '预读预算不足，未导出整图'; continue }
+    taken += 1
+    const dir = EXPORT_DIR + '/whole'
+    try {
+      const shots = parseScreenshotResult(await reader.call('get_screenshot', { targetNodeId: routedNode(anomaly.nodeId, input.target), scale: 2 }, 90_000))
+      const source = shots[0]
+      if (!source || !isAbsolute(source) || !/\.(?:png|jpe?g|webp)$/i.test(source)) throw new Error('截图没有返回本地文件')
+      const extension = source.slice(source.lastIndexOf('.')).toLowerCase()
+      const path = dir + '/' + anomaly.nodeId.replace(/[^A-Za-z0-9]+/g, '-') + extension
+      await mkdir(join(input.root, dir), { recursive: true })
+      await copyFile(source, join(input.root, path))
+      const size = imageSize(await readFile(join(input.root, path)), path)
+      entry.image = path; entry.pixelWidth = size?.width; entry.pixelHeight = size?.height; entry.status = 'ok'
+      // 导出结构里没有盒子尺寸的节点（文字、无尺寸的图形容器）：按 2 倍图折回稿面尺寸。
+      if (size && entry.width === undefined) entry.width = Math.round(size.width / 2 * 10) / 10
+      if (size && entry.height === undefined) entry.height = Math.round(size.height / 2 * 10) / 10
+    } catch (error) {
+      if (host.signal.aborted) throw error
+      // 截图失败时退回区块预读时落盘的 1 倍预览图（只有节点自己就是区块时才有）。
+      const preview = records.find(record => record.nodeId === anomaly.nodeId)?.screenshot
+      if (preview?.status === 'ok' && preview.path) { entry.image = preview.path; entry.status = 'ok'; entry.note = '2 倍截图失败，用区块的 1 倍预览图代替' }
+      else { entry.status = 'failed'; entry.note = '截图失败：' + (error instanceof Error ? error.message : String(error)).slice(0, 160) }
+    }
+  }
+  return result
 }
 
 /** 一次预读最多补导出的裁切 / 缩略图数量，每次约 2–3 秒。 */
@@ -1018,7 +1234,8 @@ async function exportFrameAdditions(reader: CanvasReader, host: ReaderHost, inpu
 
 /** 只复用目标文件、页面和节点一致且本地导出仍完整的清单；优化或重读请求总是重新读取。 */
 export async function reusableManifest(root: string, nodeId: string | undefined, request: string, target?: PreReadInput['target'], frameIds: readonly string[] = []): Promise<Manifest | null> {
-  if (!nodeId || /重新读取|重读|刷新设计稿|refresh|优化|optimi[sz]e/i.test(request)) return null
+  // 需求里点名了整图节点时也重新读取：整图要现导出。
+  if (!nodeId || /重新读取|重读|刷新设计稿|refresh|优化|optimi[sz]e/i.test(request) || requestedWholeImages(request).length) return null
   const content = await readOptional(root, MANIFEST_PATH, 8_000_000)
   if (content === null) return null
   try {
@@ -1026,6 +1243,8 @@ export async function reusableManifest(root: string, nodeId: string | undefined,
     if (value.schemaVersion !== 1 || value.source?.nodeId !== nodeId || !Array.isArray(value.blocks)) return null
     // 没有结构信号字段的是旧版预读写出的清单：重新预读一次，结构判定才有依据。
     if (!Array.isArray(value.signals)) return null
+    // 没有数据异常字段的是旧版预读写出的清单：重新预读一次，异常清单与节点整图才有。
+    if (!Array.isArray(value.anomalies)) return null
     if (target && (value.source.fileId !== target.fileId || value.source.pageId !== target.pageId)) return null
     // 状态帧集合必须一致且全部读取成功，否则重新预读。
     // 多画板容器：自动读取的状态帧也算在应有的帧集合里；需求这次点名了另一块画板作默认态时不复用。
@@ -1057,12 +1276,16 @@ export async function reusableManifest(root: string, nodeId: string | undefined,
 export function manifestSummary(manifest: Manifest, reused = false, mapping?: object): object {
   return {
     path: MANIFEST_PATH, reused, root: { nodeId: manifest.root.nodeId, name: manifest.root.name, width: manifest.root.width, height: manifest.root.height, html: manifest.root.html },
-    blocks: manifest.blocks.map(block => ({ nodeId: block.nodeId, name: block.name, dir: block.dir, html: block.html, screenshot: block.screenshot?.path ?? block.screenshot?.source, status: block.status, assets: block.assets.length, clipped: block.assets.filter(asset => asset.clipped).map(asset => asset.path), partial: block.assets.filter(asset => asset.partial !== undefined).map(asset => ({ path: asset.path, ratio: asset.partial, fullImage: asset.fullImage })), spec: block.spec?.length ?? 0, positioned: block.spec?.filter(node => node.absolute).length ?? 0, components: (block.components ?? []).map(instance => ({ nodeId: instance.nodeId, name: instance.name })) })),
+    blocks: manifest.blocks.map(block => ({ nodeId: block.nodeId, name: block.name, dir: block.dir, html: block.html, screenshot: block.screenshot?.path ?? block.screenshot?.source, status: block.status, assets: block.assets.length, clipped: block.assets.filter(asset => asset.clipped).map(asset => asset.path), partial: block.assets.filter(asset => asset.partial !== undefined).map(asset => ({ path: asset.path, ratio: asset.partial, fullImage: asset.fullImage })), flattened: block.assets.filter(asset => asset.flattened).map(asset => ({ path: asset.path, node: asset.usedBy, ...asset.flattened })), spec: block.spec?.length ?? 0, positioned: block.spec?.filter(node => node.absolute).length ?? 0, components: (block.components ?? []).map(instance => ({ nodeId: instance.nodeId, name: instance.name })) })),
     pending: manifest.pending, variables: manifest.variables.status, calls: manifest.timing.calls, startedAt: manifest.timing.startedAt, finishedAt: manifest.timing.finishedAt,
     // 结构信号：只给节点、文字与依据，样式与成员在 manifest 文件里。
     // 多画板容器：告诉模型取了哪块作默认态、哪些成了状态帧、哪些没有读取。
     ...(manifest.collection ? { collection: { nodeId: manifest.collection.nodeId, name: manifest.collection.name, width: manifest.collection.width, height: manifest.collection.height, base: manifest.collection.base, chosenBy: manifest.collection.chosenBy, artboards: manifest.collection.artboards.slice(0, 60) } } : {}),
     signals: (manifest.signals ?? []).map(signal => ({ kind: signal.kind, nodeId: signal.nodeId, name: signal.name, block: signal.block, text: signal.text?.slice(0, 80), evidence: signal.evidence })),
+    // 数据异常与节点整图：实现前逐条看；covers 太长，留在 manifest 文件里。
+    ...(manifest.anomalies?.length ? { anomalies: manifest.anomalies.map(({ covers, ...anomaly }) => anomaly) } : {}),
+    ...(manifest.wholeImages?.length ? { wholeImages: manifest.wholeImages.map(({ covers, ...image }) => ({ ...image, covers: covers?.length ?? 0 })) } : {}),
+    ...(manifest.geometry ? { geometry: manifest.geometry } : {}),
     ...(mapping ? { mapping } : {}),
     // 稿面里已经给出的状态：同款节点之间真正不同的样式，以及只出现一种状态的组件；由清单现算，不占画布请求。
     ...(() => { const states = collectStates(manifest); return states.tables.length || states.single.length ? { states } : {} })(),

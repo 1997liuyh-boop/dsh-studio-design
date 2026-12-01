@@ -110,6 +110,20 @@ function collect(input: { attribute: string; ids: string[] }): Record<string, Me
     colors(value: string): string {
       return value.replace(/(?:oklch|oklab|lch|lab|hsla?|hwb|color|color-mix)\((?:[^()]|\([^()]*\))*\)/g, match => convert.rgb(match))
     },
+    /** 元素没被带 overflow 的祖先裁掉的面积占比（0–1）：文字换行后被胶囊裁掉一行、定位偏出容器都会小于 1。 */
+    visible(element: Element, rect: DOMRect): number {
+      const area = rect.width * rect.height
+      if (!area) return 0
+      let left = rect.left, top = rect.top, right = rect.right, bottom = rect.bottom
+      for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent)
+        if (style.overflowX === 'visible' && style.overflowY === 'visible') continue
+        const box = parent.getBoundingClientRect()
+        if (style.overflowX !== 'visible') { left = Math.max(left, box.left); right = Math.min(right, box.right) }
+        if (style.overflowY !== 'visible') { top = Math.max(top, box.top); bottom = Math.min(bottom, box.bottom) }
+      }
+      return Math.max(0, right - left) * Math.max(0, bottom - top) / area
+    },
   }
   for (const id of input.ids) {
     const element = document.querySelector('[' + input.attribute + '="' + CSS.escape(id) + '"]')
@@ -119,6 +133,9 @@ function collect(input: { attribute: string; ids: string[] }): Record<string, Me
     out[id] = {
       rect: { x: rect.left + window.scrollX, y: rect.top + window.scrollY, width: rect.width, height: rect.height },
       scrollWidth: element.scrollWidth, scrollHeight: element.scrollHeight,
+      // 可见性：被隐藏（hidden 属性、display: none、visibility: hidden），或被祖先裁掉一部分。
+      ...(style.display === 'none' || style.visibility === 'hidden' || element.closest('[hidden]') ? { hidden: true } : {}),
+      visibleRatio: Math.round(convert.visible(element, rect) * 100) / 100,
       // RebornImage 的 data-design 落在根 div 上，真正的图片是它的直接子 img：一并取原图尺寸与 object-fit。
       ...((() => { const image = element instanceof HTMLImageElement ? element : element.querySelector(':scope > img'); return image instanceof HTMLImageElement ? { image: { src: image.currentSrc || image.src, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight, objectFit: getComputedStyle(image).objectFit } } : {} })()),
       ...(element.tagName !== 'IMG' && element.querySelector(':scope > img.peer') ? { rebornImage: true } : {}),
@@ -147,6 +164,21 @@ async function scrollThrough(): Promise<void> {
 }
 
 /**
+ * 页面内执行：把窗口和所有被滚动过的容器复位。
+ * 元素截图会先把目标滚进可视区，overflow: hidden 的容器（如整页的根）也会被它在内部滚动——
+ * 容器自己的矩形不变，里面所有节点的位置却一起偏了。复位后再量才是页面本来的样子。
+ */
+function resetScroll(): void {
+  for (const element of document.querySelectorAll('*')) if (element.scrollTop || element.scrollLeft) { element.scrollTop = 0; element.scrollLeft = 0 }
+  window.scrollTo(0, 0)
+}
+
+/** 页面内执行：文档的内容宽度，大于视口即出现横向滚动。 */
+function contentWidth(): number {
+  return Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth ?? 0)
+}
+
+/**
  * 创建 Playwright 测量函数。
  * @param options.module playwright 入口文件绝对路径。
  * @param options.timeoutMs 单次页面操作上限，默认 60 秒。
@@ -171,11 +203,18 @@ export function playwrightMeasurer(options: { module: string; signal?: AbortSign
       const design = await context.newPage()
       design.setDefaultTimeout(timeout)
       const blocks = []
+      // 先把所有区块的节点量完，再开始截图：截图会滚动页面与内部容器，夹在中间量会把后面区块的位置量偏。
+      const measured = new Map<string, Record<string, MeasuredNode>>()
       for (const block of job.blocks) {
         options.signal?.throwIfAborted()
-        const nodes = await page.evaluate(collect, { attribute: 'data-design', ids: block.ids })
+        measured.set(block.nodeId, await page.evaluate(collect, { attribute: 'data-design', ids: block.ids }))
+      }
+      for (const block of job.blocks) {
+        options.signal?.throwIfAborted()
+        const nodes = measured.get(block.nodeId)!
         let screenshot: Buffer | undefined
-        if (nodes[block.nodeId]) {
+        // 被隐藏的区块截不到图，等它「变得可见」只会白等到超时；隐藏本身由 compare 报出。
+        if (nodes[block.nodeId] && !nodes[block.nodeId]!.hidden && nodes[block.nodeId]!.rect.width > 0 && nodes[block.nodeId]!.rect.height > 0) {
           try { screenshot = await page.locator('[data-design="' + block.nodeId.replace(/"/g, '\\"') + '"]').first().screenshot({ type: 'png', animations: 'disabled', scale: 'css', caret: 'hide', timeout }) }
           catch (error) { warnings.push(block.nodeId + '：区块截图失败：' + (error instanceof Error ? error.message : String(error))) }
         }
@@ -202,10 +241,23 @@ export function playwrightMeasurer(options: { module: string; signal?: AbortSign
           for (const block of blocks) { const rect = block.design?.[block.nodeId]?.rect; if (rect) rendered[block.nodeId] = { width: rect.width, height: rect.height } }
           await design.setViewportSize({ width: job.width, height: job.height })
           await design.setContent(job.page.build(rendered), { waitUntil: 'load' })
+          await page.evaluate(resetScroll)
           layout = { design: await design.evaluate(collect, { attribute: 'data-node-id', ids: job.page.ids }), root: (await page.evaluate(collect, { attribute: 'data-design', ids: [job.page.rootId] }))[job.page.rootId] }
         } catch (error) { warnings.push('整页位置没有比对：骨架页渲染失败：' + (error instanceof Error ? error.message : String(error))) }
       }
-      return { blocks, warnings, ...(layout ? { page: layout } : {}) }
+      // 小屏复测：把同一页面的视口缩到指定宽度再量一遍，供 compare 核对各节点是否等比缩小。
+      let narrow: { width: number; nodes: Record<string, MeasuredNode>; documentWidth?: number } | undefined
+      if (job.narrow) {
+        try {
+          options.signal?.throwIfAborted()
+          await page.setViewportSize({ width: job.narrow.width, height: job.height })
+          await page.evaluate(scrollThrough)
+          await page.evaluate(resetScroll)
+          await page.waitForTimeout(300)
+          narrow = { width: job.narrow.width, nodes: await page.evaluate(collect, { attribute: 'data-design', ids: job.narrow.ids }), documentWidth: await page.evaluate(contentWidth) }
+        } catch (error) { warnings.push('小屏复测没有完成：' + (error instanceof Error ? error.message : String(error))) }
+      }
+      return { blocks, warnings, ...(layout ? { page: layout } : {}), ...(narrow ? { narrow } : {}) }
     } finally {
       options.signal?.removeEventListener('abort', abort)
       await browser.close().catch(() => {})

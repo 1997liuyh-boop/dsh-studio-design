@@ -202,6 +202,8 @@ onUnmounted(() => { mounted = false; clearInterval(timer); lifetime.abort() })
                 <p class="text-xs text-muted">在 MasterGo 桌面端打开目标文件，并在文件内开启 MCP；无需令牌。</p>
                 <label class="block">服务地址<input v-model="mastergoAddress" :disabled="busy" class="field" placeholder="http://127.0.0.1:30678"></label>
                 <label class="block">适配器版本<input v-model="mastergoVersion" :disabled="busy" class="field" placeholder="latest"></label>
+                <label class="block">个人访问令牌（可选）<input v-model="mastergoToken" type="password" autocomplete="off" :placeholder="state?.mastergoTokenSet ? '已保存，留空保留原令牌' : '填写后预读会校正节点位置'" :disabled="busy" class="field">
+                  <span class="mt-2 block text-xs leading-5 text-muted">本机画布的导出不带组件实例的坐标，翻转、旋转的图形位置也会写偏。填了令牌后，预读会另外向 MasterGo 取一次各区块的坐标来校正；不填时这些位置在数据异常清单里列为待补。获取：登录 mastergo.com → 个人设置 → 安全设置 → 个人访问令牌 → 生成令牌。令牌只保存在本机。</span></label>
               </template>
               <template v-else-if="readMethod === 'magic'">
                 <p class="text-xs leading-5 text-muted">读取有权限的团队文件，不需要打开桌面端。需要 MasterGo 团队版及以上的编辑或研发席位。<a :href="MAGIC_DOC" target="_blank" rel="noreferrer" class="text-accent underline">Magic MCP 说明</a></p>
