@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import type { ConnectionSpec, Project, SetupTarget, SetupTest, Workspace } from './types.ts'
 import { runTest, testMastergo } from './setupTests.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -63,6 +64,10 @@ export async function apply(ctx: Host): Promise<void> {
   const builtin = fileURLToPath(new URL('../reborn/', import.meta.url))
   /** 工作室安装目录：长驻子进程的工作目录不能落在它里面。 */
   const installRoot = fileURLToPath(new URL('../', import.meta.url))
+  // 宿主启动时装着的版本。工作室升级后宿主不重启，内存里跑的仍是旧代码：每次准备设计任务时与磁盘上的版本对一下，不一致就直说。
+  const installedVersion = async () => { try { return String(JSON.parse(await readFile(join(installRoot, 'package.json'), 'utf8')).version ?? '') } catch (error) { return '' } }
+  const runningVersion = await installedVersion()
+  const staleNote = async () => { const current = await installedVersion(); return current && runningVersion && current !== runningVersion ? '设计工作室已经升级到 ' + current + '，但宿主还在运行启动时加载的 ' + runningVersion + '：这次还原用的是旧版规则。先把这一点原样告诉用户，请其完全退出并重新打开 DSH 后再还原；用户明确要求继续时才往下做。' : '' }
   // 几何与像素审计用的 Playwright 不随插件打包：从目标项目、插件目录、宿主工作目录或 DSH_HARNESS_ROOT 解析，找不到时审计阶段说明原因。
   // 审计时预览没起来：用项目自己的 dev / start / preview 脚本经 dsh Shell 与 Jobs 启动（宿主侧），等它报出本机地址。
   const startPreview = async (project: Project, sessionId: string, signal: AbortSignal): Promise<string | { failure: string } | undefined> => {
@@ -332,14 +337,15 @@ export async function apply(ctx: Host): Promise<void> {
       const instructions = designPrompt(project, workspace, request, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan, reader: magicDirect && manifest ? 'magic' : undefined }) + installNote + unreadNote + transpiledNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
       execution.signal.throwIfAborted()
       // library 说明本次按哪种方式实现以及这个结论从哪来（参数、需求原文、项目设置或默认），模型据此向用户交代。
-      return JSON.stringify({ ready: true, sessionId: agent.session.id, root: project.root, target, canvas, canvasMismatch: mismatch || undefined,
+      const stale = await staleNote()
+      return JSON.stringify({ ready: true, studioVersion: runningVersion, ...(stale ? { restartRequired: stale } : {}), sessionId: agent.session.id, root: project.root, target, canvas, canvasMismatch: mismatch || undefined,
         library: { value: choice.library, source: choice.source, note: plain ? '本次不使用组件库：按原生语义标签与 Tailwind 实现，不调用 Reborn MCP，不安装组件。' + (choice.source === 'project' ? '' : '想让本项目一直如此，在设计工作室面板第 2 步「组件知识库」把组件库设为「不使用组件库」。') : undefined },
         // unit 说明本次所有尺寸用什么单位写、稿面 1px 折合多少；rpx 而项目还没有转换配置时附上接入步骤。
         unit: unitPlan ? { value: unitPlan.unit, source: unitPlan.source, designWidth: unitPlan.designWidth, factor: unitPlan.factor, ...(unitPlan.unit === 'rpx' ? { projectReady: unitPlan.projectReady, ...(unitPlan.projectReady ? {} : { setup: rpxSetup() }) } : {}) } : undefined,
         preRead: manifest ? { done: true } : { done: false, reason: preReadBlocked || (wantsPreRead ? '' : '本次任务不预读') },
         // 已有的整树转写页面：要整体重写，不能在上面打补丁。
         rewrite: transpiled.length ? transpiled : undefined,
-        imageInput, manifest, interactions, installation, workflow: task === 'generate' || task === 'optimize' ? { version: 3, preset: plain ? 'mastergo-plain' : 'mastergo-reborn', phases: [manifest ? 'manifest-ready' : 'read-design', ...(interactions ? ['interactions-spec'] : []), 'layout-plan', 'design_review:plan', 'implement', 'design_review:check', 'design_review:compare', 'design_review:interact', 'design_review:verify'] } : undefined, instructions })
+        imageInput, manifest, interactions, installation, workflow: task === 'generate' || task === 'optimize' ? { version: 3, preset: plain ? 'mastergo-plain' : 'mastergo-reborn', phases: [manifest ? 'manifest-ready' : 'read-design', ...(interactions ? ['interactions-spec'] : []), 'layout-plan', 'design_review:plan', 'implement', 'design_review:check', 'design_review:compare', 'design_review:interact', 'design_review:verify'] } : undefined, instructions: stale ? '【先重启 DSH】' + stale + '\n\n' + instructions : instructions })
     },
     presentCall(input) { const args = object(input); const labels: Record<string, string> = { rules: '生成设计规则', read: '读取设计稿', generate: '实现页面', optimize: '优化节点', sync: '同步画布' }; return { card: 'generic', title: '设计工作室 · ' + (labels[String(args.task)] ?? '准备工作区'), kind: 'read', rawInput: input } },
   }), '设计工作室：当前会话任务工具')
