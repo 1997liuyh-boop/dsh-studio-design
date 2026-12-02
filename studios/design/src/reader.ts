@@ -13,6 +13,8 @@ import { placeTree, visibleRegions } from './geometry.ts'
 import { decodePng } from './compare.ts'
 import { detectAnomalies, type Anomaly, type GeometryMap } from './anomalies.ts'
 import { compactTree, designTree, mergeTreeIntoSpec, treeBoxes, type DesignTreeNode, type RawDsl } from './designDsl.ts'
+import { layoutCensus } from './layoutPlan.ts'
+import { layoutOutline, layoutWireframe } from './layoutDocument.ts'
 import { aliasTree, sourceFromExport, sourceFromTree, type Alias } from './naming.ts'
 import { assembleTree, detectSignals, type DesignSignal } from './signals.ts'
 import { collectStates, stateSection } from './states.ts'
@@ -155,6 +157,8 @@ export interface Manifest {
   aliases?: Record<string, Alias>
   /** 精简设计树文件：从整份设计数据整理出的节点树（矢量子树已折叠、同组件实例只展开一份），实现时查结构与取值用。 */
   designTree?: { path: string; nodes: number }
+  /** 布局方案与线框预览；census 是各类容器的数量（flex = 稿面的自动布局，stack / row / grid = 推断出的流式排布，overlay = 整体叠放）。 */
+  layoutPlan?: { path: string; preview: string; census: { flex: number; stack: number; row: number; grid: number; overlay: number } }
   /**
    * 读取方式是 Magic（远程团队文件）时的概况：导出结构由工作室用设计数据合成，没有经过本机画布。
    * vectors 是合成出的图形文件数，missingVectors 是没拿到图形数据的矢量节点数，expandedMerged 是单独读回子节点的蒙版组数；
@@ -167,6 +171,10 @@ export interface MagicSummary { vectors: number; missingVectors: number; expande
 
 /** 精简设计树文件的位置。 */
 export const DESIGN_TREE_PATH = 'docs/design/design-tree.json'
+/** 布局方案：动手前先定下每个容器怎么排（文档流、flex、grid，哪些才绝对定位）。 */
+export const LAYOUT_PLAN_PATH = 'docs/design/layout-plan.md'
+/** 线框预览：照布局方案用真实的文档流搭出来的页面，浏览器打开可看。 */
+export const LAYOUT_PREVIEW_PATH = 'docs/design/layout-plan.html'
 /** 整页参考图按原尺寸截的像素上限；超过它按半尺寸截，再大就不截。 */
 export const MAX_PAGE_SHOT_PIXELS = 6_000_000
 
@@ -939,15 +947,20 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
   const listed = new Set([...records.map(record => record.nodeId), ...records.map(record => record.parentId ?? ''), ...anomalies.map(anomaly => anomaly.nodeId), ...wholeImages.map(whole => whole.nodeId)])
   const aliases = Object.fromEntries([...aliasMap].filter(([id]) => listed.has(id)))
   // 精简设计树：矢量节点指向导出的图形文件，别名一并写入。
-  let designTreeFile: Manifest['designTree']
+  let designTreeFile: Manifest['designTree'], layoutPlanFile: Manifest['layoutPlan']
   if (design) {
     const assetOf = new Map<string, string>()
     for (const record of records) for (const asset of record.assets) if (asset.usedBy && !assetOf.has(asset.usedBy)) assetOf.set(asset.usedBy, asset.path)
     const compact = compactTree(design.root, assetOf, new Map([...aliasMap].map(([id, alias]) => [id, alias.alias])))
     const lines = treeLines(compact)
     await mkdir(join(input.root, 'docs/design'), { recursive: true })
-    await writeFile(join(input.root, DESIGN_TREE_PATH), '{"schemaVersion":1,"source":' + JSON.stringify(source) + ',"note":"盒子 box 为 [相对父节点的 x, y, 宽, 高]，单位是设计稿像素；kind=vector 的节点是一张图形文件（asset），内部不展开；sameAs 表示与那个实例结构相同，只有 texts 不同；flex 是稿面的自动布局，layout 是工作室按几何关系对没开自动布局的容器做的布局推断（flow 进文档流、gap 是各项上方的间距、layers 是压在下面的图层、stage 是摆在插画上的内容）","root":\n' + lines.join('\n') + '\n}\n', 'utf8')
+    await writeFile(join(input.root, DESIGN_TREE_PATH), '{"schemaVersion":1,"source":' + JSON.stringify(source) + ',"note":"盒子 box 为 [相对父节点的 x, y, 宽, 高]，单位是设计稿像素；kind=vector 的节点是一张图形文件（asset），内部不展开；sameAs 表示与那个实例结构相同，只有 texts 不同；flex 是稿面的自动布局，layout 是工作室按几何关系对没开自动布局的容器做的布局推断（flow 进文档流、gap 是各项上方的间距、backgrounds 是铺满容器的底色与底图（写成容器自己的 background）、layers 是没铺满的装饰图层、pinned 是搭在主体边上的小件、stage 是主视觉：定高的 flex 纵向盒子，stage.flow 照常排、stage.push 那一项起贴底、只有 stage.items 绝对定位）","root":\n' + lines.join('\n') + '\n}\n', 'utf8')
     designTreeFile = { path: DESIGN_TREE_PATH, nodes: lines.length }
+    // 布局方案与线框预览：同一棵树、同一套推断，一份给实现者照着搭结构，一份给人在浏览器里看。
+    const names = new Map([...aliasMap].map(([id, alias]) => [id, alias.alias]))
+    await writeFile(join(input.root, LAYOUT_PLAN_PATH), layoutOutline(design.root, names))
+    await writeFile(join(input.root, LAYOUT_PREVIEW_PATH), layoutWireframe(design.root, names))
+    layoutPlanFile = { path: LAYOUT_PLAN_PATH, preview: LAYOUT_PREVIEW_PATH, census: layoutCensus(design.root) }
   }
   // 整页参考图放在最后截：它是最重的一次画布请求，万一超时也不耽误前面的读取。
   const pageShot = await capturePageReference(reader, host, input, rootNode, rootDir, remainingBudget)
@@ -964,6 +977,7 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     ...(geometryState ? { geometry: geometryState } : {}),
     ...(Object.keys(aliases).length ? { aliases } : {}),
     ...(designTreeFile ? { designTree: designTreeFile } : {}),
+    ...(layoutPlanFile ? { layoutPlan: layoutPlanFile } : {}),
     ...(input.collection ? { collection: input.collection } : {}),
     ...(magic ? { magic } : {}),
   }
@@ -1416,6 +1430,7 @@ export function manifestSummary(manifest: Manifest, reused = false, mapping?: ob
     ...(manifest.wholeImages?.length ? { wholeImages: manifest.wholeImages.map(({ covers, ...image }) => ({ ...image, covers: covers?.length ?? 0 })) } : {}),
     // 语义别名、精简设计树与整页参考图。
     ...(manifest.designTree ? { designTree: manifest.designTree } : {}),
+    ...(manifest.layoutPlan ? { layoutPlan: manifest.layoutPlan } : {}),
     ...(manifest.root.screenshot ? { pageReference: manifest.root.screenshot } : {}),
     ...(manifest.geometry ? { geometry: manifest.geometry } : {}),
     ...(manifest.magic ? { magic: manifest.magic } : {}),

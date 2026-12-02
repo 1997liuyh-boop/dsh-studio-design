@@ -48,7 +48,7 @@ export type Fidelity =
     /** 不能靠说明放行的失败（缺字、文字被裁、图片被拉伸、节点找不到），按字段计数。 */
     blocking: { field: string; count: number }[]
     /** 差异最集中的区块（整页图片对比里不一致的比例）。 */
-    regions: { nodeId: string; name: string; ratio: number }[]
+    regions: { nodeId: string; name: string; ratio: number; /** 大面积底色不同时：设计稿与页面在这片区域的平均色。 */ designColor?: string; actualColor?: string }[]
     /** 权重最高的几条差异，足够判断先改哪里；完整清单在 report。 */
     top: { node: string; name?: string; field: string; expected: string; actual: string }[]
     sideImage?: string
@@ -65,7 +65,7 @@ export function summarizeFidelity(result: CompareResult): Fidelity {
   return {
     status: 'compared', verdict: restored ? 'restored' : 'not-restored', url: result.url,
     ...(pageSimilarity === undefined ? {} : { pageSimilarity }), failures, blocking,
-    regions: (result.page?.regions ?? []).slice(0, 6).map(region => ({ nodeId: region.nodeId, name: region.name, ratio: region.ratio })),
+    regions: (result.page?.regions ?? []).slice(0, 6).map(region => ({ nodeId: region.nodeId, name: region.name, ratio: region.ratio, ...(region.designColor ? { designColor: region.designColor, actualColor: region.actualColor } : {}) })),
     top: result.differences.filter(item => item.level === 'fail').slice(0, 12).map(item => ({ node: item.node, ...(item.name ? { name: item.name } : {}), field: item.field, expected: clip(item.expected), actual: clip(item.actual) })),
     ...(result.page?.sideImage ? { sideImage: result.page.sideImage } : {}), report: result.report,
     next: restored
@@ -112,6 +112,29 @@ export function manifestAssets(manifest: Manifest | null, registered: readonly s
   for (const anomaly of manifest?.anomalies ?? []) if (anomaly.kind === 'occluded') for (const path of anomaly.covers ?? []) exempt.add(path)
   for (const whole of manifest?.wholeImages ?? []) if (whole.image && registered.includes(whole.image)) for (const path of whole.covers ?? []) exempt.add(path)
   return [...new Set(manifest?.blocks.filter(block => block.status === 'ok').flatMap(block => block.assets.filter(asset => ['icon', 'image', 'shape'].includes(asset.kind)).map(asset => asset.path)) ?? [])].filter(path => !exempt.has(path))
+}
+
+/**
+ * 登记里的组件标识常被写成一句说明（「開啟10次按钮（原生 button）」「ChristmasHero 标题与日期」）：
+ * 开头是合法的组件名、或说明里点了某个原生标签时取它，认不出返回 undefined。
+ */
+export function salvageComponent(value: string, identifier: RegExp): string | undefined {
+  const lead = value.match(/^[A-Za-z][A-Za-z0-9-]*/)?.[0]
+  if (lead && identifier.test(lead)) return lead
+  const tag = value.match(/\b(button|img|input|select|textarea|form|section|header|footer|nav|main|article|aside|span|div|ul|ol|li|dialog|table)\b/i)?.[1]?.toLowerCase()
+  return tag && identifier.test(tag) ? tag : undefined
+}
+
+/**
+ * 页面根（带设计稿根节点标记的元素）写死了高度：整页就成了一块定高画布，区块只能靠 top 值钉在上面。
+ * min-height 不算；数值写在 class（h-[…]）或行内样式里都认。
+ */
+export function rootHeightIssues(file: string, source: string, rootId: string): string[] {
+  const escaped = rootId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const tag = source.match(new RegExp('<[A-Za-z][^<>]*\\bdata-design="' + escaped + '"[^<>]*>'))?.[0]
+  if (!tag) return []
+  const fixed = /(?:^|[\s"'])h-\[[^\]]+\]/.test(tag.replace(/\bmin-h-\[[^\]]+\]|\bmax-h-\[[^\]]+\]/g, '')) || /style="[^"]*(?:^|[;\s"])height\s*:/.test(tag)
+  return fixed ? [file + '：页面根（data-design="' + rootId + '"）写死了高度。页面根是文档流：去掉固定高度，让各区块自上而下依次排列、由内容撑开，区块之间的距离写成间距，不要用「距页面顶部多少」的 top 值把区块钉在一块定高画布上（见【布局方式】）'] : []
 }
 
 /** 字节是不是合法的 UTF-8。 */
@@ -360,14 +383,23 @@ export interface ReviewResult {
 }
 
 /** 预览地址解析与可达性：工具参数 → 清单 → 工作室设置 → 框架默认；不可达时由宿主用项目脚本启动。 */
-interface PreviewOptions { workspaceUrl?: string; fallbackUrl?: string; startPreview?: () => Promise<string | undefined> }
+interface PreviewOptions { workspaceUrl?: string; fallbackUrl?: string; startPreview?: () => Promise<string | undefined | { url?: string; /** 没起来时的原因（脚本输出的末尾）。 */ failure?: string }> }
 async function reachablePreview(root: string, override: unknown, options: PreviewOptions): Promise<string> {
   let url = resolvePreviewUrl({ override, checklist: await readOptional(root, 'docs/design/implementation-checklist.md'), workspaceUrl: options.workspaceUrl, fallback: options.fallbackUrl })
   const probe = async (target: string) => { try { const response = await fetch(target, { signal: AbortSignal.timeout(5000), redirect: 'manual' }); await response.body?.cancel(); return response.status < 500 } catch (error) { return false } }
   let reachable = await probe(url)
   // 预览没起来时由工作室用项目脚本启动（宿主侧，不经模型沙箱），再按它报告的地址访问。
-  if (!reachable && options.startPreview) { const started = await options.startPreview(); if (started) { url = started; reachable = await probe(url) } }
-  if (!reachable) throw new Error('预览地址无法访问：' + url + '。请启动项目自己的 dev 脚本后再试')
+  let failure = ''
+  if (!reachable && options.startPreview) {
+    const started = await options.startPreview()
+    const origin = typeof started === 'string' ? started : started?.url
+    if (origin) {
+      // 启动脚本报出的是站点根地址：保留原来要比对的页面路径，否则比的是首页而不是这次还原的页面。
+      try { const wanted = new URL(url), base = new URL(origin); url = wanted.pathname.length > 1 ? base.origin + wanted.pathname + wanted.search : origin } catch (error) { url = origin }
+      reachable = await probe(url)
+    } else if (started && typeof started !== 'string') failure = started.failure ?? ''
+  }
+  if (!reachable) throw new Error('预览地址无法访问：' + url + '。' + (failure ? '工作室用项目脚本启动预览没有成功：' + failure.slice(-600) + '。排除这个原因后重试；dev 脚本在本机起不来时，先构建再用项目的预览方式起服务（Nuxt：build 之后 node .output/server/index.mjs），把实际地址作为 url 传进来' : '请启动项目自己的 dev 脚本后再试'))
   return url
 }
 
@@ -441,8 +473,11 @@ export class Reviews {
     this.reset(owner)
     const plain = await this.plain(owner, root)
     const manifest = await readManifest(root, this.seals)
+    // 登记里写得不规范的地方：能认出来的直接采用并提醒，认不出的集中列出，不因为一项格式不对就整批拒绝（以前模型要一项项试，试两次就放弃登记）。
+    const notes: string[] = [], rejected: string[] = []
     const requirements: Requirement[] = rows(input.requirements, '组件', 100).map((row, index) => {
-      const component = text(row.component, 128), file = localPath(row.file)
+      let component = text(row.component, 128)
+      const file = localPath(row.file)
       const where = 'requirements 第 ' + (index + 1) + ' 项' + (typeof row.node === 'string' ? '（' + row.node.slice(0, 40) + '）' : '')
       const source = row.source ?? (plain ? 'native' : 'reborn')
       if (source !== 'reborn' && source !== 'project' && source !== 'custom' && source !== 'native') throw new Error('组件来源无效')
@@ -451,14 +486,20 @@ export class Reviews {
       // 原生标签可以是单个小写单词（button、nav、ul），组件名仍是大驼峰或带连字符。
       const identifier = source === 'reborn' ? /^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/ : source === 'native' ? /^(?:[A-Z][A-Za-z0-9]*|[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/ : /^(?:[A-Z][A-Za-z0-9]*|[a-z][a-z0-9]*(?:-[a-z0-9]+)+)$/
       if (!file.endsWith('.vue')) throw new Error('组件标识无效，实施文件需要 Vue 文件：' + where + '的 file 是「' + file.slice(0, 120) + '」，要填使用这个组件的 .vue 文件')
-      if (!identifier.test(component)) throw new Error('组件标识无效：' + where + '的 component 是「' + component.slice(0, 60) + '」。这里只填标签名或组件名本身，不带选择器、括号说明和空格（'
-        + (source === 'reborn' ? '如 reborn-button' : source === 'native' ? '如 div、button、img，或本次新写的组件 PrizeCard' : '如 PrizeCard 或 prize-card') + '）；说明文字写进 node')
-      const node = requiredText(row.node), pattern = row.pattern === undefined ? inferredPattern(nodeNames(manifest, node)) ?? inferredComponent(component) : text(row.pattern, 64)
-      if (pattern !== undefined && !reviewPatterns.some(value => value === pattern)) throw new Error('未知组件语义')
+      if (!identifier.test(component)) {
+        const salvaged = salvageComponent(component, identifier) ?? (source === 'native' ? 'div' : undefined)
+        if (salvaged) { notes.push(where + '的 component「' + component.slice(0, 60) + '」不是标签名或组件名，已按 ' + salvaged + ' 登记；下次只填标签名或组件名本身，说明文字写进 node'); component = salvaged }
+        else rejected.push('组件标识无效：' + where + '的 component 是「' + component.slice(0, 60) + '」。这里只填标签名或组件名本身，不带选择器、括号说明和空格（'
+          + (source === 'reborn' ? '如 reborn-button' : '如 PrizeCard 或 prize-card') + '）；说明文字写进 node')
+      }
+      const node = requiredText(row.node)
+      let pattern = row.pattern === undefined ? inferredPattern(nodeNames(manifest, node)) ?? inferredComponent(component) : text(row.pattern, 64)
+      // 不在取值范围里的语义（badge、custom 之类）不影响核对：忽略它并提醒。
+      if (pattern !== undefined && !reviewPatterns.some(value => value === pattern)) { notes.push(where + '的 pattern「' + pattern.slice(0, 40) + '」不在可选值里，已忽略（可选：' + reviewPatterns.join('、') + '）'); pattern = undefined }
       return { node, component, file, source, pattern: pattern as Pattern | undefined, evidence: row.evidence === undefined ? undefined : requiredText(row.evidence, 2048) }
     })
     if (requirements.length === 0) throw new Error('请先从实际设计稿登记组件映射')
-    const issues: string[] = [], assets: Asset[] = []
+    const issues: string[] = [...rejected], assets: Asset[] = []
     const interactions = rows(input.interactions ?? [], '交互', 100).map(row => ({ node: requiredText(row.node), action: requiredText(row.action, 512), expected: requiredText(row.expected, 1024) }))
     // 映射表命中的节点不接受 custom / 原生替代：只有用户需求里「允许自定义 <节点>」的例外；project 组件源码必须含映射组件标签；伴随组件也要登记。
     // 不使用组件库时没有映射表与知识库判定，登记只说明每个节点落在哪个文件、用什么标签或项目组件实现。
@@ -510,7 +551,7 @@ export class Reviews {
       catch (error) { issues.push(node + '：' + (error instanceof Error ? error.message : '无法读取导出素材')) }
     }
     // 预读清单里的区块若没有任何登记提到，提醒补齐映射（页脚、推广位等纯布局区块可在清单中说明）。
-    const warnings: string[] = []
+    const warnings: string[] = [...notes]
     if (manifest) {
       const mentioned = requirements.map(item => item.node).join('\n')
       for (const block of manifest.blocks) if (block.status === 'ok' && !mentioned.includes(block.nodeId) && !mentioned.includes(block.name)) warnings.push('预读区块未登记映射：' + block.name + '（' + block.nodeId + '）')
@@ -553,7 +594,12 @@ export class Reviews {
    */
   async check(owner: object, root: string): Promise<ReviewResult> {
     const plan = this.plans.get(owner)
-    if (!plan || plan.root !== root) throw new Error('请先在本会话调用 design_review(stage=plan) 登记当前工作区的还原计划')
+    // 没登记计划：静态检查做不了，但不抛错——调用方（工作室）仍会接着做整页比对，结论照常返回。
+    if (!plan || plan.root !== root) {
+      const issue = '还没有在本会话登记还原计划，组件与素材的静态检查没有做：调用 design_review(stage=plan) 登记后再 check。页面与设计稿的比对不受影响，见 fidelity'
+      this.checked.delete(owner); this.failedChecks.set(owner, [issue])
+      return { stage: 'check', ready: false, issues: [issue], warnings: [], components: 0, assets: 0, visualStatus: 'pending-comparison', verificationStatus: 'pending', interactions: [], next: '先看 fidelity 里的比对结论并处理差异；要走完交互断言与验收登记，再调用 design_review(stage=plan)。' }
+    }
     const issues: string[] = [], warnings: string[] = [], templates = new Map<string, string>(), sources: string[] = [], originals = new Map<string, string>()
     const plain = await this.plain(owner, root)
     const manifest = await readManifest(root, this.seals)
@@ -601,6 +647,8 @@ export class Reviews {
     const flattenedReferences = manifest?.blocks.flatMap(block => block.assets.filter(asset => asset.flattened).flatMap(asset => usedPath(asset.path))) ?? []
     const unpositioned = manifest?.anomalies?.filter(anomaly => anomaly.kind === 'unpositioned').map(anomaly => anomaly.nodeId) ?? []
     for (const [file, source] of originals) issues.push(...anomalyIssues(file, source, flattenedReferences, unpositioned))
+    // 布局方式：页面根写死高度，说明各区块是按「距页面顶部多少」钉上去的，而不是在文档流里依次排开。
+    if (manifest?.root?.nodeId) for (const [file, source] of originals) issues.push(...rootHeightIssues(file, source, manifest.root.nodeId))
     // 基础单位：rpx 任务里的固定像素、只有宽高属性的图片、根字号缩放都算问题（小屏错位的直接原因）。
     const unitPlan = this.unit?.(owner)
     if (unitPlan) for (const [file, source] of originals) issues.push(...unitIssues(file, source, unitPlan))

@@ -140,6 +140,8 @@ function collect(input: { attribute: string; ids: string[] }): Record<string, Me
       // RebornImage 的 data-design 落在根 div 上，真正的图片是它的直接子 img：一并取原图尺寸与 object-fit。
       ...((() => { const image = element instanceof HTMLImageElement ? element : element.querySelector(':scope > img'); return image instanceof HTMLImageElement ? { image: { src: image.currentSrc || image.src, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight, objectFit: getComputedStyle(image).objectFit } } : {} })()),
       ...(element.tagName !== 'IMG' && element.querySelector(':scope > img.peer') ? { rebornImage: true } : {}),
+      // 整个元素就是一张图：它自己是 img，或只包着一个 img、没有别的内容。用节点整图实现的节点，里面的子节点在页面上本来就不存在。
+      ...(element.tagName === 'IMG' || (element.childElementCount === 1 && element.firstElementChild instanceof HTMLImageElement && !(element.textContent ?? '').trim()) ? { wholeImage: true } : {}),
       text: own.replace(/\s+/g, ' ').trim().slice(0, 200),
       // 定位基准：最近的已定位祖先上的节点标记（没有标记记空串）。
       ...(element instanceof HTMLElement && element.offsetParent ? { offsetParent: element.offsetParent.getAttribute(input.attribute) ?? '' } : {}),

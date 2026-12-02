@@ -65,19 +65,20 @@ export async function apply(ctx: Host): Promise<void> {
   const installRoot = fileURLToPath(new URL('../', import.meta.url))
   // 几何与像素审计用的 Playwright 不随插件打包：从目标项目、插件目录、宿主工作目录或 DSH_HARNESS_ROOT 解析，找不到时审计阶段说明原因。
   // 审计时预览没起来：用项目自己的 dev / start / preview 脚本经 dsh Shell 与 Jobs 启动（宿主侧），等它报出本机地址。
-  const startPreview = async (project: Project, sessionId: string, signal: AbortSignal): Promise<string | undefined> => {
+  const startPreview = async (project: Project, sessionId: string, signal: AbortSignal): Promise<string | { failure: string } | undefined> => {
     const script = ['dev', 'start', 'serve', 'preview'].find(name => Object.hasOwn(project.scripts, name))
-    if (!script) return undefined
+    if (!script) return { failure: 'package.json 里没有 dev / start / serve / preview 脚本' }
     try { await previews.start(project, sessionId, script) }
-    catch (error) { return undefined }
+    catch (error) { return { failure: error instanceof Error ? error.message : String(error) } }
     for (let attempt = 0; attempt < 45; attempt += 1) {
       signal.throwIfAborted()
       const state = await previews.snapshot(project.root)
       if (state.url) return state.url
-      if (['failed', 'completed', 'killed'].includes(state.state)) return undefined
+      // 脚本退出了：把它输出的末尾带回去，模型与用户才知道为什么起不来（端口被占、目录没有写权限……）。
+      if (['failed', 'completed', 'killed'].includes(state.state)) return { failure: state.command + ' 已退出（' + state.state + '）：' + state.log.trim().split('\n').slice(-8).join(' ⏎ ') }
       await new Promise(resolve => setTimeout(resolve, 2000))
     }
-    return undefined
+    return { failure: '等了 90 秒，项目脚本还没有报出本机地址' }
   }
   const playwrightFor = (root: string) => locatePlaywright({ explicit: process.env.DSH_PLAYWRIGHT_MODULE, roots: [root, fileURLToPath(new URL('./', import.meta.url)), process.cwd(), process.env.DSH_HARNESS_ROOT ?? ''] })
   const measurerFor = async (root: string, signal: AbortSignal) => {
@@ -338,7 +339,7 @@ export async function apply(ctx: Host): Promise<void> {
         preRead: manifest ? { done: true } : { done: false, reason: preReadBlocked || (wantsPreRead ? '' : '本次任务不预读') },
         // 已有的整树转写页面：要整体重写，不能在上面打补丁。
         rewrite: transpiled.length ? transpiled : undefined,
-        imageInput, manifest, interactions, installation, workflow: task === 'generate' || task === 'optimize' ? { version: 3, preset: plain ? 'mastergo-plain' : 'mastergo-reborn', phases: [manifest ? 'manifest-ready' : 'read-design', ...(interactions ? ['interactions-spec'] : []), 'design_review:plan', 'implement', 'design_review:check', 'design_review:compare', 'design_review:interact', 'design_review:verify'] } : undefined, instructions })
+        imageInput, manifest, interactions, installation, workflow: task === 'generate' || task === 'optimize' ? { version: 3, preset: plain ? 'mastergo-plain' : 'mastergo-reborn', phases: [manifest ? 'manifest-ready' : 'read-design', ...(interactions ? ['interactions-spec'] : []), 'layout-plan', 'design_review:plan', 'implement', 'design_review:check', 'design_review:compare', 'design_review:interact', 'design_review:verify'] } : undefined, instructions })
     },
     presentCall(input) { const args = object(input); const labels: Record<string, string> = { rules: '生成设计规则', read: '读取设计稿', generate: '实现页面', optimize: '优化节点', sync: '同步画布' }; return { card: 'generic', title: '设计工作室 · ' + (labels[String(args.task)] ?? '准备工作区'), kind: 'read', rawInput: input } },
   }), '设计工作室：当前会话任务工具')

@@ -17,6 +17,7 @@ import { readFile as readBinary } from 'node:fs/promises'
 import { designRoot, parseNodeTree } from './reader.ts'
 import { NARROW_WIDTH, type UnitPlan } from './unit.ts'
 import { applyPlacementsToTree } from './anomalies.ts'
+import { flowGroups, type PlannedNode } from './layoutPlan.ts'
 
 export interface Rect { x: number; y: number; width: number; height: number }
 /** 浏览器 getComputedStyle 的原始字符串，比对时再归一化。 */
@@ -66,6 +67,8 @@ export interface MeasuredNode {
   image?: { src: string; naturalWidth: number; naturalHeight: number; objectFit: string }
   /** 节点是 RebornImage 的根（直接子元素是组件内部带 peer 类的 img）。 */
   rebornImage?: boolean
+  /** 整个元素就是一张图（它自己是 img，或只包着一个 img）：用节点整图实现的节点。 */
+  wholeImage?: boolean
   /** 元素被隐藏：hidden 属性、display: none 或 visibility: hidden（含祖先）。 */
   hidden?: boolean
   /** 没被带 overflow 的祖先裁掉的面积占比（0–1）；老的测量结果没有此字段。 */
@@ -225,7 +228,29 @@ export interface PageCompare {
   /** 并排对照图：左设计稿、中页面、右差异标红。 */
   sideImage?: string
   diffImage?: string
-  regions: { nodeId: string; name: string; /** 这个区块盒子里不一致的比例。 */ ratio: number; x: number; y: number; width: number; height: number }[]
+  regions: { nodeId: string; name: string; /** 这个区块盒子里不一致的比例。 */ ratio: number; x: number; y: number; width: number; height: number; /** 不一致的那些像素在设计稿与页面上各自的平均色；相差很大时才带，说明是大面积底色不同（缺底色、缺底图或图层顺序不对）。 */ designColor?: string; actualColor?: string }[]
+}
+
+/**
+ * 一个区域里不一致的像素在设计稿与页面上各自的平均色。两者相差很大（各通道差的平方和开方不小于 48）时返回，否则返回空对象。
+ * @param design 已缩到与页面截图同宽的设计稿图。
+ */
+export function regionColors(mask: Uint8Array, width: number, height: number, box: Rect, scale: number, design: Image, actual: Image): { designColor?: string; actualColor?: string } {
+  const x0 = Math.max(0, Math.round(box.x * scale)), y0 = Math.max(0, Math.round(box.y * scale))
+  const x1 = Math.min(width, design.width, actual.width, Math.round((box.x + box.width) * scale)), y1 = Math.min(height, design.height, actual.height, Math.round((box.y + box.height) * scale))
+  const sums = [0, 0, 0, 0, 0, 0]
+  let count = 0
+  for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) {
+    if (!mask[y * width + x]) continue
+    const d = (y * design.width + x) * 4, a = (y * actual.width + x) * 4
+    for (let channel = 0; channel < 3; channel += 1) { sums[channel]! += design.data[d + channel]!; sums[3 + channel]! += actual.data[a + channel]! }
+    count += 1
+  }
+  if (count < 200) return {}
+  const mean = sums.map(value => Math.round(value / count))
+  if (Math.hypot(mean[0]! - mean[3]!, mean[1]! - mean[4]!, mean[2]! - mean[5]!) < 48) return {}
+  const hexOf = (r: number, g: number, b: number) => '#' + [r, g, b].map(value => value.toString(16).padStart(2, '0')).join('').toUpperCase()
+  return { designColor: hexOf(mean[0]!, mean[1]!, mean[2]!), actualColor: hexOf(mean[3]!, mean[4]!, mean[5]!) }
 }
 
 /**
@@ -252,7 +277,9 @@ export const POSITION_TOLERANCE = 2
 export const PIXEL_THRESHOLD = 0.1
 const MAX_DIFFERENCES = 150
 /** 用户一眼能看到的缺陷：文字被隐藏或裁掉、图片被拉伸、小屏下没有缩放、该有的元素找不到。verify 不接受用说明代替修复。 */
-export const BLOCKING_FIELDS = ['text-hidden', 'text-clipped', 'stretch', 'narrow-size', 'data-design'] as const
+export const BLOCKING_FIELDS = ['text-hidden', 'text-clipped', 'stretch', 'narrow-size', 'data-design', 'layout-mode'] as const
+/** 文档流内容被写成绝对定位：排在整页位置之后、单节点差异之前。 */
+const LAYOUT_MODE_WEIGHT = 540
 /** 绝对定位的根因诊断排在单节点差异的最前面：它一条顶替该节点的 x / y，并说明该改什么。 */
 const POSITION_WEIGHT = 520
 const weights = { textVisible: 510, narrow: 340, textStroke: 270, bitmap: 330, coverage: 60, truncate: 90, text: 100, radius: 150, border: 150, lineHeight: 200, shadow: 240, opacity: 260, fontWeight: 300, gap: 310, padding: 320, stretch: 350, fontSize: 400, gradient: 480, color: 500, background: 500 }
@@ -724,6 +751,9 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
   const designScaled = new Set(manifest.blocks.flatMap(block => block.assets.filter(asset => asset.scaledByDesign).map(asset => asset.path.split('/').pop()!)))
   await mkdir(join(root, COMPARE_DIR), { recursive: true })
   const differences: Difference[] = [], blocks: BlockReport[] = []
+  // 页面上实际用到了哪些节点整图（按文件名认）：这些节点整体是一张图，里面的子节点在页面上没有对应元素。
+  const shown = new Set(measured.blocks.flatMap(block => Object.values(block.nodes).map(node => node.image?.src.split(/[?#]/)[0]!.split('/').pop()).filter((name): name is string => !!name)))
+  const wholeUsed = new Set((manifest.wholeImages ?? []).filter(whole => whole.image && shown.has(whole.image.split('/').pop()!)).map(whole => whole.nodeId))
   for (const block of candidates) {
     const report: BlockReport = { nodeId: block.nodeId, name: block.name, status: 'ok', specNodes: block.spec?.length ?? 0, measured: 0, unmeasured: [], failures: 0, hints: 0 }
     blocks.push(report)
@@ -781,9 +811,13 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     differences.push(...found)
     // 文字、图标、位图和带内边距的节点必须能测到：字号、图标与文字的间距、图片尺寸都只能在这些节点上核对。
     // 只标区块根会让这些差异全部漏掉，因此缺 data-design 本身算失败（列表项按节点 ID 逐项绑定）。
+    // 用节点整图实现的节点（页面上是一张 img）：它里面的文字、图标都画在图里，页面上本来就没有对应元素，不要求标记。
+    const parentOf = new Map(block.spec.map(item => [item.id, item.parent] as const))
+    const insideWhole = (id: string) => { let current: string | undefined = id, guard = 0; while (current && guard++ < 64) { if ((current !== id && result.nodes[current]?.wholeImage) || wholeUsed.has(current)) return true; current = parentOf.get(current) } return false }
     for (const id of unmeasured) {
       const spec = block.spec.find(item => item.id === id)!
       if (!(spec.text !== undefined || spec.tag === 'img' || spec.bitmap || spec.padding)) continue
+      if (insideWhole(id)) continue
       const what = spec.text !== undefined ? '文字「' + spec.text.slice(0, 20) + '」' : spec.bitmap ? '图片' : spec.tag === 'img' ? '图标' : '带内边距的容器'
       differences.push({ block: block.nodeId, node: id, name: spec.name, field: 'data-design', expected: what + '带 data-design="' + id + '"', actual: '页面上找不到', level: 'fail', weight: weights.coverage })
       report.failures += 1
@@ -791,6 +825,28 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     report.unmeasured = unmeasured.slice(0, 50)
     if (unmeasured.length > 50) report.unmeasured.push('…另 ' + (unmeasured.length - 50) + ' 个')
     await pixelCompare(root, block, result, report)
+  }
+  // 布局方式：设计树里应当进文档流的内容（稿面的自动布局子项，或工作室推断出的流式内容），页面上却是绝对定位。
+  // 位置碰巧对得上也算失败：这样写的页面内容一变就错位，也不是能维护的代码。只比部分区块时照样核对量到的节点。
+  if (manifest.designTree?.path) {
+    try {
+      const tree = JSON.parse(await readFile(await inside(root, manifest.designTree.path), 'utf8')) as { root?: PlannedNode }
+      const positions = new Map<string, string | undefined>(), owner = new Map<string, string>()
+      for (const block of measured.blocks) for (const [id, node] of Object.entries(block.nodes)) { if (!positions.has(id)) { positions.set(id, node.styles?.position); owner.set(id, block.nodeId) } }
+      for (const group of tree.root ? flowGroups(tree.root) : []) {
+        const pinned = group.ids.filter(id => ['absolute', 'fixed'].includes(positions.get(id) ?? ''))
+        if (!pinned.length) continue
+        const blockId = owner.get(group.parent) ?? owner.get(pinned[0]!) ?? pinned[0]!
+        differences.push({
+          block: blockId, node: group.parent, name: group.name, field: group.certain ? 'layout-mode' : 'layout-flow',
+          expected: '「' + group.name + '」里的 ' + group.ids.length + ' 项' + (group.certain ? '在稿面是自动布局（flex）的子项' : '在稿面自上而下排开、互不重叠（工作室按几何关系推断）') + '，页面上进文档流',
+          actual: '其中 ' + pinned.length + ' 项是绝对定位（' + pinned.slice(0, 6).join('、') + (pinned.length > 6 ? ' 等' : '') + '）。改法：去掉这些元素的 absolute 与 left / top，' + (group.certain ? '容器按设计树这个节点的 flex 写方向、gap、padding 与对齐' : '容器按设计树这个节点的 layout 写：gap 是各项上方的间距，left / align 是横向位置，背景与边框图层（layout.layers）才绝对定位') + '；容器高度由内容撑开',
+          level: 'fail', weight: LAYOUT_MODE_WEIGHT + pinned.length, count: pinned.length, nodes: pinned.slice(0, 12),
+        })
+        const report = blocks.find(block => block.nodeId === blockId)
+        if (report) report.failures += 1
+      }
+    } catch (error) { warnings.push('布局方式没有核对：读不了设计树 ' + manifest.designTree.path + '（' + (error instanceof Error ? error.message : String(error)).slice(0, 120) + '）') }
   }
   // 整页位置：区块在设计稿整页（骨架页）与实现页面里的位置，纵向按与上方区块的间距比，横向按到页面左缘的距离比。
   let layout: CompareResult['layout']
@@ -839,7 +895,9 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
       const attributed = attributeDiff(diff.mask, diff.width, diff.height, boxes, factor)
       for (const item of attributed) { const report = blocks.find(block => block.nodeId === item.nodeId); if (report && item.total) report.page = { similarity: Math.round((1 - item.ratio) * 1000) / 1000, mismatched: item.mismatched, total: item.total } }
       // 按不一致的比例排：盒子里大半都不对的区块（缺元素、用错图）排前面；通栏背景这类大盒子只是被别的内容连带，比例低，排后面。
-      const regions = attributed.filter(item => item.total >= 400 && item.ratio >= 0.15).sort((a, b) => b.ratio - a.ratio || b.total - a.total).slice(0, 12).map(item => ({ nodeId: item.nodeId, name: item.name, ratio: item.ratio, x: round1(item.box.x), y: round1(item.box.y), width: round1(item.box.width), height: round1(item.box.height) }))
+      // 两边图片缩到同一尺寸后，取每个区域里不一致像素的平均色：相差很大说明是大面积底色不同，比「有多少像素不同」更能指出该改什么。
+      const sameSize = diff.scaled ? scaleImage(design, actual.width, designHeight) : design
+      const regions = attributed.filter(item => item.total >= 400 && item.ratio >= 0.15).sort((a, b) => b.ratio - a.ratio || b.total - a.total).slice(0, 12).map(item => ({ nodeId: item.nodeId, name: item.name, ratio: item.ratio, x: round1(item.box.x), y: round1(item.box.y), width: round1(item.box.width), height: round1(item.box.height), ...(item.ratio >= 0.25 ? regionColors(diff.mask, diff.width, diff.height, item.box, factor, sameSize, actual) : {}) }))
       pageCompare = { similarity: diff.similarity, width: diff.width, designHeight, actualHeight: actual.height, scaled: diff.scaled, regions }
       // 并排对照图：三栏都缩到不超过 400 宽，整页长图也只有几兆。
       const panel = Math.min(400, diff.width), shrink = (image: Image) => scaleImage(image, panel, Math.max(1, Math.round(image.height * panel / image.width)))
@@ -851,7 +909,7 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
       await writeFile(join(root, diffPath), encodePng({ width: diff.width, height: diff.height, data: marked }))
       pageCompare.sideImage = sidePath; pageCompare.diffImage = diffPath
       if (Math.abs(designHeight - actual.height) > Math.max(tolerance, designHeight * 0.005)) warnings.push('页面根高 ' + actual.height + 'px，设计稿高 ' + designHeight + 'px：整页图片对比只比了重叠的 ' + diff.height + 'px')
-      for (const region of regions.filter(item => item.ratio >= 0.25)) differences.push({ block: region.nodeId, node: region.nodeId, name: region.name, field: 'page-pixel', expected: '与设计稿整页参考图一致', actual: '这个区块所在的区域有 ' + Math.round(region.ratio * 100) + '% 的像素与设计稿不同（看 ' + sidePath + '）：多半是缺元素、用错图、位置或尺寸不对', level: 'hint', weight: 0 })
+      for (const region of regions.filter(item => item.ratio >= 0.25)) differences.push({ block: region.nodeId, node: region.nodeId, name: region.name, field: 'page-pixel', expected: '与设计稿整页参考图一致', actual: '这个区块所在的区域有 ' + Math.round(region.ratio * 100) + '% 的像素与设计稿不同（看 ' + sidePath + '）：' + (region.designColor ? '稿面这片主要是 ' + region.designColor + '，页面上是 ' + region.actualColor + '——大面积底色不同：缺了底色或底图，或有别的图层盖在它上面（设计树里 children 靠后的画在上面，页面里元素的先后顺序与嵌套要与它一致）' : '多半是缺元素、用错图、位置或尺寸不对'), level: region.designColor ? 'fail' : 'hint', weight: region.designColor ? 505 : 0 })
     } catch (error) { warnings.push('整页图片对比没有完成：' + (error instanceof Error ? error.message : String(error)).slice(0, 200)) }
   } else if (reference) warnings.push('整页图片对比没有做：测量函数没有返回整页截图')
   // 小屏复测：各节点相对页面根的位置与尺寸应按宽度比例缩小；页面根没缩或出现横向滚动直接算问题。
