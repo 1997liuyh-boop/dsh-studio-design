@@ -345,10 +345,10 @@ export async function apply(ctx: Host): Promise<void> {
 
   ctx.effect(() => ctx.tools.register({
     name: 'design_review',
-    description: '固定还原流程的检查：plan 登记节点语义、项目或 Reborn 组件、全部导出素材和应验证交互；check 核对实际组件与原图，按映射表与 Reborn 知识库的结构判定核对组件标签及必须写的属性，并执行知识库的模板用法规则（不存在的 ui 键、用 ui 覆盖仿造已有变体）；compare 用浏览器在设计稿基准宽度实测模板里 data-design 节点的位置、尺寸、字号、颜色、圆角、描边、阴影、渐变、不透明度、文字截断与 flex 间距并与预读规格表比对，把设计稿页面结构按各区块实际尺寸重排后核对区块在整页里的位置（page-x / page-y），把一批朝同一方向偏了同样距离的节点归并到共同父容器，再把区块截图与预览图做像素比对并把不一致的区域对应到节点（hotspots），相似度低的区块另存并排对照图，输出按「先因后果」排序的清单（位置尺寸容差 2px，颜色各通道容差 2，其余精确，字体族只提示）；interact 由工作室在宿主侧用浏览器按 docs/design/interactions.yaml 已填写条目执行交互（trigger 翻译为 点击 / 悬停 / 输入 / 按键 / 滚动，response 里的 出现 / 消失 / 文字 / aria 属性 / 路由 作断言），前后截图写到 docs/design/screenshots/，另截 390 宽窄屏整页图，报告写 docs/design/interaction-report.json；verify 登记证据，有 interact 报告时直接采用其结果与截图。check 与 verify 不修改项目，compare 只把报告与差异图写进 docs/design/compare。本会话的任务不使用组件库（design_workspace 返回 library.value 为 none）时：plan 的 source 用 native 或 project，check 不核对 Reborn 组件与取值，改查原生写法（可点击的 div / span 算问题），compare 不要求位图用 RebornImage。',
+    description: '固定还原流程的检查：plan 登记节点语义、项目或 Reborn 组件、全部导出素材和应验证交互；check 核对实际组件与原图，按映射表与 Reborn 知识库的结构判定核对组件标签及必须写的属性，并执行知识库的模板用法规则（不存在的 ui 键、用 ui 覆盖仿造已有变体）；compare 用浏览器在设计稿基准宽度实测模板里 data-design 节点的位置、尺寸、字号、颜色、圆角、描边、阴影、渐变、不透明度、文字截断与 flex 间距并与预读规格表比对，把设计稿页面结构按各区块实际尺寸重排后核对区块在整页里的位置（page-x / page-y），把一批朝同一方向偏了同样距离的节点归并到共同父容器，再把区块截图与预览图做像素比对并把不一致的区域对应到节点（hotspots），相似度低的区块另存并排对照图，输出按「先因后果」排序的清单（位置尺寸容差 2px，颜色各通道容差 2，其余精确，字体族只提示）；interact 由工作室在宿主侧用浏览器按 docs/design/interactions.yaml 已填写条目执行交互（trigger 翻译为 点击 / 悬停 / 输入 / 按键 / 滚动，response 里的 出现 / 消失 / 文字 / aria 属性 / 路由 作断言），前后截图写到 docs/design/screenshots/，另截 390 宽窄屏整页图，报告写 docs/design/interaction-report.json；verify 登记证据，有 interact 报告时直接采用其结果与截图。check 与 verify 不修改项目，compare 只把报告与差异图写进 docs/design/compare。本会话的任务不使用组件库（design_workspace 返回 library.value 为 none）时：plan 的 source 用 native 或 project，check 不核对 Reborn 组件与取值，改查原生写法（可点击的 div / span 算问题），compare 不要求位图用 RebornImage。compare 不需要先登记计划或通过 check，写完一个区块就可以带 blocks 比对这一块（不占轮次）；check 之后工作室会自动做一次整页比对，结论在返回的 fidelity 里（verdict 为 not-restored 时本次还原不能按完成交付）。',
     parameters: { type: 'object', properties: {
       stage: { type: 'string', enum: ['plan', 'check', 'compare', 'interact', 'verify'] },
-      url: { type: 'string', maxLength: 512, description: 'compare / interact：预览地址（本机回环地址）；缺省读实现清单「预览地址」行；地址不可达时工作室用项目自己的 dev 脚本在宿主侧启动' },
+      url: { type: 'string', maxLength: 512, description: 'check / compare / interact：预览地址（本机回环地址）；缺省读实现清单「预览地址」行；地址不可达时工作室用项目自己的 dev 脚本在宿主侧启动' },
       blocks: { type: 'array', maxItems: 100, items: { type: 'string', maxLength: 128 }, description: 'compare：只比对这些区块节点 ID' },
       requirements: { type: 'array', maxItems: 100, items: { type: 'object', properties: { node: { type: 'string', maxLength: 256 }, component: { type: 'string', maxLength: 128 }, file: { type: 'string', maxLength: 2048 }, source: { type: 'string', enum: ['project', 'reborn', 'custom', 'native'], description: 'reborn = Reborn 组件；project = 项目已有组件（evidence 填源码路径）；custom = 自定义并说明依据；native = 不使用组件库的任务里的原生标签或本次新写的组件' }, pattern: { type: 'string', enum: [...reviewPatterns] }, evidence: { type: 'string', maxLength: 2048 } }, required: ['node', 'component', 'file'], additionalProperties: false } },
       assets: { type: 'array', maxItems: 200, items: { type: 'object', properties: { node: { type: 'string', maxLength: 256 }, exported: { type: 'string', maxLength: 2048 }, used: { type: 'string', maxLength: 2048 } }, required: ['node', 'exported', 'used'], additionalProperties: false } },
@@ -368,9 +368,16 @@ export async function apply(ctx: Host): Promise<void> {
           if ((requirement.source === undefined || requirement.source === 'reborn') && !known.has(String(requirement.component))) throw new Error('Reborn 知识库中不存在组件：' + String(requirement.component))
         }
       }
+      const previewOptions = async () => ({ measurer: await measurerFor(project.root, execution.signal), fallbackUrl: project.framework === 'Nuxt' ? 'http://localhost:3000/' : undefined, startPreview: () => startPreview(project, agent.session.id, execution.signal) })
+      // check 之后工作室自动把页面与设计稿比一次（不管静态检查过没过），结果放在 fidelity 里：还原度不再取决于模型有没有走到 compare。
+      const checkWithFidelity = async () => {
+        const checked = await reviews.check(agent, project.root)
+        execution.signal.throwIfAborted()
+        return { ...checked, fidelity: await reviews.fidelity(agent, project.root, args, await previewOptions()) }
+      }
       const result = args.stage === 'plan' ? await reviews.plan(agent, project.root, args)
-        : args.stage === 'check' ? await reviews.check(agent, project.root) : args.stage === 'verify' ? await reviews.verify(agent, project.root, args)
-        : args.stage === 'compare' ? await reviews.compare(agent, project.root, args, { measurer: await measurerFor(project.root, execution.signal), fallbackUrl: project.framework === 'Nuxt' ? 'http://localhost:3000/' : undefined, startPreview: () => startPreview(project, agent.session.id, execution.signal) })
+        : args.stage === 'check' ? await checkWithFidelity() : args.stage === 'verify' ? await reviews.verify(agent, project.root, args)
+        : args.stage === 'compare' ? await reviews.compare(agent, project.root, args, await previewOptions())
         : args.stage === 'interact' ? await reviews.interact(agent, project.root, args, { open: await driverFor(project.root, execution.signal), signal: execution.signal, fallbackUrl: project.framework === 'Nuxt' ? 'http://localhost:3000/' : undefined, startPreview: () => startPreview(project, agent.session.id, execution.signal) }) : null
       if (!result) throw new Error('未知检查阶段：' + (args.stage === undefined ? '这次调用没有带 stage。' : '') + 'stage 只能是 plan、check、compare、interact、verify 之一，参数名也只有 stage、url、blocks、requirements、assets、interactions、visuals')
       execution.signal.throwIfAborted()

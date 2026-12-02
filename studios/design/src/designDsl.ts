@@ -5,6 +5,7 @@
  * 这里把它解析成工作室自己的设计树：算出整页绝对包围盒，把纯矢量子树折成一个节点，样式换成可以直接写 CSS 的值，
  * 再合并进规格表、写出一份精简的设计树文件。纯计算，不依赖浏览器与文件系统。
  */
+import { inferLayout } from './layoutPlan.ts'
 import type { Box } from './geometry.ts'
 import { normalizeColor, type NodeSpec } from './spec.ts'
 
@@ -262,6 +263,9 @@ export function compactTree(root: DesignTreeNode, assets: ReadonlyMap<string, st
       if (first && first !== node.id) { out.sameAs = first; out.texts = texts(node).filter(Boolean); return out }
       expanded.set(node.component.id, node.id)
     }
+    // 没开自动布局的容器：按几何关系推断哪些子节点进文档流、哪些是压在下面的图层（见 layoutPlan.ts）。
+    const layout = inferLayout(node)
+    if (layout) out.layout = layout
     if (node.children?.length) out.children = node.children.map(child => visit(child, node))
     return out
   }

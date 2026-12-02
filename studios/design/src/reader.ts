@@ -946,7 +946,7 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     const compact = compactTree(design.root, assetOf, new Map([...aliasMap].map(([id, alias]) => [id, alias.alias])))
     const lines = treeLines(compact)
     await mkdir(join(input.root, 'docs/design'), { recursive: true })
-    await writeFile(join(input.root, DESIGN_TREE_PATH), '{"schemaVersion":1,"source":' + JSON.stringify(source) + ',"note":"盒子 box 为 [相对父节点的 x, y, 宽, 高]，单位是设计稿像素；kind=vector 的节点是一张图形文件（asset），内部不展开；sameAs 表示与那个实例结构相同，只有 texts 不同","root":\n' + lines.join('\n') + '\n}\n', 'utf8')
+    await writeFile(join(input.root, DESIGN_TREE_PATH), '{"schemaVersion":1,"source":' + JSON.stringify(source) + ',"note":"盒子 box 为 [相对父节点的 x, y, 宽, 高]，单位是设计稿像素；kind=vector 的节点是一张图形文件（asset），内部不展开；sameAs 表示与那个实例结构相同，只有 texts 不同；flex 是稿面的自动布局，layout 是工作室按几何关系对没开自动布局的容器做的布局推断（flow 进文档流、gap 是各项上方的间距、layers 是压在下面的图层、stage 是摆在插画上的内容）","root":\n' + lines.join('\n') + '\n}\n', 'utf8')
     designTreeFile = { path: DESIGN_TREE_PATH, nodes: lines.length }
   }
   // 整页参考图放在最后截：它是最重的一次画布请求，万一超时也不耽误前面的读取。

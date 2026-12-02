@@ -31,6 +31,49 @@ interface Plan { root: string; requirements: Requirement[]; assets: Asset[]; int
 
 /** 几何与像素审计的最大轮数，之后剩余差异写进清单。 */
 export const MAX_COMPARE_ROUNDS = 3
+/** 整页图片相似度低于它，自动比对的结论就是「未还原」。 */
+export const FIDELITY_THRESHOLD = 0.9
+
+/** check 之后自动比对的摘要：页面与设计稿实测比出来的结论，随 check 的结果一起返回。 */
+export type Fidelity =
+  | { status: 'skipped'; reason: string; next: string }
+  | {
+    status: 'compared'
+    /** restored = 没有需要修复的差异且整页相似度达标；not-restored = 还有差异，不能当作已还原交付。 */
+    verdict: 'restored' | 'not-restored'
+    url: string
+    /** 整页图片相似度；没有整页参考图（如 Magic 方式下账号没有图层渲染）时没有此字段，结论只来自逐节点实测。 */
+    pageSimilarity?: number
+    failures: number
+    /** 不能靠说明放行的失败（缺字、文字被裁、图片被拉伸、节点找不到），按字段计数。 */
+    blocking: { field: string; count: number }[]
+    /** 差异最集中的区块（整页图片对比里不一致的比例）。 */
+    regions: { nodeId: string; name: string; ratio: number }[]
+    /** 权重最高的几条差异，足够判断先改哪里；完整清单在 report。 */
+    top: { node: string; name?: string; field: string; expected: string; actual: string }[]
+    sideImage?: string
+    report: string
+    next: string
+  }
+
+/** 把一次整页比对压成 check 结果里带得动的摘要。 */
+export function summarizeFidelity(result: CompareResult): Fidelity {
+  const failures = result.summary.failures + (result.summary.layoutFailures ?? 0), blocking = result.summary.blocking ?? []
+  const pageSimilarity = result.page?.similarity
+  const restored = failures === 0 && blocking.length === 0 && result.issues.length === 0 && (pageSimilarity === undefined || pageSimilarity >= FIDELITY_THRESHOLD)
+  const clip = (value: string) => value.length > 160 ? value.slice(0, 160) + '…' : value
+  return {
+    status: 'compared', verdict: restored ? 'restored' : 'not-restored', url: result.url,
+    ...(pageSimilarity === undefined ? {} : { pageSimilarity }), failures, blocking,
+    regions: (result.page?.regions ?? []).slice(0, 6).map(region => ({ nodeId: region.nodeId, name: region.name, ratio: region.ratio })),
+    top: result.differences.filter(item => item.level === 'fail').slice(0, 12).map(item => ({ node: item.node, ...(item.name ? { name: item.name } : {}), field: item.field, expected: clip(item.expected), actual: clip(item.actual) })),
+    ...(result.page?.sideImage ? { sideImage: result.page.sideImage } : {}), report: result.report,
+    next: restored
+      ? '工作室已自动把页面与设计稿比过一次，没有需要修复的差异。'
+      : '工作室已自动把页面与设计稿比过一次：还有 ' + failures + ' 处差异' + (pageSimilarity === undefined ? '' : '，整页相似度 ' + pageSimilarity.toFixed(3)) + '，本次还原不能按「已完成」交付。按 top 与 regions 从上往下改（完整清单在 ' + result.report + '），改完一个区块就调用 design_review(stage=compare, blocks=[区块节点ID]) 复核；最后向用户报告时写明整页相似度与剩余差异，不要只写「构建通过」'
+        + (pageSimilarity === undefined ? '。这次没有整页参考图（读取方式拿不到设计稿截图），结论只来自逐节点实测，报告里要写明' : ''),
+  }
+}
 const screenshotName = /(?:^|[/\\])(?:screenshots?|截图|screen-capture)(?:[/\\.]|$)/i
 const ignoredDirectories = /(?:^|[/\\])(?:node_modules|\.git|dist|\.nuxt|\.output)(?:[/\\]|$)/
 const interactive = new Set<Pattern>(['button', 'search', 'menu', 'select', 'carousel', 'tabs', 'dialog', 'drawer', 'popover', 'pagination', 'tree', 'date-picker', 'form', 'fab'])
@@ -720,25 +763,38 @@ export class Reviews {
    * @param input url 可覆盖清单里的预览地址；blocks 限定只比对部分区块。
    * @param options.measurer 真实测量函数；缺失时说明 Playwright 不可用。
    */
-  async compare(owner: object, root: string, input: Record<string, unknown>, options: PreviewOptions & { measurer?: Measurer }): Promise<CompareResult> {
+  async compare(owner: object, root: string, input: Record<string, unknown>, options: PreviewOptions & { measurer?: Measurer; /** 工作室自己发起的比对（check 之后自动跑的那一次）：不占轮次。 */ automatic?: boolean }): Promise<CompareResult> {
     if (!options.measurer) throw new Error('未找到 Playwright：请设置 DSH_PLAYWRIGHT_MODULE 指向 playwright 的 index.js，或在目标项目 / dsh 仓库中安装 playwright 后重试')
-    // 门禁：先 plan、check 通过才比对；最多三轮，之后把剩余差异写进清单而不是继续刷轮次。
-    this.requireChecked(owner, '再做几何与像素审计')
-    const round = (this.rounds.get(owner) ?? 0) + 1
+    // 比对不设前置门禁：它只读预读清单与预览页面，是「页面到底像不像设计稿」的唯一实测。
+    // 以前要先过 plan 与 check，结果登记手续一卡住，页面就从头到尾没和设计稿比过（christmas 页两次还原都是这样交付的）。
+    if (input.blocks !== undefined && (!Array.isArray(input.blocks) || input.blocks.length > 100)) throw new Error('blocks 需要区块节点 ID 数组')
+    const blocks = input.blocks === undefined ? undefined : (input.blocks as unknown[]).map(value => text(value, 128))
+    // 只有整页比对占轮次：写完一个区块就比这一个区块（带 blocks）是边写边核对，不该被轮次限制挡住；工作室自动跑的也不占。
+    const counted = !options.automatic && !blocks?.length
+    const used = this.rounds.get(owner) ?? 0, round = counted ? used + 1 : Math.max(used, 1)
     // 上一轮还有不能靠说明放行的问题时，三轮之后可以继续查，直到清完或到六轮。
     const previous = this.compares.get(owner)
     const stillBlocking = !!previous && ((previous.summary.blocking?.length ?? 0) > 0 || previous.issues.length > 0)
-    if (round > MAX_COMPARE_ROUNDS * 2) throw new Error('几何与像素审计已跑满 ' + MAX_COMPARE_ROUNDS * 2 + ' 轮，仍有不能靠说明放行的问题。停止修改，向用户如实报告本次还原未完成、剩下哪些节点和原因；不要调用 verify 登记为已验收')
-    if (round > MAX_COMPARE_ROUNDS && !stillBlocking) throw new Error('几何与像素审计已跑满 ' + MAX_COMPARE_ROUNDS + ' 轮。把仍未消除的差异逐条写进 docs/design/implementation-checklist.md「四、剩余差异」（节点、字段、设计值、实际值、原因），然后调用 design_review(stage=verify)；不要再调用 compare')
+    if (counted && round > MAX_COMPARE_ROUNDS * 2) throw new Error('几何与像素审计已跑满 ' + MAX_COMPARE_ROUNDS * 2 + ' 轮，仍有不能靠说明放行的问题。停止修改，向用户如实报告本次还原未完成、剩下哪些节点和原因；不要调用 verify 登记为已验收')
+    if (counted && round > MAX_COMPARE_ROUNDS && !stillBlocking) throw new Error('几何与像素审计已跑满 ' + MAX_COMPARE_ROUNDS + ' 轮。把仍未消除的差异逐条写进 docs/design/implementation-checklist.md「四、剩余差异」（节点、字段、设计值、实际值、原因），然后调用 design_review(stage=verify)；不要再调用 compare')
     // compare 必须有清单；先按来源核对，再按格式读取
     await readManifest(root, this.seals)
     const manifest = await readManifestForCompare(root)
     const url = await reachablePreview(root, input.url, options)
-    if (input.blocks !== undefined && (!Array.isArray(input.blocks) || input.blocks.length > 100)) throw new Error('blocks 需要区块节点 ID 数组')
-    const blocks = input.blocks === undefined ? undefined : (input.blocks as unknown[]).map(value => text(value, 128))
-    this.rounds.set(owner, round)
+    if (counted) this.rounds.set(owner, round)
     const result = await runCompare({ root, manifest, url, measurer: options.measurer, round, only: blocks, library: await this.plain(owner, root) ? 'none' : 'reborn', unit: this.unit?.(owner) })
-    this.compares.set(owner, result)
+    // 只比部分区块的结果不代表整页：verify 采用的「最近一次审计」只认整页比对。
+    if (!blocks?.length) this.compares.set(owner, result)
     return result
+  }
+
+  /**
+   * check 之后由工作室自动跑的整页比对：不管静态检查过没过，都把页面与设计稿实测比一次，
+   * 让「还原度」这个结论不依赖模型愿不愿意走完流程。比不了（没有预读清单、预览起不来、没有浏览器）时说明原因，不抛错。
+   * @returns 比对结果的摘要；skipped 是没能比对的原因。
+   */
+  async fidelity(owner: object, root: string, input: Record<string, unknown>, options: PreviewOptions & { measurer?: Measurer }): Promise<Fidelity> {
+    try { return summarizeFidelity(await this.compare(owner, root, { url: input.url }, { ...options, automatic: true })) }
+    catch (error) { return { status: 'skipped', reason: error instanceof Error ? error.message : String(error), next: '自动比对没有做成，原因见 reason。排除后调用 design_review(stage=compare)；仍然比不了时，报告里明确写「本次没有做设计稿与页面的比对」，不要写成已还原' } }
   }
 }

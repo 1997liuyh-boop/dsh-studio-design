@@ -447,7 +447,7 @@ export function compareNode(block: string, spec: NodeSpec, actual: MeasuredNode,
       const where = '「' + (parent.name ?? parent.id) + '」（' + parent.id + '）'
       if (offLeft || offTop) {
         const cause = styles.position !== undefined && !['absolute', 'fixed'].includes(styles.position)
-          ? '页面上它不是绝对定位（position: ' + styles.position + '），位置跟着文档流走。改法：这个元素加 absolute 并写 left / top，' + where + '对应的元素加 relative'
+          ? '页面上它不是绝对定位（position: ' + styles.position + '），位置由文档流决定。改法：它是排在内容里的一项时，核对所在容器的 padding / gap 与它前面各项的高度、margin（稿面上它在' + where + '里的 left / top 就是上面的期望值）；它是压在别的内容上的图层或舞台内容时才加 absolute 并写 left / top，' + where + '对应的元素加 relative'
           : actual.offsetParent !== undefined && actual.offsetParent !== parent.id
             ? '定位基准不对：页面上它相对的是' + (actual.offsetParent ? ' ' + actual.offsetParent + ' ' : '一个没有标记的祖先') + '而不是稿面里的父节点。改法：给' + where + '对应的元素加 relative，并去掉夹在两者之间的其它 relative / transform 祖先'
             : '定位基准是对的，数值不对。改法：把 left / top 直接改成稿面的值' + (spec.anchor ? '（稿面写法 ' + spec.anchor + '，贴右、贴底、居中的约束照它写）' : '') + '，不要用 margin 或 translate 去凑'
