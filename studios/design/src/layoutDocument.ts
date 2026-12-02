@@ -14,11 +14,11 @@ type Names = ReadonlyMap<string, string>
 const round1 = (value: number) => Math.round(value * 10) / 10
 const px = (value: number) => round1(value) + 'px'
 const leafKinds = new Set(['text', 'image', 'shape', 'vector'])
-const textual = (node: DesignTreeNode): boolean => node.kind === 'text' || (node.children ?? []).some(textual)
+export const textual = (node: DesignTreeNode): boolean => node.kind === 'text' || (node.children ?? []).some(textual)
 const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 /** 一个节点按哪种方式排它的子节点。没有推断结果的容器（只有一个子节点、或整组都是图形）按叠放处理。 */
-function planOf(node: DesignTreeNode): { mode: Mode; hint?: LayoutHint } {
+export function planOf(node: DesignTreeNode): { mode: Mode; hint?: LayoutHint } {
   // 整组没有文字的图形组、缩放过的实例：整体是一幅图，不往里排版。
   if (leafKinds.has(node.kind) || !node.children?.length || distorted(node) || !textual(node)) return { mode: 'leaf' }
   if (node.flex) return { mode: 'flex' }
@@ -26,7 +26,7 @@ function planOf(node: DesignTreeNode): { mode: Mode; hint?: LayoutHint } {
   return hint ? { mode: hint.mode, hint } : { mode: 'overlay' }
 }
 
-const flexOf = (node: DesignTreeNode) => {
+export const flexOf = (node: DesignTreeNode) => {
   const info = node.flex ?? {}, text = (key: string) => typeof info[key] === 'string' || typeof info[key] === 'number' ? String(info[key]) : undefined
   const direction = text('flexDirection') === 'column' ? 'column' : 'row'
   // 设计数据里常常不写交叉轴对齐：子项实际都居中（或都靠后）时按几何关系补上，否则照写出来会贴到起始边。
@@ -55,8 +55,8 @@ const flexOf = (node: DesignTreeNode) => {
 }
 /** 自动布局的子项按主轴方向的位置排（图层顺序不一定是排布顺序）。 */
 /** 自动布局里压在别的子项上的悬浮件（稿面里忽略自动布局）。 */
-const flexFloating = (node: DesignTreeNode) => floatingInFlex(node.children ?? [], child => child.box)
-const flexChildren = (node: DesignTreeNode) => { const column = flexOf(node).direction === 'column', floating = flexFloating(node); return (node.children ?? []).filter(child => !floating.has(child)).sort((a, b) => column ? a.box.y - b.box.y : a.box.x - b.box.x) }
+export const flexFloating = (node: DesignTreeNode) => floatingInFlex(node.children ?? [], child => child.box)
+export const flexChildren = (node: DesignTreeNode) => { const column = flexOf(node).direction === 'column', floating = flexFloating(node); return (node.children ?? []).filter(child => !floating.has(child)).sort((a, b) => column ? a.box.y - b.box.y : a.box.x - b.box.x) }
 const label = (node: DesignTreeNode, names: Names) => (names.get(node.id) ?? (node.kind === 'text' ? '文字「' + (node.text ?? '').replace(/\s+/g, ' ').slice(0, 18) + '」' : node.name)) + '（' + node.id + '）'
 const sizeOf = (node: DesignTreeNode) => round1(node.box.width) + '×' + round1(node.box.height)
 

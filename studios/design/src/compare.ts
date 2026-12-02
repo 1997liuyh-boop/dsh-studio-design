@@ -18,7 +18,7 @@ import { designRoot, parseNodeTree } from './reader.ts'
 import { NARROW_WIDTH, type UnitPlan } from './unit.ts'
 import { applyPlacementsToTree } from './anomalies.ts'
 import { flowGroups, type PlannedNode } from './layoutPlan.ts'
-import { ROUNDS_DIR, trackRound } from './rounds.ts'
+import { ROUNDS_DIR, implementationFiles, trackRound } from './rounds.ts'
 
 export interface Rect { x: number; y: number; width: number; height: number }
 /** 浏览器 getComputedStyle 的原始字符串，比对时再归一化。 */
@@ -136,6 +136,8 @@ export interface Difference {
   signed?: number
   /** 合并项：多少个节点有同样的偏移，此时 node 是它们共同的父容器（整页位置的合并项是页面根）。 */
   count?: number
+  /** 这个节点在实现文件里的位置（文件:行号）：照它直接去改。找不到（节点没有标记，或标记是动态绑定的）时没有。 */
+  where?: string
   /** 合并项涉及的节点 ID（最多 12 个）。 */
   nodes?: string[]
   /** fail 需要修复；hint 只记录（字体族不同、文字节点的自适应尺寸）。 */
@@ -942,6 +944,15 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     }
     narrowSummary = { width: narrowWidth, compared: outcome.compared, failures: outcome.failures }
   } else if (narrowWidth) warnings.push('小屏复测没有结果（测量函数不支持或复测失败），页面是否随屏幕等比缩放没有核对')
+  // 每条需要修复的差异带上它在实现文件里的位置：修复是照着清单逐条定点修改，不用再满项目找这个节点写在哪。
+  try {
+    const located = new Map<string, string>()
+    for (const file of await implementationFiles(root, [manifest.root.nodeId, ...candidates.map(block => block.nodeId)])) {
+      const lines = (await readFile(join(root, file), 'utf8')).split('\n')
+      for (const [number, line] of lines.entries()) for (const match of line.matchAll(/data-design=["']([^"']+)["']/g)) if (!located.has(match[1]!)) located.set(match[1]!, file + ':' + (number + 1))
+    }
+    for (const item of differences) { const where = located.get(item.node); if (where && item.level === 'fail') item.where = where }
+  } catch (error) { /* 定位不到不影响比对 */ }
   // 轮次记录：只有整页比对才记。与之前各轮比，找出被删掉的内容与被改坏的区块，并存下这一轮的实现文件。
   let history: CompareResult['history'], regressionNote = ''
   if (!input.only) {
@@ -976,10 +987,10 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
   }
   const ready = issues.length === 0 && summary.failures === 0 && measuredBlocks.length === blocks.length
   const next = ready ? '几何与样式比对全部在容差内。像素相似度只反映趋势（字体渲染差异会计入），请对照 ' + COMPARE_DIR + '/ 下的差异图确认；再调用 design_review(stage=verify) 登记证据。'
-    : round >= 3 ? '已比对 ' + round + ' 轮。把仍未消除的差异（节点、字段、设计值、实际值与原因）写进 ' + CHECKLIST_PATH + ' 的「四、剩余差异」，报告中如实说明，不得宣称 1:1。'
-    : '按差异清单从上往下修复，先因后果：page-x / page-y（区块在整页里的位置）与带 count 的合并项（一批子节点一致偏移，改 node 指向的父容器）排在最前，改完它们后面许多单节点差异会一起消失；缺少 data-design 的区块根先补属性。相似度偏低的区块看 blocks[].pixel.hotspots 定位。再调用 design_review(stage=compare) 重查；最多三轮，第 ' + round + ' 轮。'
+    : '第 ' + round + ' 轮比对还有差异：现在就按差异清单从上往下逐条定点修改（每条的 where 是它在实现文件里的位置），改完立即再次调用 design_review(stage=compare)，不要停下来等用户确认，也不要先写「剩余差异」——只要比上一轮有进步（整页相似度提高或失败条数减少）就可以继续比，连续两轮没有进展工作室才会叫停，那时再把确实消不掉的差异写进 ' + CHECKLIST_PATH + ' 的「四、剩余差异」。'
+    + '处理顺序，先因后果：page-x / page-y（区块在整页里的位置）与带 count 的合并项（一批子节点一致偏移，改 node 指向的父容器）排在最前，改完它们后面许多单节点差异会一起消失；缺少 data-design 的区块根先补属性。相似度偏低的区块看 blocks[].pixel.hotspots 定位。'
   // 用户一眼能看到的缺陷排在最前面说：它们不能靠写进「剩余差异」放行，没清完时三轮之后还可以继续查。
-  const blockingNote = !ready && (summary.blocking?.length || issues.length) ? '有不能靠说明放行的问题（' + [...(summary.blocking ?? []).map(item => item.field + ' ' + item.count + ' 条'), ...(issues.length ? ['issues ' + issues.length + ' 条'] : [])].join('、') + '）：文字被隐藏或裁掉、图片被拉伸、小屏下没有缩放、元素找不到都是用户一眼能看到的缺陷，必须修复后重新 compare（这类问题没清完时不受三轮限制，最多六轮）。' : ''
+  const blockingNote = !ready && (summary.blocking?.length || issues.length) ? '有不能靠说明放行的问题（' + [...(summary.blocking ?? []).map(item => item.field + ' ' + item.count + ' 条'), ...(issues.length ? ['issues ' + issues.length + ' 条'] : [])].join('、') + '）：文字被隐藏或裁掉、图片被拉伸、小屏下没有缩放、元素找不到都是用户一眼能看到的缺陷，必须修复后重新 compare。' : ''
   const pageNote = pageCompare ? '整页图片对比相似度 ' + pageCompare.similarity + (pageCompare.regions.length ? '，不一致最集中的区块：' + pageCompare.regions.slice(0, 5).map(region => region.name + '（' + region.nodeId + '，' + Math.round(region.ratio * 100) + '%）').join('、') + '；并排对照图 ' + pageCompare.sideImage : '') + '。' : ''
   const full = { stage: 'compare' as const, generatedAt: new Date().toISOString(), round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences, summary, layout, ...(pageCompare ? { page: pageCompare } : {}), ...(history ? { history } : {}) }
   await writeJsonAtomic(root, COMPARE_REPORT_PATH, full)

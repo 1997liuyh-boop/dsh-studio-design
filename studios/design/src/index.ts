@@ -238,7 +238,7 @@ export async function apply(ctx: Host): Promise<void> {
         return { agent, project, workspace, connection, canvas, mismatch, imageInput, choice, request, unit, magicDirect }
       })
       if ('blocked' in prepared) return prepared.blocked
-      const { agent, project, workspace, connection, canvas, mismatch, imageInput, choice, request, magicDirect } = prepared
+      const { agent, project, workspace, connection, canvas, mismatch, imageInput, choice, request, magicDirect, unit } = prepared
       /** 设计稿根节点宽度：预读后才知道，用来算单位换算系数。 */
       let designWidth: number | undefined
       const plain = choice.library === 'none'
@@ -272,7 +272,7 @@ export async function apply(ctx: Host): Promise<void> {
           if (magicDirect) {
             // 虚拟画布：结构、矢量图与原图都直接来自 MasterGo 的设计数据接口，预读流程照常走。
             const magic = new MagicCanvas(magicSource({ fileId: source.fileId, token: config.mastergoToken!, signal }), signal)
-            const result = await preRead({ execute: magic.execute, signal }, { root: project.root, target: source, readVariables: false, frames, request, dsl: rootId => magic.dsl(rootId), declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request), magic: () => magic.summary() })
+            const result = await preRead({ execute: magic.execute, signal }, { root: project.root, target: source, readVariables: false, frames, request, dsl: rootId => magic.dsl(rootId), declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request), unit, magic: () => magic.summary() })
             if (!result.ok) { preReadIssue = result.issue.replaceAll(config.mastergoToken!, '[已隐藏]'); return undefined }
             await seals.seal(project.root)
             return result.manifest
@@ -285,7 +285,7 @@ export async function apply(ctx: Host): Promise<void> {
           const safeGeometry = token && source.fileId ? (rootId: string) => fetchSectionGeometry({ fileId: source.fileId, layerId: rootId, token, signal }) : undefined
           // 整份设计数据：同一个令牌、同一个站点，多一次请求（一张活动页约十几秒）。读到了就不再单独请求区块坐标；读不到退回区块坐标。
           const safeDsl = token && source.fileId ? (rootId: string) => fetchDesignDsl({ fileId: source.fileId, layerId: rootId, token, signal }) : undefined
-          const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source, readVariables: !mismatch, frames, request, geometry: safeGeometry, dsl: safeDsl, declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request) })
+          const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source, readVariables: !mismatch, frames, request, geometry: safeGeometry, dsl: safeDsl, declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request), unit })
           if (!result.ok) { preReadIssue = result.issue; return undefined }
           await seals.seal(project.root)
           return result.manifest

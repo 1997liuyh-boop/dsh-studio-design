@@ -15,6 +15,7 @@ import { detectAnomalies, type Anomaly, type GeometryMap } from './anomalies.ts'
 import { compactTree, designTree, mergeTreeIntoSpec, treeBoxes, type DesignTreeNode, type RawDsl } from './designDsl.ts'
 import { layoutCensus } from './layoutPlan.ts'
 import { layoutOutline, layoutWireframe } from './layoutDocument.ts'
+import { buildSkeleton, skeletonCensus, skeletonHtml, skeletonVue } from './layoutSkeleton.ts'
 import { aliasTree, sourceFromExport, sourceFromTree, type Alias } from './naming.ts'
 import { assembleTree, detectSignals, type DesignSignal } from './signals.ts'
 import { collectStates, stateSection } from './states.ts'
@@ -158,7 +159,7 @@ export interface Manifest {
   /** 精简设计树文件：从整份设计数据整理出的节点树（矢量子树已折叠、同组件实例只展开一份），实现时查结构与取值用。 */
   designTree?: { path: string; nodes: number }
   /** 布局方案与线框预览；census 是各类容器的数量（flex = 稿面的自动布局，stack / row / grid = 推断出的流式排布，overlay = 整体叠放）。 */
-  layoutPlan?: { path: string; preview: string; census: { flex: number; stack: number; row: number; grid: number; overlay: number } }
+  layoutPlan?: { path: string; preview: string; census: { flex: number; stack: number; row: number; grid: number; overlay: number }; /** 页面骨架（Vue 模板）与它的预览；skeletonCensus 是骨架里的元素数、定位的元素数、写了宽度 / 高度的非图片元素数。 */ skeleton?: string; skeletonPreview?: string; skeletonCensus?: { elements: number; absolute: number; fixedWidth: number; fixedHeight: number; text: number } }
   /**
    * 读取方式是 Magic（远程团队文件）时的概况：导出结构由工作室用设计数据合成，没有经过本机画布。
    * vectors 是合成出的图形文件数，missingVectors 是没拿到图形数据的矢量节点数，expandedMerged 是单独读回子节点的蒙版组数；
@@ -175,6 +176,10 @@ export const DESIGN_TREE_PATH = 'docs/design/design-tree.json'
 export const LAYOUT_PLAN_PATH = 'docs/design/layout-plan.md'
 /** 线框预览：照布局方案用真实的文档流搭出来的页面，浏览器打开可看。 */
 export const LAYOUT_PREVIEW_PATH = 'docs/design/layout-plan.html'
+/** 页面骨架：照布局方案写好排布、间距、尺寸策略与文字内容的 Vue 模板，实现从它开始。 */
+export const LAYOUT_SKELETON_PATH = 'docs/design/layout-skeleton.vue'
+/** 骨架的浏览器预览（行内样式、px）：以项目根目录为站点根打开。 */
+export const LAYOUT_SKELETON_PREVIEW_PATH = 'docs/design/layout-skeleton.html'
 /** 整页参考图按原尺寸截的像素上限；超过它按半尺寸截，再大就不截。 */
 export const MAX_PAGE_SHOT_PIXELS = 6_000_000
 
@@ -710,6 +715,8 @@ export interface ReaderHost {
 
 export interface PreReadInput {
   root: string
+  /** 本次任务的基础单位：页面骨架里的尺寸按它写（rpx 稿的换算系数在 factor）。缺省按 px。 */
+  unit?: { unit: string; factor?: number }
   /** nodeId 缺省时读取 MasterGo 当前选区，根节点 ID 从返回头部取得。 */
   target: { fileId: string; pageId: string; nodeId?: string }
   /** 总预算（毫秒），超出后剩余区块记为 skipped。 */
@@ -961,6 +968,15 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     await writeFile(join(input.root, LAYOUT_PLAN_PATH), layoutOutline(design.root, names))
     await writeFile(join(input.root, LAYOUT_PREVIEW_PATH), layoutWireframe(design.root, names))
     layoutPlanFile = { path: LAYOUT_PLAN_PATH, preview: LAYOUT_PREVIEW_PATH, census: layoutCensus(design.root) }
+    // 页面骨架：同一份方案直接写成结构代码。图片指向导出的素材与节点整图，尺寸按本次任务的单位写。
+    try {
+      const wholeOf = new Map(wholeImages.filter(whole => whole.status === 'ok' && whole.image).map(whole => [whole.nodeId, whole.image!] as const))
+      const page = buildSkeleton(design.root, { assets: assetOf, whole: wholeOf, names })
+      const factor = input.unit?.factor ?? 1, unitName = input.unit?.unit ?? 'px'
+      await writeFile(join(input.root, LAYOUT_SKELETON_PATH), skeletonVue(page, value => Math.round(value * factor * 100) / 100 + unitName))
+      await writeFile(join(input.root, LAYOUT_SKELETON_PREVIEW_PATH), skeletonHtml(page))
+      layoutPlanFile = { ...layoutPlanFile, skeleton: LAYOUT_SKELETON_PATH, skeletonPreview: LAYOUT_SKELETON_PREVIEW_PATH, skeletonCensus: skeletonCensus(page) }
+    } catch (error) { if (host.signal.aborted) throw error }
   }
   // 整页参考图放在最后截：它是最重的一次画布请求，万一超时也不耽误前面的读取。
   const pageShot = await capturePageReference(reader, host, input, rootNode, rootDir, remainingBudget)
@@ -1385,6 +1401,8 @@ export async function reusableManifest(root: string, nodeId: string | undefined,
     if (!Array.isArray(value.signals)) return null
     // 没有数据异常字段的是旧版预读写出的清单：重新预读一次，异常清单与节点整图才有。
     if (!Array.isArray(value.anomalies)) return null
+    // 有设计树却没有页面骨架的是旧版清单：重新预读一次，布局方案与骨架才有。
+    if (value.designTree && !value.layoutPlan?.skeleton) return null
     // 没有整页参考图字段的同样是旧版清单；参考图文件丢了也要重读。
     if (value.root.screenshot === undefined) return null
     if (value.root.screenshot.status === 'ok' && value.root.screenshot.path) { const info = await stat(await inside(root, value.root.screenshot.path)); if (!info.isFile() || info.size === 0) return null }

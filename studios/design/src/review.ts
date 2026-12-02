@@ -31,6 +31,9 @@ interface Plan { root: string; requirements: Requirement[]; assets: Asset[]; int
 
 /** 几何与像素审计的最大轮数，之后剩余差异写进清单。 */
 export const MAX_COMPARE_ROUNDS = 3
+/** 整页比对的总上限：只要还在进步可以一直比到这一轮。 */
+export const MAX_COMPARE_TOTAL = 12
+interface Progress { failures: number; similarity?: number }
 /** 整页图片相似度低于它，自动比对的结论就是「未还原」。 */
 export const FIDELITY_THRESHOLD = 0.9
 
@@ -187,6 +190,10 @@ export function anomalyIssues(file: string, source: string, flattened: readonly 
   const styled = [...code.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].flatMap(match => [...match[1]!.matchAll(/\[data-(?:node-id|design)(?:[~|^$*]?=)[^\]]*\]\s*(?:,|\{)/g)]).length
   // 导出结构特有的 data-node-id 属性出现在模板里：结构是从导出 HTML 原样搬过来的（工作室要的节点标记是 data-design）。
   const copied = (code.replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, '').match(/\sdata-node-id=["']/g) ?? []).length
+  // 另一种转写：把导出 HTML（root.html）的元素连同行内样式搬过来——导出结构特有的 data-name / data-type 还在，几乎每个元素一条 style，写死宽高与 left / top。
+  const template = code.replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, '')
+  const exported = (template.match(/\sdata-(?:name|type)=["']/g) ?? []).length, inline = (template.match(/\sstyle="[^"]*(?:position:\s*absolute|(?:^|;|\s)(?:left|top):)[^"]*"/g) ?? []).length
+  if (exported > TRANSPILED_RULES || inline > TRANSPILED_RULES * 2) issues.push(file + '：模板里有 ' + exported + ' 个 data-name / data-type 属性、' + inline + ' 处写着定位的行内样式：这是把导出的 HTML（root.html 或区块导出）转写成了页面——每个元素写死宽高与 left / top，文字一变长就错位，也不是能维护的代码。删掉这种写法，改用工作室生成的页面骨架 docs/design/layout-skeleton.vue 作起点（排布、间距、尺寸策略已经写好），不要再写脚本去转写导出的 HTML')
   const rewrite = '。这个文件如果是以前转写出来的旧页面，不要在它上面打补丁，也不要用脚本批量改：按区块重新写组件（数值取规格表、设计树与数据异常清单），写完再替换它'
   if (styled > TRANSPILED_RULES) issues.push(file + '：样式里有 ' + styled + ' 条按节点 ID 写的规则（[data-node-id="…"] / [data-design="…"]）：这是把导出 HTML 整树转写成页面。导出结构没有蒙版、描边与实例位置，转写会把它的缺口原样带进页面；按区块写组件，数值取规格表与数据异常清单' + rewrite)
   else if (copied > TRANSPILED_RULES) issues.push(file + '：模板里有 ' + copied + ' 个 data-node-id 属性：这是把导出 HTML 的结构原样搬进了页面（工作室要的节点标记是 data-design，不是 data-node-id）。导出结构没有蒙版、描边与实例位置，照搬会把它的缺口原样带进页面' + rewrite)
@@ -432,6 +439,8 @@ export class Reviews {
   }
   /** 每个 Agent 已运行的几何与像素审计轮数，超过三轮后提示把剩余差异写进清单。 */
   private readonly rounds = new WeakMap<object, number>()
+  /** 每一轮整页比对的结果摘要：用来判断修复是否还在进步。 */
+  private readonly trails = new WeakMap<object, Progress[]>()
   /** 用户在需求里允许自定义的节点名，按 Agent 记录；plan 据此放行 custom。 */
   private readonly allowances = new WeakMap<object, string[]>()
   /** 本会话最近一次审计结果；verify 据此要求剩余差异已写进清单。 */
@@ -457,7 +466,7 @@ export class Reviews {
   }
 
   /** @param owner 新任务所属 Agent；旧任务的登记不得用于新稿件。 */
-  reset(owner: object): void { this.plans.delete(owner); this.checked.delete(owner); this.failedChecks.delete(owner); this.rounds.delete(owner); this.compares.delete(owner); this.interacts.delete(owner) }
+  reset(owner: object): void { this.plans.delete(owner); this.checked.delete(owner); this.failedChecks.delete(owner); this.rounds.delete(owner); this.trails.delete(owner); this.compares.delete(owner); this.interacts.delete(owner) }
 
   /** 记录用户本次需求里允许自定义的节点名（design_workspace 解析后传入）。 */
   allow(owner: object, names: string[]): void { this.allowances.set(owner, names) }
@@ -820,11 +829,18 @@ export class Reviews {
     // 只有整页比对占轮次：写完一个区块就比这一个区块（带 blocks）是边写边核对，不该被轮次限制挡住；工作室自动跑的也不占。
     const counted = !options.automatic && !blocks?.length
     const used = this.rounds.get(owner) ?? 0, round = counted ? used + 1 : Math.max(used, 1)
-    // 上一轮还有不能靠说明放行的问题时，三轮之后可以继续查，直到清完或到六轮。
-    const previous = this.compares.get(owner)
+    // 能不能再比一轮，看是否还在进步：只要上一轮比前一轮有改善（整页相似度提高，或失败条数减少）就可以继续，
+    // 连续两轮都没有改善才停；总数另有上限。以前固定三轮（最多六轮），常常在还能改好的时候就被叫停。
+    const previous = this.compares.get(owner), trail = this.trails.get(owner) ?? []
     const stillBlocking = !!previous && ((previous.summary.blocking?.length ?? 0) > 0 || previous.issues.length > 0)
-    if (counted && round > MAX_COMPARE_ROUNDS * 2) throw new Error('几何与像素审计已跑满 ' + MAX_COMPARE_ROUNDS * 2 + ' 轮，仍有不能靠说明放行的问题。停止修改，向用户如实报告本次还原未完成、剩下哪些节点和原因；不要调用 verify 登记为已验收')
-    if (counted && round > MAX_COMPARE_ROUNDS && !stillBlocking) throw new Error('几何与像素审计已跑满 ' + MAX_COMPARE_ROUNDS + ' 轮。把仍未消除的差异逐条写进 docs/design/implementation-checklist.md「四、剩余差异」（节点、字段、设计值、实际值、原因），然后调用 design_review(stage=verify)；不要再调用 compare')
+    const improved = (now: Progress, earlier: Progress) => now.failures < earlier.failures || (now.similarity !== undefined && earlier.similarity !== undefined && now.similarity >= earlier.similarity + 0.005)
+    const stalled = trail.length >= MAX_COMPARE_ROUNDS && !improved(trail.at(-1)!, trail.at(-2)!) && !improved(trail.at(-2)!, trail.at(-3)!)
+    if (counted && (stalled || round > MAX_COMPARE_TOTAL)) {
+      const why = stalled ? '几何与像素审计连续两轮没有进展（已比对 ' + trail.length + ' 轮）' : '几何与像素审计已跑满 ' + MAX_COMPARE_TOTAL + ' 轮'
+      throw new Error(stillBlocking
+        ? why + '，仍有不能靠说明放行的问题。停止修改，向用户如实报告本次还原未完成、剩下哪些节点和原因；不要调用 verify 登记为已验收'
+        : why + '。把仍未消除的差异逐条写进 docs/design/implementation-checklist.md「四、剩余差异」（节点、字段、设计值、实际值、原因），然后调用 design_review(stage=verify)；不要再调用 compare')
+    }
     // compare 必须有清单；先按来源核对，再按格式读取
     await readManifest(root, this.seals)
     const manifest = await readManifestForCompare(root)
@@ -833,6 +849,7 @@ export class Reviews {
     const result = await runCompare({ root, manifest, url, measurer: options.measurer, round, only: blocks, library: await this.plain(owner, root) ? 'none' : 'reborn', unit: this.unit?.(owner) })
     // 只比部分区块的结果不代表整页：verify 采用的「最近一次审计」只认整页比对。
     if (!blocks?.length) this.compares.set(owner, result)
+    if (counted) this.trails.set(owner, [...trail, { failures: result.summary.failures, ...(result.summary.pageSimilarity === undefined ? {} : { similarity: result.summary.pageSimilarity }) }])
     return result
   }
 
