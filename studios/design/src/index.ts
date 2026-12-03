@@ -276,7 +276,9 @@ export async function apply(ctx: Host): Promise<void> {
           // 只复用工作室自己写出的清单：模型手写或改过的清单内容与凭据对不上，直接重新预读覆盖它
           // 骨架是按某个单位写的：这次的单位与它不一致时重新预读，让骨架按新单位重写。
           const sameUnit = !unit || !previous?.layoutPlan?.unit || previous.layoutPlan.unit.unit === unit.unit
-          if (previous && sameUnit && await seals.verify(project.root, await readManifestText(project.root))) { reused = true; return previous }
+          // 上次没截到整页参考图（没有它就出不了整页对比图）：不是在确认方案的话就重新读一遍，再截一次。
+          const noReference = !confirming && !magicDirect && previous?.root?.screenshot?.status === 'failed'
+          if (previous && sameUnit && !noReference && await seals.verify(project.root, await readManifestText(project.root))) { reused = true; return previous }
           const fonts = declaredFontFamilies(Object.values(project.config).filter((value): value is string => typeof value === 'string'))
           if (magicDirect) {
             // 虚拟画布：结构、矢量图与原图都直接来自 MasterGo 的设计数据接口，预读流程照常走。

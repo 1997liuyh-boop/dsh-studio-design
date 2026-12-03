@@ -98,8 +98,11 @@ export interface MeasureJob {
   page?: { rootId: string; ids: string[]; build(rendered: Record<string, { width: number; height: number }>): string }
   /** 小屏复测：基准宽度量完之后把视口缩到这个宽度，再量一遍 ids。 */
   narrow?: { width: number; ids: string[] }
-  /** 整页截图：在基准宽度下截一张整页图，并量出 rootId 对应元素的矩形。 */
-  pageShot?: { rootId: string }
+  /**
+   * 整页截图：在基准宽度下截一张整页图，并量出 rootId 对应元素的矩形。
+   * referenceHtml 是一份本地 HTML 的绝对路径：画布的整页参考图没拿到时，把它在同样的宽度下渲染并截图，当作对比图的设计稿一侧。
+   */
+  pageShot?: { rootId: string; referenceHtml?: string }
 }
 export interface BlockMeasurement {
   nodeId: string
@@ -117,8 +120,8 @@ export interface MeasureResult {
   page?: { design: Record<string, MeasuredNode>; root?: MeasuredNode }
   /** 小屏复测的结果：视口宽度、各节点的矩形，以及文档内容宽度（大于视口即横向溢出）。 */
   narrow?: { width: number; nodes: Record<string, MeasuredNode>; documentWidth?: number }
-  /** 整页截图（PNG）与页面根元素的矩形。 */
-  pageShot?: { image: Buffer; root?: Rect }
+  /** 整页截图（PNG）与页面根元素的矩形；reference 是 referenceHtml 渲染出的截图。 */
+  pageShot?: { image: Buffer; root?: Rect; reference?: Buffer }
 }
 /** 测量函数：真实实现用 Playwright，测试里可注入假数据。 */
 export type Measurer = (job: MeasureJob) => Promise<MeasureResult>
@@ -180,7 +183,8 @@ export interface Hotspot {
 export interface BlockReport {
   nodeId: string
   name: string
-  status: 'ok' | 'missing-root' | 'no-spec' | 'error'
+  /** folded：这个区块在页面骨架里没有单独的元素（写成了父容器的背景、裁切，或并进了一张节点整图），页面上本来就没有它。 */
+  status: 'ok' | 'missing-root' | 'no-spec' | 'error' | 'folded'
   specNodes: number
   measured: number
   /** 规格表里有、页面上没找到 data-design 的节点（最多列 50 个）。 */
@@ -233,6 +237,11 @@ export interface PageCompare {
   /** 并排对照图：左设计稿、中页面、右差异标红。 */
   sideImage?: string
   diffImage?: string
+  /**
+   * 对比图左侧用的是什么：canvas = 画布截的设计稿整页图；skeleton = 画布截图没拿到，用的是工作室按设计数据渲染的参考页
+   * （布局、文字、切图都来自设计数据，但字体与特效和画布不完全一样）——这时相似度只供参考，不参与放行与回退。
+   */
+  reference?: 'canvas' | 'skeleton'
   regions: { nodeId: string; name: string; /** 这个区块盒子里不一致的比例。 */ ratio: number; x: number; y: number; width: number; height: number; /** 不一致的那些像素在设计稿与页面上各自的平均色；相差很大时才带，说明是大面积底色不同（缺底色、缺底图或图层顺序不对）。 */ designColor?: string; actualColor?: string }[]
 }
 
@@ -752,7 +761,21 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
   const narrowWidth = input.unit?.unit === 'rpx' && !input.only && width > NARROW_WIDTH + 1 ? NARROW_WIDTH : undefined
   // 整页图片对比：预读截到了整页参考图、又是整页比对时，让测量函数在基准宽度下截一张整页图。
   const reference = !input.only && manifest.root.screenshot?.status === 'ok' && manifest.root.screenshot.path && /\.png$/i.test(manifest.root.screenshot.path) ? manifest.root.screenshot.path : undefined
-  const measured = await input.measurer({ url, width, height, blocks: jobs, ...(page ? { page } : {}), ...(reference ? { pageShot: { rootId: manifest.root.nodeId } } : {}), ...(narrowWidth ? { narrow: { width: narrowWidth, ids: [...new Set([manifest.root.nodeId, ...jobs.flatMap(job => job.ids)])] } } : {}) })
+  // 每次整页比对都要出一张对比效果图。画布的整页参考图没拿到时，用预读生成的页面骨架预览（按设计数据排出来的整页）兜底：
+  // 它引用素材用的是以项目根为站点根的路径，换成相对路径另存一份，浏览器才能直接打开。
+  let referenceHtml: string | undefined
+  if (!reference && !input.only && manifest.layoutPlan?.skeletonPreview) {
+    try {
+      const preview = await readOptional(root, manifest.layoutPlan.skeletonPreview, 8_000_000)
+      if (preview) {
+        const up = COMPARE_DIR.split('/').map(() => '..').join('/') + '/'
+        await mkdir(join(root, COMPARE_DIR), { recursive: true })
+        referenceHtml = join(root, COMPARE_DIR, 'design-reference.html')
+        await writeFile(referenceHtml, preview.replace(/(src=")\/(?!\/)/g, '$1' + up).replace(/(url\()\/(?!\/)/g, '$1' + up), 'utf8')
+      }
+    } catch (error) { referenceHtml = undefined; warnings.push('兜底参考页没有生成：' + (error instanceof Error ? error.message : String(error)).slice(0, 160)) }
+  }
+  const measured = await input.measurer({ url, width, height, blocks: jobs, ...(page ? { page } : {}), ...(reference || referenceHtml ? { pageShot: { rootId: manifest.root.nodeId, ...(referenceHtml ? { referenceHtml } : {}) } } : {}), ...(narrowWidth ? { narrow: { width: narrowWidth, ids: [...new Set([manifest.root.nodeId, ...jobs.flatMap(job => job.ids)])] } } : {}) })
   warnings.push(...measured.warnings)
   // 设计稿本身放大的位图（补导出证实原图就这么大）：页面按同样倍数放大不算拉伸。
   const designScaled = new Set(manifest.blocks.flatMap(block => block.assets.filter(asset => asset.scaledByDesign).map(asset => asset.path.split('/').pop()!)))
@@ -762,6 +785,10 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
   const shown = new Set(measured.blocks.flatMap(block => Object.values(block.nodes).map(node => node.image?.src.split(/[?#]/)[0]!.split('/').pop()).filter((name): name is string => !!name)))
   const expectedNodes = new Map<string, { block: string; name?: string }>(), measuredIds = new Set<string>()
   const wholeUsed = new Set((manifest.wholeImages ?? []).filter(whole => whole.image && shown.has(whole.image.split('/').pop()!)).map(whole => whole.nodeId))
+  // 页面骨架里有哪些节点：骨架把铺满容器的色块、蒙版形状写成了父容器的背景与裁切，这些区块根在页面上没有元素是对的，
+  // 不该每一轮都报「没有区块根元素」——那是一条实现者改不掉的提示。
+  let skeletonIds: Set<string> | undefined
+  try { const skeleton = manifest.layoutPlan?.skeleton ? await readOptional(root, manifest.layoutPlan.skeleton, 4_000_000) : null; if (skeleton) skeletonIds = new Set([...skeleton.matchAll(/data-design="([^"]+)"/g)].map(match => match[1]!)) } catch (error) { /* 读不到骨架就照旧判定 */ }
   for (const block of candidates) {
     const report: BlockReport = { nodeId: block.nodeId, name: block.name, status: 'ok', specNodes: block.spec?.length ?? 0, measured: 0, unmeasured: [], failures: 0, hints: 0 }
     blocks.push(report)
@@ -770,6 +797,7 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     if (!result) { report.status = 'error'; report.error = '测量函数没有返回该区块'; continue }
     if (result.error) { report.status = 'error'; report.error = result.error; issues.push(block.name + '（' + block.nodeId + '）：' + result.error); continue }
     const actualRoot = result.nodes[block.nodeId]
+    if (!actualRoot && skeletonIds?.size && !skeletonIds.has(block.nodeId)) { report.status = 'folded'; continue }
     if (!actualRoot) { report.status = 'missing-root'; issues.push(block.name + '（' + block.nodeId + '）：页面上没有 data-design="' + block.nodeId + '" 的区块根元素，无法测量'); continue }
     const designRoot = result.design?.[block.nodeId]
     // 导出 HTML 在回落字体下 nowrap 文字撑宽、内容溢出根盒时，渲染出的位置不代表稿面：只作提示，尺寸退回规格表。
@@ -882,9 +910,10 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
   }
   // 整页图片对比：页面整页截图裁到页面根，对设计稿整页参考图逐像素比；差异按各区块在稿面整页里的盒子归到区块。
   let pageCompare: PageCompare | undefined
-  if (reference && measured.pageShot) {
+  const fallbackShot = reference ? undefined : measured.pageShot?.reference
+  if ((reference || fallbackShot) && measured.pageShot) {
     try {
-      const design = decodePng(await readBinary(await inside(root, reference)))
+      const design = decodePng(reference ? await readBinary(await inside(root, reference)) : fallbackShot!)
       let actual = decodePng(measured.pageShot.image)
       const rect = measured.pageShot.root ?? measured.page?.root?.rect
       if (rect) {
@@ -908,7 +937,7 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
       // 两边图片缩到同一尺寸后，取每个区域里不一致像素的平均色：相差很大说明是大面积底色不同，比「有多少像素不同」更能指出该改什么。
       const sameSize = diff.scaled ? scaleImage(design, actual.width, designHeight) : design
       const regions = attributed.filter(item => item.total >= 400 && item.ratio >= 0.15).sort((a, b) => b.ratio - a.ratio || b.total - a.total).slice(0, 12).map(item => ({ nodeId: item.nodeId, name: item.name, ratio: item.ratio, x: round1(item.box.x), y: round1(item.box.y), width: round1(item.box.width), height: round1(item.box.height), ...(item.ratio >= 0.25 ? regionColors(diff.mask, diff.width, diff.height, item.box, factor, sameSize, actual) : {}) }))
-      pageCompare = { similarity: diff.similarity, width: diff.width, designHeight, actualHeight: actual.height, scaled: diff.scaled, regions }
+      pageCompare = { similarity: diff.similarity, width: diff.width, designHeight, actualHeight: actual.height, scaled: diff.scaled, reference: reference ? 'canvas' : 'skeleton', regions }
       // 并排对照图：三栏都缩到不超过 400 宽，整页长图也只有几兆。
       const panel = Math.min(400, diff.width), shrink = (image: Image) => scaleImage(image, panel, Math.max(1, Math.round(image.height * panel / image.width)))
       const marked = new Uint8Array(diff.diff.data)
@@ -919,10 +948,15 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
       await writeFile(join(root, diffPath), encodePng({ width: diff.width, height: diff.height, data: marked }))
       pageCompare.sideImage = sidePath; pageCompare.diffImage = diffPath
       if (Math.abs(designHeight - actual.height) > Math.max(tolerance, designHeight * 0.005)) warnings.push('页面根高 ' + actual.height + 'px，设计稿高 ' + designHeight + 'px：整页图片对比只比了重叠的 ' + diff.height + 'px')
-      for (const region of regions.filter(item => item.ratio >= 0.25)) { const report = blocks.find(block => block.nodeId === region.nodeId); if (report && (region.designColor || region.ratio >= 0.5)) report.failures += 1 }
-      for (const region of regions.filter(item => item.ratio >= 0.25)) differences.push({ block: region.nodeId, node: region.nodeId, name: region.name, field: 'page-pixel', expected: '与设计稿整页参考图一致', actual: '这个区块所在的区域有 ' + Math.round(region.ratio * 100) + '% 的像素与设计稿不同（看 ' + sidePath + '）：' + (region.designColor ? '稿面这片主要是 ' + region.designColor + '，页面上是 ' + region.actualColor + '——大面积底色不同：缺了底色或底图，或有别的图层盖在它上面（设计树里 children 靠后的画在上面，页面里元素的先后顺序与嵌套要与它一致）' : '多半是缺元素、用错图、位置或尺寸不对'), level: region.designColor || region.ratio >= 0.5 ? 'fail' : 'hint', weight: region.designColor ? 505 : region.ratio >= 0.5 ? 495 : 0 })
+      // 兜底参考页不是画布的原图：只出对比图和提示，不把像素差异算成失败。
+      if (!reference) warnings.push('画布的设计稿整页截图没有拿到（' + (manifest.root.screenshot?.note ?? '原因未记录') + '）：这次的并排对比图 ' + sidePath + ' 左侧是工作室按设计数据渲染的参考页，字体与特效和画布不完全一样，相似度 ' + diff.similarity + ' 只供参考。需求里写「重新读取」可以重新截一次设计稿')
+      for (const region of regions.filter(item => reference && item.ratio >= 0.25)) { const report = blocks.find(block => block.nodeId === region.nodeId); if (report && (region.designColor || region.ratio >= 0.5)) report.failures += 1 }
+      for (const region of regions.filter(item => reference && item.ratio >= 0.25)) differences.push({ block: region.nodeId, node: region.nodeId, name: region.name, field: 'page-pixel', expected: '与设计稿整页参考图一致', actual: '这个区块所在的区域有 ' + Math.round(region.ratio * 100) + '% 的像素与设计稿不同（看 ' + sidePath + '）：' + (region.designColor ? '稿面这片主要是 ' + region.designColor + '，页面上是 ' + region.actualColor + '——大面积底色不同：缺了底色或底图，或有别的图层盖在它上面（设计树里 children 靠后的画在上面，页面里元素的先后顺序与嵌套要与它一致）' : '多半是缺元素、用错图、位置或尺寸不对'), level: region.designColor || region.ratio >= 0.5 ? 'fail' : 'hint', weight: region.designColor ? 505 : region.ratio >= 0.5 ? 495 : 0 })
     } catch (error) { warnings.push('整页图片对比没有完成：' + (error instanceof Error ? error.message : String(error)).slice(0, 200)) }
-  } else if (reference) warnings.push('整页图片对比没有做：测量函数没有返回整页截图')
+  } else if (reference || referenceHtml) warnings.push('整页图片对比没有做：测量函数没有返回整页截图' + (referenceHtml && !reference ? '或兜底参考页的截图' : ''))
+  else if (!input.only) warnings.push('这次出不了并排对比图：画布的设计稿整页截图没有拿到（' + (manifest.root.screenshot?.note ?? '原因未记录') + '），也没有页面骨架可以兜底。请在需求里写「重新读取」重新读一次设计稿')
+  // 只有对着画布原图算出来的相似度才参与轮次记录、回退与放行。
+  const pageScore = pageCompare?.reference === 'canvas' ? pageCompare : undefined
   // 小屏复测：各节点相对页面根的位置与尺寸应按宽度比例缩小；页面根没缩或出现横向滚动直接算问题。
   let narrowSummary: CompareResult['summary']['narrow']
   if (narrowWidth && measured.narrow) {
@@ -958,7 +992,7 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
   if (!input.only) {
     try {
       const tracked = await trackRound(root, {
-        design: manifest.generatedAt ?? manifest.root.nodeId, pageSimilarity: pageCompare?.similarity, failures: differences.filter(item => item.level === 'fail').length,
+        design: manifest.generatedAt ?? manifest.root.nodeId, pageSimilarity: pageScore?.similarity, failures: differences.filter(item => item.level === 'fail').length,
         blocks: Object.fromEntries(blocks.filter(block => block.page).map(block => [block.nodeId, block.page!.similarity])), blockNames: Object.fromEntries(candidates.map(block => [block.nodeId, block.alias ?? block.name])),
         measured: [...measuredIds], expected: expectedNodes, ids: [manifest.root.nodeId, ...candidates.map(block => block.nodeId)],
       })
@@ -968,9 +1002,9 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
         const report = blocks.find(block => block.nodeId === item.block)
         if (report) report.failures += 1
       }
-      const worse = tracked.best && pageCompare && pageCompare.similarity < tracked.best.pageSimilarity - 0.01
+      const worse = tracked.best && pageScore && pageScore.similarity < tracked.best.pageSimilarity - 0.01
       // 明显退步：不指望修复者自己改回去——工作室直接把实现文件恢复到最好的那一轮（这一轮的文件已经存成快照，随时可以对照）。
-      if (tracked.best && pageCompare && pageCompare.similarity < tracked.best.pageSimilarity - RESTORE_DROP) {
+      if (tracked.best && pageScore && pageScore.similarity < tracked.best.pageSimilarity - RESTORE_DROP) {
         const files = await restoreRound(root, manifest.generatedAt ?? manifest.root.nodeId, tracked.best.round)
         if (files.length) history.restored = { round: tracked.best.round, files }
       }
@@ -988,7 +1022,7 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     similarity: similarities.length ? Math.round(similarities.reduce((sum, value) => sum + value, 0) / similarities.length * 1000) / 1000 : undefined,
     layoutFailures: differences.filter(item => item.level === 'fail' && (item.field === 'page-x' || item.field === 'page-y')).length,
     ...(narrowSummary ? { narrow: narrowSummary } : {}),
-    ...(pageCompare ? { pageSimilarity: pageCompare.similarity } : {}),
+    ...(pageScore ? { pageSimilarity: pageScore.similarity } : {}),
     blocking: BLOCKING_FIELDS.map(field => ({ field, count: differences.filter(item => item.level === 'fail' && item.field === field).length })).filter(item => item.count > 0),
   }
   const ready = issues.length === 0 && summary.failures === 0 && measuredBlocks.length === blocks.length
@@ -997,7 +1031,7 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     + '处理顺序，先因后果：page-x / page-y（区块在整页里的位置）与带 count 的合并项（一批子节点一致偏移，改 node 指向的父容器）排在最前，改完它们后面许多单节点差异会一起消失；缺少 data-design 的区块根先补属性。相似度偏低的区块看 blocks[].pixel.hotspots 定位。'
   // 用户一眼能看到的缺陷排在最前面说：它们不能靠写进「剩余差异」放行，没清完时三轮之后还可以继续查。
   const blockingNote = !ready && (summary.blocking?.length || issues.length) ? '有不能靠说明放行的问题（' + [...(summary.blocking ?? []).map(item => item.field + ' ' + item.count + ' 条'), ...(issues.length ? ['issues ' + issues.length + ' 条'] : [])].join('、') + '）：文字被隐藏或裁掉、图片被拉伸、小屏下没有缩放、元素找不到都是用户一眼能看到的缺陷，必须修复后重新 compare。' : ''
-  const pageNote = pageCompare ? '整页图片对比相似度 ' + pageCompare.similarity + (pageCompare.regions.length ? '，不一致最集中的区块：' + pageCompare.regions.slice(0, 5).map(region => region.name + '（' + region.nodeId + '，' + Math.round(region.ratio * 100) + '%）').join('、') + '；并排对照图 ' + pageCompare.sideImage : '') + '。' : ''
+  const pageNote = pageCompare ? (pageCompare.reference === 'skeleton' ? '并排对比图（左侧是工作室按设计数据渲染的参考页，画布截图没拿到）' : '整页图片对比相似度 ' + pageCompare.similarity + (pageCompare.regions.length ? '，不一致最集中的区块：' + pageCompare.regions.slice(0, 5).map(region => region.name + '（' + region.nodeId + '，' + Math.round(region.ratio * 100) + '%）').join('、') : '') + '；并排对比图') + ' ' + pageCompare.sideImage + '——交付时把这张图给用户。' : ''
   const full = { stage: 'compare' as const, generatedAt: new Date().toISOString(), round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences, summary, layout, ...(pageCompare ? { page: pageCompare } : {}), ...(history ? { history } : {}) }
   await writeJsonAtomic(root, COMPARE_REPORT_PATH, full)
   return { stage: 'compare', ready, round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, layout, ...(pageCompare ? { page: pageCompare } : {}), ...(history ? { history } : {}), report: COMPARE_REPORT_PATH, next: regressionNote + blockingNote + pageNote + next }

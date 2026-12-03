@@ -54,7 +54,7 @@ export function restorePrompt(input: RestorePromptInput): string {
     '4. ' + (input.imageInput === 'supported' ? '每轮看一眼并排对照图（page.sideImage：左设计稿、中页面、右差异），先处理一眼能看出来的问题。' : '你看不了图：按 page.regions 与 page-pixel 给出的区域、颜色和节点定位视觉差异。'),
     '5. 全部写完后调用 design_review(stage=check)：它会再自动做一次整页比对，结论在返回的 fidelity 里。',
     '',
-    '【交付】最后向用户报告，第一段写清三件事：做没做比对、整页相似度是多少、还剩多少条差异及原因；并附上 ' + JOURNAL_PATH + ' 里记到的报错。没有比对成功就明说，不要用「构建通过」之类代替，也不要说 1:1。',
+    '【交付】每次还原完都要给用户一张对比效果图：最后一次 design_review(stage=compare) 或 check 返回的并排对比图（page.sideImage / fidelity.sideImage，一般是 docs/design/compare/page-side.png：左设计稿、中页面、右差异）。报告的第一段写清四件事：对比图的路径、做没做比对、整页相似度是多少、还剩多少条差异及原因；并附上 ' + JOURNAL_PATH + ' 里记到的报错。没有拿到对比图不算完成：先把预览跑起来重新 compare；确实出不了就把返回的 warnings 原话告诉用户，不要用「构建通过」之类代替，也不要说 1:1。',
   )
   return lines.join('\n')
 }

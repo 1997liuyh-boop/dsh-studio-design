@@ -69,6 +69,10 @@ export interface DesignTreeNode {
   blend?: string
   /** 这个节点是蒙版形状：它的同级后续节点被它裁切。 */
   mask?: string
+  /** 椭圆 / 正圆图形（设计数据里的类型是椭圆）：当蒙版或色块用时圆角是 50%。 */
+  ellipse?: true
+  /** 单条路径的填充色（没有就取描边色）：宽或高不足 1 像素的线导出的图形文件画不出来，要用这个颜色画成色条。 */
+  ink?: string
   /** 阴影等效果的 CSS 写法。 */
   effects?: string[]
   /** 组件实例对应的组件。 */
@@ -159,6 +163,8 @@ export function designTree(raw: RawDsl): { root: DesignTreeNode; nodes: Map<stri
     if (node.opacity !== undefined && node.opacity < 0.995) result.opacity = Math.round(node.opacity * 100) / 100
     if (node.blendMode) result.blend = node.blendMode
     if (node.mask) result.mask = node.mask
+    if (/ELLIPSE/i.test(node.type)) result.ellipse = true
+    if (kind === 'vector' && !node.children?.length) { const ink = paint(raw.styles, (node.path as { fill?: string }[] | undefined)?.[0]?.fill).css ?? filled.css ?? paint(raw.styles, node.strokeColor).css; if (ink) result.ink = ink }
     const effects = node.effect ? raw.styles[node.effect]?.value : undefined
     if (Array.isArray(effects) && effects.length) result.effects = effects.filter((item): item is string => typeof item === 'string')
     if (node.componentId || node.componentInfo?.name) result.component = { ...(node.componentId ? { id: node.componentId } : {}), ...(node.componentInfo?.name ? { name: node.componentInfo.name } : {}) }
@@ -170,7 +176,10 @@ export function designTree(raw: RawDsl): { root: DesignTreeNode; nodes: Map<stri
         const colored = (node.textColor ?? []).find(item => offset >= (item.start ?? 0) && offset < (item.end ?? Infinity)) ?? node.textColor?.[0]
         offset += text.length
         const color = paint(raw.styles, colored?.color).css
-        const lineHeight = font?.lineHeight && font.lineHeight !== 'auto' ? (scale !== 1 && /^[\d.]+$/.test(String(font.lineHeight)) ? String(scaled(Number(font.lineHeight))) : String(font.lineHeight)) : undefined
+        const statedLine = font?.lineHeight && font.lineHeight !== 'auto' ? (scale !== 1 && /^[\d.]+$/.test(String(font.lineHeight)) ? String(scaled(Number(font.lineHeight))) : String(font.lineHeight)) : undefined
+        // 设计数据里的行高偶尔是坏值：-1，或 26 号字写着 185 而文字盒子只有 36 高。照写会把一行字撑成一两百像素高，这种值当作没写。
+        const lineNumber = statedLine !== undefined && /^-?[\d.]+(px)?$/.test(statedLine) ? parseFloat(statedLine) : undefined, fontSize = font?.size ? scaled(font.size) : 0
+        const lineHeight = lineNumber !== undefined && (lineNumber <= 0 || (fontSize > 0 && lineNumber > fontSize * 3 && height < lineNumber * 0.9)) ? undefined : statedLine
         return { text, ...(font?.family ? { family: font.family } : {}), ...(font?.size ? { size: scaled(font.size) } : {}), ...(number(font?.weight) ? { weight: number(font?.weight) } : {}), ...(lineHeight ? { lineHeight } : {}), ...(font?.letterSpacing && font.letterSpacing !== 'auto' ? { letterSpacing: String(font.letterSpacing) } : {}), ...(color ? { color } : {}) }
       })
       result.text = result.runs.map(run => run.text).join('')
@@ -207,7 +216,7 @@ export function maskOf(group: DesignTreeNode): DesignTreeNode | undefined {
 
 /** 蒙版形状能不能用 CSS 还原：矩形（可带圆角）和正圆可以，任意路径不行。 */
 export function maskShape(mask: DesignTreeNode): 'rect' | 'ellipse' | 'path' {
-  if (mask.kind === 'vector') return /ellipse|圆/i.test(mask.name) && Math.abs(mask.box.width - mask.box.height) < 1 ? 'ellipse' : 'path'
+  if (mask.kind === 'vector') return (mask.ellipse || /ellipse|圆/i.test(mask.name)) && Math.abs(mask.box.width - mask.box.height) < 1 ? 'ellipse' : 'path'
   return 'rect'
 }
 

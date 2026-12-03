@@ -216,13 +216,31 @@ export function playwrightMeasurer(options: { module: string; signal?: AbortSign
         measured.set(block.nodeId, await page.evaluate(collect, { attribute: 'data-design', ids: block.ids }))
       }
       // 整页截图：在任何区块截图之前截，页面还没有被滚动过；连同页面根的矩形一起返回，compare 按它裁出设计稿对应的范围。
-      let pageShot: { image: Buffer; root?: MeasuredNode['rect'] } | undefined
+      let pageShot: { image: Buffer; root?: MeasuredNode['rect']; reference?: Buffer } | undefined
       if (job.pageShot) {
         try {
           options.signal?.throwIfAborted()
           await page.evaluate(resetScroll)
           const root = (await page.evaluate(collect, { attribute: 'data-design', ids: [job.pageShot.rootId] }))[job.pageShot.rootId]
           pageShot = { image: await page.screenshot({ type: 'png', fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css', timeout }), ...(root ? { root: root.rect } : {}) }
+          // 兜底参考页：画布的整页参考图没拿到时，把工作室按设计数据渲染的那一页在同样的宽度下截下来，当作对比图的设计稿一侧。
+          if (job.pageShot.referenceHtml) {
+            try {
+              await design.setViewportSize({ width: job.width, height: job.height })
+              await design.goto(pathToFileURL(job.pageShot.referenceHtml).href, { waitUntil: 'load' })
+              await design.evaluate(scrollThrough)
+              await design.evaluate(resetScroll)
+              // 只截页面根的范围：有内容横向溢出时整页截图会比设计稿宽，缩放之后高度就和设计稿对不上了。
+              const frame = await design.evaluate((id: string) => {
+                const element = [...document.querySelectorAll('[data-design]')].find(item => item.getAttribute('data-design') === id)
+                if (!element) return undefined
+                const rect = element.getBoundingClientRect()
+                return { x: rect.left + window.scrollX, y: rect.top + window.scrollY, width: rect.width, height: rect.height }
+              }, job.pageShot.rootId)
+              const clip = frame && frame.width >= 1 && frame.height >= 1 ? { x: Math.max(0, Math.round(frame.x)), y: Math.max(0, Math.round(frame.y)), width: Math.round(frame.width), height: Math.round(frame.height) } : undefined
+              pageShot.reference = await design.screenshot({ type: 'png', fullPage: true, ...(clip ? { clip } : {}), animations: 'disabled', caret: 'hide', scale: 'css', timeout })
+            } catch (error) { warnings.push('兜底参考页截图失败，这次没有并排对比图：' + (error instanceof Error ? error.message : String(error)).slice(0, 200)) }
+          }
         } catch (error) { warnings.push('整页截图失败，整页图片对比没有做：' + (error instanceof Error ? error.message : String(error)).slice(0, 200)) }
       }
       for (const block of job.blocks) {

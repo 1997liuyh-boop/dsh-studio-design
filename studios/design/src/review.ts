@@ -62,19 +62,21 @@ export type Fidelity =
 /** 把一次整页比对压成 check 结果里带得动的摘要。 */
 export function summarizeFidelity(result: CompareResult): Fidelity {
   const failures = result.summary.failures + (result.summary.layoutFailures ?? 0), blocking = result.summary.blocking ?? []
-  const pageSimilarity = result.page?.similarity
+  // 对比图左侧是兜底参考页时，相似度不是对着画布原图算的，不当作结论。
+  const pageSimilarity = result.page?.reference === 'skeleton' ? undefined : result.page?.similarity
   const restored = failures === 0 && blocking.length === 0 && result.issues.length === 0 && (pageSimilarity === undefined || pageSimilarity >= FIDELITY_THRESHOLD)
   const clip = (value: string) => value.length > 160 ? value.slice(0, 160) + '…' : value
   return {
     status: 'compared', verdict: restored ? 'restored' : 'not-restored', url: result.url,
     ...(pageSimilarity === undefined ? {} : { pageSimilarity }), failures, blocking,
-    regions: (result.page?.regions ?? []).slice(0, 6).map(region => ({ nodeId: region.nodeId, name: region.name, ratio: region.ratio, ...(region.designColor ? { designColor: region.designColor, actualColor: region.actualColor } : {}) })),
+    regions: (result.page?.reference === 'skeleton' ? [] : result.page?.regions ?? []).slice(0, 6).map(region => ({ nodeId: region.nodeId, name: region.name, ratio: region.ratio, ...(region.designColor ? { designColor: region.designColor, actualColor: region.actualColor } : {}) })),
     top: result.differences.filter(item => item.level === 'fail').slice(0, 12).map(item => ({ node: item.node, ...(item.name ? { name: item.name } : {}), field: item.field, expected: clip(item.expected), actual: clip(item.actual) })),
     ...(result.page?.sideImage ? { sideImage: result.page.sideImage } : {}), report: result.report,
     next: restored
-      ? '工作室已自动把页面与设计稿比过一次，没有需要修复的差异。'
+      ? '工作室已自动把页面与设计稿比过一次，没有需要修复的差异。' + (result.page?.sideImage ? '交付时把并排对比图 ' + result.page.sideImage + ' 给用户。' : '')
       : '工作室已自动把页面与设计稿比过一次：还有 ' + failures + ' 处差异' + (pageSimilarity === undefined ? '' : '，整页相似度 ' + pageSimilarity.toFixed(3)) + '，本次还原不能按「已完成」交付。按 top 与 regions 从上往下改（完整清单在 ' + result.report + '），改完一个区块就调用 design_review(stage=compare, blocks=[区块节点ID]) 复核；最后向用户报告时写明整页相似度与剩余差异，不要只写「构建通过」'
-        + (pageSimilarity === undefined ? '。这次没有整页参考图（读取方式拿不到设计稿截图），结论只来自逐节点实测，报告里要写明' : ''),
+        + (pageSimilarity === undefined ? '。这次没有画布的设计稿整页截图，结论只来自逐节点实测，报告里要写明' + (result.page?.sideImage ? '；并排对比图 ' + result.page.sideImage + ' 的左侧是工作室按设计数据渲染的参考页' : '') : '')
+        + (result.page?.sideImage ? '。交付时把并排对比图 ' + result.page.sideImage + ' 给用户' : ''),
   }
 }
 const screenshotName = /(?:^|[/\\])(?:screenshots?|截图|screen-capture)(?:[/\\.]|$)/i
@@ -759,7 +761,7 @@ export class Reviews {
         for (const block of last.blocks) {
           // 有整页图片对比时用它在这个区块盒子里的结果：逐区块的隔离预览图是单个图层的渲染，页面上叠着别的内容时天然对不上。
           const similarity = block.page?.similarity ?? block.pixel?.similarity
-          const unexplained = block.status !== 'ok' || block.failures > 0 || (similarity !== undefined && similarity < 0.9)
+          const unexplained = (block.status !== 'ok' && block.status !== 'folded') || block.failures > 0 || (similarity !== undefined && similarity < 0.9)
           if (unexplained && !remaining.includes(block.nodeId) && !remaining.includes(block.name)) issues.push('审计未通过且未说明：区块「' + block.name + '」（' + block.nodeId + '）' + (block.status !== 'ok' ? '状态 ' + block.status : block.failures + ' 条失败' + (similarity !== undefined ? '，相似度 ' + similarity : '')) + '；修复后重查，或把原因写进清单「四、剩余差异」')
         }
       }

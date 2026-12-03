@@ -479,7 +479,9 @@ export function parseExportResult(text: string): { files: string[]; screenshots:
     const line = raw.trim()
     const exported = /^-\s*\[\d+\]\s+(.+?\.html?)(?:\s*（|\s*\(|\s*$)/i.exec(line)
     if (exported) { files.push(exported[1]!.trim()); continue }
-    const shot = /(screenshots:\/\/\S+|[A-Za-z]:\\[^\s（）()]+\.(?:png|jpe?g|webp)|\/[^\s（）()]+\.(?:png|jpe?g|webp))/i.exec(line)
+    // 文件名是「图层名_节点ID.扩展名」，图层名里常有空格和括号（「已在队伍（队长视角）」「矩形 26」）：
+    // 路径一直取到扩展名为止，扩展名后面必须是行尾或「，约 12 KB」这类说明，不能在名字中间的空格或括号处截断。
+    const shot = SHOT_PATH.exec(line)
     // 画布会先写一行说明保存规则的模板（screenshots://{documentId}/{rootId}/…）：带花括号的不是文件。
     if (shot && !exported && !/[{}]/.test(shot[1]!)) screenshots.push(shot[1]!)
   }
@@ -487,6 +489,9 @@ export function parseExportResult(text: string): { files: string[]; screenshots:
   screenshots.sort((a, b) => Number(isAbsolute(b)) - Number(isAbsolute(a)))
   return { files, screenshots, screenshotFailed: /预览图保存失败|截图失败/.test(text) }
 }
+
+const SHOT_END = String.raw`\.(?:png|jpe?g|webp)(?=\s*(?:[，,；;（(]|$))`
+const SHOT_PATH = new RegExp('(screenshots:\\/\\/.+?' + SHOT_END + '|[A-Za-z]:\\\\.+?' + SHOT_END + '|\\/(?!\\/).+?' + SHOT_END + '|screenshots:\\/\\/\\S+)', 'i')
 
 /** get_screenshot 的文本结果：每个节点一行路径或资源 URI。 */
 export function parseScreenshotResult(text: string): string[] {
@@ -955,6 +960,24 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
   for (const record of records) { const alias = aliasMap.get(record.nodeId); if (alias) record.alias = alias.alias }
   for (const anomaly of anomalies) { const alias = aliasMap.get(anomaly.nodeId); if (alias) anomaly.alias = alias.alias }
   const wholeImages = await captureWholeImages(reader, host, input, records, anomalies, trees, rootNode, remainingBudget, aliasMap)
+  // 页面骨架画不出来的节点补一张整图：先按现有素材试排一遍骨架，缩放过的实例与没有导出文件的图形会被点出来，
+  // 对它们各截一张节点整图（实例内部的节点画布不接受单独截图，留在清单里说明）。
+  if (design) {
+    try {
+      const assets = new Map<string, string>()
+      for (const record of records) for (const asset of record.assets) if (asset.usedBy && !assets.has(asset.usedBy)) assets.set(asset.usedBy, asset.path)
+      const undrawn: { node: DesignTreeNode; reason: 'scaled' | 'no-file' }[] = []
+      buildSkeleton(design.root, { assets, whole: new Map(wholeImages.filter(whole => whole.status === 'ok' && whole.image).map(whole => [whole.nodeId, whole.image!] as const)), undrawn: (node, reason) => { if (!undrawn.some(item => item.node.id === node.id)) undrawn.push({ node, reason }) } })
+      const extra: Anomaly[] = undrawn.filter(item => !anomalies.some(anomaly => anomaly.nodeId === item.node.id && anomaly.wholeImage)).map(item => item.reason === 'scaled'
+        ? { kind: 'scaled-instance' as const, nodeId: item.node.id, name: item.node.name, detail: '「' + item.node.name + '」是缩放过的实例：外框是 ' + item.node.box.width + '×' + item.node.box.height + '，里面的文字与图形却还是组件原始的坐标和字号，照设计数据排出来会比外框大好几倍', fix: '整体用工作室导出的节点整图实现，不要按里面的字号和坐标重排', wholeImage: 'recommended' as const }
+        : { kind: 'vector-missing' as const, nodeId: item.node.id, name: item.node.name, detail: '「' + item.node.name + '」（' + item.node.box.width + '×' + item.node.box.height + '）在设计数据里是一个图形，导出里没有与它对应的图形文件', fix: '用工作室导出的节点整图实现；没有整图时对照区块预览图，不要留一个空盒子', wholeImage: 'recommended' as const })
+      if (extra.length) {
+        for (const anomaly of extra) { const alias = aliasMap.get(anomaly.nodeId); if (alias) anomaly.alias = alias.alias }
+        anomalies.push(...extra)
+        wholeImages.push(...await captureWholeImages(reader, host, { ...input, wholeImageNodes: [] }, records, extra, trees, rootNode, remainingBudget, aliasMap))
+      }
+    } catch (error) { if (host.signal.aborted) throw error }
+  }
   for (const whole of wholeImages) { const alias = aliasMap.get(whole.nodeId); if (alias) whole.alias = alias.alias }
   const listed = new Set([...records.map(record => record.nodeId), ...records.map(record => record.parentId ?? ''), ...anomalies.map(anomaly => anomaly.nodeId), ...wholeImages.map(whole => whole.nodeId)])
   const aliases = Object.fromEntries([...aliasMap].filter(([id]) => listed.has(id)))
@@ -1046,19 +1069,25 @@ async function capturePageReference(reader: CanvasReader, host: ReaderHost, inpu
   if (pixels > MAX_PAGE_SHOT_PIXELS * 4) return { status: 'skipped', note: '设计稿有 ' + Math.round(pixels / 1_000_000) + ' 百万像素，整页截图会超时，没有截取；图片对比退回逐区块' }
   if (remaining() < 60_000) return { status: 'skipped', note: '预读预算不足，没有截整页参考图' }
   const scale = pixels <= MAX_PAGE_SHOT_PIXELS ? 1 : 0.5
-  try {
-    const shots = parseScreenshotResult(await reader.call('get_screenshot', { targetNodeId: routedNode(rootNode.id!, input.target), scale }, CALL_TIMEOUT_MS))
-    const source = shots[0]
-    if (!source || !isAbsolute(source) || !/\.(?:png|jpe?g|webp)$/i.test(source)) throw new Error('截图没有返回本地文件')
-    const path = rootDir + '/page' + source.slice(source.lastIndexOf('.')).toLowerCase()
-    await copyFile(source, join(input.root, path))
-    const size = imageSize(await readFile(join(input.root, path)), path)
-    if (!size) throw new Error('截图文件读不出尺寸')
-    return { path, width: size.width, height: size.height, scale, status: 'ok' }
-  } catch (error) {
-    if (host.signal.aborted) throw error
-    return { status: 'failed', note: '整页截图失败：' + (error instanceof Error ? error.message : String(error)).slice(0, 160) + '；图片对比退回逐区块' }
+  // 没有这张图，还原后就出不了整页对比图：失败了隔几秒再截一次（画布忙时第一次常常超时），两次都不行才放弃，并把画布的原话记下来。
+  let failure = ''
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (attempt) { if (remaining() < 60_000) break; await new Promise(resolve => setTimeout(resolve, 3_000)) }
+    try {
+      const reply = await reader.call('get_screenshot', { targetNodeId: routedNode(rootNode.id!, input.target), scale }, CALL_TIMEOUT_MS)
+      const source = parseScreenshotResult(reply)[0]
+      if (!source || !isAbsolute(source) || !/\.(?:png|jpe?g|webp)$/i.test(source)) throw new Error('截图没有返回本地文件，画布的回复是：' + reply.replace(/\s+/g, ' ').trim().slice(0, 200))
+      const path = rootDir + '/page' + source.slice(source.lastIndexOf('.')).toLowerCase()
+      await copyFile(source, join(input.root, path))
+      const size = imageSize(await readFile(join(input.root, path)), path)
+      if (!size) throw new Error('截图文件读不出尺寸')
+      return { path, width: size.width, height: size.height, scale, status: 'ok' }
+    } catch (error) {
+      if (host.signal.aborted) throw error
+      failure = (error instanceof Error ? error.message : String(error)).slice(0, 300)
+    }
   }
+  return { status: 'failed', note: '整页截图失败：' + failure + '；图片对比退回逐区块' }
 }
 
 /** 各区块导出结构的节点树（导出成功的区块）；读不到或解析失败的区块没有条目。 */

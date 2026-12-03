@@ -10,7 +10,8 @@ import { paddingOf, pxValue, styleProperty } from './spec.ts'
 import { placeTree, type Box, type Placed } from './geometry.ts'
 import { maskOf, maskShape, type DesignTreeNode } from './designDsl.ts'
 
-export type AnomalyKind = 'unpositioned' | 'misplaced' | 'flattened-bitmap' | 'mask-lost' | 'border-squeeze' | 'text-stroke' | 'custom-font' | 'occluded'
+/** scaled-instance、vector-missing 不是从导出结构里认出来的：预读生成页面骨架时发现画不出来，才补上（见 reader.ts）。 */
+export type AnomalyKind = 'unpositioned' | 'misplaced' | 'flattened-bitmap' | 'mask-lost' | 'border-squeeze' | 'text-stroke' | 'custom-font' | 'occluded' | 'scaled-instance' | 'vector-missing'
 
 export interface Anomaly {
   kind: AnomalyKind
