@@ -83,7 +83,8 @@ export function visibleBox(node: DesignTreeNode): DesignTreeNode['box'] {
  * 这种节点里面的几何关系对不上外框，排不了版：整体当一幅图（用节点整图）。
  */
 export function distorted(node: DesignTreeNode): boolean {
-  if (node.kind === 'group' || !node.children?.length) return false
+  // 开了自动布局的容器内容超出，是被裁切的一行（横向滚动的卡片行），不是缩放。
+  if (node.kind === 'group' || node.flex || !node.children?.length) return false
   return node.children.filter(textual).some(child => rightOf(child) > rightOf(node) + node.box.width * 0.25 || bottomOf(child) > bottomOf(node) + node.box.height * 0.25)
 }
 
@@ -131,7 +132,9 @@ export function inferLayout(node: DesignTreeNode): LayoutHint | undefined {
   // 铺满容器的图层是容器自己的背景，不算要定位的图层。
   const fills = (layer: DesignTreeNode, x: number, y: number, width: number, height: number) => Math.abs(layer.box.x - x) <= width * 0.04 && layer.box.width >= width * 0.92 && layer.box.width <= width * 1.08 && layer.box.y <= y + height * 0.04 && bottomOf(layer) >= y + height * 0.92
   const ownBox = visibleBox(node)
-  const backgroundIds = layers.filter(layer => fills(layer, ownBox.x, ownBox.y, ownBox.width, ownBox.height)).map(layer => layer.id)
+  // 没有完全铺满、但横竖都跨了容器大半的（内缩几个像素的边框、面板底图）同样是背景：写成 background 时按它自己的位置与尺寸铺。
+  const spans = (layer: DesignTreeNode, x: number, y: number, width: number, height: number) => layer.box.x >= x - width * 0.04 && rightOf(layer) <= x + width * 1.04 && layer.box.y >= y - height * 0.04 && bottomOf(layer) <= y + height * 1.04 && layer.box.width >= width * 0.8 && layer.box.height >= height * 0.6
+  const backgroundIds = layers.filter(layer => fills(layer, ownBox.x, ownBox.y, ownBox.width, ownBox.height) || spans(layer, ownBox.x, ownBox.y, ownBox.width, ownBox.height)).map(layer => layer.id)
   let layerIds = layers.map(layer => layer.id).filter(id => !backgroundIds.includes(id))
   const dressed = (mode: 'overlay'): LayoutHint => ({ mode, ...(backgroundIds.length ? { backgrounds: backgroundIds } : {}), ...(layerIds.length ? { layers: layerIds } : {}) })
   const hint: LayoutHint = { mode: 'overlay' }

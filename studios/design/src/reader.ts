@@ -16,6 +16,7 @@ import { compactTree, designTree, mergeTreeIntoSpec, treeBoxes, type DesignTreeN
 import { layoutCensus } from './layoutPlan.ts'
 import { layoutOutline, layoutWireframe } from './layoutDocument.ts'
 import { buildSkeleton, skeletonCensus, skeletonHtml, skeletonVue } from './layoutSkeleton.ts'
+import { SLICES_PATH, sliceList, sliceMarkdown } from './brief.ts'
 import { aliasTree, sourceFromExport, sourceFromTree, type Alias } from './naming.ts'
 import { assembleTree, detectSignals, type DesignSignal } from './signals.ts'
 import { collectStates, stateSection } from './states.ts'
@@ -159,7 +160,9 @@ export interface Manifest {
   /** 精简设计树文件：从整份设计数据整理出的节点树（矢量子树已折叠、同组件实例只展开一份），实现时查结构与取值用。 */
   designTree?: { path: string; nodes: number }
   /** 布局方案与线框预览；census 是各类容器的数量（flex = 稿面的自动布局，stack / row / grid = 推断出的流式排布，overlay = 整体叠放）。 */
-  layoutPlan?: { path: string; preview: string; census: { flex: number; stack: number; row: number; grid: number; overlay: number }; /** 页面骨架（Vue 模板）与它的预览；skeletonCensus 是骨架里的元素数、定位的元素数、写了宽度 / 高度的非图片元素数。 */ skeleton?: string; skeletonPreview?: string; skeletonCensus?: { elements: number; absolute: number; fixedWidth: number; fixedHeight: number; text: number } }
+  layoutPlan?: { path: string; preview: string; census: { flex: number; stack: number; row: number; grid: number; overlay: number }; /** 页面骨架（Vue 模板）与它的预览；skeletonCensus 是骨架里的元素数、定位的元素数、写了宽度 / 高度的非图片元素数。 */ skeleton?: string; skeletonPreview?: string; skeletonCensus?: { elements: number; absolute: number; fixedWidth: number; fixedHeight: number; text: number }; /** 布局概要：页面根与它的一级区块怎么排（不含装饰图层），给用户确认用。 */ outline?: string[]; /** 骨架里的尺寸用的单位；proposed 表示是工作室按设计稿宽度建议的，还没经用户确认。 */ unit?: { unit: string; factor: number; proposed?: true } }
+  /** 切图清单：哪些节点直接用图。 */
+  slices?: { path: string; total: number; pending: number }
   /**
    * 读取方式是 Magic（远程团队文件）时的概况：导出结构由工作室用设计数据合成，没有经过本机画布。
    * vectors 是合成出的图形文件数，missingVectors 是没拿到图形数据的矢量节点数，expandedMerged 是单独读回子节点的蒙版组数；
@@ -173,6 +176,8 @@ export interface MagicSummary { vectors: number; missingVectors: number; expande
 /** 精简设计树文件的位置。 */
 export const DESIGN_TREE_PATH = 'docs/design/design-tree.json'
 /** 布局方案：动手前先定下每个容器怎么排（文档流、flex、grid，哪些才绝对定位）。 */
+/** 布局方案文件里节点树的部分：开头的图例说明也是列表项，树从最后一个顶格的列表项（页面根）开始。 */
+const outlineTree = (text: string) => { const lines = text.split(/\r?\n/); return lines.slice(Math.max(0, lines.findLastIndex(line => /^- /.test(line)))) }
 export const LAYOUT_PLAN_PATH = 'docs/design/layout-plan.md'
 /** 线框预览：照布局方案用真实的文档流搭出来的页面，浏览器打开可看。 */
 export const LAYOUT_PREVIEW_PATH = 'docs/design/layout-plan.html'
@@ -965,17 +970,23 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     designTreeFile = { path: DESIGN_TREE_PATH, nodes: lines.length }
     // 布局方案与线框预览：同一棵树、同一套推断，一份给实现者照着搭结构，一份给人在浏览器里看。
     const names = new Map([...aliasMap].map(([id, alias]) => [id, alias.alias]))
-    await writeFile(join(input.root, LAYOUT_PLAN_PATH), layoutOutline(design.root, names))
+    const outlineText = layoutOutline(design.root, names)
+    await writeFile(join(input.root, LAYOUT_PLAN_PATH), outlineText)
     await writeFile(join(input.root, LAYOUT_PREVIEW_PATH), layoutWireframe(design.root, names))
-    layoutPlanFile = { path: LAYOUT_PLAN_PATH, preview: LAYOUT_PREVIEW_PATH, census: layoutCensus(design.root) }
+    // 概要只留页面根与一级区块（主视觉、流式区块、钉住的小件），装饰图层与背景不列：给用户看的是「页面分几块、怎么排」。
+    const outline = outlineTree(outlineText).filter(line => /^(?: {2})?- /.test(line) && !/^ {2}- 〔(?:图层|背景)/.test(line)).slice(0, 24).map(line => line.length > 150 ? line.slice(0, 150) + '…' : line)
+    layoutPlanFile = { path: LAYOUT_PLAN_PATH, preview: LAYOUT_PREVIEW_PATH, census: layoutCensus(design.root), outline }
     // 页面骨架：同一份方案直接写成结构代码。图片指向导出的素材与节点整图，尺寸按本次任务的单位写。
     try {
       const wholeOf = new Map(wholeImages.filter(whole => whole.status === 'ok' && whole.image).map(whole => [whole.nodeId, whole.image!] as const))
       const page = buildSkeleton(design.root, { assets: assetOf, whole: wholeOf, names })
-      const factor = input.unit?.factor ?? 1, unitName = input.unit?.unit ?? 'px'
+      // 单位：任务里定了就用它；没定时按设计稿宽度给个建议（不超过 800 宽的是移动端稿，用 rpx），等用户在还原方案里确认。
+      const narrow = design.root.box.width > 0 && design.root.box.width <= 800
+      const unitName = input.unit?.unit ?? (narrow ? 'rpx' : 'px')
+      const factor = input.unit?.factor ?? (unitName === 'rpx' && design.root.box.width > 0 ? Math.round(750 / design.root.box.width * 10000) / 10000 : 1)
       await writeFile(join(input.root, LAYOUT_SKELETON_PATH), skeletonVue(page, value => Math.round(value * factor * 100) / 100 + unitName))
       await writeFile(join(input.root, LAYOUT_SKELETON_PREVIEW_PATH), skeletonHtml(page))
-      layoutPlanFile = { ...layoutPlanFile, skeleton: LAYOUT_SKELETON_PATH, skeletonPreview: LAYOUT_SKELETON_PREVIEW_PATH, skeletonCensus: skeletonCensus(page) }
+      layoutPlanFile = { ...layoutPlanFile, skeleton: LAYOUT_SKELETON_PATH, skeletonPreview: LAYOUT_SKELETON_PREVIEW_PATH, skeletonCensus: skeletonCensus(page), unit: { unit: unitName, factor, ...(input.unit ? {} : { proposed: true as const }) } }
     } catch (error) { if (host.signal.aborted) throw error }
   }
   // 整页参考图放在最后截：它是最重的一次画布请求，万一超时也不耽误前面的读取。
@@ -997,6 +1008,13 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     ...(input.collection ? { collection: input.collection } : {}),
     ...(magic ? { magic } : {}),
   }
+  // 切图清单：哪些节点直接用图，单独一份文件，还原时只看它。
+  try {
+    const list = sliceList(manifest)
+    await mkdir(join(input.root, 'docs/design'), { recursive: true })
+    await writeFile(join(input.root, SLICES_PATH), sliceMarkdown(list))
+    manifest.slices = { path: SLICES_PATH, total: list.rows.length, pending: list.pending.length }
+  } catch (error) { if (host.signal.aborted) throw error }
   await writeJsonAtomic(input.root, MANIFEST_PATH, manifest)
   if (await readOptional(input.root, CHECKLIST_PATH) === null) {
     await mkdir(join(input.root, 'docs/design'), { recursive: true })
@@ -1449,6 +1467,7 @@ export function manifestSummary(manifest: Manifest, reused = false, mapping?: ob
     // 语义别名、精简设计树与整页参考图。
     ...(manifest.designTree ? { designTree: manifest.designTree } : {}),
     ...(manifest.layoutPlan ? { layoutPlan: manifest.layoutPlan } : {}),
+    ...(manifest.slices ? { slices: manifest.slices } : {}),
     ...(manifest.root.screenshot ? { pageReference: manifest.root.screenshot } : {}),
     ...(manifest.geometry ? { geometry: manifest.geometry } : {}),
     ...(manifest.magic ? { magic: manifest.magic } : {}),

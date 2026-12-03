@@ -18,7 +18,7 @@ import { designRoot, parseNodeTree } from './reader.ts'
 import { NARROW_WIDTH, type UnitPlan } from './unit.ts'
 import { applyPlacementsToTree } from './anomalies.ts'
 import { flowGroups, type PlannedNode } from './layoutPlan.ts'
-import { ROUNDS_DIR, implementationFiles, trackRound } from './rounds.ts'
+import { RESTORE_DROP, ROUNDS_DIR, implementationFiles, restoreRound, trackRound } from './rounds.ts'
 
 export interface Rect { x: number; y: number; width: number; height: number }
 /** 浏览器 getComputedStyle 的原始字符串，比对时再归一化。 */
@@ -216,7 +216,7 @@ export interface CompareResult {
   /** 整页位置比对的概况；没有做（只比部分区块、测量函数不支持或渲染失败）时说明原因。 */
   layout?: { compared: number; rootMeasured: boolean; offset: { x: number; y: number }; skipped?: string }
   /** 轮次记录：这是这份设计稿的第几次整页比对，以及此前整页相似度最高的是哪一轮；只比部分区块时没有。 */
-  history?: { round: number; best?: { round: number; pageSimilarity: number }; snapshots: string }
+  history?: { round: number; best?: { round: number; pageSimilarity: number }; snapshots: string; /** 这一轮比最好的一轮差得多，工作室已把这些实现文件恢复到 round 那一轮的版本。 */ restored?: { round: number; files: string[] } }
   report: string
   next: string
 }
@@ -969,7 +969,13 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
         if (report) report.failures += 1
       }
       const worse = tracked.best && pageCompare && pageCompare.similarity < tracked.best.pageSimilarity - 0.01
-      if (tracked.regressions.length || worse) regressionNote = '这一轮的修改有退步：' + (worse ? '整页相似度 ' + pageCompare!.similarity + '，低于第 ' + tracked.best!.round + ' 轮的 ' + tracked.best!.pageSimilarity + '；' : '') + (tracked.regressions.length ? tracked.regressions.filter(item => item.kind === 'removed').length + ' 处以前还原出来的内容被删掉、' + tracked.regressions.filter(item => item.kind === 'regressed').length + ' 个区块被改坏（差异清单最前面的 removed / regressed）。' : '') + '先把它们恢复：各轮的实现文件快照在 ' + ROUNDS_DIR + '/<轮次>/，对照快照改回去；之后的修复只动差异清单点名的元素，不要整段重写组件文件。'
+      // 明显退步：不指望修复者自己改回去——工作室直接把实现文件恢复到最好的那一轮（这一轮的文件已经存成快照，随时可以对照）。
+      if (tracked.best && pageCompare && pageCompare.similarity < tracked.best.pageSimilarity - RESTORE_DROP) {
+        const files = await restoreRound(root, manifest.generatedAt ?? manifest.root.nodeId, tracked.best.round)
+        if (files.length) history.restored = { round: tracked.best.round, files }
+      }
+      if (history.restored) regressionNote = '这一轮的修改让页面明显变差：整页相似度 ' + pageCompare!.similarity + '，第 ' + history.restored.round + ' 轮是 ' + tracked.best!.pageSimilarity + '。工作室已经把实现文件（' + history.restored.files.slice(0, 6).join('、') + (history.restored.files.length > 6 ? ' 等' : '') + '）恢复成第 ' + history.restored.round + ' 轮的版本，这一轮的版本存在 ' + ROUNDS_DIR + '/' + tracked.round + '/ 供对照。下面的差异清单是恢复之前那一版的，不要照它改：先重新调用 design_review(stage=compare) 拿到恢复后的差异清单，再做定点修改——一次只改几处，改完就比，不要整段重写。'
+      else if (tracked.regressions.length || worse) regressionNote = '这一轮的修改有退步：' + (worse ? '整页相似度 ' + pageCompare!.similarity + '，低于第 ' + tracked.best!.round + ' 轮的 ' + tracked.best!.pageSimilarity + '；' : '') + (tracked.regressions.length ? tracked.regressions.filter(item => item.kind === 'removed').length + ' 处以前还原出来的内容被删掉、' + tracked.regressions.filter(item => item.kind === 'regressed').length + ' 个区块被改坏（差异清单最前面的 removed / regressed）。' : '') + '先把它们恢复：各轮的实现文件快照在 ' + ROUNDS_DIR + '/<轮次>/，对照快照改回去；之后的修复只动差异清单点名的元素，不要整段重写组件文件。'
     } catch (error) { warnings.push('轮次记录没有写成：' + (error instanceof Error ? error.message : String(error)).slice(0, 160)) }
   }
   differences.sort((a, b) => (a.level === b.level ? b.weight - a.weight : a.level === 'fail' ? -1 : 1))

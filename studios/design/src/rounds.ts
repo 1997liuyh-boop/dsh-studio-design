@@ -14,6 +14,8 @@ export const ROUNDS_DIR = 'docs/design/compare/rounds'
 export const HISTORY_PATH = 'docs/design/compare/history.json'
 /** 区块相似度比历史最好的一轮低这么多，算被改坏。 */
 export const REGRESSION_DROP = 0.08
+/** 整页相似度比历史最好的一轮低这么多，工作室自动把实现文件恢复到那一轮。 */
+export const RESTORE_DROP = 0.05
 /** 快照只留最近几轮，外加整页相似度最高的那一轮。 */
 const KEEP_ROUNDS = 3
 
@@ -71,6 +73,20 @@ export async function implementationFiles(root: string, ids: readonly string[]):
   }
   for (const dir of ['app', 'src', 'pages', 'components', 'layouts']) await visit(dir, 0)
   return found.slice(0, 60)
+}
+
+/**
+ * 把实现文件恢复成某一轮快照里的样子。只动那一轮快照里有的文件；这一轮新建的文件留着不删。
+ * @returns 恢复了的文件；那一轮没有快照时为空。
+ */
+export async function restoreRound(root: string, design: string, round: number): Promise<string[]> {
+  const record = (await readHistory(root, design)).rounds.find(item => item.round === round)
+  const restored: string[] = []
+  for (const file of record?.files ?? []) {
+    try { await copyFile(join(root, ROUNDS_DIR, String(round), file), join(root, file)); restored.push(file) }
+    catch (error) { /* 快照里缺这个文件：跳过 */ }
+  }
+  return restored
 }
 
 async function readHistory(root: string, design: string): Promise<RoundHistory> {

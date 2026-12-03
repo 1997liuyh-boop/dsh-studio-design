@@ -1,0 +1,111 @@
+/**
+ * 还原方案：动手之前给用户确认一次的三件事——
+ *   一、布局怎么排（来自布局方案）；
+ *   二、哪些部分用切图（节点整图、导出的位图与图形，以及还缺的）；
+ *   三、框架与样式怎么写、用什么单位。
+ * 以前这些分散在几十千字节的清单与规则里，模型一开工就被塞满，用户也没有机会在写代码之前说「不对」。
+ * 这里把它们压成一页，由模型原样转给用户，用户点头后才进入还原。
+ * 纯计算，不依赖浏览器；文件由调用方写。
+ */
+import type { Manifest } from './reader.ts'
+import type { Project } from './types.ts'
+
+export const SLICES_PATH = 'docs/design/slices.md'
+
+export interface SliceRow {
+  nodeId: string
+  name: string
+  /** whole = 工作室按节点导出的整图；bitmap = 位图；vector = 图形（SVG）。 */
+  kind: 'whole' | 'bitmap' | 'vector'
+  file: string
+  size: string
+  /** 为什么用图：蒙版 / 合成效果、专用字体的标题、稿面本来就是图片等。 */
+  why: string
+}
+export interface SliceList {
+  rows: SliceRow[]
+  /** 应当用整图但没有导出成功的节点：需要用户补图，或换读取方式重读。 */
+  pending: { nodeId: string; name: string; reason: string }[]
+  /** 稿面用到、项目里没有的字体：用这些字体的标题要么补字体，要么用整图。 */
+  fonts: string[]
+}
+
+/** 从预读清单整理切图清单：一个节点一行，整图优先（它里面的碎片素材不再单列）。 */
+export function sliceList(manifest: Manifest): SliceList {
+  const alias = (id: string, fallback: string) => manifest.aliases?.[id]?.alias ?? fallback
+  const rows: SliceRow[] = [], pending: SliceList['pending'] = [], covered = new Set<string>()
+  for (const whole of manifest.wholeImages ?? []) {
+    if (whole.status === 'ok' && whole.image) {
+      rows.push({ nodeId: whole.nodeId, name: alias(whole.nodeId, whole.name ?? whole.nodeId), kind: 'whole', file: whole.image, size: whole.width && whole.height ? Math.round(whole.width) + '×' + Math.round(whole.height) : '', why: whole.reason === 'recommended' ? '蒙版或合成效果，CSS 还原不出来' : '专用字体的标题、图形与文字的组合' })
+      for (const path of whole.covers ?? []) covered.add(path)
+    } else if (whole.reason === 'recommended') pending.push({ nodeId: whole.nodeId, name: alias(whole.nodeId, whole.name ?? whole.nodeId), reason: whole.note ?? '整图没有导出成功' })
+  }
+  const seen = new Set<string>()
+  for (const block of manifest.blocks) for (const asset of block.assets) {
+    if (!asset.usedBy || covered.has(asset.path) || seen.has(asset.usedBy) || !['image', 'icon', 'shape'].includes(asset.kind)) continue
+    seen.add(asset.usedBy)
+    const file = (asset as { fullImage?: string }).fullImage ?? asset.path
+    rows.push({ nodeId: asset.usedBy, name: alias(asset.usedBy, file.split('/').pop() ?? asset.usedBy), kind: asset.kind === 'image' ? 'bitmap' : 'vector', file, size: asset.width && asset.height ? Math.round(asset.width) + '×' + Math.round(asset.height) : '', why: asset.kind === 'image' ? '稿面里是图片' : '稿面里是图形' })
+  }
+  const fonts = [...new Set((manifest.anomalies ?? []).filter(anomaly => anomaly.kind === 'custom-font' && anomaly.nodeId === manifest.root.nodeId).map(anomaly => anomaly.name ?? '').filter(Boolean))]
+  return { rows, pending, fonts }
+}
+
+/** 切图清单文件。 */
+export function sliceMarkdown(list: SliceList): string {
+  const label = { whole: '节点整图', bitmap: '位图', vector: '图形' } as const
+  return [
+    '# 切图清单', '',
+    '还原时哪些节点直接用图。图片复制进项目的素材目录后引用；清单之外的内容用标签与样式实现，不要自己从截图里裁。', '',
+    '| 节点 | 名称 | 类型 | 尺寸 | 文件 | 原因 |', '| --- | --- | --- | --- | --- | --- |',
+    ...list.rows.map(row => '| ' + [row.nodeId, row.name.replace(/\|/g, '/'), label[row.kind], row.size, '`' + row.file + '`', row.why].join(' | ') + ' |'),
+    ...(list.pending.length ? ['', '## 还缺的图', '', ...list.pending.map(item => '- ' + item.name + '（' + item.nodeId + '）：' + item.reason)] : []),
+    ...(list.fonts.length ? ['', '## 字体', '', '稿面用到、项目里没有的字体：' + list.fonts.join('、') + '。用这些字体的固定标题已按整图处理；会随数据变化的文字保留为文字，字体回落。'] : []),
+    '',
+  ].join('\n')
+}
+
+export interface RestoreBrief {
+  layout: { plan?: string; preview?: string; skeleton?: string; outline: string[]; census?: { flex: number; stack: number; row: number; grid: number; overlay: number } }
+  slices: { path?: string; whole: number; bitmap: number; vector: number; pending: SliceList['pending']; fonts: string[] }
+  conventions: { framework: string; components: string; styles: string; unit: string; unitProposed: boolean; rules?: string }
+  /** 给用户看的一页说明：模型原样转述。 */
+  markdown: string
+}
+
+/**
+ * 组装还原方案。
+ * @param input.unit 本次的单位；proposed 为真表示是工作室按设计稿宽度建议的，等用户确认。
+ * @param input.rules 项目设计规则文件的路径（存在时）。
+ */
+export function restoreBrief(input: { manifest: Manifest; project: Pick<Project, 'framework' | 'dependencies'>; unit: { unit: string; factor?: number; designWidth?: number; proposed: boolean }; plain: boolean; rules?: string }): RestoreBrief {
+  const { manifest } = input, plan = manifest.layoutPlan, list = sliceList(manifest)
+  const count = (kind: SliceRow['kind']) => list.rows.filter(row => row.kind === kind).length
+  const tailwind = Object.keys(input.project.dependencies ?? {}).some(name => name === 'tailwindcss' || name.startsWith('@tailwindcss/') || name === '@nuxtjs/tailwindcss')
+  const blocks = (plan?.outline ?? []).filter(line => /^ {2}- 〔流式/.test(line)).length
+  const conventions: RestoreBrief['conventions'] = {
+    framework: input.project.framework + ' 单文件组件（<script setup lang="ts">）',
+    components: '一个页面文件' + (blocks > 1 ? '，按布局方案的 ' + blocks + ' 个一级区块各拆一个组件' : '') + '；组件放进项目现有的组件目录',
+    styles: (tailwind ? '样式写 Tailwind 类（任意值里直接写本次的单位）' : '样式写在 <style scoped> 里') + '，不写行内 style；排布用 flex / grid / 文档流，只有装饰图层、悬浮件与真正重叠的元素才定位；文字不写宽高，随内容的容器不写高度' + (input.plain ? '' : '；有对应 Reborn 组件的控件用组件'),
+    unit: input.unit.unit === 'rpx' ? 'rpx（移动端稿，随屏幕宽度等比缩放' + (input.unit.designWidth ? '；设计稿宽 ' + input.unit.designWidth + 'px' + (input.unit.factor && input.unit.factor !== 1 ? '，稿面 1px = ' + input.unit.factor + 'rpx' : '') : '') + '）' : 'px（按稿面像素原样写，不做整页缩放）',
+    unitProposed: input.unit.proposed,
+    ...(input.rules ? { rules: input.rules } : {}),
+  }
+  const lines: string[] = ['## 还原方案（请确认）', '', '### 一、布局']
+  if (plan?.outline?.length) {
+    lines.push('', ...plan.outline.map(line => line.replace(/^ {2}/, '')), '', '完整方案 `' + plan.path + '`，线框预览 `' + plan.preview + '`' + (plan.skeleton ? '，页面骨架 `' + plan.skeleton + '`' : '') + '。')
+    if (plan.skeletonCensus) lines.push('骨架里共 ' + plan.skeletonCensus.elements + ' 个元素，其中 ' + plan.skeletonCensus.absolute + ' 个定位（装饰图层、悬浮件、叠放的图形），' + plan.skeletonCensus.fixedHeight + ' 个非图片元素写了高度。')
+  } else lines.push('', '这次没有读到整份设计数据（需要在设计工作室设置里填 MasterGo 个人访问令牌），所以没有布局方案与页面骨架：排布由实现时按规格表自行判断，默认用文档流。')
+  lines.push('', '### 二、切图', '', '直接用图的节点共 ' + list.rows.length + ' 个：节点整图 ' + count('whole') + '、位图 ' + count('bitmap') + '、图形 ' + count('vector') + (manifest.slices?.path ? '，清单在 `' + manifest.slices.path + '`。' : '。'))
+  if (list.pending.length) lines.push('还缺 ' + list.pending.length + ' 张：' + list.pending.slice(0, 6).map(item => item.name + '（' + item.nodeId + '）').join('、') + (list.pending.length > 6 ? ' 等' : '') + '——需要补图，或说明用 CSS 近似。')
+  if (list.fonts.length) lines.push('稿面字体 ' + list.fonts.join('、') + ' 项目里没有：固定标题按整图处理，其余文字字体回落。')
+  lines.push('设计稿之外另有切图时，请把切图所在图层的链接或文件告诉我，并说明各自对应哪一块。')
+  lines.push('', '### 三、框架与写法', '', '- 框架：' + conventions.framework, '- 组件：' + conventions.components, '- 样式：' + conventions.styles, '- 单位：' + conventions.unit + (conventions.unitProposed ? '——这是按设计稿宽度给的建议，请确认或改成 ' + (input.unit.unit === 'rpx' ? 'px' : 'rpx') : ''))
+  if (conventions.rules) lines.push('- 项目规则：遵守 `' + conventions.rules + '`')
+  lines.push('', '以上没有问题请回复「确认」；要调整哪一项直接说（例如「单位用 px」「奖品区不要拆组件」「标题用文字不用整图」）。')
+  return {
+    layout: { ...(plan ? { plan: plan.path, preview: plan.preview, skeleton: plan.skeleton, census: plan.census } : {}), outline: plan?.outline ?? [] },
+    slices: { ...(manifest.slices?.path ? { path: manifest.slices.path } : {}), whole: count('whole'), bitmap: count('bitmap'), vector: count('vector'), pending: list.pending, fonts: list.fonts },
+    conventions, markdown: lines.join('\n'),
+  }
+}

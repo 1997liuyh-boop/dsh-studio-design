@@ -12,7 +12,7 @@
  */
 import type { DesignTreeNode } from './designDsl.ts'
 import { flexChildren, flexFloating, flexOf, planOf, textual } from './layoutDocument.ts'
-import { gridOfFlex, visibleBox, type LayoutHint, type LayoutPile, type LayoutRow } from './layoutPlan.ts'
+import { distorted, gridOfFlex, visibleBox, type LayoutHint, type LayoutPile, type LayoutRow } from './layoutPlan.ts'
 
 /** 一条样式声明；长度一律是设计稿像素（带 px）。 */
 type Decl = [property: string, value: string]
@@ -76,7 +76,7 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
   const at = (node: DesignTreeNode, originX: number, originY: number): Decl[] => [['position', 'absolute'], ['left', px(node.box.x - originX)], ['top', px(node.box.y - originY)]]
   const labelOf = (node: DesignTreeNode) => context.names?.get(node.id) ?? node.name
   const element = (node: DesignTreeNode, tag: string, decls: Decl[], children: SkeletonElement[] = []): SkeletonElement => ({ tag, id: node.id, name: labelOf(node), decls, children })
-  const picture = (node: DesignTreeNode, path: string, placement: Decl[]): SkeletonElement => ({ ...element(node, 'img', [...placement, ['width', px(node.box.width)], ['height', px(node.box.height)], ...(node.opacity !== undefined && node.opacity < 1 && !context.whole.has(node.id) ? [['opacity', String(node.opacity)] as Decl] : [])]), attrs: { src: '/' + path.replace(/^\/+/, ''), alt: '' } })
+  const picture = (node: DesignTreeNode, path: string, placement: Decl[]): SkeletonElement => ({ ...element(node, 'img', [...placement, ...(placement.some(([property, value]) => property === 'flex' && value === '1') ? [] : [['width', px(node.box.width)] as Decl]), ['height', px(node.box.height)], ...(node.opacity !== undefined && node.opacity < 1 && !context.whole.has(node.id) ? [['opacity', String(node.opacity)] as Decl] : [])]), attrs: { src: '/' + path.replace(/^\/+/, ''), alt: '' } })
 
   /** 文字：不写宽高。多行且没有撑满父容器时才限制宽度；单行不折行。 */
   const textElement = (node: DesignTreeNode, placement: Decl[], options: { innerWidth?: number; centred?: boolean }): SkeletonElement => {
@@ -84,18 +84,33 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
     // 行高没写或取值异常（自动行高）时按文字盒子的高度估：单行就是盒子高度。
     const line = stated !== undefined && stated >= size * 0.8 ? stated : size ? (node.box.height < size * 2.2 ? round1(node.box.height) : Math.round(size * 1.4)) : 0
     const multiline = line > 0 && node.box.height >= line * 1.6
+    // 稿面里文字盒子是定宽的（auto-height 或固定）：对齐方式在盒子里起作用，盒子没撑满父容器时要写宽度。随文字宽度的不写。
+    const boxed = node.textMode !== undefined && node.textMode !== 'auto-width'
     const decls: Decl[] = [...placement]
     if (size) decls.push(['font-size', px(size)])
     if (line) decls.push(['line-height', px(line)])
     if (run?.weight && run.weight !== 400) decls.push(['font-weight', String(run.weight)])
-    if (run?.color) decls.push(['color', run.color])
+    // 渐变字：渐变写成背景再按文字裁切，文字本身透明。
+    const gradient = !!run?.color && /gradient\(/.test(run.color)
+    if (gradient) decls.push(['background', run!.color!], ['background-clip', 'text'], ['-webkit-background-clip', 'text'], ['color', 'transparent'])
+    else if (run?.color) decls.push(['color', run.color])
+    // 文字描边：导出结构里没有，骨架是唯一来源就得在这里写上。外描边线宽写两倍、填充盖住内侧一半；
+    // 渐变字的填充是透明的，盖不住内侧，改用四个方向的 drop-shadow；纯内描边 CSS 画不出来，按居中描边近似。
+    if (node.stroke && node.stroke.width > 0) {
+      const width = node.stroke.width, colour = node.stroke.color ?? 'currentColor'
+      if (gradient) decls.push(['filter', [[width, 0], [-width, 0], [0, width], [0, -width]].map(([x, y]) => 'drop-shadow(' + px(x!) + ' ' + px(y!) + ' 0 ' + colour + ')').join(' ')])
+      else if (node.stroke.align === 'outside') decls.push(['-webkit-text-stroke', px(width * 2) + ' ' + colour], ['paint-order', 'stroke fill'])
+      else decls.push(['-webkit-text-stroke', px(width) + ' ' + colour])
+    }
     const spacing = lengthOf(run?.letterSpacing)
     if (spacing) decls.push(['letter-spacing', px(spacing)])
-    if (multiline) { if (options.innerWidth === undefined || !near(node.box.width, options.innerWidth)) decls.push(['width', px(node.box.width)]) }
-    else decls.push(['white-space', 'nowrap'])
-    if (options.centred) decls.push(['text-align', 'center'])
+    const fills = options.innerWidth !== undefined && near(node.box.width, options.innerWidth)
+    if (multiline || (boxed && node.textAlign)) { if (!fills) decls.push(['width', px(node.box.width)]) }
+    if (!multiline) decls.push(['white-space', 'nowrap'])
+    if (node.textAlign === 'center' || node.textAlign === 'right') decls.push(['text-align', node.textAlign])
+    else if (options.centred && multiline) decls.push(['text-align', 'center'])
     const uniform = (node.runs ?? []).every(other => other.size === run?.size && other.weight === run?.weight && other.color === run?.color)
-    const result = element(node, multiline ? 'p' : 'span', decls)
+    const result = element(node, multiline || (boxed && node.textAlign) ? 'p' : 'span', decls)
     if (uniform || !node.runs?.length) result.text = node.text ?? ''
     else result.children = node.runs.map(part => ({ tag: 'span', decls: [...(part.size && part.size !== size ? [['font-size', px(part.size)] as Decl] : []), ...(part.weight && part.weight !== run?.weight ? [['font-weight', String(part.weight)] as Decl] : []), ...(part.color && part.color !== run?.color ? [['color', part.color] as Decl] : [])], text: part.text, children: [] }))
     return result
@@ -120,6 +135,66 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
   }
 
   /**
+   * 不含文字的容器（图标卡片、图片组、带底色的小方块）怎么排它的子项。以前一律「定宽高盒子 + 子项定位」，
+   * 结果满页是 absolute left-[105.5] top-[37] 这种写法。按几何关系改用普通布局：
+   *   · 铺满容器的子项是它的背景；半透明的装饰压在下面；
+   *   · 只剩一个子项：居中的用 flex 居中，不居中的用内边距；
+   *   · 多个子项从左到右（或自上而下）互不重叠：flex 行（列）加间距，等宽且占满的各分一份；
+   *   · 真正互相重叠的才退回定位。
+   * @returns 排不出来（子项互相重叠）时返回 undefined，由调用方按定位处理。
+   */
+  const graphics = (node: DesignTreeNode, placement: Decl[], base: Decl[], fillsParent: boolean): SkeletonElement | undefined => {
+    const clip = masking(node), all = (node.children ?? []).filter(child => child !== clip.mask)
+    if (!all.length) return undefined
+    const covers = (child: DesignTreeNode) => Math.abs(child.box.x - node.box.x) <= node.box.width * 0.04 && Math.abs(child.box.y - node.box.y) <= node.box.height * 0.04 && child.box.width >= node.box.width * 0.92 && child.box.height >= node.box.height * 0.92
+    const plain = (child: DesignTreeNode) => (!!(context.whole.get(child.id) ?? context.assets.get(child.id)) && !masking(child).mask) || !child.children?.length
+    const backgrounds = all.filter(child => covers(child) && plain(child)), under = all.filter(child => !backgrounds.includes(child) && (covers(child) || (child.opacity !== undefined && child.opacity < 0.6)))
+    const items = all.filter(child => !backgrounds.includes(child) && !under.includes(child))
+    const absolute = placement.some(([property, value]) => property === 'position' && value === 'absolute')
+    const layers = under.map(child => build(child, [...at(child, node.box.x, node.box.y), ['z-index', '-1']]))
+    const shell: Decl[] = [...placement, ...(layers.length ? [...(absolute ? [] : [['position', 'relative'] as Decl]), ['isolation', 'isolate'] as Decl] : []), ...base, ...backgroundDecls(backgrounds.map(child => child.id), node.box.x, node.box.y)]
+    const width: Decl[] = fillsParent ? [] : [['width', px(node.box.width)]], height: Decl = ['height', px(node.box.height)]
+    if (!items.length) return element(node, 'div', [...shell, ...width, height], layers)
+    const left = Math.min(...items.map(child => child.box.x)) - node.box.x, top = Math.min(...items.map(child => child.box.y)) - node.box.y
+    const right = node.box.x + node.box.width - Math.max(...items.map(child => child.box.x + child.box.width)), bottom = node.box.y + node.box.height - Math.max(...items.map(child => child.box.y + child.box.height))
+    const centredX = near(left, right), centredY = near(top, bottom)
+    if (left < -NEAR || top < -NEAR || right < -NEAR || bottom < -NEAR) return undefined
+    const ordered = (axis: 'x' | 'y') => [...items].sort((a, b) => a.box[axis] - b.box[axis])
+    const sequential = (list: DesignTreeNode[], axis: 'x' | 'y') => list.every((child, order) => order === 0 || child.box[axis] >= list[order - 1]!.box[axis] + (axis === 'x' ? list[order - 1]!.box.width : list[order - 1]!.box.height) - NEAR)
+    const horizontal = items.length === 1 || sequential(ordered('x'), 'x'), vertical = items.length > 1 && !horizontal && sequential(ordered('y'), 'y')
+    if (!horizontal && !vertical) return undefined
+    const list = ordered(vertical ? 'y' : 'x'), main = vertical ? 'y' : 'x', size = (child: DesignTreeNode, axis: 'x' | 'y') => axis === 'x' ? child.box.width : child.box.height
+    const gaps = list.slice(1).map((child, order) => round1(child.box[main] - list[order]!.box[main] - size(list[order]!, main)))
+    const evenGap = gaps.length > 0 && gaps.every(value => near(value, gaps[0]!))
+    const cross = vertical ? 'x' : 'y', crossSize = vertical ? node.box.width : node.box.height
+    // 交叉轴：各项都居中 → 居中对齐；都贴着起始边 → 不写；否则各项单独留白。
+    const crossStart = (child: DesignTreeNode) => child.box[cross] - (vertical ? node.box.x : node.box.y)
+    const crossCentred = list.every(child => near(crossStart(child) + size(child, cross) / 2, crossSize / 2)) && list.some(child => crossStart(child) > NEAR)
+    const decls: Decl[] = [...shell, ['display', 'flex'], ...(vertical ? [['flex-direction', 'column'] as Decl] : [])]
+    if (crossCentred) decls.push(['align-items', 'center'])
+    else if (!vertical) decls.push(['align-items', 'flex-start'])
+    // 主轴：两端留白相同 → 居中；否则起始边留白写成内边距。
+    const mainStart = vertical ? top : left, mainCentred = vertical ? centredY : centredX
+    if (mainCentred && mainStart > NEAR) decls.push(['justify-content', 'center'])
+    else if (mainStart > NEAR) decls.push([vertical ? 'padding-top' : 'padding-left', px(mainStart)])
+    if (evenGap && gaps[0]! > 0) decls.push(['gap', px(gaps[0]!)])
+    // 尺寸：靠「在定高盒子里居中」摆放时才需要高度；子项自己撑满时不写。
+    const filledMain = near(mainStart, 0) && near(vertical ? bottom : right, 0), filledCross = list.every(child => near(size(child, cross), crossSize))
+    // 等宽且占满一行的各分一份，不写宽度。
+    const share = !vertical && list.length > 1 && filledMain && evenGap && list.every(child => near(child.box.width, list[0]!.box.width))
+    const needsHeight = vertical ? !filledMain : !filledCross
+    decls.push(...width, ...(needsHeight ? [height] : []))
+    const children = list.map((child, order) => {
+      const own: Decl[] = []
+      if (order && !evenGap) own.push([vertical ? 'margin-top' : 'margin-left', px(gaps[order - 1]!)])
+      if (!crossCentred && crossStart(child) > NEAR) own.push([vertical ? 'margin-left' : 'margin-top', px(crossStart(child))])
+      if (share) own.push(['flex', '1'])
+      return build(child, own, { inRow: !vertical, fill: share || (vertical && near(child.box.width, node.box.width)) })
+    })
+    return element(node, 'div', decls, [...layers, ...children])
+  }
+
+  /**
    * @param placement 父容器决定的摆放（定位或外边距）。
    * @param options.innerWidth 父容器的内容宽度：与它相等的块级子项不写宽度。
    * @param options.fill 这个节点撑满父容器，不写宽度。
@@ -134,7 +209,8 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       const asset = context.assets.get(node.id), masked = !!masking(node).mask
       if (asset && !masked) return picture(node, asset, placement)
       const box: Decl[] = [...placement, ['width', px(node.box.width)], ['height', px(node.box.height)]]
-      // 没有整图的图形组：按各层位置叠起来（容器定宽高，子层定位）。
+      // 没有整图的图形组：能用普通布局排的（居中、一行、一列）就那样排；子层互相重叠时才按各层位置叠起来。
+      if (node.children?.length && !distorted(node)) { const laid = graphics(node, placement, [...paint(node).filter(([property]) => !masking(node).decls.some(([other]) => other === property)), ...masking(node).decls], !!options.fill); if (laid) return laid }
       if (node.children?.length) { const clip = masking(node); return element(node, 'div', [...box, ...(absolute ? [] : [['position', 'relative'] as Decl]), ...clip.decls], node.children.filter(child => child !== clip.mask).map(child => build(child, at(child, node.box.x, node.box.y)))) }
       return element(node, 'div', [...box, ...paint(node)])
     }
@@ -161,18 +237,25 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       }
       decls.push(['display', 'flex'])
       if (column) decls.push(['flex-direction', 'column'])
-      if (flex.gap) decls.push(['gap', flex.gap])
+      // CSS 的 gap 不能是负数：稿面里互相压一点的卡片行，写成后面各项的负外边距。
+      const gapValue = lengthOf(flex.gap), overlap = gapValue !== undefined && gapValue < 0 && !/\s/.test((flex.gap ?? '').trim())
+      if (flex.gap && !overlap) decls.push(['gap', flex.gap])
+      // 一行内容超出了容器：横向滚动。
+      const flowing = flexChildren(node).filter(child => child !== clip.mask)
+      if (!column && flowing.length > 1 && flowing.at(-1)!.box.x + flowing.at(-1)!.box.width > node.box.x + node.box.width + NEAR) decls.push(['overflow-x', 'auto'])
       if (flex.padding) decls.push(['padding', flex.padding])
       if (flex.justify) decls.push(['justify-content', flex.justify])
       if (flex.align) decls.push(['align-items', flex.align])
       if (flex.wrap) decls.push(['flex-wrap', flex.wrap])
       return element(node, 'div', decls, [
-        ...flexChildren(node).filter(child => child !== clip.mask).map(child => build(child, child.kind === 'text' || textual(child) ? [] : [['flex', 'none']], { innerWidth: column ? inner : undefined, inRow: !column, centred: column && flex.align === 'center' })),
+        ...flowing.map((child, order) => build(child, [...(child.kind === 'text' || (textual(child) && !decls.some(([property]) => property === 'overflow-x')) ? [] : [['flex', 'none'] as Decl]), ...(overlap && order ? [[column ? 'margin-top' : 'margin-left', px(gapValue!)] as Decl] : [])], { innerWidth: column ? inner : undefined, inRow: !column, centred: column && flex.align === 'center' })),
         ...floating.map(child => build(child, at(child, node.box.x, node.box.y))),
       ])
     }
     if (plan.mode === 'overlay' || !plan.hint) {
       const hint = plan.hint
+      // 先试普通布局：只有一个子项的容器（居中或留白）、子项并排或上下排开的容器都不需要定位；子项真正互相重叠时才往下走。
+      { const laid = graphics(node, placement, look, !!fillsParent); if (laid) return laid }
       return element(node, 'div', [...placement, ...(absolute ? [] : [['position', 'relative'] as Decl]), ['width', px(node.box.width)], ['height', px(node.box.height)], ...look, ...backgroundDecls(hint?.backgrounds, node.box.x, node.box.y)],
         (node.children ?? []).filter(child => child !== clip.mask && !hint?.backgrounds?.includes(child.id)).map(child => build(child, at(child, node.box.x, node.box.y))))
     }
@@ -288,11 +371,13 @@ const keywords: Record<string, Record<string, string>> = {
   'justify-content': { center: 'justify-center', 'flex-start': 'justify-start', 'flex-end': 'justify-end', 'space-between': 'justify-between', 'space-around': 'justify-around' },
   'align-self': { center: 'self-center', 'flex-start': 'self-start', 'flex-end': 'self-end' },
   'flex-wrap': { wrap: 'flex-wrap' },
-  flex: { none: 'shrink-0' },
+  flex: { none: 'shrink-0', '1': 'flex-1' },
   overflow: { hidden: 'overflow-hidden' },
+  'overflow-x': { auto: 'overflow-x-auto' },
   isolation: { isolate: 'isolate' },
   'z-index': { '-1': '-z-[1]' },
   'white-space': { nowrap: 'whitespace-nowrap' },
+  'background-clip': { text: 'bg-clip-text' }, '-webkit-background-clip': { text: '' },
   'text-align': { center: 'text-center', right: 'text-right' },
   'margin-top': { auto: 'mt-auto' }, 'margin-left': { auto: 'ml-auto' }, 'margin-right': { auto: 'mr-auto' },
 }
@@ -308,7 +393,7 @@ const prefixes: Record<string, string> = {
  */
 export function declClass([property, value]: Decl, unit: (px: number) => string): string {
   const keyword = keywords[property]?.[value]
-  if (keyword) return keyword
+  if (keyword !== undefined) return keyword
   const converted = value.replace(/(-?\d+(?:\.\d+)?)px/g, (_match, number: string) => (Number(number) === 0 ? '0' : unit(Number(number))))
   const negative = /^-\d/.test(converted) && ['margin-top', 'margin-left', 'left', 'top', 'right'].includes(property)
   if (property === 'font-size') return 'text-[length:' + arbitrary(converted) + ']'
@@ -326,7 +411,7 @@ export function declClass([property, value]: Decl, unit: (px: number) => string)
  */
 export function skeletonVue(page: SkeletonElement, unit: (px: number) => string): string {
   const render = (element: SkeletonElement, depth: number): string => {
-    const pad = '  '.repeat(depth), classes = element.decls.map(decl => declClass(decl, unit))
+    const pad = '  '.repeat(depth), classes = element.decls.map(decl => declClass(decl, unit)).filter(Boolean)
     // margin-left 与 margin-right 都是 auto：合成 mx-auto。
     const merged = classes.includes('ml-auto') && classes.includes('mr-auto') ? ['mx-auto', ...classes.filter(name => name !== 'ml-auto' && name !== 'mr-auto')] : classes
     const attrs = [merged.length ? ' class="' + merged.join(' ') + '"' : '', ...Object.entries(element.attrs ?? {}).map(([key, value]) => ' ' + key + '="' + escapeAttribute(value) + '"'), element.id ? ' data-design="' + escapeAttribute(element.id) + '"' : ''].join('')

@@ -13,12 +13,15 @@ import { childDirectory } from './childDirectory.ts'
 import { AgentConnections } from './agentConnections.ts'
 import { participation } from './participation.ts'
 import { designPrompt, workspaceInstructions } from './prompt.ts'
+import { restoreBrief } from './brief.ts'
+import { restorePrompt } from './restorePrompt.ts'
+import { JOURNAL_PATH, appendJournal, describeOutcome } from './journal.ts'
 import { Reviews, customAllowances, reviewPatterns, transpiledPages } from './review.ts'
 import { ManifestSeals } from './manifestSeal.ts'
 import { locatePlaywright, playwrightMeasurer } from './measure.ts'
 import { playwrightDriver } from './interact.ts'
 import { installComponents, locateRegistry, type InstallReport } from './install.ts'
-import { MANIFEST_PATH, manifestSummary, preRead, requestedWholeImages, reusableManifest } from './reader.ts'
+import { MANIFEST_PATH, manifestSummary, preRead, requestedWholeImages, reusableManifest, type Manifest } from './reader.ts'
 import { declaredFontFamilies } from './anomalies.ts'
 import { fetchDesignDsl, fetchSectionGeometry } from './magicGeometry.ts'
 import { MagicCanvas, magicSource } from './magicCanvas.ts'
@@ -56,7 +59,8 @@ export async function apply(ctx: Host): Promise<void> {
   /** 每个会话本次任务的基础单位；check 与 compare 按它核对。 */
   const units = new WeakMap<object, UnitPlan>()
   /** 刚向用户问过单位的会话：只有这时工具参数里的 unit 才算用户的回答。 */
-  const unitAsked = new WeakSet<object>()
+  /** 已经给出还原方案、等用户确认的会话：值是方案对应的根节点，确认调用要对得上。 */
+  const briefed = new WeakMap<object, string>()
   /** 各项目上次用的单位：只用来给提问的选项排序，不代替用户回答。 */
   const lastUnits = new Map<string, DesignUnit>()
   const reviews = new Reviews(seals, () => loadKnowledge(knowledgeDir()), async (owner, root) => modes.get(owner) ?? ((await store.workspace(root)).library || undefined), owner => units.get(owner))
@@ -168,7 +172,7 @@ export async function apply(ctx: Host): Promise<void> {
     text: workspaceInstructions }), '设计工作室：工作区调用指引')
   ctx.effect(() => ctx.tools.register({
     name: 'design_workspace', description: '准备当前会话的设计任务，读取实际工作区、组件映射并返回实施指引。rules 归纳项目设计规则，无需 MasterGo；read 只读选区；generate 实现用户需求（task 缺省即 generate，request 只给 MasterGo 链接也可）；optimize 重新通过 MCP 读取指定节点并优化已有实现；sync 仅用于明确授权的画布同步。自动准备当前会话的 MasterGo；请求含 layer_id 链接时由工作室按区块预读设计稿、导出素材并写入 docs/design/mastergo-manifest.json，并把组件实例与识别出的结构（下划线输入、角标、互斥选择组、展开收起列表）交给 Reborn 知识库判定组件与取值，再把清单与判定交给模型；预读条件不满足时返回 preRead.reason 说明原因；request 里可含同一文件的多条画板链接，第一条为默认态，其余为状态帧，差异写入 manifest.stateDeltas，交互规范同步到 docs/design/interactions.yaml；其余链接也可以只是某个组件的另一个变体或一个弹层（可写成「状态 悬停：<链接>」），工作室判断它是整页状态、某个节点的另一个状态还是新增内容再比较。返回的预读摘要里 states 是稿面已经给出的状态样式表（同款节点之间真正不同的样式）与只出现一种状态的组件。library 决定是否使用 Reborn 组件库：none 时不建映射表、不问知识库、不安装组件，返回一套原生实现指引；不传时按需求原文与项目设置决定。generate 与 optimize 必须有基础单位（rpx = 移动端稿、随屏幕等比缩放；px = 桌面稿、原样像素）：用户在需求里写了（「单位 rpx」「使用 px」）就直接用；没写时本工具返回 needs=unit 与一个提问，此时不读设计稿，把提问原样转给用户，拿到回答后带 unit 重新调用。',
-    parameters: { type: 'object', properties: { task: { type: 'string', enum: ['rules', 'read', 'generate', 'optimize', 'sync'] }, request: { type: 'string', maxLength: 8000, description: '用户需求原文；可含多条 MasterGo 链接（第一条默认态，其余状态画板）与「交互 <节点>：<触发> → <响应>」行' }, preRead: { type: 'boolean', description: '是否由工作室预读设计稿，默认 true；传 false 时模型自行按区块读取' }, library: { type: 'string', enum: ['reborn', 'none'], description: '本次任务的实现方式：reborn 使用 Reborn 组件库，none 不使用组件库（语义化原生标签 + Tailwind，复用项目已有组件）。用户明确说了才传；不传时按需求原文里的说法、再按项目设置决定，默认 reborn' }, unit: { type: 'string', enum: ['rpx', 'px'], description: '本次设计稿的基础单位。只在本工具上一次返回 needs=unit、并且用户已经回答之后才传，值为用户的回答；其余情况不要传——需求原文里写了单位时工具自己会读到，没写时工具会先提问，不得替用户选择' } }, required: ['request'], additionalProperties: false },
+    parameters: { type: 'object', properties: { task: { type: 'string', enum: ['rules', 'read', 'generate', 'optimize', 'sync'] }, request: { type: 'string', maxLength: 8000, description: '用户需求原文；可含多条 MasterGo 链接（第一条默认态，其余状态画板）与「交互 <节点>：<触发> → <响应>」行' }, preRead: { type: 'boolean', description: '是否由工作室预读设计稿，默认 true；传 false 时模型自行按区块读取' }, confirm: { type: 'boolean', description: '用户已经确认还原方案：generate / optimize 第一次调用会返回 needs=confirm 与一页还原方案，把它原样给用户，用户确认后带 confirm=true 再调用一次（request 保持原文）' }, adjustments: { type: 'string', maxLength: 2000, description: '用户确认还原方案时提的调整，原话（如「标题用文字不用整图」「奖品区不要拆组件」）；没有就不传' }, library: { type: 'string', enum: ['reborn', 'none'], description: '本次任务的实现方式：reborn 使用 Reborn 组件库，none 不使用组件库（语义化原生标签 + Tailwind，复用项目已有组件）。用户明确说了才传；不传时按需求原文里的说法、再按项目设置决定，默认 reborn' }, unit: { type: 'string', enum: ['rpx', 'px'], description: '本次设计稿的基础单位。只在本工具上一次返回 needs=unit、并且用户已经回答之后才传，值为用户的回答；其余情况不要传——需求原文里写了单位时工具自己会读到，没写时工具会先提问，不得替用户选择' } }, required: ['request'], additionalProperties: false },
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] },
     async execute(input, execution) {
       const args = object(input), task = args.task === undefined ? 'generate' : text(args.task, 32)
@@ -196,11 +200,10 @@ export async function apply(ctx: Host): Promise<void> {
         // 基础单位：生成与优化任务必须由用户给出。需求里没写就先问，问完再读稿——在连接 MasterGo 与预读之前返回，不占画布请求。
         let unit: UnitPlan | undefined
         if (task === 'generate' || task === 'optimize') {
-          const resolved = resolveUnit({ explicit: args.unit, request: bare, asked: unitAsked.has(agent) })
-          if (!resolved) { unitAsked.add(agent); return { blocked: JSON.stringify({ ready: false, needs: 'unit', root: project.root, target, ...unitQuestion(lastUnits.get(project.root)) }) } }
-          unitAsked.delete(agent)
-          unit = { ...resolved, ...(resolved.unit === 'rpx' ? { projectReady: projectConvertsRpx(project.config, project.dependencies) } : {}) }
-          units.set(agent, unit); lastUnits.set(project.root, unit.unit)
+          // 单位不再单独提问：需求里写了或参数里带了就用它，否则读完稿按设计稿宽度给建议，放进还原方案和布局、切图一起请用户确认。
+          const resolved = resolveUnit({ explicit: args.unit, request: bare, asked: true })
+          if (resolved) { unit = { ...resolved, ...(resolved.unit === 'rpx' ? { projectReady: projectConvertsRpx(project.config, project.dependencies) } : {}) }; units.set(agent, unit); lastUnits.set(project.root, unit.unit) }
+          else units.delete(agent)
         } else units.delete(agent)
         if (task === 'generate' || task === 'optimize') { reviews.reset(agent); reviews.allow(agent, customAllowances(request)) }
         const connection = task === 'rules' ? undefined : scoped.get(agent)
@@ -241,6 +244,8 @@ export async function apply(ctx: Host): Promise<void> {
       const { agent, project, workspace, connection, canvas, mismatch, imageInput, choice, request, magicDirect, unit } = prepared
       /** 设计稿根节点宽度：预读后才知道，用来算单位换算系数。 */
       let designWidth: number | undefined
+      /** 预读写出的完整清单：还原方案从它整理。 */
+      let rawManifest: Manifest | undefined
       const plain = choice.library === 'none'
       /** 不使用组件库时，预读识别出的结构（下划线输入、角标、互斥选择组等）翻译成的原生写法提示。 */
       let structure: string[] = []
@@ -265,9 +270,13 @@ export async function apply(ctx: Host): Promise<void> {
         const source = { fileId: target?.fileId ?? canvas?.documentId ?? '', pageId: target?.pageId ?? canvas?.pageId ?? '', nodeId: target?.nodeId || undefined }
         const outcome = await serial(agent, async () => {
           const frames = frameTargets.map(frame => ({ pageId: frame.pageId || source.pageId, nodeId: frame.nodeId, ...(frame.label ? { label: frame.label } : {}) }))
-          const previous = await reusableManifest(project.root, source.nodeId, task === 'optimize' ? '重新读取 ' + request : request, source, frames.map(frame => frame.nodeId), magicDirect ? 'magic' : 'canvas')
+          // 用户确认方案后的那次调用沿用给方案时读的那份稿：需求里有「优化」「重新读取」或点名了整图，也不再读第二遍。
+          const briefedNode = args.confirm === true ? briefed.get(agent) : undefined, confirming = !!briefedNode && (!source.nodeId || source.nodeId === briefedNode)
+          const previous = await reusableManifest(project.root, confirming ? briefedNode : source.nodeId, confirming ? '' : task === 'optimize' ? '重新读取 ' + request : request, source, frames.map(frame => frame.nodeId), magicDirect ? 'magic' : 'canvas')
           // 只复用工作室自己写出的清单：模型手写或改过的清单内容与凭据对不上，直接重新预读覆盖它
-          if (previous && await seals.verify(project.root, await readManifestText(project.root))) { reused = true; return previous }
+          // 骨架是按某个单位写的：这次的单位与它不一致时重新预读，让骨架按新单位重写。
+          const sameUnit = !unit || !previous?.layoutPlan?.unit || previous.layoutPlan.unit.unit === unit.unit
+          if (previous && sameUnit && await seals.verify(project.root, await readManifestText(project.root))) { reused = true; return previous }
           const fonts = declaredFontFamilies(Object.values(project.config).filter((value): value is string => typeof value === 'string'))
           if (magicDirect) {
             // 虚拟画布：结构、矢量图与原图都直接来自 MasterGo 的设计数据接口，预读流程照常走。
@@ -292,6 +301,7 @@ export async function apply(ctx: Host): Promise<void> {
         })
         execution.signal.throwIfAborted()
         designWidth = outcome?.root.width
+        rawManifest = outcome
         if (outcome && (task === 'generate' || task === 'optimize')) transpiled = await transpiledPages(project.root, [outcome.root.nodeId, ...outcome.blocks.map(block => block.nodeId)])
         if (outcome && plain) {
           // 不使用组件库：不建映射表、不问知识库、不往项目里装组件；结构信号只作为原生写法的提示。
@@ -324,6 +334,7 @@ export async function apply(ctx: Host): Promise<void> {
       }
       // 没有预读时也按项目映射表渲染提示词里的【组件】段（存在即用，不新建文件）。
       if (!mapping && task !== 'rules' && !plain) mapping = await loadComponentMap(project.root)
+      if (preReadIssue) await appendJournal(project.root, 'error', '第一步 · 设计稿没有读到', preReadIssue)
       if (preReadIssue) return JSON.stringify({ ready: false, root: project.root, target, canvas, issue: preReadIssue, instructions: magicDirect
         ? '设计稿未读到。停止页面生成和素材替换，保留原文件；把上述原因告诉用户（令牌是否有这个文件的权限、链接里的 layer_id 是否指向画板或容器、网络是否能访问 mastergo.com），待其确认后重试 design_workspace。不能用想象或旧稿代替。'
         : '设计稿未读到。停止页面生成和素材替换，保留原文件；把上述原因告诉用户，待其在 MasterGo 中打开目标文件并选中图层后重试 design_workspace。不能用想象或旧稿代替。' })
@@ -332,12 +343,41 @@ export async function apply(ctx: Host): Promise<void> {
         ? '\n\n【未预读】工作室这次没有预读设计稿，原因：' + preReadBlocked + '。没有预读就没有规格表、状态样式表和结构提示，design_review(stage=compare) 也不可用，尺寸与样式只能靠你自己逐节点核对：读到节点后把每个节点的宽高、内边距、间距、字号、行高、字重、颜色、圆角、描边、阴影记进实现清单再动手，同款节点之间的样式差异（选中 / 未选中、展开 / 收起）单独列出。报告开头向用户说明本次未经工作室预读与几何审计以及上述原因，不要当成正常流程略过。'
         : '\n\n【未预读】工作室这次没有预读设计稿，原因：' + preReadBlocked + '。没有预读就没有规格表、结构判定和知识库建议，design_review(stage=compare) 也不可用，组件选型只能靠你自己把关：读到节点后，把实例名、变体、子节点名，连同能从结构里量出来的特征（只有底边一条线的输入 = underline-field、图标或头像角上的数字 = corner-badge、一列同款项里只有一项带底色 = selection-list、每行「标题 + 加减号」且有一行展开 = accordion、文字 + 下拉箭头 = select-trigger）作为 signals，稿面的宽高、圆角、描边作为 style，整批传给 mcp__design_reborn__match_design_nodes，按返回的 component / requires / resolved 实现；写完模板调 mcp__design_reborn__check_usage 自查。报告开头向用户说明本次未经工作室预读与几何审计以及上述原因，不要当成正常流程略过。' : ''
       const transpiledNote = transpiled.length ? '\n\n【已有页面是整树转写的】' + transpiled.map(item => item.file + '（' + item.nodes + ' 处 data-node-id）').join('、') + ' 是以前把导出 HTML 整树转写出来的页面，里面就有这次设计稿的节点。在它上面修改、或写脚本对照新旧导出给它打补丁，都过不了 design_review(stage=check)，后面的 compare 也就做不了。这次按区块重新实现：新建组件文件，数值取规格表、设计树与数据异常清单，写完让页面改用新组件，再删掉旧文件；动手前先在回复里告诉用户旧页面会被整体重写。' : ''
-      const unitPlan = prepared.unit ? withDesignWidth(prepared.unit, designWidth) : undefined
-      if (unitPlan) units.set(agent, unitPlan)
-      const instructions = designPrompt(project, workspace, request, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan, reader: magicDirect && manifest ? 'magic' : undefined }) + installNote + unreadNote + transpiledNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
+      // 没有预读（连接没就绪、任务不预读）就没有还原方案可以一起确认单位：这时仍然单独问，不替用户选。
+      if (!rawManifest && !prepared.unit && (task === 'generate' || task === 'optimize')) return JSON.stringify({ ready: false, needs: 'unit', root: project.root, target, ...(preReadBlocked ? { preRead: { done: false, reason: preReadBlocked } } : {}), ...unitQuestion(lastUnits.get(project.root)) })
+      // 单位：没定时用预读给骨架用的那个（按设计稿宽度建议），仍没有就看设计稿宽度。
+      const proposedUnit = !prepared.unit && (task === 'generate' || task === 'optimize')
+      const fallbackUnit: DesignUnit = (rawManifest?.layoutPlan?.unit?.unit === 'rpx' || rawManifest?.layoutPlan?.unit?.unit === 'px' ? rawManifest.layoutPlan.unit.unit : (designWidth && designWidth <= 800 ? 'rpx' : lastUnits.get(project.root) ?? 'px')) as DesignUnit
+      const chosenUnit: UnitPlan | undefined = prepared.unit ?? (proposedUnit ? { unit: fallbackUnit, source: 'answer', ...(fallbackUnit === 'rpx' ? { projectReady: projectConvertsRpx(project.config, project.dependencies) } : {}) } : undefined)
+      const unitPlan = chosenUnit ? withDesignWidth(chosenUnit, designWidth) : undefined
+      if (unitPlan) { units.set(agent, unitPlan); lastUnits.set(project.root, unitPlan.unit) }
+      // 三步合一的确认：布局、切图、框架与单位整理成一页还原方案，用户确认之后才交付还原说明。
+      const stale = await staleNote()
+      let brief: ReturnType<typeof restoreBrief> | undefined
+      if ((task === 'generate' || task === 'optimize') && rawManifest && unitPlan && !preReadIssue) {
+        let rules: string | undefined
+        try { if (await readOptional(project.root, 'docs/design-rules.md')) rules = 'docs/design-rules.md' } catch (error) { /* 没有规则文件 */ }
+        brief = restoreBrief({ manifest: rawManifest, project, unit: { unit: unitPlan.unit, factor: unitPlan.factor, designWidth: unitPlan.designWidth, proposed: proposedUnit }, plain, rules })
+        const key = rawManifest.source.nodeId || rawManifest.root.nodeId
+        if (args.confirm !== true || (briefed.get(agent) !== key && briefed.get(agent) !== rawManifest.root.nodeId)) {
+          briefed.set(agent, key)
+          await appendJournal(project.root, 'step', '第一至三步 · 还原方案已给出，等用户确认', '节点 ' + rawManifest.root.nodeId + '「' + rawManifest.root.name + '」，' + (reused ? '沿用上次预读' : '已预读 ' + rawManifest.blocks.length + ' 个区块') + '；单位 ' + unitPlan.unit + (proposedUnit ? '（建议）' : '') + '；切图 ' + (brief.slices.whole + brief.slices.bitmap + brief.slices.vector) + ' 张，还缺 ' + brief.slices.pending.length + ' 张')
+          return JSON.stringify({ ready: false, needs: 'confirm', studioVersion: runningVersion, ...(stale ? { restartRequired: stale } : {}), root: project.root, target, brief: { layout: brief.layout, slices: brief.slices, conventions: brief.conventions }, question: brief.markdown,
+            instructions: (stale ? '【先重启 DSH】' + stale + '\n\n' : '') + '设计稿已读完，但还没有开始还原。把 question 里的「还原方案」原样发给用户（不要改写、不要省略，也不要替用户做决定），等用户回复。用户确认后重新调用 design_workspace：request 保持用户原来的需求原文，confirm 传 true；用户改了单位就带上 unit，提了别的调整就把原话放进 adjustments。在此之前不要写页面、不要复制素材、不要读导出的 HTML。' })
+        }
+        briefed.delete(agent)
+        await appendJournal(project.root, 'step', '用户已确认还原方案，进入第四步 · 还原', '单位 ' + unitPlan.unit + (typeof args.adjustments === 'string' && args.adjustments.trim() ? '；调整：' + args.adjustments.trim() : ''))
+      }
+      const legacyInstructions = () => designPrompt(project, workspace, request, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan, reader: magicDirect && manifest ? 'magic' : undefined }) + installNote + unreadNote + transpiledNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
+      // 还原说明：不使用组件库、且方案已确认时，只交付一页——骨架是唯一的结构来源，规格表与导出 HTML 不再点名。
+      const compact = !!brief && plain
+      const instructions = compact
+        ? restorePrompt({ request, rootId: rawManifest!.root.nodeId, brief: brief!, unit: { unit: unitPlan!.unit, designWidth: unitPlan!.designWidth, factor: unitPlan!.factor, projectReady: unitPlan!.projectReady }, adjustments: typeof args.adjustments === 'string' && args.adjustments.trim() ? args.adjustments.trim().slice(0, 2000) : undefined, interactions: interactions ? 'docs/design/interactions.yaml' : undefined, imageInput, hasSkeleton: !!rawManifest!.layoutPlan?.skeleton }) + transpiledNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
+        : legacyInstructions()
+      // 摘要同样精简：只留指路的几项（布局方案、骨架、切图清单、整页参考图），区块规格、数据异常的细节留在清单文件里给比对用。
+      const delivered = compact && rawManifest ? { root: rawManifest.root, source: rawManifest.source, blocks: rawManifest.blocks.length, layoutPlan: rawManifest.layoutPlan && { path: rawManifest.layoutPlan.path, preview: rawManifest.layoutPlan.preview, skeleton: rawManifest.layoutPlan.skeleton, skeletonPreview: rawManifest.layoutPlan.skeletonPreview, skeletonCensus: rawManifest.layoutPlan.skeletonCensus, unit: rawManifest.layoutPlan.unit }, slices: rawManifest.slices, pageReference: rawManifest.root.screenshot, journal: JOURNAL_PATH } : manifest
       execution.signal.throwIfAborted()
       // library 说明本次按哪种方式实现以及这个结论从哪来（参数、需求原文、项目设置或默认），模型据此向用户交代。
-      const stale = await staleNote()
       return JSON.stringify({ ready: true, studioVersion: runningVersion, ...(stale ? { restartRequired: stale } : {}), sessionId: agent.session.id, root: project.root, target, canvas, canvasMismatch: mismatch || undefined,
         library: { value: choice.library, source: choice.source, note: plain ? '本次不使用组件库：按原生语义标签与 Tailwind 实现，不调用 Reborn MCP，不安装组件。' + (choice.source === 'project' ? '' : '想让本项目一直如此，在设计工作室面板第 2 步「组件知识库」把组件库设为「不使用组件库」。') : undefined },
         // unit 说明本次所有尺寸用什么单位写、稿面 1px 折合多少；rpx 而项目还没有转换配置时附上接入步骤。
@@ -345,16 +385,17 @@ export async function apply(ctx: Host): Promise<void> {
         preRead: manifest ? { done: true } : { done: false, reason: preReadBlocked || (wantsPreRead ? '' : '本次任务不预读') },
         // 已有的整树转写页面：要整体重写，不能在上面打补丁。
         rewrite: transpiled.length ? transpiled : undefined,
-        imageInput, manifest, interactions, installation, workflow: task === 'generate' || task === 'optimize' ? { version: 3, preset: plain ? 'mastergo-plain' : 'mastergo-reborn', phases: [manifest ? 'manifest-ready' : 'read-design', ...(interactions ? ['interactions-spec'] : []), 'layout-plan', 'design_review:plan', 'implement', 'design_review:check', 'design_review:compare', 'design_review:interact', 'design_review:verify'] } : undefined, instructions: stale ? '【先重启 DSH】' + stale + '\n\n' + instructions : instructions })
+        imageInput, manifest: delivered, interactions, installation, workflow: task === 'generate' || task === 'optimize' ? { version: 3, preset: plain ? 'mastergo-plain' : 'mastergo-reborn', phases: [manifest ? 'manifest-ready' : 'read-design', ...(interactions ? ['interactions-spec'] : []), 'brief-confirmed', 'implement-from-skeleton', 'design_review:check', 'design_review:compare', 'design_review:interact', 'design_review:verify'] } : undefined, instructions: stale ? '【先重启 DSH】' + stale + '\n\n' + instructions : instructions })
     },
     presentCall(input) { const args = object(input); const labels: Record<string, string> = { rules: '生成设计规则', read: '读取设计稿', generate: '实现页面', optimize: '优化节点', sync: '同步画布' }; return { card: 'generic', title: '设计工作室 · ' + (labels[String(args.task)] ?? '准备工作区'), kind: 'read', rawInput: input } },
   }), '设计工作室：当前会话任务工具')
 
   ctx.effect(() => ctx.tools.register({
     name: 'design_review',
-    description: '固定还原流程的检查：plan 登记节点语义、项目或 Reborn 组件、全部导出素材和应验证交互；check 核对实际组件与原图，按映射表与 Reborn 知识库的结构判定核对组件标签及必须写的属性，并执行知识库的模板用法规则（不存在的 ui 键、用 ui 覆盖仿造已有变体）；compare 用浏览器在设计稿基准宽度实测模板里 data-design 节点的位置、尺寸、字号、颜色、圆角、描边、阴影、渐变、不透明度、文字截断与 flex 间距并与预读规格表比对，把设计稿页面结构按各区块实际尺寸重排后核对区块在整页里的位置（page-x / page-y），把一批朝同一方向偏了同样距离的节点归并到共同父容器，再把区块截图与预览图做像素比对并把不一致的区域对应到节点（hotspots），相似度低的区块另存并排对照图，输出按「先因后果」排序的清单（位置尺寸容差 2px，颜色各通道容差 2，其余精确，字体族只提示）；interact 由工作室在宿主侧用浏览器按 docs/design/interactions.yaml 已填写条目执行交互（trigger 翻译为 点击 / 悬停 / 输入 / 按键 / 滚动，response 里的 出现 / 消失 / 文字 / aria 属性 / 路由 作断言），前后截图写到 docs/design/screenshots/，另截 390 宽窄屏整页图，报告写 docs/design/interaction-report.json；verify 登记证据，有 interact 报告时直接采用其结果与截图。check 与 verify 不修改项目，compare 只把报告与差异图写进 docs/design/compare。本会话的任务不使用组件库（design_workspace 返回 library.value 为 none）时：plan 的 source 用 native 或 project，check 不核对 Reborn 组件与取值，改查原生写法（可点击的 div / span 算问题），compare 不要求位图用 RebornImage。compare 不需要先登记计划或通过 check，写完一个区块就可以带 blocks 比对这一块（不占轮次）；check 之后工作室会自动做一次整页比对，结论在返回的 fidelity 里（verdict 为 not-restored 时本次还原不能按完成交付）。',
+    description: '固定还原流程的检查：plan 登记节点语义、项目或 Reborn 组件、全部导出素材和应验证交互；check 核对实际组件与原图，按映射表与 Reborn 知识库的结构判定核对组件标签及必须写的属性，并执行知识库的模板用法规则（不存在的 ui 键、用 ui 覆盖仿造已有变体）；compare 用浏览器在设计稿基准宽度实测模板里 data-design 节点的位置、尺寸、字号、颜色、圆角、描边、阴影、渐变、不透明度、文字截断与 flex 间距并与预读规格表比对，把设计稿页面结构按各区块实际尺寸重排后核对区块在整页里的位置（page-x / page-y），把一批朝同一方向偏了同样距离的节点归并到共同父容器，再把区块截图与预览图做像素比对并把不一致的区域对应到节点（hotspots），相似度低的区块另存并排对照图，输出按「先因后果」排序的清单（位置尺寸容差 2px，颜色各通道容差 2，其余精确，字体族只提示）；interact 由工作室在宿主侧用浏览器按 docs/design/interactions.yaml 已填写条目执行交互（trigger 翻译为 点击 / 悬停 / 输入 / 按键 / 滚动，response 里的 出现 / 消失 / 文字 / aria 属性 / 路由 作断言），前后截图写到 docs/design/screenshots/，另截 390 宽窄屏整页图，报告写 docs/design/interaction-report.json；verify 登记证据，有 interact 报告时直接采用其结果与截图。check 与 verify 不修改项目，compare 只把报告与差异图写进 docs/design/compare。本会话的任务不使用组件库（design_workspace 返回 library.value 为 none）时：plan 的 source 用 native 或 project，check 不核对 Reborn 组件与取值，改查原生写法（可点击的 div / span 算问题），compare 不要求位图用 RebornImage。compare 不需要先登记计划或通过 check，写完一个区块就可以带 blocks 比对这一块（不占轮次）；check 之后工作室会自动做一次整页比对，结论在返回的 fidelity 里（verdict 为 not-restored 时本次还原不能按完成交付）。note 把还原过程中遇到的报错记进过程日志 docs/design/journal.md（工作室自己各阶段的结果与报错会自动记录，不用重复记）。',
     parameters: { type: 'object', properties: {
-      stage: { type: 'string', enum: ['plan', 'check', 'compare', 'interact', 'verify'] },
+      stage: { type: 'string', enum: ['plan', 'check', 'compare', 'interact', 'verify', 'note'] },
+      note: { type: 'string', maxLength: 2000, description: 'note：还原过程中遇到的报错或要留档的说明（构建失败、命令出错、预览起不来、素材缺失等），原样写；工作室追加到 docs/design/journal.md' },
       url: { type: 'string', maxLength: 512, description: 'check / compare / interact：预览地址（本机回环地址）；缺省读实现清单「预览地址」行；地址不可达时工作室用项目自己的 dev 脚本在宿主侧启动' },
       blocks: { type: 'array', maxItems: 100, items: { type: 'string', maxLength: 128 }, description: 'compare：只比对这些区块节点 ID' },
       requirements: { type: 'array', maxItems: 100, items: { type: 'object', properties: { node: { type: 'string', maxLength: 256 }, component: { type: 'string', maxLength: 128 }, file: { type: 'string', maxLength: 2048 }, source: { type: 'string', enum: ['project', 'reborn', 'custom', 'native'], description: 'reborn = Reborn 组件；project = 项目已有组件（evidence 填源码路径）；custom = 自定义并说明依据；native = 不使用组件库的任务里的原生标签或本次新写的组件' }, pattern: { type: 'string', enum: [...reviewPatterns] }, evidence: { type: 'string', maxLength: 2048 } }, required: ['node', 'component', 'file'], additionalProperties: false } },
@@ -382,15 +423,31 @@ export async function apply(ctx: Host): Promise<void> {
         execution.signal.throwIfAborted()
         return { ...checked, fidelity: await reviews.fidelity(agent, project.root, args, await previewOptions()) }
       }
-      const result = args.stage === 'plan' ? await reviews.plan(agent, project.root, args)
-        : args.stage === 'check' ? await checkWithFidelity() : args.stage === 'verify' ? await reviews.verify(agent, project.root, args)
-        : args.stage === 'compare' ? await reviews.compare(agent, project.root, args, await previewOptions())
-        : args.stage === 'interact' ? await reviews.interact(agent, project.root, args, { open: await driverFor(project.root, execution.signal), signal: execution.signal, fallbackUrl: project.framework === 'Nuxt' ? 'http://localhost:3000/' : undefined, startPreview: () => startPreview(project, agent.session.id, execution.signal) }) : null
-      if (!result) throw new Error('未知检查阶段：' + (args.stage === undefined ? '这次调用没有带 stage。' : '') + 'stage 只能是 plan、check、compare、interact、verify 之一，参数名也只有 stage、url、blocks、requirements、assets、interactions、visuals')
+      // note：模型把自己在命令行里遇到的报错补记进过程日志。
+      if (args.stage === 'note') {
+        const note = typeof args.note === 'string' ? args.note.trim() : ''
+        if (!note) throw new Error('note 阶段需要带 note 参数：把遇到的报错或要留档的说明原样写进去')
+        await appendJournal(project.root, 'note', note.split('\n')[0].slice(0, 120), note.includes('\n') || note.length > 120 ? note : '')
+        return JSON.stringify({ recorded: true, journal: JOURNAL_PATH })
+      }
+      const stageLabel: Record<string, string> = { plan: '登记计划', check: '第五步 · 检查与自动比对', compare: '第五步 · 比对', interact: '交互断言', verify: '登记证据' }
+      let result: Awaited<ReturnType<typeof reviews.plan>> | Awaited<ReturnType<typeof checkWithFidelity>> | Awaited<ReturnType<typeof reviews.verify>> | Awaited<ReturnType<typeof reviews.compare>> | Awaited<ReturnType<typeof reviews.interact>> | null
+      try {
+        result = args.stage === 'plan' ? await reviews.plan(agent, project.root, args)
+          : args.stage === 'check' ? await checkWithFidelity() : args.stage === 'verify' ? await reviews.verify(agent, project.root, args)
+          : args.stage === 'compare' ? await reviews.compare(agent, project.root, args, await previewOptions())
+          : args.stage === 'interact' ? await reviews.interact(agent, project.root, args, { open: await driverFor(project.root, execution.signal), signal: execution.signal, fallbackUrl: project.framework === 'Nuxt' ? 'http://localhost:3000/' : undefined, startPreview: () => startPreview(project, agent.session.id, execution.signal) }) : null
+      } catch (error) {
+        // 这一步报错：记进日志再照常抛出（用户中止不算报错）。
+        if (!execution.signal.aborted) await appendJournal(project.root, 'error', (stageLabel[String(args.stage)] ?? String(args.stage)) + ' 失败', error instanceof Error ? error.message : String(error))
+        throw error
+      }
+      if (!result) throw new Error('未知检查阶段：' + (args.stage === undefined ? '这次调用没有带 stage。' : '') + 'stage 只能是 plan、check、compare、interact、verify、note 之一，参数名也只有 stage、url、blocks、requirements、assets、interactions、visuals、note')
       execution.signal.throwIfAborted()
+      await appendJournal(project.root, 'step', (stageLabel[String(args.stage)] ?? String(args.stage)) + (Array.isArray(args.blocks) && args.blocks.length ? '（区块 ' + args.blocks.length + ' 个）' : ''), describeOutcome(String(args.stage), result as unknown as Record<string, unknown>))
       return JSON.stringify(result)
     },
-    presentCall(input) { const args = object(input); return { card: 'generic', title: '设计工作室 · ' + (args.stage === 'plan' ? '登记还原计划' : args.stage === 'verify' ? '登记交互与视觉证据' : args.stage === 'compare' ? '几何与像素审计' : args.stage === 'interact' ? '执行交互断言' : '检查组件与素材'), kind: 'read', rawInput: input } },
+    presentCall(input) { const args = object(input); return { card: 'generic', title: '设计工作室 · ' + (args.stage === 'plan' ? '登记还原计划' : args.stage === 'verify' ? '登记交互与视觉证据' : args.stage === 'compare' ? '几何与像素审计' : args.stage === 'interact' ? '执行交互断言' : args.stage === 'note' ? '记录还原过程' : '检查组件与素材'), kind: 'read', rawInput: input } },
   }), '设计工作室：还原检查工具')
 
   const dispatch = async (input: Record<string, unknown>) => {

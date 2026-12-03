@@ -54,6 +54,10 @@ export interface DesignTreeNode {
   /** 祖先带旋转或翻转：盒子按未变换的局部坐标累加得到，只是近似。 */
   approximate?: true
   text?: string
+  /** 文字的水平对齐：left / center / right / justify。 */
+  textAlign?: string
+  /** 文字盒子的尺寸模式：auto-width = 宽度随文字（单行）；auto-height = 定宽、高度随行数；其余是定宽定高。 */
+  textMode?: string
   runs?: TextRun[]
   /** 填充：颜色、渐变的 CSS 写法；图片填充见 image。 */
   fill?: string
@@ -170,6 +174,8 @@ export function designTree(raw: RawDsl): { root: DesignTreeNode; nodes: Map<stri
         return { text, ...(font?.family ? { family: font.family } : {}), ...(font?.size ? { size: scaled(font.size) } : {}), ...(number(font?.weight) ? { weight: number(font?.weight) } : {}), ...(lineHeight ? { lineHeight } : {}), ...(font?.letterSpacing && font.letterSpacing !== 'auto' ? { letterSpacing: String(font.letterSpacing) } : {}), ...(color ? { color } : {}) }
       })
       result.text = result.runs.map(run => run.text).join('')
+      if (node.textAlign && node.textAlign !== 'left') result.textAlign = node.textAlign
+      if (node.textMode) result.textMode = node.textMode
     }
     nodes.set(node.id, result)
     if (kind === 'vector') {

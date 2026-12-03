@@ -849,7 +849,9 @@ export class Reviews {
     const result = await runCompare({ root, manifest, url, measurer: options.measurer, round, only: blocks, library: await this.plain(owner, root) ? 'none' : 'reborn', unit: this.unit?.(owner) })
     // 只比部分区块的结果不代表整页：verify 采用的「最近一次审计」只认整页比对。
     if (!blocks?.length) this.compares.set(owner, result)
-    if (counted) this.trails.set(owner, [...trail, { failures: result.summary.failures, ...(result.summary.pageSimilarity === undefined ? {} : { similarity: result.summary.pageSimilarity }) }])
+    // 工作室把文件恢复到了最好的一轮：进展从那一轮重新算起，不把退步的几轮算成「没有进展」。
+    if (counted && result.history?.restored) this.trails.set(owner, [])
+    else if (counted) this.trails.set(owner, [...trail, { failures: result.summary.failures, ...(result.summary.pageSimilarity === undefined ? {} : { similarity: result.summary.pageSimilarity }) }])
     return result
   }
 
