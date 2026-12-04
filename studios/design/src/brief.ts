@@ -99,6 +99,7 @@ export function restoreBrief(input: { manifest: Manifest; project: Pick<Project,
   lines.push('', '### 二、切图', '', '直接用图的节点共 ' + list.rows.length + ' 个：节点整图 ' + count('whole') + '、位图 ' + count('bitmap') + '、图形 ' + count('vector') + (manifest.slices?.path ? '，清单在 `' + manifest.slices.path + '`。' : '。'))
   if (list.pending.length) lines.push('还缺 ' + list.pending.length + ' 张：' + list.pending.slice(0, 6).map(item => item.name + '（' + item.nodeId + '）').join('、') + (list.pending.length > 6 ? ' 等' : '') + '——需要补图，或说明用 CSS 近似。')
   if (list.fonts.length) lines.push('稿面字体 ' + list.fonts.join('、') + ' 项目里没有：固定标题按整图处理，其余文字字体回落。')
+  if (plan?.skeleton && input.plain) lines.push('确认后工作室会把用到的切图复制进项目的静态资源目录（' + ('@dcloudio/uni-app' in input.project.dependencies ? 'static' : 'public') + '/design/' + manifest.root.nodeId.replace(/[^A-Za-z0-9]+/g, '-') + '/），并把骨架里的图片地址改好。')
   lines.push('设计稿之外另有切图时，请把切图所在图层的链接或文件告诉我，并说明各自对应哪一块。')
   lines.push('', '### 三、框架与写法', '', '- 框架：' + conventions.framework, '- 组件：' + conventions.components, '- 样式：' + conventions.styles, '- 单位：' + conventions.unit + (conventions.unitProposed ? '——这是按设计稿宽度给的建议，请确认或改成 ' + (input.unit.unit === 'rpx' ? 'px' : 'rpx') : ''))
   if (conventions.rules) lines.push('- 项目规则：遵守 `' + conventions.rules + '`')

@@ -26,7 +26,44 @@ export function planOf(node: DesignTreeNode): { mode: Mode; hint?: LayoutHint } 
   return hint ? { mode: hint.mode, hint } : { mode: 'overlay' }
 }
 
+/**
+ * 盒子信不过的节点。组件实例改过文字、隐藏过子项之后，设计数据里常常留着组件原来的盒子，没有按自动布局重新排过：
+ * 子项排出了「随内容」的容器（真正的自动布局里不可能出现），或者比容器还宽、里面的内容却都在容器范围内。
+ * 照这些旧盒子去推内边距、写宽度，页面就会多出一截高度、整列偏到一边。认出来之后只信自动布局的声明，让内容自己撑。
+ *   · loose：子项对不上的容器——不按子项位置推内边距；
+ *   · unsettled：伸出父容器的子项——它自己的主轴尺寸是旧的，同样不推内边距；
+ *   · overwide / overtall：交叉轴比父容器大、内容却没超出——纵向容器里是宽度不可信（按撑满处理），横向容器里是高度不可信（不写高度）。
+ */
+const loose = new WeakSet<DesignTreeNode>(), unsettled = new WeakSet<DesignTreeNode>(), overwide = new WeakSet<DesignTreeNode>(), overtall = new WeakSet<DesignTreeNode>(), settled = new WeakSet<DesignTreeNode>()
+const leaves = (node: DesignTreeNode): DesignTreeNode[] => node.children?.length ? node.children.flatMap(leaves) : [node]
+export function settle(node: DesignTreeNode): void {
+  if (settled.has(node)) return
+  settled.add(node)
+  const info = node.flex
+  if (!info || !node.children?.length || node.rotate || node.approximate || info.flexWrap) return
+  const column = info.flexDirection === 'column', flow = node.children.filter(child => !floatingInFlex(node.children ?? [], item => item.box, node.box).has(child))
+  const start = (target: DesignTreeNode, main: boolean) => main === column ? target.box.y : target.box.x, size = (target: DesignTreeNode, main: boolean) => main === column ? target.box.height : target.box.width
+  const end = (target: DesignTreeNode, main: boolean) => start(target, main) + size(target, main)
+  // 主轴：容器随内容，子项却排到了它外面。
+  if (info.mainSizing !== 'fixed' && flow.some(child => end(child, true) > end(node, true) + 1.5)) {
+    loose.add(node)
+    for (const child of flow) if (end(child, true) > end(node, true) + 1.5 && child.children?.length) unsettled.add(child)
+  }
+  // 交叉轴：子项比容器大，但它里面真正画出来的内容都在容器范围内。
+  for (const child of flow) {
+    if (!child.children?.length || size(child, false) <= size(node, false) + 1.5) continue
+    if (leaves(child).every(leaf => start(leaf, false) >= start(node, false) - 4 && end(leaf, false) <= end(node, false) + 4)) (column ? overwide : overtall).add(child)
+  }
+}
+/** 这个节点的盒子是没重新排过的旧数据：宽度不可信，按撑满父容器处理。要先对它的父容器调用过 settle。 */
+export const boxOverwide = (node: DesignTreeNode) => overwide.has(node)
+/** 同上，高度不可信：不写高度，随内容。 */
+export const boxOvertall = (node: DesignTreeNode) => overtall.has(node)
+/** 这个节点或它的子项盒子对不上自动布局：位置、尺寸都只能参考。 */
+export const boxLoose = (node: DesignTreeNode) => loose.has(node) || unsettled.has(node) || overwide.has(node) || overtall.has(node)
+
 export const flexOf = (node: DesignTreeNode) => {
+  settle(node)
   const info = node.flex ?? {}, text = (key: string) => typeof info[key] === 'string' || typeof info[key] === 'number' ? String(info[key]) : undefined
   const direction = text('flexDirection') === 'column' ? 'column' : 'row'
   // 设计数据里常常不写交叉轴对齐：子项实际都居中（或都靠后）时按几何关系补上，否则照写出来会贴到起始边。
@@ -41,10 +78,11 @@ export const flexOf = (node: DesignTreeNode) => {
     }
   }
   // 同样，padding 没写、子项却没贴着容器的边：主轴两端的留白按几何关系补成内边距（容器高度随内容时，它只可能是内边距）。
-  if (!padding && children.length && !text('justifyContent')) {
+  if (!padding && children.length && !text('justifyContent') && !loose.has(node) && !unsettled.has(node)) {
     const column = direction === 'column'
     const before = Math.min(...children.map(child => column ? child.box.y - node.box.y : child.box.x - node.box.x))
-    const after = Math.min(...children.map(child => column ? node.box.y + node.box.height - child.box.y - child.box.height : node.box.x + node.box.width - child.box.x - child.box.width))
+    // 横向定宽的容器，末尾空着的那段只是没排满，不是内边距——写成内边距，内容一长就被挤换行。（纵向定高的容器不写高度，底部留白仍要靠内边距撑出来。）
+    const after = text('mainSizing') === 'fixed' && !column ? 0 : Math.min(...children.map(child => column ? node.box.y + node.box.height - child.box.y - child.box.height : node.box.x + node.box.width - child.box.x - child.box.width))
     if (before > 1.5 || after > 1.5) padding = column ? px(Math.max(0, before)) + ' 0px ' + px(Math.max(0, after)) + ' 0px' : '0px ' + px(Math.max(0, after)) + ' 0px ' + px(Math.max(0, before))
   }
   // 设计数据里 gap 写两个值时是「主轴间距 交叉轴间距」；CSS 的 gap 是「行距 列距」，横向排布时要对调。
@@ -55,7 +93,7 @@ export const flexOf = (node: DesignTreeNode) => {
 }
 /** 自动布局的子项按主轴方向的位置排（图层顺序不一定是排布顺序）。 */
 /** 自动布局里压在别的子项上的悬浮件（稿面里忽略自动布局）。 */
-export const flexFloating = (node: DesignTreeNode) => floatingInFlex(node.children ?? [], child => child.box)
+export const flexFloating = (node: DesignTreeNode) => floatingInFlex(node.children ?? [], child => child.box, node.rotate || node.approximate ? undefined : node.box)
 export const flexChildren = (node: DesignTreeNode) => { const column = flexOf(node).direction === 'column', floating = flexFloating(node); return (node.children ?? []).filter(child => !floating.has(child)).sort((a, b) => column ? a.box.y - b.box.y : a.box.x - b.box.x) }
 const label = (node: DesignTreeNode, names: Names) => (names.get(node.id) ?? (node.kind === 'text' ? '文字「' + (node.text ?? '').replace(/\s+/g, ' ').slice(0, 18) + '」' : node.name)) + '（' + node.id + '）'
 const sizeOf = (node: DesignTreeNode) => round1(node.box.width) + '×' + round1(node.box.height)

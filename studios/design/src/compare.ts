@@ -60,12 +60,15 @@ export interface MeasuredStyles {
 export interface MeasuredNode {
   rect: Rect
   text?: string
+  /** 样式里的首选字体本机没有，浏览器回落到了别的字体：文字宽度和稿面不一样。 */
+  fontMissing?: boolean
   styles?: MeasuredStyles
   /** 内容滚动尺寸：大于盒子即内容溢出（导出 HTML 在回落字体下 nowrap 文字撑宽时会这样）。 */
   scrollWidth?: number
   scrollHeight?: number
   /** img 元素：实际加载的图片尺寸与 object-fit，用于判断小图被拉伸。 */
-  image?: { src: string; naturalWidth: number; naturalHeight: number; objectFit: string }
+  /** width / height 是图片自己的渲染尺寸：节点是容器、图片是它的子元素时，两者不一样大。 */
+  image?: { src: string; naturalWidth: number; naturalHeight: number; objectFit: string; width?: number; height?: number }
   /** 节点是 RebornImage 的根（直接子元素是组件内部带 peer 类的 img）。 */
   rebornImage?: boolean
   /** 整个元素就是一张图（它自己是 img，或只包着一个 img）：用节点整图实现的节点。 */
@@ -380,7 +383,7 @@ export function gradientAngle(gradient: NonNullable<NodeSpec['gradient']>): stri
  * @param design - 导出 HTML 渲染后的同一节点（有则位置与尺寸以它为准）。
  * @param designRoot - 导出 HTML 渲染后的区块根。
  */
-export function compareNode(block: string, spec: NodeSpec, actual: MeasuredNode, actualRoot: MeasuredNode, design: MeasuredNode | undefined, designRoot: MeasuredNode | undefined, options: { tolerance?: number; designUnreliable?: boolean; /** 设计稿本身放大的位图文件名，不按拉伸报错。 */ designScaled?: ReadonlySet<string>; /** 不使用组件库时为 none：位图不要求用 RebornImage。 */ library?: ComponentLibrary; /** 稿面里的定位父节点：页面上测到的它（没标记时为空）、名字，以及它自己是否也在规格表里参与比对。 */ parent?: { id: string; name?: string; measured?: MeasuredNode; compared?: boolean } } = {}): Difference[] {
+export function compareNode(block: string, spec: NodeSpec, actual: MeasuredNode, actualRoot: MeasuredNode, design: MeasuredNode | undefined, designRoot: MeasuredNode | undefined, options: { tolerance?: number; designUnreliable?: boolean; /** 它或它的同级里有回落字体的文字：横向差异按字体提示。 */ fontShifted?: boolean; /** 设计稿本身放大的位图文件名，不按拉伸报错。 */ designScaled?: ReadonlySet<string>; /** 不使用组件库时为 none：位图不要求用 RebornImage。 */ library?: ComponentLibrary; /** 稿面里的定位父节点：页面上测到的它（没标记时为空）、名字，以及它自己是否也在规格表里参与比对。 */ parent?: { id: string; name?: string; measured?: MeasuredNode; compared?: boolean } } = {}): Difference[] {
   const result: Difference[] = []
   const tolerance = options.tolerance ?? POSITION_TOLERANCE
   const base = { block, node: spec.id, name: spec.name }
@@ -390,10 +393,14 @@ export function compareNode(block: string, spec: NodeSpec, actual: MeasuredNode,
   const designRect = options.designUnreliable ? undefined : rendered
   const styles = actual.styles ?? {}
   // 本机缺稿面字体时文字度量不同：该文字节点的横向位置与宽度差异只提示并标明原因，避免淹没真实差异。
-  const fontMismatch = !!(spec.text !== undefined && spec.fontFamily && styles.fontFamily && !family(styles.fontFamily).includes(spec.fontFamily.toLowerCase()) && !styles.fontFamily.toLowerCase().includes(spec.fontFamily.toLowerCase()))
+  // 字体对不上有两种：样式里没写稿面的字体；写了但本机没装，浏览器悄悄回落。两种情况文字宽度都和稿面不一样。
+  // fontShifted：这个节点自己不是文字，但它或它的同级里有回落字体的文字——随文字宽度变的容器、被文字挤开的同级，横向差异同样来自字体。
+  const fontMismatch = !!(spec.text !== undefined && (actual.fontMissing || spec.fontFamily && styles.fontFamily && !family(styles.fontFamily).includes(spec.fontFamily.toLowerCase()) && !styles.fontFamily.toLowerCase().includes(spec.fontFamily.toLowerCase()))) || !!options.fontShifted
   const numeric = (field: string, expected: number | undefined, value: number, level: Difference['level'] = 'fail', reason?: Difference['reason']) => {
     if (expected === undefined) return
     const delta = Math.abs(expected - value)
+    // 被回落字体连带的节点只放过小幅的横向差异：差得多就不是字体的事了。
+    if (level === 'hint' && reason === 'font' && options.fontShifted && spec.text === undefined && delta > 24) { level = 'fail'; reason = undefined }
     // 位置字段记下方向，后面把一批朝同一方向偏了同样距离的节点归并到共同父容器。
     if (delta > tolerance) result.push({ ...base, field, expected: px(expected), actual: px(value), delta: round1(delta), ...(field === 'x' || field === 'y' ? { signed: round1(value - expected) } : {}), level, weight: round1(delta), ...(level === 'hint' && reason ? { reason } : {}) })
   }
@@ -435,8 +442,16 @@ export function compareNode(block: string, spec: NodeSpec, actual: MeasuredNode,
   const image = actual.image
   const imageName = image ? decodeURIComponent(image.src.split(/[?#]/)[0]!.split('/').pop() ?? '') : ''
   if (image && image.naturalWidth > 0 && image.naturalHeight > 0 && !/\.svg(?:[?#]|$)/i.test(image.src) && !['none', 'scale-down'].includes(image.objectFit) && !options.designScaled?.has(imageName)) {
-    const scale = Math.max(rect.width / image.naturalWidth, rect.height / image.naturalHeight)
-    if (scale > 1.25) result.push({ ...base, field: 'stretch', expected: '原图 ' + image.naturalWidth + '×' + image.naturalHeight, actual: '渲染 ' + px(rect.width) + '×' + px(rect.height) + '（放大 ' + round1(scale) + ' 倍，object-fit: ' + image.objectFit + '）', delta: round1(scale), level: 'fail', weight: weights.stretch + scale * 10 })
+    // 量图片自己的渲染尺寸：节点是容器时（背景加子图），拿容器的尺寸去比会把正常的页面判成拉伸。
+    const shown = { width: image.width ?? rect.width, height: image.height ?? rect.height }
+    const scale = Math.max(shown.width / image.naturalWidth, shown.height / image.naturalHeight)
+    // 页面是照稿面尺寸画的、图片也没有变形：素材本身分辨率低于稿面尺寸（导出的位图就这么大），不是页面写错了，只作提示。
+    const wanted = { width: designRect?.width ?? spec.width, height: designRect?.height ?? spec.height }
+    const asDesigned = image.width === undefined || image.width === rect.width ? wanted.width !== undefined && wanted.height !== undefined && Math.abs(shown.width - wanted.width) <= 2 && Math.abs(shown.height - wanted.height) <= 2 : false
+    const undistorted = Math.abs(shown.width / shown.height - image.naturalWidth / image.naturalHeight) <= 0.03 * (image.naturalWidth / image.naturalHeight)
+    // 没有变形的放大，改页面尺寸解决不了（缩回去反而和稿面对不上）：只有换更大的切图才行，所以不拦页面。变形了的才是页面写错。
+    const lowRes = undistorted || asDesigned && Math.abs(shown.width / shown.height - image.naturalWidth / image.naturalHeight) <= 0.08 * (image.naturalWidth / image.naturalHeight)
+    if (scale > 1.25) result.push({ ...base, field: lowRes ? 'low-res' : 'stretch', expected: '原图 ' + image.naturalWidth + '×' + image.naturalHeight, actual: '渲染 ' + px(shown.width) + '×' + px(shown.height) + '（放大 ' + round1(scale) + ' 倍，object-fit: ' + image.objectFit + '）' + (lowRes ? '：图片没有变形，是导出的位图分辨率不够，会发虚，改页面上的尺寸解决不了；要清晰需要更大的切图（需求里写「整图 <节点>」或请设计师导出 2 倍图）' : ''), delta: round1(scale), level: lowRes ? 'hint' : 'fail', weight: lowRes ? 0 : weights.stretch + scale * 10 })
   }
   // 稿面位图（图片节点或带子元素的图片填充）必须用 reborn-image：原生 img、CSS 背景图都不算。
   if (options.library !== 'none' && spec.bitmap && !actual.rebornImage) result.push({ ...base, field: 'reborn-image', expected: spec.bitmap === 'background' ? '图片填充用 RebornImage，子元素放进它的默认插槽' : '位图用 RebornImage（传稿面 width / height，mode 对应 object-fit）', actual: actual.image ? '原生 img' : '不是 RebornImage（可能是 CSS 背景图）', level: 'fail', weight: weights.bitmap })
@@ -464,6 +479,7 @@ export function compareNode(block: string, spec: NodeSpec, actual: MeasuredNode,
     const value = parseGradient(styles.backgroundImage)
     const describe = (gradient: NonNullable<NodeSpec['gradient']>) => gradient.kind + '(' + [gradient.direction, ...gradient.stops].filter(Boolean).join(', ') + ')'
     if (!value) result.push({ ...base, field: 'gradient', expected: describe(spec.gradient), actual: '不是渐变（' + (normalizeColor(styles.backgroundColor) ?? styles.backgroundColor ?? '无底色') + '）', level: 'fail', weight: weights.gradient })
+    else if (value.kind === 'linear' && spec.gradient.kind === 'linear' && value.stops.length === spec.gradient.stops.length && value.stops.every((stop, index) => sameColor(spec.gradient!.stops[spec.gradient!.stops.length - 1 - index]!, stop)) && Math.abs(Math.abs(parseFloat(gradientAngle(value)) - parseFloat(gradientAngle(spec.gradient))) - 180) < 1) { /* 同一个渐变反着写：方向差 180°、色标倒序，画出来一样 */ }
     else if (value.kind !== spec.gradient.kind || value.stops.length !== spec.gradient.stops.length || !value.stops.every((stop, index) => sameColor(spec.gradient!.stops[index]!, stop))) result.push({ ...base, field: 'gradient', expected: describe(spec.gradient), actual: describe(value), level: 'fail', weight: weights.gradient })
     // 方向写法各家不同（90deg / to right），归一后仍不同只提示，由像素对照确认。
     else if (gradientAngle(value) !== gradientAngle(spec.gradient)) result.push({ ...base, field: 'gradient', expected: describe(spec.gradient), actual: describe(value) + '（颜色一致，方向写法不同，请对照差异图确认）', level: 'hint', weight: 0 })
@@ -805,11 +821,20 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     if (overflow) { report.designOverflow = true; warnings.push(block.name + '（' + block.nodeId + '）：导出 HTML 渲染时内容溢出（' + Math.round(designRoot.scrollWidth ?? 0) + '×' + Math.round(designRoot.scrollHeight ?? 0) + ' > ' + Math.round(designRoot.rect.width) + '×' + Math.round(designRoot.rect.height) + '，常见于回落字体撑宽 nowrap 文字），该块位置差异只作提示，尺寸按规格表比对') }
     const unmeasured: string[] = [], own: Difference[] = []
     const names = new Map(block.spec.map(item => [item.id, item.name] as const))
+    // 回落字体的文字会连带改变别的节点：包着它的容器跟着变宽变窄，同一个父容器里排在一起的同级被挤开。
+    // 这些节点的横向差异（24px 以内）和文字自己的一样，不是页面写错，只作提示。
+    const fontParentOf = new Map(block.spec.map(item => [item.id, item.parent] as const))
+    const fontZone = new Set<string>()
+    for (const item of block.spec) {
+      if (!result.nodes[item.id]?.fontMissing) continue
+      for (let id: string | undefined = item.id, depth = 0; id && depth < 4; id = fontParentOf.get(id), depth += 1) fontZone.add(id)
+    }
+    const fontShiftedOf = (spec: NodeSpec) => spec.text === undefined && (fontZone.has(spec.id) || (!!spec.parent && fontZone.has(spec.parent)))
     for (const spec of block.spec) {
       const actual = result.nodes[spec.id]
       if (!actual) { unmeasured.push(spec.id); continue }
       report.measured += 1
-      const found = compareNode(block.nodeId, spec, actual, actualRoot, result.design?.[spec.id], designRoot, { tolerance, designUnreliable: !!overflow, designScaled, library: input.library, ...(spec.absolute && spec.parent ? { parent: { id: spec.parent, name: names.get(spec.parent), measured: result.nodes[spec.parent], compared: names.has(spec.parent) } } : {}) })
+      const found = compareNode(block.nodeId, spec, actual, actualRoot, result.design?.[spec.id], designRoot, { tolerance, designUnreliable: !!overflow, fontShifted: fontShiftedOf(spec), designScaled, library: input.library, ...(spec.absolute && spec.parent ? { parent: { id: spec.parent, name: names.get(spec.parent), measured: result.nodes[spec.parent], compared: names.has(spec.parent) } } : {}) })
       // 带旋转 / 翻转的节点（或在这样的祖先里面）：页面上量到的是变换后的外接矩形，不和稿面的 left / top / 宽高逐项比；样式照常核对。
       const turned = spec.turned || spec.rotate !== undefined
       own.push(...(turned ? found.filter(item => !['x', 'y', 'width', 'height', 'position'].includes(item.field)) : found))
@@ -950,8 +975,8 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
       if (Math.abs(designHeight - actual.height) > Math.max(tolerance, designHeight * 0.005)) warnings.push('页面根高 ' + actual.height + 'px，设计稿高 ' + designHeight + 'px：整页图片对比只比了重叠的 ' + diff.height + 'px')
       // 兜底参考页不是画布的原图：只出对比图和提示，不把像素差异算成失败。
       if (!reference) warnings.push('画布的设计稿整页截图没有拿到（' + (manifest.root.screenshot?.note ?? '原因未记录') + '）：这次的并排对比图 ' + sidePath + ' 左侧是工作室按设计数据渲染的参考页，字体与特效和画布不完全一样，相似度 ' + diff.similarity + ' 只供参考。需求里写「重新读取」可以重新截一次设计稿')
-      for (const region of regions.filter(item => reference && item.ratio >= 0.25)) { const report = blocks.find(block => block.nodeId === region.nodeId); if (report && (region.designColor || region.ratio >= 0.5)) report.failures += 1 }
-      for (const region of regions.filter(item => reference && item.ratio >= 0.25)) differences.push({ block: region.nodeId, node: region.nodeId, name: region.name, field: 'page-pixel', expected: '与设计稿整页参考图一致', actual: '这个区块所在的区域有 ' + Math.round(region.ratio * 100) + '% 的像素与设计稿不同（看 ' + sidePath + '）：' + (region.designColor ? '稿面这片主要是 ' + region.designColor + '，页面上是 ' + region.actualColor + '——大面积底色不同：缺了底色或底图，或有别的图层盖在它上面（设计树里 children 靠后的画在上面，页面里元素的先后顺序与嵌套要与它一致）' : '多半是缺元素、用错图、位置或尺寸不对'), level: region.designColor || region.ratio >= 0.5 ? 'fail' : 'hint', weight: region.designColor ? 505 : region.ratio >= 0.5 ? 495 : 0 })
+      for (const region of regions.filter(item => reference && item.ratio >= 0.25)) { const report = blocks.find(block => block.nodeId === region.nodeId); if (report && region.width * region.height >= 4000 &&(region.designColor || region.ratio >= 0.5)) report.failures += 1 }
+      for (const region of regions.filter(item => reference && item.ratio >= 0.25)) differences.push({ block: region.nodeId, node: region.nodeId, name: region.name, field: 'page-pixel', expected: '与设计稿整页参考图一致', actual: '这个区块所在的区域有 ' + Math.round(region.ratio * 100) + '% 的像素与设计稿不同（看 ' + sidePath + '）：' + (region.designColor ? '稿面这片主要是 ' + region.designColor + '，页面上是 ' + region.actualColor + '——大面积底色不同：缺了底色或底图，或有别的图层盖在它上面（设计树里 children 靠后的画在上面，页面里元素的先后顺序与嵌套要与它一致）' : '多半是缺元素、用错图、位置或尺寸不对'), level: region.width * region.height >= 4000 &&(region.designColor || region.ratio >= 0.5) ? 'fail' : 'hint', weight: region.width * region.height < 4000 ? 0 : region.designColor ? 505 : region.ratio >= 0.5 ? 495 : 0 })
     } catch (error) { warnings.push('整页图片对比没有完成：' + (error instanceof Error ? error.message : String(error)).slice(0, 200)) }
   } else if (reference || referenceHtml) warnings.push('整页图片对比没有做：测量函数没有返回整页截图' + (referenceHtml && !reference ? '或兜底参考页的截图' : ''))
   else if (!input.only) warnings.push('这次出不了并排对比图：画布的设计稿整页截图没有拿到（' + (manifest.root.screenshot?.note ?? '原因未记录') + '），也没有页面骨架可以兜底。请在需求里写「重新读取」重新读一次设计稿')

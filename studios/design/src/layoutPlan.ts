@@ -244,15 +244,22 @@ function gridOf(bands: readonly (readonly DesignTreeNode[])[]): { columns: numbe
 /**
  * 自动布局容器里不随排布走的子项：它压在别的子项上面（轮播上的左右箭头、卡片角上的标记），稿面里是「忽略自动布局」的绝对定位。
  * 按面积从大到小认：与已经认下的子项重叠了自己三成以上面积的，就是悬浮的。
+ * 给了容器的盒子时再认一种：起点在容器起始边之外、又搭在别的子项上的（轮播两侧骑在边上的箭头）——
+ * 排布里的子项不可能排到容器起始边前面去；比容器还大的子项（居中溢出）不算。
  */
-export function floatingInFlex<T>(children: readonly T[], boxOf: (child: T) => { x: number; y: number; width: number; height: number } | undefined): Set<T> {
+export function floatingInFlex<T>(children: readonly T[], boxOf: (child: T) => { x: number; y: number; width: number; height: number } | undefined, container?: { x: number; y: number; width: number; height: number }): Set<T> {
   const floating = new Set<T>(), kept: { x: number; y: number; width: number; height: number }[] = []
   if (children.length < 2) return floating
+  // 垫底的装饰：把容器整个盖住、起点还在容器起始边之外（比容器大一圈的底纹、光晕）。它不可能是排布里的一项。
+  const backdrop = (box: { x: number; y: number; width: number; height: number }) => !!container && box.x <= container.x + 2 && box.y <= container.y + 2 && box.x + box.width >= container.x + container.width - 2 && box.y + box.height >= container.y + container.height - 2 && (box.x < container.x - 2 || box.y < container.y - 2)
   for (const child of [...children].sort((a, b) => { const p = boxOf(a), q = boxOf(b); return (q ? q.width * q.height : 0) - (p ? p.width * p.height : 0) })) {
     const box = boxOf(child)
     if (!box || box.width <= 0 || box.height <= 0) continue
+    if (backdrop(box)) { floating.add(child); continue }
     const covered = kept.some(other => Math.max(0, Math.min(box.x + box.width, other.x + other.width) - Math.max(box.x, other.x)) * Math.max(0, Math.min(box.y + box.height, other.y + other.height) - Math.max(box.y, other.y)) >= box.width * box.height * 0.3)
-    if (covered) floating.add(child); else kept.push(box)
+    const touches = kept.some(other => Math.min(box.x + box.width, other.x + other.width) - Math.max(box.x, other.x) > 0 && Math.min(box.y + box.height, other.y + other.height) - Math.max(box.y, other.y) > 0)
+    const astride = !!container && touches && ((box.x < container.x - 2 && box.width < container.width) || (box.y < container.y - 2 && box.height < container.height))
+    if (covered || astride) floating.add(child); else kept.push(box)
   }
   return floating
 }
@@ -269,7 +276,7 @@ export function flowGroups(root: PlannedNode): FlowGroup[] {
     const name = node.alias ?? node.name ?? node.id
     if (node.flex && node.children?.length) {
       // 压在别的子项上的悬浮件不算：它在稿面里就是绝对定位。
-      const floating = floatingInFlex(node.children, child => child.box && child.box.length >= 4 ? { x: child.box[0]!, y: child.box[1]!, width: child.box[2]!, height: child.box[3]! } : undefined)
+      const floating = floatingInFlex(node.children, child => child.box && child.box.length >= 4 ? { x: child.box[0]!, y: child.box[1]!, width: child.box[2]!, height: child.box[3]! } : undefined, node.box && node.box.length >= 4 ? { x: 0, y: 0, width: node.box[2]!, height: node.box[3]! } : undefined)
       const ids = node.children.filter(child => !floating.has(child)).map(child => child.id)
       if (ids.length) groups.push({ parent: node.id, name, ids, certain: true })
     }

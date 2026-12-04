@@ -15,6 +15,7 @@ import { participation } from './participation.ts'
 import { designPrompt, workspaceInstructions } from './prompt.ts'
 import { restoreBrief } from './brief.ts'
 import { restorePrompt } from './restorePrompt.ts'
+import { placeSkeletonAssets, type PlacedAssets } from './skeletonAssets.ts'
 import { JOURNAL_PATH, appendJournal, describeOutcome } from './journal.ts'
 import { Reviews, customAllowances, reviewPatterns, transpiledPages } from './review.ts'
 import { ManifestSeals } from './manifestSeal.ts'
@@ -32,7 +33,7 @@ import { loadComponentMap, recordUnmapped } from './componentMapStore.ts'
 import type { Host, DesignAgent, AgentContext } from './host.ts'
 import { nestedToolExecutor } from './toolExecution.ts'
 import { syncSource, locateSource } from './source.ts'
-import { Previews, type PreviewHost } from './preview.ts'
+import { Previews, newestSource, type PreviewHost } from './preview.ts'
 import { applyEngineering } from './engineering/index.ts'
 import { studioTasks } from './engineering/prompt.ts'
 import { plainStructureHints, projectUiPackages, resolveLibrary, type ComponentLibrary, type LibraryChoice } from './library.ts'
@@ -77,17 +78,40 @@ export async function apply(ctx: Host): Promise<void> {
   const startPreview = async (project: Project, sessionId: string, signal: AbortSignal): Promise<string | { failure: string } | undefined> => {
     const script = ['dev', 'start', 'serve', 'preview'].find(name => Object.hasOwn(project.scripts, name))
     if (!script) return { failure: 'package.json 里没有 dev / start / serve / preview 脚本' }
-    try { await previews.start(project, sessionId, script) }
-    catch (error) { return { failure: error instanceof Error ? error.message : String(error) } }
-    for (let attempt = 0; attempt < 45; attempt += 1) {
-      signal.throwIfAborted()
-      const state = await previews.snapshot(project.root)
-      if (state.url) return state.url
-      // 脚本退出了：把它输出的末尾带回去，模型与用户才知道为什么起不来（端口被占、目录没有写权限……）。
-      if (['failed', 'completed', 'killed'].includes(state.state)) return { failure: state.command + ' 已退出（' + state.state + '）：' + state.log.trim().split('\n').slice(-8).join(' ⏎ ') }
-      await new Promise(resolve => setTimeout(resolve, 2000))
+    // 等预览报出地址：脚本退出了就把它输出的末尾带回去，模型与用户才知道为什么起不来（端口被占、目录没有写权限……）。
+    const waitFor = async (attempts: number, timeoutNote: string): Promise<string | { failure: string }> => {
+      for (let attempt = 0; attempt < attempts; attempt += 1) {
+        signal.throwIfAborted()
+        const state = await previews.snapshot(project.root)
+        if (state.url) return state.url
+        if (['failed', 'completed', 'killed'].includes(state.state)) return { failure: state.command + ' 已退出（' + state.state + '）：' + state.log.trim().split('\n').slice(-8).join(' ⏎ ') }
+        await new Promise(resolve => setTimeout(resolve, 2000))
+      }
+      return { failure: timeoutNote }
     }
-    return { failure: '等了 90 秒，项目脚本还没有报出本机地址' }
+    // 上一次已经确认 dev 起不来、改用构建产物预览的项目，这次直接构建，不再白等一次 dev。
+    let first: string | { failure: string } = { failure: '' }
+    if (!previews.builtAt(project.root)) {
+      try { await previews.start(project, sessionId, script) }
+      catch (error) { return { failure: error instanceof Error ? error.message : String(error) } }
+      first = await waitFor(45, '等了 90 秒，项目脚本还没有报出本机地址')
+      if (typeof first === 'string') return first
+    }
+    // dev 起不来（宿主沙箱里常见：没有权限改写 .nuxt 下的文件）：工作室自己构建，再用构建产物起服务。
+    if (project.framework !== 'Nuxt' || !Object.hasOwn(project.scripts, 'build')) return first
+    try { await previews.startBuilt(project, sessionId) }
+    catch (error) { return { failure: first.failure + ' ⏎ 改用构建后预览也没有成功：' + (error instanceof Error ? error.message : String(error)) } }
+    const built = await waitFor(180, '构建后预览等了 6 分钟还没有起来')
+    return typeof built === 'string' ? built : { failure: (first.failure ? first.failure + ' ⏎ ' : '') + '改用构建后预览也没有成功：' + built.failure }
+  }
+  // 工作室用构建产物起的预览不会热更新：源码比上次构建新，比对前先重新构建，否则量到的是旧页面。
+  const refreshBuiltPreview = async (project: Project, sessionId: string, signal: AbortSignal): Promise<string | undefined> => {
+    const built = previews.builtAt(project.root)
+    if (!built || built.at === 0) return undefined
+    const state = await previews.snapshot(project.root)
+    if (state.url && await newestSource(project.root) <= built.at) return state.url
+    const started = await startPreview(project, sessionId, signal)
+    return typeof started === 'string' ? started : undefined
   }
   const playwrightFor = (root: string) => locatePlaywright({ explicit: process.env.DSH_PLAYWRIGHT_MODULE, roots: [root, fileURLToPath(new URL('./', import.meta.url)), process.cwd(), process.env.DSH_HARNESS_ROOT ?? ''] })
   const measurerFor = async (root: string, signal: AbortSignal) => {
@@ -356,6 +380,7 @@ export async function apply(ctx: Host): Promise<void> {
       // 三步合一的确认：布局、切图、框架与单位整理成一页还原方案，用户确认之后才交付还原说明。
       const stale = await staleNote()
       let brief: ReturnType<typeof restoreBrief> | undefined
+      let placed: PlacedAssets | undefined
       if ((task === 'generate' || task === 'optimize') && rawManifest && unitPlan && !preReadIssue) {
         let rules: string | undefined
         try { if (await readOptional(project.root, 'docs/design-rules.md')) rules = 'docs/design-rules.md' } catch (error) { /* 没有规则文件 */ }
@@ -368,13 +393,20 @@ export async function apply(ctx: Host): Promise<void> {
             instructions: (stale ? '【先重启 DSH】' + stale + '\n\n' : '') + '设计稿已读完，但还没有开始还原。把 question 里的「还原方案」原样发给用户（不要改写、不要省略，也不要替用户做决定），等用户回复。用户确认后重新调用 design_workspace：request 保持用户原来的需求原文，confirm 传 true；用户改了单位就带上 unit，提了别的调整就把原话放进 adjustments。在此之前不要写页面、不要复制素材、不要读导出的 HTML。' })
         }
         briefed.delete(agent)
+        // 切图放进项目、骨架里的地址改成能直接用的：这一步没有需要判断的地方，不留给模型逐张去做。
+        if (plain && rawManifest.layoutPlan?.skeleton) {
+          try {
+            placed = await placeSkeletonAssets(project.root, project.platform, rawManifest.root.nodeId, rawManifest.layoutPlan.skeleton)
+            if (placed) await appendJournal(project.root, placed.missing.length ? 'error' : 'step', '切图已放进项目', placed.files + ' 个文件 → ' + placed.dir + '，骨架里的图片地址已改成 ' + placed.base + '/…' + (placed.missing.length ? '；导出目录里没有的 ' + placed.missing.length + ' 个：' + placed.missing.slice(0, 5).join('、') : ''))
+          } catch (error) { if (execution.signal.aborted) throw error; await appendJournal(project.root, 'error', '切图没能放进项目', error instanceof Error ? error.message : String(error)) }
+        }
         await appendJournal(project.root, 'step', '用户已确认还原方案，进入第四步 · 还原', '单位 ' + unitPlan.unit + (typeof args.adjustments === 'string' && args.adjustments.trim() ? '；调整：' + args.adjustments.trim() : ''))
       }
       const legacyInstructions = () => designPrompt(project, workspace, request, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan, reader: magicDirect && manifest ? 'magic' : undefined }) + installNote + unreadNote + transpiledNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
       // 还原说明：不使用组件库、且方案已确认时，只交付一页——骨架是唯一的结构来源，规格表与导出 HTML 不再点名。
       const compact = !!brief && plain
       const instructions = compact
-        ? restorePrompt({ request, rootId: rawManifest!.root.nodeId, brief: brief!, unit: { unit: unitPlan!.unit, designWidth: unitPlan!.designWidth, factor: unitPlan!.factor, projectReady: unitPlan!.projectReady }, adjustments: typeof args.adjustments === 'string' && args.adjustments.trim() ? args.adjustments.trim().slice(0, 2000) : undefined, interactions: interactions ? 'docs/design/interactions.yaml' : undefined, imageInput, hasSkeleton: !!rawManifest!.layoutPlan?.skeleton }) + transpiledNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
+        ? restorePrompt({ request, rootId: rawManifest!.root.nodeId, brief: brief!, unit: { unit: unitPlan!.unit, designWidth: unitPlan!.designWidth, factor: unitPlan!.factor, projectReady: unitPlan!.projectReady }, adjustments: typeof args.adjustments === 'string' && args.adjustments.trim() ? args.adjustments.trim().slice(0, 2000) : undefined, interactions: interactions ? 'docs/design/interactions.yaml' : undefined, imageInput, hasSkeleton: !!rawManifest!.layoutPlan?.skeleton, placed }) + transpiledNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
         : legacyInstructions()
       // 摘要同样精简：只留指路的几项（布局方案、骨架、切图清单、整页参考图），区块规格、数据异常的细节留在清单文件里给比对用。
       const delivered = compact && rawManifest ? { root: rawManifest.root, source: rawManifest.source, blocks: rawManifest.blocks.length, layoutPlan: rawManifest.layoutPlan && { path: rawManifest.layoutPlan.path, preview: rawManifest.layoutPlan.preview, skeleton: rawManifest.layoutPlan.skeleton, skeletonPreview: rawManifest.layoutPlan.skeletonPreview, skeletonCensus: rawManifest.layoutPlan.skeletonCensus, unit: rawManifest.layoutPlan.unit }, slices: rawManifest.slices, pageReference: rawManifest.root.screenshot, journal: JOURNAL_PATH } : manifest
@@ -418,7 +450,7 @@ export async function apply(ctx: Host): Promise<void> {
           if ((requirement.source === undefined || requirement.source === 'reborn') && !known.has(String(requirement.component))) throw new Error('Reborn 知识库中不存在组件：' + String(requirement.component))
         }
       }
-      const previewOptions = async () => ({ measurer: await measurerFor(project.root, execution.signal), fallbackUrl: project.framework === 'Nuxt' ? 'http://localhost:3000/' : undefined, startPreview: () => startPreview(project, agent.session.id, execution.signal) })
+      const previewOptions = async () => { const builtUrl = await refreshBuiltPreview(project, agent.session.id, execution.signal); return { measurer: await measurerFor(project.root, execution.signal), fallbackUrl: project.framework === 'Nuxt' ? 'http://localhost:3000/' : undefined, ...(builtUrl ? { builtUrl } : {}), startPreview: () => startPreview(project, agent.session.id, execution.signal) } }
       // check 之后工作室自动把页面与设计稿比一次（不管静态检查过没过），结果放在 fidelity 里：还原度不再取决于模型有没有走到 compare。
       const checkWithFidelity = async () => {
         const checked = await reviews.check(agent, project.root)

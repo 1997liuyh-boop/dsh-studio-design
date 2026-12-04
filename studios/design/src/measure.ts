@@ -88,9 +88,25 @@ function collect(input: { attribute: string; ids: string[] }): Record<string, Me
   canvas.width = canvas.height = 1
   const context = canvas.getContext('2d', { willReadFrequently: true })
   const converted = new Map<string, string>()
+  const fonts = new Map<string, boolean>()
   // 这个函数整体序列化后在页面里执行：内部的辅助函数写成对象方法，不写成具名的函数变量——
   // 带 keepNames 的转译（tsx 跑测试时）会给后者包一层页面里并不存在的 __name 调用。
   const convert = {
+    /**
+     * 字体是不是真的可用：只看样式里写没写不够，没安装的字体浏览器会悄悄回落，文字宽度就变了。
+     * 拿它配两种兜底字体各量一次，和单用兜底字体量出来的一样宽，就是没有这个字体。
+     */
+    fontMissing(families: string): boolean {
+      const first = (families.split(',')[0] ?? '').trim().replace(/^["']|["']$/g, '')
+      if (!context || !first || /^(?:serif|sans-serif|monospace|system-ui|ui-sans-serif|ui-serif|ui-monospace|cursive|fantasy|inherit|initial|-apple-system|blinkmacsystemfont)$/i.test(first)) return false
+      const known = fonts.get(first)
+      if (known !== undefined) return known
+      const sample = 'mmmmmmmmlli 永東國 0123456789'
+      const widths = ['monospace', 'serif'].map(base => { context.font = '72px "' + first + '", ' + base; const own = context.measureText(sample).width; context.font = '72px ' + base; return own === context.measureText(sample).width })
+      const missing = widths.every(Boolean)
+      fonts.set(first, missing)
+      return missing
+    },
     rgb(value: string): string {
       if (!context || !value || /^(?:rgba?\(|#)/.test(value)) return value
       const known = converted.get(value)
@@ -134,11 +150,13 @@ function collect(input: { attribute: string; ids: string[] }): Record<string, Me
     out[id] = {
       rect: { x: rect.left + window.scrollX, y: rect.top + window.scrollY, width: rect.width, height: rect.height },
       scrollWidth: element.scrollWidth, scrollHeight: element.scrollHeight,
+      // 直接带文字的元素：样式里的首选字体本机没有时记一笔。
+      ...([...element.childNodes].some(child => child.nodeType === 3 && !!child.textContent?.trim()) && convert.fontMissing(style.fontFamily) ? { fontMissing: true } : {}),
       // 可见性：被隐藏（hidden 属性、display: none、visibility: hidden），或被祖先裁掉一部分。
       ...(style.display === 'none' || style.visibility === 'hidden' || element.closest('[hidden]') ? { hidden: true } : {}),
       visibleRatio: Math.round(convert.visible(element, rect) * 100) / 100,
       // RebornImage 的 data-design 落在根 div 上，真正的图片是它的直接子 img：一并取原图尺寸与 object-fit。
-      ...((() => { const image = element instanceof HTMLImageElement ? element : element.querySelector(':scope > img'); return image instanceof HTMLImageElement ? { image: { src: image.currentSrc || image.src, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight, objectFit: getComputedStyle(image).objectFit } } : {} })()),
+      ...((() => { const image = element instanceof HTMLImageElement ? element : element.querySelector(':scope > img'); if (!(image instanceof HTMLImageElement)) return {}; const own = image.getBoundingClientRect(); return { image: { src: image.currentSrc || image.src, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight, objectFit: getComputedStyle(image).objectFit, width: own.width, height: own.height } } })()),
       ...(element.tagName !== 'IMG' && element.querySelector(':scope > img.peer') ? { rebornImage: true } : {}),
       // 整个元素就是一张图：它自己是 img，或只包着一个 img、没有别的内容。用节点整图实现的节点，里面的子节点在页面上本来就不存在。
       ...(element.tagName === 'IMG' || (element.childElementCount === 1 && element.firstElementChild instanceof HTMLImageElement && !(element.textContent ?? '').trim()) ? { wholeImage: true } : {}),

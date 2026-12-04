@@ -205,6 +205,11 @@ export interface WholeImage {
   height?: number
   /** 用它实现后，子树里不必再单独使用的导出素材。 */
   covers?: string[]
+  /**
+   * 图比节点盒子大出来的部分（稿面 px，四边各多少）：节点带着盒子外的特效（光晕、投影）时截图会把它们一起截进来。
+   * 摆放时图片按「盒子 + 四边外溢」的尺寸画，向外偏移这么多，盒子本身的位置不变。
+   */
+  bleed?: { left: number; top: number; right: number; bottom: number }
   status: 'ok' | 'failed' | 'skipped'
   note?: string
 }
@@ -499,6 +504,28 @@ export function parseScreenshotResult(text: string): string[] {
 }
 
 /** 读取 PNG / JPEG / SVG 的像素尺寸，不引入图像依赖；其余格式返回 undefined。 */
+/**
+ * 节点整图比节点盒子大时，算出四边各多出多少（稿面 px）。
+ * 盒子外的特效是半透明的，盒子里的内容是不透明的：不透明像素的范围和盒子一样大时，它的位置就是盒子在图里的位置；
+ * 对不上（内容本身半透明、或内容也伸出了盒子）时按居中算。
+ * @param image 解码后的整图。
+ * @param width 节点盒子的宽（稿面 px）。
+ * @param height 节点盒子的高（稿面 px）。
+ * @param scale 截图倍数。
+ */
+export function wholeBleed(image: { width: number; height: number; data: Uint8Array | Uint8ClampedArray }, width: number, height: number, scale = 2): { left: number; top: number; right: number; bottom: number } | undefined {
+  const extraX = image.width / scale - width, extraY = image.height / scale - height
+  if (extraX < 1 && extraY < 1) return undefined
+  let x0 = image.width, y0 = image.height, x1 = -1, y1 = -1
+  for (let y = 0; y < image.height; y += 1) for (let x = 0; x < image.width; x += 1) if (image.data[(y * image.width + x) * 4 + 3]! >= 200) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+  const round = (value: number) => Math.max(0, Math.round(value * 10) / 10)
+  const solidWidth = (x1 - x0 + 1) / scale, solidHeight = (y1 - y0 + 1) / scale
+  const matched = x1 >= x0 && Math.abs(solidWidth - width) <= Math.max(2, width * 0.03) && Math.abs(solidHeight - height) <= Math.max(2, height * 0.03)
+  return matched
+    ? { left: round(x0 / scale), top: round(y0 / scale), right: round((image.width - 1 - x1) / scale), bottom: round((image.height - 1 - y1) / scale) }
+    : { left: round(extraX / 2), top: round(extraY / 2), right: round(extraX / 2), bottom: round(extraY / 2) }
+}
+
 export function imageSize(buffer: Buffer, name = ''): { width: number; height: number } | undefined {
   if (buffer.length >= 24 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) }
   if (buffer.length >= 4 && buffer[0] === 0xff && buffer[1] === 0xd8) {
@@ -1002,7 +1029,8 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     // 页面骨架：同一份方案直接写成结构代码。图片指向导出的素材与节点整图，尺寸按本次任务的单位写。
     try {
       const wholeOf = new Map(wholeImages.filter(whole => whole.status === 'ok' && whole.image).map(whole => [whole.nodeId, whole.image!] as const))
-      const page = buildSkeleton(design.root, { assets: assetOf, whole: wholeOf, names })
+      const bleedOf = new Map(wholeImages.filter(whole => whole.status === 'ok' && whole.bleed).map(whole => [whole.nodeId, whole.bleed!] as const))
+      const page = buildSkeleton(design.root, { assets: assetOf, whole: wholeOf, bleed: bleedOf, names })
       // 单位：任务里定了就用它；没定时按设计稿宽度给个建议（不超过 800 宽的是移动端稿，用 rpx），等用户在还原方案里确认。
       const narrow = design.root.box.width > 0 && design.root.box.width <= 800
       const unitName = input.unit?.unit ?? (narrow ? 'rpx' : 'px')
@@ -1162,6 +1190,10 @@ async function captureWholeImages(reader: CanvasReader, host: ReaderHost, input:
       await copyFile(source, join(input.root, path))
       const size = imageSize(await readFile(join(input.root, path)), path)
       entry.image = path; entry.pixelWidth = size?.width; entry.pixelHeight = size?.height; entry.status = 'ok'
+      // 图比节点盒子大：带着盒子外的特效。记下四边各多出多少，骨架按图片自己的范围摆。
+      if (size && entry.width && entry.height && extension === '.png' && (size.width > entry.width * 2 * 1.03 || size.height > entry.height * 2 * 1.03)) {
+        try { entry.bleed = wholeBleed(decodePng(await readFile(join(input.root, path))), entry.width, entry.height, 2) } catch (error) { /* 解不开的图按盒子摆 */ }
+      }
       // 导出结构里没有盒子尺寸的节点（文字、无尺寸的图形容器）：按 2 倍图折回稿面尺寸。
       if (size && entry.width === undefined) entry.width = Math.round(size.width / 2 * 10) / 10
       if (size && entry.height === undefined) entry.height = Math.round(size.height / 2 * 10) / 10

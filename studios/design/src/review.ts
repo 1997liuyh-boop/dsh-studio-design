@@ -392,10 +392,12 @@ export interface ReviewResult {
 }
 
 /** 预览地址解析与可达性：工具参数 → 清单 → 工作室设置 → 框架默认；不可达时由宿主用项目脚本启动。 */
-interface PreviewOptions { workspaceUrl?: string; fallbackUrl?: string; startPreview?: () => Promise<string | undefined | { url?: string; /** 没起来时的原因（脚本输出的末尾）。 */ failure?: string }> }
+interface PreviewOptions { workspaceUrl?: string; fallbackUrl?: string; /** 工作室用构建产物起的预览（刚按最新源码构建过）：比对用它，页面路径取要比对的地址。 */ builtUrl?: string; startPreview?: () => Promise<string | undefined | { url?: string; /** 没起来时的原因（脚本输出的末尾）。 */ failure?: string }> }
 async function reachablePreview(root: string, override: unknown, options: PreviewOptions): Promise<string> {
   let url = resolvePreviewUrl({ override, checklist: await readOptional(root, 'docs/design/implementation-checklist.md'), workspaceUrl: options.workspaceUrl, fallback: options.fallbackUrl })
   const probe = async (target: string) => { try { const response = await fetch(target, { signal: AbortSignal.timeout(5000), redirect: 'manual' }); await response.body?.cancel(); return response.status < 500 } catch (error) { return false } }
+  // 工作室自己用构建产物起着预览：它刚按最新源码构建过，模型另起的服务可能还是旧页面，优先用它。
+  if (options.builtUrl) { try { const wanted = new URL(url), base = new URL(options.builtUrl); const own = wanted.pathname.length > 1 ? base.origin + wanted.pathname + wanted.search : options.builtUrl; if (await probe(own)) return own } catch (error) { /* 地址解析不了就按原来的走 */ } }
   let reachable = await probe(url)
   // 预览没起来时由工作室用项目脚本启动（宿主侧，不经模型沙箱），再按它报告的地址访问。
   let failure = ''
@@ -408,7 +410,7 @@ async function reachablePreview(root: string, override: unknown, options: Previe
       reachable = await probe(url)
     } else if (started && typeof started !== 'string') failure = started.failure ?? ''
   }
-  if (!reachable) throw new Error('预览地址无法访问：' + url + '。' + (failure ? '工作室用项目脚本启动预览没有成功：' + failure.slice(-600) + '。排除这个原因后重试；dev 脚本在本机起不来时，先构建再用项目的预览方式起服务（Nuxt：build 之后 node .output/server/index.mjs），把实际地址作为 url 传进来' : '请启动项目自己的 dev 脚本后再试'))
+  if (!reachable) throw new Error('预览地址无法访问：' + url + '。' + (failure ? '工作室用项目脚本启动预览没有成功：' + failure.slice(-600) + '。Nuxt 项目工作室会自己构建并用产物起预览，这里是连构建后预览也没有起来：把上面的原因告诉用户，排除后重试；实在不行再手动构建并起服务（build 之后 node .output/server/index.mjs），把实际地址作为 url 传进来' : '请启动项目自己的 dev 脚本后再试'))
   return url
 }
 
@@ -607,9 +609,9 @@ export class Reviews {
     const plan = this.plans.get(owner)
     // 没登记计划：静态检查做不了，但不抛错——调用方（工作室）仍会接着做整页比对，结论照常返回。
     if (!plan || plan.root !== root) {
-      const issue = '还没有在本会话登记还原计划，组件与素材的静态检查没有做：调用 design_review(stage=plan) 登记后再 check。页面与设计稿的比对不受影响，见 fidelity'
+      const issue = '本会话没有登记还原计划，组件与素材的静态检查跳过。不使用组件库的还原不需要登记计划，页面与设计稿的比对结论见 fidelity，以它为准；用组件库还原时才需要先 design_review(stage=plan) 再 check'
       this.checked.delete(owner); this.failedChecks.set(owner, [issue])
-      return { stage: 'check', ready: false, issues: [issue], warnings: [], components: 0, assets: 0, visualStatus: 'pending-comparison', verificationStatus: 'pending', interactions: [], next: '先看 fidelity 里的比对结论并处理差异；要走完交互断言与验收登记，再调用 design_review(stage=plan)。' }
+      return { stage: 'check', ready: false, issues: [issue], warnings: [], components: 0, assets: 0, visualStatus: 'pending-comparison', verificationStatus: 'pending', interactions: [], next: '看 fidelity 里的比对结论并处理差异，以它为交付依据。只有用组件库还原、需要交互断言与验收登记时，才调用 design_review(stage=plan)。' }
     }
     const issues: string[] = [], warnings: string[] = [], templates = new Map<string, string>(), sources: string[] = [], originals = new Map<string, string>()
     const plain = await this.plain(owner, root)
