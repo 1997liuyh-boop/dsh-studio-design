@@ -49,6 +49,8 @@ export interface DesignTreeNode {
   parent?: string
   /** 旋转角度（deg）。 */
   rotate?: number
+  /** 带旋转的节点在旋转之前的盒子（整页坐标）：由 CSS 来旋转时元素按它定位与定尺寸，绕中心转过去正好落在 box 上。 */
+  natural?: Box
   /** 镜像翻转。 */
   mirror?: true
   /** 祖先带旋转或翻转：盒子按未变换的局部坐标累加得到，只是近似。 */
@@ -78,6 +80,8 @@ export interface DesignTreeNode {
   /** 组件实例对应的组件。 */
   component?: { id?: string; name?: string }
   flex?: Record<string, unknown>
+  /** 自动布局子项：主轴上占满父容器剩下的空间（稿面的「填充容器」）。 */
+  grow?: true
   /** 纯矢量子树已折成这一个节点，里面有多少个原始节点。 */
   collapsed?: number
   children?: DesignTreeNode[]
@@ -135,7 +139,9 @@ export function designTree(raw: RawDsl): { root: DesignTreeNode; nodes: Map<stri
   const build = (node: RawNode, origin: { x: number; y: number }, parent: DesignTreeNode | undefined, transformed: boolean, isRoot: boolean): DesignTreeNode => {
     total += 1
     const layout = node.layoutStyle ?? {}
-    const width = layout.width ?? 0, height = layout.height ?? 0
+    // 接口不返回恰好等于 1 的宽高：35 条细线叠成的 69 高纹理（间距 1、起点依次差 2），每条都没有 height；全部稿子里也找不到一个写着 1 的宽或高。
+    // 只缺一个时按 1 处理，否则这些 1 像素的线、分隔线都成了 0 厚度，画不出来。两个都缺的仍按没有尺寸。
+    const width = layout.width ?? (layout.height != null ? 1 : 0), height = layout.height ?? (layout.width != null ? 1 : 0)
     const x = isRoot ? 0 : origin.x + (layout.relativeX ?? 0), y = isRoot ? 0 : origin.y + (layout.relativeY ?? 0)
     const rotate = layout.rotate ? ((layout.rotate % 360) + 360) % 360 : 0
     const mirror = !!(layout.rotateX || layout.rotateY)
@@ -146,7 +152,7 @@ export function designTree(raw: RawDsl): { root: DesignTreeNode; nodes: Map<stri
     const filled = paint(raw.styles, node.fill)
     const kind: DesignTreeNode['kind'] = node.type === 'TEXT' ? 'text' : node.type === 'INSTANCE' ? 'instance' : node.type === 'COMPONENT' ? 'component' : pureVector(node) ? 'vector' : filled.image ? 'image' : node.type === 'FRAME' ? 'frame' : node.type === 'GROUP' ? 'group' : 'shape'
     const result: DesignTreeNode = { id: node.id, name: node.name ?? node.type, kind, box, ...(parent ? { parent: parent.id } : {}) }
-    if (rotate) result.rotate = round1(rotate)
+    if (rotate) { result.rotate = round1(rotate); result.natural = { x: round1(x), y: round1(y), width: round1(width), height: round1(height) } }
     if (mirror) result.mirror = true
     if (transformed) result.approximate = true
     if (filled.css && kind !== 'text') result.fill = filled.css
@@ -169,6 +175,7 @@ export function designTree(raw: RawDsl): { root: DesignTreeNode; nodes: Map<stri
     if (Array.isArray(effects) && effects.length) result.effects = effects.filter((item): item is string => typeof item === 'string')
     if (node.componentId || node.componentInfo?.name) result.component = { ...(node.componentId ? { id: node.componentId } : {}), ...(node.componentInfo?.name ? { name: node.componentInfo.name } : {}) }
     if (node.flexContainerInfo) result.flex = node.flexContainerInfo
+    if (node.flexGrow) result.grow = true
     if (node.type === 'TEXT') {
       let offset = 0
       result.runs = (node.text ?? []).map(run => {
@@ -195,6 +202,20 @@ export function designTree(raw: RawDsl): { root: DesignTreeNode; nodes: Map<stri
       ;(node.children ?? []).forEach(alias)
     } else if (node.children?.length) {
       result.children = node.children.map(child => build(child, { x, y }, result, transformed || !!rotate || mirror, false))
+      // 自动布局里没有坐标的子项（接口对个别旋转过的实例不给 relativeX / relativeY）：它不在父容器左上角，而是排在前后两项之间。
+      // 按图层顺序取相邻两项的空当居中摆放，交叉轴跟着相邻项居中；没有它，这一项会被当成排在最前面，后面的内容全部错位。
+      if (node.flexContainerInfo && !rotate && !mirror) for (const [order, child] of node.children.entries()) {
+        if (child.layoutStyle?.relativeX != null && child.layoutStyle?.relativeY != null) continue
+        const known = (index: number) => { const other = node.children![index]; return other && other.layoutStyle?.relativeX != null && other.layoutStyle?.relativeY != null ? result.children![index] : undefined }
+        const before = known(order - 1), after = known(order + 1), target = result.children[order]!, column = node.flexContainerInfo.flexDirection === 'column'
+        if (!before && !after) continue
+        const start = (item: DesignTreeNode) => column ? item.box.y : item.box.x, size = (item: DesignTreeNode) => column ? item.box.height : item.box.width
+        const middle = before && after ? (start(before) + size(before) + start(after)) / 2 : before ? start(before) + size(before) + size(target) / 2 : start(after!) - size(target) / 2
+        const mate = (before ?? after)!, crossMiddle = column ? mate.box.x + mate.box.width / 2 : mate.box.y + mate.box.height / 2
+        const moveX = round1(column ? crossMiddle - target.box.width / 2 - target.box.x : middle - target.box.width / 2 - target.box.x), moveY = round1(column ? middle - target.box.height / 2 - target.box.y : crossMiddle - target.box.height / 2 - target.box.y)
+        const move = (item: DesignTreeNode) => { item.box = { ...item.box, x: round1(item.box.x + moveX), y: round1(item.box.y + moveY) }; if (item.natural) item.natural = { ...item.natural, x: round1(item.natural.x + moveX), y: round1(item.natural.y + moveY) }; for (const inner of item.children ?? []) move(inner) }
+        move(target)
+      }
     }
     return result
   }

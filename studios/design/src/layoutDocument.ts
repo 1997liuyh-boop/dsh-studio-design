@@ -89,6 +89,28 @@ export const flexOf = (node: DesignTreeNode) => {
   let gap = text('gap')
   const pair = gap?.trim().split(/\s+/)
   if (pair?.length === 2 && direction === 'row') gap = pair[1] + ' ' + pair[0]
+  // 声明的间距在定宽（定高）的容器里根本排不下，子项实际却等距排在容器里面：以实际间距为准。
+  // 组件实例改过尺寸后，设计数据里常留着组件原来的 gap（两栏各占一半、gap 却写着 48）；照写出来不是换行就是把子项挤窄。
+  // 只在子项都不是文字时才改：文字盒子的宽度随字体变，拿它推不出可靠的间距。
+  if (gap && text('mainSizing') === 'fixed' && !node.rotate && !node.approximate) {
+    const column = direction === 'column', floating = floatingInFlex(children, child => child.box, node.box)
+    const start = (target: DesignTreeNode) => column ? target.box.y : target.box.x, size = (target: DesignTreeNode) => column ? target.box.height : target.box.width
+    const flow = children.filter(child => !floating.has(child)).sort((a, b) => start(a) - start(b))
+    // 这里的 gap 已经是 CSS 的写法（「行距 列距」）：主轴间距在纵向排布里是第一个值，横向是最后一个。
+    const parts = gap.trim().split(/\s+/), mainIndex = parts.length === 2 && !column ? 1 : 0, declared = parseFloat(parts[mainIndex] ?? '')
+    if (flow.length >= 2 && declared > 0 && flow.every(child => child.kind !== 'text')) {
+      const sides = (padding ?? '').trim().split(/\s+/).filter(Boolean).map(part => parseFloat(part) || 0)
+      const [top = 0, right = top, bottom = top, left = right] = sides
+      const room = size(node) - (column ? top + bottom : left + right), sum = flow.reduce((total, child) => total + size(child), 0)
+      const actual = flow.slice(1).map((child, order) => start(child) - start(flow[order]!) - size(flow[order]!))
+      const even = actual.every(value => Math.abs(value - actual[0]!) <= 1.5) && actual[0]! >= -1.5
+      const inside = start(flow[0]!) >= start(node) - 1.5 && start(flow.at(-1)!) + size(flow.at(-1)!) <= start(node) + size(node) + 1.5
+      if (even && inside && sum + declared * (flow.length - 1) > room + 1.5 && sum + actual[0]! * (flow.length - 1) <= room + 1.5) {
+        parts[mainIndex] = px(Math.max(0, actual[0]!))
+        gap = parts.every(part => parseFloat(part) === 0) ? undefined : parts.join(' ')
+      }
+    }
+  }
   return { direction, gap, padding, justify: text('justifyContent'), align, wrap: text('flexWrap'), mainFixed: text('mainSizing') === 'fixed', crossFixed: text('crossSizing') === 'fixed' }
 }
 /** 自动布局的子项按主轴方向的位置排（图层顺序不一定是排布顺序）。 */

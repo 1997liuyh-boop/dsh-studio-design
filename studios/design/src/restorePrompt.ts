@@ -37,7 +37,7 @@ export function restorePrompt(input: RestorePromptInput): string {
   ]
   if (input.hasSkeleton && skeleton) lines.push(
     '1. 起点是页面骨架 ' + skeleton + '（工作室照布局方案生成的 Vue 模板）：排布、间距、内边距、尺寸策略、文字内容与字号颜色、底色圆角描边都已经写好，每个设计节点带 data-design。把它拷成页面，按「' + brief.conventions.components + '」拆开——先用复制命令把骨架整份拷成页面文件跑通第一轮比对，再往组件里搬，不要照着重新敲一遍。它是这张设计稿结构与样式的唯一来源——不要去读或转写 .mastergo/export 下的导出 HTML，也不要按 docs/design/mastergo-manifest.json 里的规格表重排结构（那份只给比对用）。',
-    '2. 保持骨架的排布方式：flex / grid / 文档流的地方不要改成 absolute；骨架里没写宽度、高度的元素不要补（文字不写宽高，随内容的容器不写高度）。骨架里仍是 absolute 的，是装饰图层、贴边的悬浮件和真正叠在一起的图形，照原样保留。',
+    '2. 保持骨架的排布方式：flex / grid / 文档流的地方不要改成 absolute；骨架里没写宽度、高度的元素不要补（文字不写宽高，随内容的容器不写高度）。骨架里仍是 absolute 的，是装饰图层、贴边的悬浮件和真正叠在一起的图形，照原样保留。页面最外层元素上的 overflow-hidden（裁掉伸出画板的装饰图层，去掉它页面会横向滚动）与 font-family（稿面的字体，里面的文字靠继承）拆组件时留在最外层；元素上的 flex-1、rotate 与 mix-blend 也照原样保留。',
   )
   else lines.push(
     '1. 这次没有页面骨架（没读到整份设计数据）：按 docs/design/mastergo-manifest.json 各区块的规格表实现，默认用文档流与 flex / grid，只有装饰图层和真正重叠的元素才定位；文字不写宽高，随内容的容器不写高度。',

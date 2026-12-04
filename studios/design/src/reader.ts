@@ -513,6 +513,26 @@ export function parseScreenshotResult(text: string): string[] {
  * @param height 节点盒子的高（稿面 px）。
  * @param scale 截图倍数。
  */
+/**
+ * 带旋转的位图节点里，哪些导出文件已经是转好的（旋转画进了文件，常常还被父节点裁过）。骨架对这些按外接矩形摆放，其余的是没转过的原图，由 CSS 来转。
+ * 画布导出的位图通常已经转好，但清单不一定都标了 flattened；直接读设计数据（Magic）拿到的是原图。所以逐个看文件的宽高比：
+ * 对得上转之前的盒子、对不上转之后的外接矩形，才是原图；两头都对得上（转了 180°、正方形）时按读取方式定。
+ * @param original 读取方式给的是没处理过的原图（Magic）。
+ */
+export function turnedBitmaps(assets: readonly Pick<BlockAsset, 'usedBy' | 'kind' | 'width' | 'height' | 'flattened'>[], nodes: ReadonlyMap<string, DesignTreeNode>, original: boolean): Set<string> {
+  const turned = new Set<string>()
+  for (const asset of assets) {
+    if (!asset.usedBy) continue
+    if (asset.flattened) { turned.add(asset.usedBy); continue }
+    const node = nodes.get(asset.usedBy)
+    if (asset.kind !== 'image' || !node?.rotate || !node.natural || !asset.width || !asset.height || !node.natural.height || !node.box.height) continue
+    const file = asset.width / asset.height, close = (other: number) => Math.abs(file / other - 1) <= 0.03
+    const likeOwn = close(node.natural.width / node.natural.height), likeTurned = close(node.box.width / node.box.height)
+    if (!likeOwn || (likeTurned && !original)) turned.add(asset.usedBy)
+  }
+  return turned
+}
+
 export function wholeBleed(image: { width: number; height: number; data: Uint8Array | Uint8ClampedArray }, width: number, height: number, scale = 2): { left: number; top: number; right: number; bottom: number } | undefined {
   const extraX = image.width / scale - width, extraY = image.height / scale - height
   if (extraX < 1 && extraY < 1) return undefined
@@ -1030,7 +1050,9 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     try {
       const wholeOf = new Map(wholeImages.filter(whole => whole.status === 'ok' && whole.image).map(whole => [whole.nodeId, whole.image!] as const))
       const bleedOf = new Map(wholeImages.filter(whole => whole.status === 'ok' && whole.bleed).map(whole => [whole.nodeId, whole.bleed!] as const))
-      const page = buildSkeleton(design.root, { assets: assetOf, whole: wholeOf, bleed: bleedOf, names })
+      // 导出时已经压平（裁切、旋转过）的位图：骨架按外接矩形摆，不再旋转。
+      const flattenedOf = turnedBitmaps(records.flatMap(record => record.assets), design.nodes, !!input.magic)
+      const page = buildSkeleton(design.root, { assets: assetOf, whole: wholeOf, bleed: bleedOf, flattened: flattenedOf, names })
       // 单位：任务里定了就用它；没定时按设计稿宽度给个建议（不超过 800 宽的是移动端稿，用 rpx），等用户在还原方案里确认。
       const narrow = design.root.box.width > 0 && design.root.box.width <= 800
       const unitName = input.unit?.unit ?? (narrow ? 'rpx' : 'px')

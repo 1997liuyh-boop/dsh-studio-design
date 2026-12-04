@@ -33,6 +33,8 @@ export interface SkeletonContext {
   whole: ReadonlyMap<string, string>
   /** 节点 ID → 整图比节点盒子大出来的部分（盒子外的光晕、投影）：图片按自己的范围画，盒子的位置不变。 */
   bleed?: ReadonlyMap<string, { left: number; top: number; right: number; bottom: number }>
+  /** 位图文件已经是裁切、旋转之后的可见区（导出时压平了）的节点：按外接矩形摆放，不再用 CSS 旋转。其余带旋转的位图是没转过的原图，要由 CSS 来转。 */
+  flattened?: ReadonlySet<string>
   names?: ReadonlyMap<string, string>
   /**
    * 骨架画不出来的节点：scaled = 缩放过的实例（里面的坐标与字号还是原始大小，照着排是一堆放大了几倍的内容），
@@ -47,6 +49,21 @@ const px = (value: number) => round1(value) + 'px'
 const NEAR = 1.5
 const near = (a: number, b: number) => Math.abs(a - b) <= NEAR
 const lengthOf = (value: unknown): number | undefined => { const parsed = typeof value === 'number' ? value : parseFloat(String(value ?? '')); return Number.isFinite(parsed) ? parsed : undefined }
+
+/**
+ * 稿面的字体写成 font-family：稿面字体放最前，后面跟同类的系统字体兜底。
+ * 骨架不写字体的话，页面用的是项目（或浏览器）的默认字体，字宽、字形都和稿面不一样；
+ * 写上之后，装了这款字体的设备（苹方、SF 在苹果设备上都有）显示得和稿面一致，专用字体等项目补上字体文件就生效。
+ */
+export function fontStack(family: string): string {
+  const name = family.trim()
+  const fallbacks = /^(?:san francisco|sf[ -]|\.sf)/i.test(name) ? ['-apple-system', 'BlinkMacSystemFont', 'Helvetica Neue', 'Arial', 'sans-serif']
+    : /^pingfang ?(?:hk|tc|mo)/i.test(name) ? ['PingFang TC', 'Microsoft JhengHei', 'sans-serif']
+      : ['PingFang SC', 'Microsoft YaHei', 'sans-serif']
+  // 通用字体关键字与系统字体关键字不加引号（加了引号就成了一个不存在的字体名），其余一律加。
+  const quoted = (value: string) => /^(?:sans-serif|serif|monospace|system-ui|-apple-system|BlinkMacSystemFont|Arial)$/i.test(value) ? value : "'" + value.replace(/['"]/g, '') + "'"
+  return [name, ...fallbacks].filter((value, order, list) => list.findIndex(other => other.toLowerCase() === value.toLowerCase()) === order).map(quoted).join(', ')
+}
 
 /** 节点自己的外观：底色、圆角、描边、阴影、不透明度、旋转。 */
 function paint(node: DesignTreeNode): Decl[] {
@@ -94,6 +111,10 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
   const byId = new Map<string, DesignTreeNode>()
   const index = (node: DesignTreeNode) => { byId.set(node.id, node); for (const child of node.children ?? []) index(child) }
   index(root)
+  // 整页用得最多的字体写在页面根上，文字默认继承；只有用了别的字体的文字才自己写。
+  const familyUse = new Map<string, number>()
+  for (const node of byId.values()) for (const run of node.kind === 'text' ? node.runs ?? [] : []) if (run.family) familyUse.set(run.family, (familyUse.get(run.family) ?? 0) + Math.max(1, run.text.length))
+  const baseFamily = [...familyUse].sort((a, b) => b[1] - a[1])[0]?.[0]
   const at = (node: DesignTreeNode, originX: number, originY: number): Decl[] => [['position', 'absolute'], ['left', px(node.box.x - originX)], ['top', px(node.box.y - originY)]]
   const labelOf = (node: DesignTreeNode) => context.names?.get(node.id) ?? node.name
   const element = (node: DesignTreeNode, tag: string, decls: Decl[], children: SkeletonElement[] = []): SkeletonElement => ({ tag, id: node.id, name: labelOf(node), decls, children })
@@ -104,7 +125,12 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
     const image: SkeletonElement = { tag: 'img', decls: [['position', 'absolute'], ['left', px(-bleed.left)], ['top', px(-bleed.top)], ['width', px(node.box.width + bleed.left + bleed.right)], ['height', px(node.box.height + bleed.top + bleed.bottom)], ['max-width', 'none']], attrs: { src: '/' + path.replace(/^\/+/, ''), alt: '' }, children: [] }
     return element(node, 'div', frame, [image])
   }
-  const picture = (node: DesignTreeNode, path: string, placement: Decl[]): SkeletonElement => context.bleed?.get(node.id) && context.whole.get(node.id) === path ? bled(node, path, placement, context.bleed.get(node.id)!) : ({ ...element(node, 'img', [...placement, ...(placement.some(([property, value]) => property === 'flex' && value === '1') ? [] : [['width', px(node.box.width)] as Decl]), ['height', px(node.box.height)], ...(node.opacity !== undefined && node.opacity < 1 && !context.whole.has(node.id) ? [['opacity', String(node.opacity)] as Decl] : [])]), attrs: { src: '/' + path.replace(/^\/+/, ''), alt: '' } })
+  const picture = (node: DesignTreeNode, path: string, placement: Decl[]): SkeletonElement => context.bleed?.get(node.id) && context.whole.get(node.id) === path ? bled(node, path, placement, context.bleed.get(node.id)!) : ({ ...element(node, 'img', [...placement, ...(placement.some(([property, value]) => property === 'flex' && value === '1') ? [] : [['width', px(node.box.width)] as Decl]), ['height', px(node.box.height)], ...(node.opacity !== undefined && node.opacity < 1 && !context.whole.has(node.id) ? [['opacity', String(node.opacity)] as Decl] : []),
+    // 混合模式不在图片文件里（它取决于图片下面是什么）：不写的话，叠加用的光效会变成一块实心的亮斑。
+    ...(node.blend && node.blend !== 'normal' ? [['mix-blend-mode', node.blend] as Decl] : []),
+    ...(turnedByCss(node) ? [['transform', 'rotate(' + node.rotate + 'deg)'] as Decl] : [])]), attrs: { src: '/' + path.replace(/^\/+/, ''), alt: '' } })
+  /** 带旋转的位图，文件是没转过的原图：由 CSS 来转。矢量文件、节点整图与压平过的位图里已经画好了变换。 */
+  const turnedByCss = (node: DesignTreeNode) => !!node.rotate && node.kind === 'image' && !context.whole.has(node.id) && !context.flattened?.has(node.id)
 
   /** 文字：不写宽高。多行且没有撑满父容器时才限制宽度；单行不折行。 */
   const textElement = (node: DesignTreeNode, placement: Decl[], options: { innerWidth?: number; centred?: boolean; loose?: boolean; stretch?: boolean }): SkeletonElement => {
@@ -124,6 +150,7 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
     if (size) decls.push(['font-size', px(size)])
     if (line) decls.push(['line-height', px(line)])
     if (run?.weight && run.weight !== 400) decls.push(['font-weight', String(run.weight)])
+    if (run?.family && run.family !== baseFamily) decls.push(['font-family', fontStack(run.family)])
     // 渐变字：渐变写成背景再按文字裁切，文字本身透明。
     const gradient = !!run?.color && /gradient\(/.test(run.color)
     if (gradient) decls.push(['background', run!.color!], ['background-clip', 'text'], ['-webkit-background-clip', 'text'], ['color', 'transparent'])
@@ -138,9 +165,12 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
     }
     const spacing = lengthOf(run?.letterSpacing)
     if (spacing) decls.push(['letter-spacing', px(spacing)])
-    const fills = options.innerWidth !== undefined && near(node.box.width, options.innerWidth)
+    // 占满父容器剩余空间的文字（flex: 1）宽度由父容器分，不写。
+    const fills = (options.innerWidth !== undefined && near(node.box.width, options.innerWidth)) || placement.some(([property, value]) => property === 'flex' && value === '1')
     // 父容器的盒子对不上自动布局（实例改过文字后没重新排）：单行文字的宽度是组件原来那段文字的，不写，随内容。
     if (multiline || ellipsis || (boxed && node.textAlign)) { if (!fills && !(options.loose && !multiline && !ellipsis)) decls.push(['width', px(node.box.width)]) }
+    // 旋转的文字（竖着的侧边标签）：位置与让位由 build 按转之前的盒子换算。
+    if (node.rotate) decls.push(['transform', 'rotate(' + node.rotate + 'deg)'])
     // 省略号：稿面给文字定了宽（多行的还定了行数），超出的部分截掉。不写的话长标题会把卡片撑破。
     if (ellipsis) {
       if (fills && options.stretch && !placement.some(([property]) => property === 'align-self' || property === 'position')) decls.push(['align-self', 'stretch'])
@@ -154,31 +184,50 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
     else if (!multiline) decls.push(['white-space', 'nowrap'])
     if (node.textAlign === 'center' || node.textAlign === 'right') decls.push(['text-align', node.textAlign])
     else if (options.centred && multiline) decls.push(['text-align', 'center'])
-    const uniform = (node.runs ?? []).every(other => other.size === run?.size && other.weight === run?.weight && other.color === run?.color)
+    const uniform = (node.runs ?? []).every(other => other.size === run?.size && other.weight === run?.weight && other.color === run?.color && other.family === run?.family)
     const result = element(node, multiline || ellipsis || (boxed && node.textAlign) ? 'p' : 'span', decls)
     if (uniform || !node.runs?.length) result.text = node.text ?? ''
-    else result.children = node.runs.map(part => ({ tag: 'span', decls: [...(part.size && part.size !== size ? [['font-size', px(part.size)] as Decl] : []), ...(part.weight && part.weight !== run?.weight ? [['font-weight', String(part.weight)] as Decl] : []), ...(part.color && part.color !== run?.color ? [['color', part.color] as Decl] : [])], text: part.text, children: [] }))
+    else result.children = node.runs.map(part => ({ tag: 'span', decls: [...(part.size && part.size !== size ? [['font-size', px(part.size)] as Decl] : []), ...(part.weight && part.weight !== run?.weight ? [['font-weight', String(part.weight)] as Decl] : []), ...(part.color && part.color !== run?.color ? [['color', part.color] as Decl] : []), ...(part.family && part.family !== run?.family ? [['font-family', fontStack(part.family)] as Decl] : [])], text: part.text, children: [] }))
     return result
   }
 
   /** 铺满容器的图层写成容器自己的背景：色块取底色，图形与位图写成背景图。 */
   const backgroundDecls = (ids: readonly string[] | undefined, originX = 0, originY = 0): Decl[] => {
     const images: string[] = [], decls: Decl[] = []
+    // stack：从上到下的各层（图与底色都在里面）；有背景图时底色也要按图层顺序叠进去，不能只留图。
+    const stack: string[] = []
     let colour: string | undefined
     for (const id of ids ?? []) {
       const layer = byId.get(id)!, path = context.whole.get(id) ?? context.assets.get(id)
+      const spot = px(layer.box.x - originX) + ' ' + px(layer.box.y - originY) + ' / ' + px(layer.box.width) + ' ' + px(layer.box.height) + ' no-repeat'
       // 背景图按图层自己的位置与尺寸铺：它常比容器高一截（主视觉图）或内缩几个像素，拉满会变形。
-      if (path) images.unshift('url(/' + path.replace(/^\/+/, '') + ') ' + px(layer.box.x - originX) + ' ' + px(layer.box.y - originY) + ' / ' + px(layer.box.width) + ' ' + px(layer.box.height) + ' no-repeat')
+      if (path) { images.unshift('url(/' + path.replace(/^\/+/, '') + ') ' + spot); stack.unshift(images[0]!) }
       else {
         // 铺满的色块：底色之外，它的圆角、描边、阴影也是容器的外观。没有导出文件的图形画不出来，记下来等整图。
         if (layer.kind === 'vector' && !layer.fill && layer.box.width >= 8 && layer.box.height >= 8) context.undrawn?.(layer, 'no-file')
-        for (const decl of paint(layer)) { if (decl[0] === 'background') colour = decl[1]; else if (!decls.some(([property]) => property === decl[0])) decls.push(decl) }
+        for (const decl of paint(layer)) {
+          // 图层自己的旋转、不透明度、混合模式不能搬到容器上：那样转的、变淡的是容器里的全部内容。
+          if (decl[0] === 'transform' || decl[0] === 'opacity' || decl[0] === 'mix-blend-mode') continue
+          if (decl[0] !== 'background') { if (!decls.some(([property]) => property === decl[0])) decls.push(decl); continue }
+          colour = decl[1]
+          // 纯色写成两端同色的渐变，才能当一层背景图按位置叠。
+          stack.unshift((/gradient\(/.test(decl[1]) ? decl[1] : 'linear-gradient(' + decl[1] + ', ' + decl[1] + ')') + ' ' + spot)
+        }
       }
     }
     if (colour && !images.length) decls.push(['background', colour])
-    if (images.length) decls.push(['background', images.join(', ') + (colour && !/gradient/.test(colour) ? ', ' + colour : '')])
+    // 以前这里只留背景图：与图并存的渐变底色被丢掉，面板就成了另一种颜色。
+    if (images.length) decls.push(['background', stack.join(', ')])
     return decls
   }
+
+  /**
+   * 色块能不能写成容器自己的 background：只有把容器铺满的才行。
+   * 内缩的底板（面板边框图里面那块深色的底）有自己的位置、圆角和描边，写成 background 会铺满整个容器、圆角也跑到容器上——它是压在内容下面的一层。
+   * 带旋转、半透明或混合模式的色块同样不行：background 表达不了这些，只能单独成层。
+   * 有导出文件的图不受限：背景图可以按自己的位置与尺寸铺。
+   */
+  const spread = (layer: DesignTreeNode, box: { x: number; y: number; width: number; height: number }) => !!(context.whole.get(layer.id) ?? context.assets.get(layer.id)) || (!layer.rotate && !(layer.opacity !== undefined && layer.opacity < 1) && !(layer.blend && layer.blend !== 'normal') && Math.abs(layer.box.x - box.x) <= 2 && Math.abs(layer.box.y - box.y) <= 2 && Math.abs(layer.box.x + layer.box.width - box.x - box.width) <= 2 && Math.abs(layer.box.y + layer.box.height - box.y - box.height) <= 2)
 
   /**
    * 不含文字的容器（图标卡片、图片组、带底色的小方块）怎么排它的子项。以前一律「定宽高盒子 + 子项定位」，
@@ -249,7 +298,30 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
    * @param options.fill 这个节点撑满父容器，不写宽度。
    * @param options.stretch 父容器的交叉轴对齐不是默认的拉伸（居中、靠边）：撑满它的子项不写宽度就会缩成内容宽度，要自己声明拉伸。
    */
-  const build = (node: DesignTreeNode, placement: Decl[], options: { innerWidth?: number; fill?: boolean; centred?: boolean; inRow?: boolean; stretch?: boolean; loose?: boolean } = {}): SkeletonElement => {
+  type BuildOptions = { innerWidth?: number; fill?: boolean; centred?: boolean; inRow?: boolean; stretch?: boolean; loose?: boolean }
+  /**
+   * 由 CSS 来旋转的节点：设计树的 box 是转过之后的外接矩形，元素却要按转之前的盒子定位、定尺寸，绕中心转过去才正好落在 box 上。
+   * 照外接矩形写宽高再旋转，横着的光带会变成竖的（499×144 转 90° 成了 144×499），图也被拉变形。
+   * 这里把节点换成「转之前的盒子」再往下排（它的子节点坐标本来就是相对这个盒子的），并把父容器给的位置挪过去：
+   * 定位的改 left / top；文档流里的用外边距补上两个盒子的差，周围的内容仍按外接矩形让位。
+   * 图形文件（导出的矢量、节点整图）里已经画好了变换，仍按外接矩形摆放。
+   */
+  const build = (node: DesignTreeNode, placement: Decl[], options: BuildOptions = {}): SkeletonElement => {
+    const natural = node.rotate ? node.natural : undefined
+    if (!natural || (near(natural.width, node.box.width) && near(natural.height, node.box.height))) return buildNode(node, placement, options)
+    if (context.whole.has(node.id) || (node.kind !== 'text' && planOf(node).mode === 'leaf' && context.assets.has(node.id) && !masking(node).mask && !turnedByCss(node))) return buildNode(node, placement, options)
+    const dx = natural.x - node.box.x, dy = natural.y - node.box.y
+    const shift = (value: string, by: number) => /^-?[\d.]+px$/.test(value) ? px(parseFloat(value) + by) : value
+    let moved: Decl[]
+    if (placement.some(([property, value]) => property === 'position' && value === 'absolute')) moved = placement.map(([property, value]): Decl => property === 'left' || property === 'right' ? [property, shift(value, dx)] : property === 'top' || property === 'bottom' ? [property, shift(value, dy)] : [property, value])
+    else {
+      const margins = new Map<string, number>([['margin-left', dx], ['margin-right', dx], ['margin-top', dy], ['margin-bottom', dy]])
+      moved = placement.map(([property, value]): Decl => { const by = margins.get(property); if (by === undefined) return [property, value]; margins.delete(property); return [property, shift(value, by)] })
+      for (const [property, by] of margins) if (Math.abs(by) >= 0.05) moved.push([property, px(by)])
+    }
+    return buildNode({ ...node, box: natural }, moved, options)
+  }
+  const buildNode = (node: DesignTreeNode, placement: Decl[], options: BuildOptions = {}): SkeletonElement => {
     const plan = planOf(node), whole = context.whole.get(node.id), absolute = placement.some(([property, value]) => property === 'position' && value === 'absolute')
     // 父容器是自动布局时先核对它的子项盒子：网格等写法会跳过父容器直接排到这里。
     const holder = node.parent ? byId.get(node.parent) : undefined
@@ -269,7 +341,9 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       // 没有整图的图形组：能用普通布局排的（居中、一行、一列）就那样排；子层互相重叠时才按各层位置叠起来。
       if (node.children?.length && !distorted(node)) { const laid = graphics(node, [...placement, ...self(!!options.fill)], [...paint(node).filter(([property]) => !masking(node).decls.some(([other]) => other === property)), ...masking(node).decls], !!options.fill, tall); if (laid) return laid }
       if (node.children?.length && distorted(node)) context.undrawn?.(node, 'scaled')
-      if (node.children?.length) { const clip = masking(node); return element(node, 'div', [...box, ...(absolute ? [] : [['position', 'relative'] as Decl]), ...clip.decls], node.children.filter(child => child !== clip.mask).map(child => build(child, at(child, node.box.x, node.box.y)))) }
+      if (node.children?.length) { const clip = masking(node); return element(node, 'div', [...box, ...(absolute ? [] : [['position', 'relative'] as Decl]), ...clip.decls, ...paint(node).filter(([property]) => property === 'transform'),
+        // 缩放过的实例还没拿到整图时，里面是原始大小的内容，比外框大好几倍：先裁在外框里，免得盖住旁边的内容。
+        ...(distorted(node) && !clip.decls.some(([property]) => property === 'overflow') ? [['overflow', 'hidden'] as Decl] : [])], node.children.filter(child => child !== clip.mask).map(child => build(child, at(child, node.box.x, node.box.y)))) }
       // 没有导出文件、CSS 也画不出来的图形（不是色块或正圆）：只剩一个空盒子，记下来等整图。
       if (node.kind === 'vector' && !asset && !node.fill && node.box.width >= 8 && node.box.height >= 8) context.undrawn?.(node, 'no-file')
       return element(node, 'div', [...box, ...paint(node)])
@@ -312,8 +386,15 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       if (flex.justify) decls.push(['justify-content', flex.justify])
       if (flex.align) decls.push(['align-items', flex.align])
       if (flex.wrap) decls.push(['flex-wrap', flex.wrap])
+      // 稿面标着「填充容器」的子项：一行里占满剩下的空间，写 flex: 1 而不是写死宽度——
+      // 旁边的内容宽度一变（换字体、换文案），写死的宽度会把后面的内容顶出去或留下空隙，靠右的那组也就不再贴右。
+      const scrolls = decls.some(([property]) => property === 'overflow-x')
+      // 只在盒子对得上时才这样写：各项加间距正好排满这一行。标着填充、盒子却没排满的（实例改过尺寸后没重新排）照旧写宽度。
+      const mainGap = lengthOf((flex.gap ?? '').trim().split(/\s+/).at(-1)) ?? 0
+      const packed = Math.abs(inner - flowing.reduce((sum, child) => sum + child.box.width, 0) - mainGap * (flowing.length - 1)) <= 2
+      const grows = (child: DesignTreeNode) => !column && !!child.grow && !scrolls && packed && (flex.mainFixed || fillsParent)
       return element(node, 'div', decls, [
-        ...flowing.map((child, order) => build(child, [...(child.kind === 'text' || (textual(child) && !decls.some(([property]) => property === 'overflow-x')) ? [] : [['flex', 'none'] as Decl]), ...(overlap && order ? [[column ? 'margin-top' : 'margin-left', px(gapValue!)] as Decl] : [])], { innerWidth: column ? inner : undefined, inRow: !column, centred: column && flex.align === 'center', stretch: column && !!flex.align && flex.align !== 'stretch', loose: boxLoose(node) })),
+        ...flowing.map((child, order) => build(child, [...(grows(child) ? [['flex', '1'] as Decl, ['min-width', '0'] as Decl] : child.kind === 'text' || (textual(child) && !scrolls) ? [] : [['flex', 'none'] as Decl]), ...(overlap && order ? [[column ? 'margin-top' : 'margin-left', px(gapValue!)] as Decl] : [])], { innerWidth: column ? inner : undefined, inRow: !column, centred: column && flex.align === 'center', stretch: column && !!flex.align && flex.align !== 'stretch', loose: boxLoose(node), ...(grows(child) ? { fill: true } : {}) })),
         ...floating.map(child => build(child, [...at(child, node.box.x, node.box.y), ...(behind(child) ? [['z-index', '-1'] as Decl] : [])])),
       ])
     }
@@ -321,13 +402,15 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       const hint = plan.hint
       // 先试普通布局：只有一个子项的容器（居中或留白）、子项并排或上下排开的容器都不需要定位；子项真正互相重叠时才往下走。
       { const laid = graphics(node, [...placement, ...self(fillsParent)], look, fillsParent, tall); if (laid) return laid }
-      return element(node, 'div', [...placement, ...(absolute ? [] : [['position', 'relative'] as Decl]), ['width', px(node.box.width)], ['height', px(node.box.height)], ...look, ...backgroundDecls(hint?.backgrounds?.filter(id => id !== clip.mask?.id), node.box.x, node.box.y)],
-        (node.children ?? []).filter(child => child !== clip.mask && !hint?.backgrounds?.includes(child.id)).map(child => build(child, at(child, node.box.x, node.box.y))))
+      // 内缩的色块不当背景：照自己的位置叠在里面。
+      const behind = hint?.backgrounds?.filter(id => id !== clip.mask?.id && spread(byId.get(id)!, node.box))
+      return element(node, 'div', [...placement, ...(absolute ? [] : [['position', 'relative'] as Decl]), ['width', px(node.box.width)], ['height', px(node.box.height)], ...look, ...backgroundDecls(behind, node.box.x, node.box.y)],
+        (node.children ?? []).filter(child => child !== clip.mask && !behind?.includes(child.id)).map(child => build(child, at(child, node.box.x, node.box.y))))
     }
     // 推断出的流式容器：纵向 flex。左右留白一致时写成容器的内边距，子项不写宽度。
     const box = visibleBox(node)
     // 能写成 background 的只有一张图或一个色块；带子层的组（带蒙版底色的内页等）仍作为压在下面的图层。
-    const plain = (id: string) => !!(context.whole.get(id) ?? context.assets.get(id)) && !masking(byId.get(id)!).mask || !byId.get(id)!.children?.length
+    const plain = (id: string) => !!(context.whole.get(id) ?? context.assets.get(id)) && !masking(byId.get(id)!).mask || (!byId.get(id)!.children?.length && spread(byId.get(id)!, box))
     // 蒙版形状已经写成这个容器的裁切与底色，不再当背景或图层出一遍。
     const unmasked = (ids: readonly string[] | undefined) => ids?.filter(id => id !== clip.mask?.id)
     const hint: LayoutHint = { ...plan.hint, backgrounds: unmasked(plan.hint.backgrounds)?.filter(plain), layers: [...(unmasked(plan.hint.backgrounds)?.filter(id => !plain(id)) ?? []), ...(unmasked(plan.hint.layers) ?? [])] }
@@ -412,6 +495,9 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
 
   const page = build(root, [['margin-left', 'auto'], ['margin-right', 'auto']])
   page.tag = 'main'
+  // 画板会裁掉伸到外面的内容（比页面宽的光效、彩带、底纹）：页面根不裁的话，这些图层会把页面横向撑宽，手机上能左右拖动。
+  if (!page.decls.some(([property]) => property === 'overflow' || property === 'overflow-x')) page.decls.push(['overflow', 'hidden'])
+  if (baseFamily) page.decls.push(['font-family', fontStack(baseFamily)])
   return page
 }
 
@@ -439,6 +525,7 @@ const keywords: Record<string, Record<string, string>> = {
   'align-self': { center: 'self-center', 'flex-start': 'self-start', 'flex-end': 'self-end', stretch: 'self-stretch' },
   'flex-wrap': { wrap: 'flex-wrap' },
   flex: { none: 'shrink-0', '1': 'flex-1' },
+  'min-width': { '0': 'min-w-0' },
   overflow: { hidden: 'overflow-hidden' },
   'overflow-x': { auto: 'overflow-x-auto' },
   isolation: { isolate: 'isolate' },
@@ -451,7 +538,7 @@ const keywords: Record<string, Record<string, string>> = {
 }
 const prefixes: Record<string, string> = {
   width: 'w', height: 'h', left: 'left', top: 'top', right: 'right', bottom: 'bottom', gap: 'gap', 'column-gap': 'gap-x', 'row-gap': 'gap-y',
-  'margin-top': 'mt', 'margin-left': 'ml', 'margin-right': 'mr', 'padding-top': 'pt', 'padding-bottom': 'pb', 'padding-left': 'pl', 'padding-right': 'pr', padding: 'p',
+  'margin-top': 'mt', 'margin-left': 'ml', 'margin-right': 'mr', 'margin-bottom': 'mb', 'padding-top': 'pt', 'padding-bottom': 'pb', 'padding-left': 'pl', 'padding-right': 'pr', padding: 'p',
   'line-height': 'leading', 'letter-spacing': 'tracking', 'border-radius': 'rounded', background: 'bg', 'box-shadow': 'shadow', opacity: 'opacity', 'grid-template-columns': 'grid-cols',
 }
 
@@ -463,7 +550,7 @@ export function declClass([property, value]: Decl, unit: (px: number) => string)
   const keyword = keywords[property]?.[value]
   if (keyword !== undefined) return keyword
   const converted = value.replace(/(-?\d+(?:\.\d+)?)px/g, (_match, number: string) => (Number(number) === 0 ? '0' : unit(Number(number))))
-  const negative = /^-\d/.test(converted) && ['margin-top', 'margin-left', 'left', 'top', 'right'].includes(property)
+  const negative = /^-\d/.test(converted) && ['margin-top', 'margin-left', 'margin-right', 'margin-bottom', 'left', 'top', 'right', 'bottom'].includes(property)
   if (property === 'font-size') return 'text-[length:' + arbitrary(converted) + ']'
   if (property === 'color') return 'text-[' + arbitrary(converted) + ']'
   if (property === 'font-weight') return 'font-[' + converted + ']'
