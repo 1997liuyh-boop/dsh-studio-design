@@ -32,7 +32,9 @@ import { loadKnowledge } from './knowledge.ts'
 import { resolveMapping } from './knowledgeMapping.ts'
 import { loadComponentMap, recordUnmapped } from './componentMapStore.ts'
 import type { Host, DesignAgent, AgentContext } from './host.ts'
+import { randomUUID } from 'node:crypto'
 import { nestedToolExecutor } from './toolExecution.ts'
+import { runVisualAudit, type VisualAudit, type VisualFinding, type VisualTile } from './visualAudit.ts'
 import { syncSource, locateSource } from './source.ts'
 import { Previews, newestSource, type PreviewHost } from './preview.ts'
 import { applyEngineering } from './engineering/index.ts'
@@ -63,6 +65,9 @@ export async function apply(ctx: Host): Promise<void> {
   /** 刚向用户问过单位的会话：只有这时工具参数里的 unit 才算用户的回答。 */
   /** 已经给出还原方案、等用户确认的会话：值是方案对应的根节点，确认调用要对得上。 */
   const briefed = new WeakMap<object, string>()
+  // 看图验收：各会话看过的对照图（图没变就沿用结论），以及看图后端出故障的时间（十分钟内不再尝试）。
+  const visualSeen = new WeakMap<object, Map<string, { same: boolean; findings: VisualFinding[] }>>()
+  const visualDown = new WeakMap<object, { at: number; reason: string }>()
   /** 各项目上次用的单位：只用来给提问的选项排序，不代替用户回答。 */
   const lastUnits = new Map<string, DesignUnit>()
   const reviews = new Reviews(seals, () => loadKnowledge(knowledgeDir()), async (owner, root) => modes.get(owner) ?? ((await store.workspace(root)).library || undefined), owner => units.get(owner))
@@ -456,6 +461,7 @@ export async function apply(ctx: Host): Promise<void> {
       requirements: { type: 'array', maxItems: 100, items: { type: 'object', properties: { node: { type: 'string', maxLength: 256 }, component: { type: 'string', maxLength: 128 }, file: { type: 'string', maxLength: 2048 }, source: { type: 'string', enum: ['project', 'reborn', 'custom', 'native'], description: 'reborn = Reborn 组件；project = 项目已有组件（evidence 填源码路径）；custom = 自定义并说明依据；native = 不使用组件库的任务里的原生标签或本次新写的组件' }, pattern: { type: 'string', enum: [...reviewPatterns] }, evidence: { type: 'string', maxLength: 2048 } }, required: ['node', 'component', 'file'], additionalProperties: false } },
       assets: { type: 'array', maxItems: 200, items: { type: 'object', properties: { node: { type: 'string', maxLength: 256 }, exported: { type: 'string', maxLength: 2048 }, used: { type: 'string', maxLength: 2048 } }, required: ['node', 'exported', 'used'], additionalProperties: false } },
       interactions: { type: 'array', maxItems: 100, items: { type: 'object', properties: { node: { type: 'string', maxLength: 256 }, action: { type: 'string', maxLength: 512 }, expected: { type: 'string', maxLength: 1024 }, actual: { type: 'string', maxLength: 2048 }, passed: { type: 'boolean' }, evidence: { type: 'string', maxLength: 2048 } }, required: ['node', 'action', 'expected'], additionalProperties: false } },
+      visual: { type: 'boolean', description: 'compare：看图验收的开关。默认在会话开启了识图时自动做（把差异最大的几块对照图交给看图工具，指出具体哪里不同）；用户明确不要时传 false' },
       visuals: { type: 'array', maxItems: 20, items: { type: 'object', properties: { viewport: { type: 'string', maxLength: 128 }, evidence: { type: 'string', maxLength: 2048 }, reference: { type: 'string', maxLength: 2048 } }, required: ['viewport', 'evidence', 'reference'], additionalProperties: false } },
     }, required: ['stage'], additionalProperties: false },
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] },
@@ -472,6 +478,34 @@ export async function apply(ctx: Host): Promise<void> {
         }
       }
       const previewOptions = async () => { const builtUrl = await refreshBuiltPreview(project, agent.session.id, execution.signal); return { measurer: await measurerFor(project.root, execution.signal), fallbackUrl: project.framework === 'Nuxt' ? 'http://localhost:3000/' : undefined, ...(builtUrl ? { builtUrl } : {}), startPreview: () => startPreview(project, agent.session.id, execution.signal) } }
+      // 看图验收：整页比对之后，把差异最大的几块对照图交给会话里的看图工具（dsh-vision-router 的 vision_describe）。
+      // 只在这个工具对当前 Agent 可见时做——也就是用户在这个会话里开了识图；图片会发给看图插件配置的视觉供应商，开不开由用户定。
+      // 调用走宿主的工具流水线（与模型自己调用同一条路：策略、审批、超时都照常），工作室不自己连任何视觉接口。
+      const visualFor = () => async (tiles: readonly VisualTile[]): Promise<VisualAudit> => {
+        const report = async (audit: VisualAudit) => {
+          const seen = audit.tiles.filter(tile => !tile.error)
+          await appendJournal(project.root, audit.status === 'unavailable' ? 'error' : 'step', '看图验收', audit.status === 'done'
+            ? '看了 ' + seen.length + ' 块（' + seen.map(tile => tile.name + (tile.cached ? '·沿用上一轮' : '')).join('、') + '），指出 ' + seen.reduce((sum, tile) => sum + tile.findings.length, 0) + ' 处不同'
+            : audit.note ?? audit.status)
+          return audit
+        }
+        if (args.visual === false) return report({ status: 'skipped', note: '这次调用传了 visual=false，没有做看图验收。', tiles: [] })
+        const view = (execution.toolSet as { view?(scope: unknown): ReadonlyMap<string, unknown> } | undefined)?.view?.(agent)
+        if (!view?.has('vision_describe')) return report({ status: 'off', note: '看图验收没有做：这个会话里没有可用的看图工具（vision_describe）。装有 dsh-vision-router 时，在输入框旁开启「识图」后再比对，工作室会把差异最大的几块交给视觉模型对照、指出具体是哪里不同；图片会发给看图插件配置的视觉供应商。把这句话转告用户一次，之后不用重复。', tiles: [] })
+        const down = visualDown.get(agent)
+        if (down && Date.now() - down.at < 600_000) return report({ status: 'unavailable', note: '看图验收这一轮没有做：看图后端刚才不可用（' + down.reason + '），十分钟内不再尝试。照实测的差异清单修改即可。', tiles: [] })
+        const executor = await nestedToolExecutor(ctx, execution)
+        const cache = visualSeen.get(agent) ?? new Map<string, { same: boolean; findings: VisualFinding[] }>()
+        visualSeen.set(agent, cache)
+        const audit = await runVisualAudit(project.root, tiles, async (image, question, signal) => {
+          const outcome = await executor({ callId: 'design-visual-' + randomUUID(), rootCallId: execution.rootCallId ?? execution.callId, name: 'vision_describe', arguments: { paths: [image], question }, agent, parent: execution.token, signal })
+          const answer = (outcome.content ?? []).map(block => block.text ?? '').join('\n') || (typeof outcome.value === 'string' ? outcome.value : '')
+          if (outcome.isError) throw new Error(outcome.error?.message || answer || 'vision_describe 调用失败')
+          return answer
+        }, { cache, signal: execution.signal })
+        if (audit.backendDown) visualDown.set(agent, { at: Date.now(), reason: audit.backendDown }); else visualDown.delete(agent)
+        return report(audit)
+      }
       // check 之后工作室自动把页面与设计稿比一次（不管静态检查过没过），结果放在 fidelity 里：还原度不再取决于模型有没有走到 compare。
       const checkWithFidelity = async () => {
         const checked = await reviews.check(agent, project.root)
@@ -490,14 +524,14 @@ export async function apply(ctx: Host): Promise<void> {
       try {
         result = args.stage === 'plan' ? await reviews.plan(agent, project.root, args)
           : args.stage === 'check' ? await checkWithFidelity() : args.stage === 'verify' ? await reviews.verify(agent, project.root, args)
-          : args.stage === 'compare' ? await reviews.compare(agent, project.root, args, await previewOptions())
+          : args.stage === 'compare' ? await reviews.compare(agent, project.root, args, { ...await previewOptions(), visual: visualFor() })
           : args.stage === 'interact' ? await reviews.interact(agent, project.root, args, { open: await driverFor(project.root, execution.signal), signal: execution.signal, fallbackUrl: project.framework === 'Nuxt' ? 'http://localhost:3000/' : undefined, startPreview: () => startPreview(project, agent.session.id, execution.signal) }) : null
       } catch (error) {
         // 这一步报错：记进日志再照常抛出（用户中止不算报错）。
         if (!execution.signal.aborted) await appendJournal(project.root, 'error', (stageLabel[String(args.stage)] ?? String(args.stage)) + ' 失败', error instanceof Error ? error.message : String(error))
         throw error
       }
-      if (!result) throw new Error('未知检查阶段：' + (args.stage === undefined ? '这次调用没有带 stage。' : '') + 'stage 只能是 plan、check、compare、interact、verify、note 之一，参数名也只有 stage、url、blocks、requirements、assets、interactions、visuals、note')
+      if (!result) throw new Error('未知检查阶段：' + (args.stage === undefined ? '这次调用没有带 stage。' : '') + 'stage 只能是 plan、check、compare、interact、verify、note 之一，参数名也只有 stage、url、blocks、requirements、assets、interactions、visual、visuals、note')
       execution.signal.throwIfAborted()
       await appendJournal(project.root, 'step', (stageLabel[String(args.stage)] ?? String(args.stage)) + (Array.isArray(args.blocks) && args.blocks.length ? '（区块 ' + args.blocks.length + ' 个）' : ''), describeOutcome(String(args.stage), result as unknown as Record<string, unknown>))
       return JSON.stringify(result)

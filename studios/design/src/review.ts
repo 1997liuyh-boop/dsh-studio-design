@@ -6,7 +6,8 @@ import { inside, object, readOptional, text } from './project.ts'
 import { imageSize, MANIFEST_PATH, type Manifest } from './reader.ts'
 import { INTERACTION_SPEC_PATH, interactionTemplateIssues, isPending, loadInteractions, type InteractionSpec } from './interactions.ts'
 import { boundDesignIds, mappingIssues, propIssues, templateUsages, unregisteredHits } from './installed.ts'
-import { readManifestForCompare, resolvePreviewUrl, runCompare, type CompareResult, type Measurer } from './compare.ts'
+import { applyVisualAudit, readManifestForCompare, resolvePreviewUrl, runCompare, type CompareResult, type Measurer } from './compare.ts'
+import type { VisualAudit, VisualTile } from './visualAudit.ts'
 import { INTERACTION_REPORT_PATH, runInteractions, type DriverFactory, type InteractResult } from './interact.ts'
 import { type ComponentRule, type MappingResult } from './componentMap.ts'
 import { loadComponentMap } from './componentMapStore.ts'
@@ -824,7 +825,7 @@ export class Reviews {
    * @param input url 可覆盖清单里的预览地址；blocks 限定只比对部分区块。
    * @param options.measurer 真实测量函数；缺失时说明 Playwright 不可用。
    */
-  async compare(owner: object, root: string, input: Record<string, unknown>, options: PreviewOptions & { measurer?: Measurer; /** 工作室自己发起的比对（check 之后自动跑的那一次）：不占轮次。 */ automatic?: boolean }): Promise<CompareResult> {
+  async compare(owner: object, root: string, input: Record<string, unknown>, options: PreviewOptions & { measurer?: Measurer; /** 工作室自己发起的比对（check 之后自动跑的那一次）：不占轮次。 */ automatic?: boolean; /** 看图验收：把差异最大的几块对照图交给会话里的看图工具，返回它的结论。 */ visual?: (tiles: readonly VisualTile[]) => Promise<VisualAudit> }): Promise<CompareResult> {
     if (!options.measurer) throw new Error('未找到 Playwright：请设置 DSH_PLAYWRIGHT_MODULE 指向 playwright 的 index.js，或在目标项目 / dsh 仓库中安装 playwright 后重试')
     // 比对不设前置门禁：它只读预读清单与预览页面，是「页面到底像不像设计稿」的唯一实测。
     // 以前要先过 plan 与 check，结果登记手续一卡住，页面就从头到尾没和设计稿比过（christmas 页两次还原都是这样交付的）。
@@ -851,6 +852,11 @@ export class Reviews {
     const url = await reachablePreview(root, input.url, options)
     if (counted) this.rounds.set(owner, round)
     const result = await runCompare({ root, manifest, url, measurer: options.measurer, round, only: blocks, library: await this.plain(owner, root) ? 'none' : 'reborn', unit: this.unit?.(owner) })
+    // 看图验收：整页比对出了差异集中的区域时，让视觉模型说出具体是哪里不同。它的结论只补充说明，不改实测的失败数。
+    if (!blocks?.length && options.visual && result.page?.visualTiles?.length) {
+      try { applyVisualAudit(result, await options.visual(result.page.visualTiles)) }
+      catch (error) { if (error instanceof Error && error.name === 'AbortError') throw error; result.warnings.push('看图验收没有做成：' + (error instanceof Error ? error.message : String(error)).slice(0, 160)) }
+    }
     // 只比部分区块的结果不代表整页：verify 采用的「最近一次审计」只认整页比对。
     if (!blocks?.length) this.compares.set(owner, result)
     // 工作室把文件恢复到了最好的一轮：进展从那一轮重新算起，不把退步的几轮算成「没有进展」。

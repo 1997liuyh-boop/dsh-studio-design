@@ -13,6 +13,7 @@ import { normalizeColor, parseGradient, parseShadows, pxValue, type NodeSpec } f
 import type { ComponentLibrary } from './library.ts'
 import { collapseOffsets, compareLayout, pageSkeleton, type PlacedBlock } from './layout.ts'
 import { diffRegions, nodesIn, sideBySide } from './regions.ts'
+import { VISUAL_TILE_MAX_HEIGHT, densestRows, describeVisualFindings, pairImage, pickVisualRegions, type VisualAudit, type VisualTile } from './visualAudit.ts'
 import { readFile as readBinary } from 'node:fs/promises'
 import { designRoot, parseNodeTree } from './reader.ts'
 import { NARROW_WIDTH, type UnitPlan } from './unit.ts'
@@ -245,6 +246,10 @@ export interface PageCompare {
    * （布局、文字、切图都来自设计数据，但字体与特效和画布不完全一样）——这时相似度只供参考，不参与放行与回退。
    */
   reference?: 'canvas' | 'skeleton'
+  /** 看图验收用的对照图：差异最集中的几个区域，各一张「左设计稿、右页面」。只在有画布原图的整页比对里生成。 */
+  visualTiles?: VisualTile[]
+  /** 看图验收的结论（视觉模型对照上面几张图的判断）；没做时 status 与 note 说明原因。 */
+  visual?: VisualAudit
   regions: { nodeId: string; name: string; /** 这个区块盒子里不一致的比例。 */ ratio: number; x: number; y: number; width: number; height: number; /** 不一致的那些像素在设计稿与页面上各自的平均色；相差很大时才带，说明是大面积底色不同（缺底色、缺底图或图层顺序不对）。 */ designColor?: string; actualColor?: string }[]
 }
 
@@ -622,6 +627,25 @@ export function scaleImage(image: Image, width: number, height: number): Image {
   return { width, height, data: out }
 }
 
+/**
+ * 把看图验收的结论并进比对结果：每一块的结论接在这一块的整页像素差异（page-pixel）说明后面，
+ * 写代码的模型本来就要处理那一条，现在它知道「这一块 43% 的像素不同」具体是哪里不同。
+ * 视觉模型的判断不改变任何一条差异的级别，也不计入失败数——放行、轮次与回退仍然只看实测。
+ */
+export function applyVisualAudit(result: CompareResult, audit: VisualAudit): void {
+  if (!result.page) return
+  result.page.visual = audit
+  for (const tile of audit.tiles) {
+    if (tile.error) continue
+    const text = tile.findings.length
+      ? '看图验收（视觉模型对照 ' + tile.image + ' 左右两半的判断，用来定位，不是实测）：' + describeVisualFindings(tile.findings)
+      : '看图验收：视觉模型对照 ' + tile.image + ' 的左右两半没有看出明显不同，这一块的像素差多半来自字体渲染或细小偏移，排在其他差异后面处理'
+    const target = result.differences.find(item => item.field === 'page-pixel' && item.node === tile.nodeId)
+    if (target) target.actual += '。' + text
+    else if (tile.findings.length) result.differences.push({ block: tile.nodeId, node: tile.nodeId, name: tile.name, field: 'visual', expected: '与设计稿看起来一致', actual: text, level: 'hint', weight: 0 })
+  }
+}
+
 /** 裁出子图。 */
 export function cropImage(image: Image, x: number, y: number, width: number, height: number): Image {
   const out = new Uint8Array(width * height * 4)
@@ -982,6 +1006,21 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
       await writeFile(join(root, sidePath), encodePng(sideBySide(shrink(cropImage(reference2, 0, 0, diff.width, diff.height)), shrink(cropImage(actual, 0, 0, diff.width, diff.height)), shrink({ width: diff.width, height: diff.height, data: marked }))))
       await writeFile(join(root, diffPath), encodePng({ width: diff.width, height: diff.height, data: marked }))
       pageCompare.sideImage = sidePath; pageCompare.diffImage = diffPath
+      // 看图验收用的对照图：差异最集中的几个区域，各裁成「左设计稿、右页面」一张图，原尺寸不缩。
+      // 只在有画布原图时做——兜底参考页的字体与特效本来就和画布不一样，拿去给视觉模型看只会得到一堆不存在的问题。
+      if (reference && !input.only) {
+        const tiles: VisualTile[] = [], pad = 8
+        for (const region of pickVisualRegions(regions)) {
+          const left = Math.max(0, Math.floor(region.x * factor) - pad), top = Math.max(0, Math.floor(region.y * factor) - pad)
+          const right = Math.min(diff.width, Math.ceil((region.x + region.width) * factor) + pad), bottom = Math.min(diff.height, Math.ceil((region.y + region.height) * factor) + pad)
+          if (right - left < 24 || bottom - top < 24) continue
+          const rows = Math.min(bottom - top, VISUAL_TILE_MAX_HEIGHT), from = top + densestRows(diff.mask, diff.width, left, top, right - left, bottom - top, rows)
+          const image = COMPARE_DIR + '/visual-' + region.nodeId.replace(/[^A-Za-z0-9]+/g, '-') + '.png'
+          await writeFile(join(root, image), encodePng(pairImage(cropImage(reference2, left, from, right - left, rows), cropImage(actual, left, from, right - left, rows))))
+          tiles.push({ nodeId: region.nodeId, name: region.name, image, ratio: region.ratio })
+        }
+        if (tiles.length) pageCompare.visualTiles = tiles
+      }
       if (Math.abs(designHeight - actual.height) > Math.max(tolerance, designHeight * 0.005)) warnings.push('页面根高 ' + actual.height + 'px，设计稿高 ' + designHeight + 'px：整页图片对比只比了重叠的 ' + diff.height + 'px')
       // 兜底参考页不是画布的原图：只出对比图和提示，不把像素差异算成失败。
       if (!reference) warnings.push('画布的设计稿整页截图没有拿到（' + (manifest.root.screenshot?.note ?? '原因未记录') + '）：这次的并排对比图 ' + sidePath + ' 左侧是工作室按设计数据渲染的参考页，字体与特效和画布不完全一样，相似度 ' + diff.similarity + ' 只供参考。需求里写「重新读取」可以重新截一次设计稿')
