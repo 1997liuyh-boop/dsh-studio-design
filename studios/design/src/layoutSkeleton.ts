@@ -24,6 +24,8 @@ export interface SkeletonElement {
   decls: Decl[]
   attrs?: Record<string, string>
   text?: string
+  /** 这个元素是一张图形（位图、矢量）：哪怕还没有导出文件、只画出了一个盒子。合成装饰背景时靠它认出「这一组里有图」。 */
+  graphic?: true
   children: SkeletonElement[]
 }
 export interface SkeletonContext {
@@ -117,7 +119,7 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
   const baseFamily = [...familyUse].sort((a, b) => b[1] - a[1])[0]?.[0]
   const at = (node: DesignTreeNode, originX: number, originY: number): Decl[] => [['position', 'absolute'], ['left', px(node.box.x - originX)], ['top', px(node.box.y - originY)]]
   const labelOf = (node: DesignTreeNode) => context.names?.get(node.id) ?? node.name
-  const element = (node: DesignTreeNode, tag: string, decls: Decl[], children: SkeletonElement[] = []): SkeletonElement => ({ tag, id: node.id, name: labelOf(node), decls, children })
+  const element = (node: DesignTreeNode, tag: string, decls: Decl[], children: SkeletonElement[] = []): SkeletonElement => ({ tag, id: node.id, name: labelOf(node), decls, ...(node.kind === 'image' || node.kind === 'vector' ? { graphic: true as const } : {}), children })
   // 整图带着盒子外的特效：盒子照旧占位（位置、尺寸都是节点的），图片绝对定位在里面、向四边伸出去，不挤周围的内容。
   const bled = (node: DesignTreeNode, path: string, placement: Decl[], bleed: { left: number; top: number; right: number; bottom: number }): SkeletonElement => {
     const positioned = placement.some(([property, value]) => property === 'position' && value === 'absolute')
@@ -555,6 +557,9 @@ export function declClass([property, value]: Decl, unit: (px: number) => string)
   if (property === 'color') return 'text-[' + arbitrary(converted) + ']'
   if (property === 'font-weight') return 'font-[' + converted + ']'
   if (property === 'grid-template-columns') return 'grid-cols-[' + arbitrary(converted).replace(/repeat\((\d+),/, 'repeat($1,') + ']'
+  // 带图片、位置尺寸或多层的背景写成任意属性：bg-[url(…)_0_0_/_100px_50px_no-repeat] 会被 Tailwind 当成颜色，
+  // 编译出 background-color: url(…) 这种无效声明，背景图在真实页面上整张丢掉（预览页用行内样式，看不出来）。
+  if (property === 'background' && (/url\(/.test(value) || /\s\/\s/.test(value))) return '[background:' + arbitrary(converted) + ']'
   const prefix = prefixes[property]
   if (prefix) return (negative ? '-' : '') + prefix + '-[' + arbitrary(negative ? converted.slice(1) : converted) + ']'
   return '[' + property + ':' + arbitrary(converted) + ']'

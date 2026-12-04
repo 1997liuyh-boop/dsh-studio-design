@@ -3,7 +3,8 @@
  * 模型随后只读本地文件。画布单请求上限 120 秒且串行处理，整页导出必超时并堵塞队列，
  * 所以这里只对根节点做一次结构读取，再按区块逐个导出，一次只发一个请求。
  */
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
+import { pathToFileURL } from 'node:url'
 import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type { DesignAgent, ToolCallInput, ToolCallOutcome } from './host.ts'
@@ -15,7 +16,8 @@ import { detectAnomalies, type Anomaly, type GeometryMap } from './anomalies.ts'
 import { compactTree, designTree, mergeTreeIntoSpec, treeBoxes, type DesignTreeNode, type RawDsl } from './designDsl.ts'
 import { layoutCensus } from './layoutPlan.ts'
 import { layoutOutline, layoutWireframe } from './layoutDocument.ts'
-import { buildSkeleton, skeletonCensus, skeletonHtml, skeletonVue } from './layoutSkeleton.ts'
+import { buildSkeleton, skeletonCensus, skeletonHtml, skeletonVue, type SkeletonElement } from './layoutSkeleton.ts'
+import { applyBackdrops, backdropGroups, type BackdropCapture, type BackdropGroup, type BackdropShot } from './skeletonBackdrop.ts'
 import { SLICES_PATH, sliceList, sliceMarkdown } from './brief.ts'
 import { aliasTree, sourceFromExport, sourceFromTree, type Alias } from './naming.ts'
 import { assembleTree, detectSignals, type DesignSignal } from './signals.ts'
@@ -160,7 +162,7 @@ export interface Manifest {
   /** 精简设计树文件：从整份设计数据整理出的节点树（矢量子树已折叠、同组件实例只展开一份），实现时查结构与取值用。 */
   designTree?: { path: string; nodes: number }
   /** 布局方案与线框预览；census 是各类容器的数量（flex = 稿面的自动布局，stack / row / grid = 推断出的流式排布，overlay = 整体叠放）。 */
-  layoutPlan?: { path: string; preview: string; census: { flex: number; stack: number; row: number; grid: number; overlay: number }; /** 页面骨架（Vue 模板）与它的预览；skeletonCensus 是骨架里的元素数、定位的元素数、写了宽度 / 高度的非图片元素数。 */ skeleton?: string; skeletonPreview?: string; skeletonCensus?: { elements: number; absolute: number; fixedWidth: number; fixedHeight: number; text: number }; /** 布局概要：页面根与它的一级区块怎么排（不含装饰图层），给用户确认用。 */ outline?: string[]; /** 骨架里的尺寸用的单位；proposed 表示是工作室按设计稿宽度建议的，还没经用户确认。 */ unit?: { unit: string; factor: number; proposed?: true } }
+  layoutPlan?: { path: string; preview: string; census: { flex: number; stack: number; row: number; grid: number; overlay: number }; /** 页面骨架（Vue 模板）与它的预览；skeletonCensus 是骨架里的元素数、定位的元素数、写了宽度 / 高度的非图片元素数。 */ skeleton?: string; skeletonPreview?: string; skeletonCensus?: { elements: number; absolute: number; fixedWidth: number; fixedHeight: number; text: number }; /** 合成的装饰背景图：每张图顶替了哪些设计节点（这些节点在页面上没有自己的元素）。 */ backdrops?: { image: string; nodes: string[] }[]; /** 布局概要：页面根与它的一级区块怎么排（不含装饰图层），给用户确认用。 */ outline?: string[]; /** 骨架里的尺寸用的单位；proposed 表示是工作室按设计稿宽度建议的，还没经用户确认。 */ unit?: { unit: string; factor: number; proposed?: true } }
   /** 切图清单：哪些节点直接用图。 */
   slices?: { path: string; total: number; pending: number }
   /**
@@ -797,6 +799,11 @@ export interface PreReadInput {
    * 并写出精简设计树文件；读不到时退回 geometry（只有区块坐标），再读不到就只用导出结构。
    */
   dsl?: (rootId: string) => Promise<RawDsl | undefined>
+  /**
+   * 合成装饰背景图：在浏览器里打开骨架预览页（url），把各组图层截成透明底的图。
+   * 宿主有浏览器时才给；不给或抛错，骨架里的装饰图层照旧逐层摆放。
+   */
+  backdrops?: (preview: { url: string; width: number }, groups: readonly BackdropGroup[]) => Promise<BackdropCapture[]>
   /** 项目里已用 @font-face 声明的字体族：用这些字体的文字不算缺字体。 */
   declaredFonts?: readonly string[]
   /** 用户在需求里点名要整体出图的节点（节点 ID 或图层名）：无论工作室自己怎么判断，都按节点导出整图。 */
@@ -1052,14 +1059,23 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
       const bleedOf = new Map(wholeImages.filter(whole => whole.status === 'ok' && whole.bleed).map(whole => [whole.nodeId, whole.bleed!] as const))
       // 导出时已经压平（裁切、旋转过）的位图：骨架按外接矩形摆，不再旋转。
       const flattenedOf = turnedBitmaps(records.flatMap(record => record.assets), design.nodes, !!input.magic)
-      const page = buildSkeleton(design.root, { assets: assetOf, whole: wholeOf, bleed: bleedOf, flattened: flattenedOf, names })
+      let page = buildSkeleton(design.root, { assets: assetOf, whole: wholeOf, bleed: bleedOf, flattened: flattenedOf, names })
+      // 垫底的装饰图层合成背景图：同一个容器下面叠着的几层装饰并成一张图、写成容器的背景，不再逐层定位。
+      // 要浏览器来合成（宿主给）；没有浏览器、预算不够或合成失败时骨架保持原样。
+      let backdrops: { image: string; nodes: string[] }[] | undefined
+      if (input.backdrops && remainingBudget() > 20_000) {
+        try {
+          const merged = await mergeBackdrops(input.root, page, design.root.box.width, input.backdrops)
+          if (merged) { page = merged.page; backdrops = merged.merged }
+        } catch (error) { if (host.signal.aborted) throw error }
+      }
       // 单位：任务里定了就用它；没定时按设计稿宽度给个建议（不超过 800 宽的是移动端稿，用 rpx），等用户在还原方案里确认。
       const narrow = design.root.box.width > 0 && design.root.box.width <= 800
       const unitName = input.unit?.unit ?? (narrow ? 'rpx' : 'px')
       const factor = input.unit?.factor ?? (unitName === 'rpx' && design.root.box.width > 0 ? Math.round(750 / design.root.box.width * 10000) / 10000 : 1)
       await writeFile(join(input.root, LAYOUT_SKELETON_PATH), skeletonVue(page, value => Math.round(value * factor * 100) / 100 + unitName))
       await writeFile(join(input.root, LAYOUT_SKELETON_PREVIEW_PATH), skeletonHtml(page))
-      layoutPlanFile = { ...layoutPlanFile, skeleton: LAYOUT_SKELETON_PATH, skeletonPreview: LAYOUT_SKELETON_PREVIEW_PATH, skeletonCensus: skeletonCensus(page), unit: { unit: unitName, factor, ...(input.unit ? {} : { proposed: true as const }) } }
+      layoutPlanFile = { ...layoutPlanFile, skeleton: LAYOUT_SKELETON_PATH, skeletonPreview: LAYOUT_SKELETON_PREVIEW_PATH, skeletonCensus: skeletonCensus(page), ...(backdrops?.length ? { backdrops } : {}), unit: { unit: unitName, factor, ...(input.unit ? {} : { proposed: true as const }) } }
     } catch (error) { if (host.signal.aborted) throw error }
   }
   // 整页参考图放在最后截：它是最重的一次画布请求，万一超时也不耽误前面的读取。
@@ -1228,6 +1244,39 @@ async function captureWholeImages(reader: CanvasReader, host: ReaderHost, input:
     }
   }
   return result
+}
+
+/** 合成的装饰背景图放在导出目录的这个子目录里：确认方案后和别的切图一起复制进项目。 */
+export const BACKDROP_DIR = EXPORT_DIR + '/backdrop'
+
+/**
+ * 把骨架里各组垫底的装饰图层合成背景图并改写骨架。
+ * 预览页先另存一份用相对路径引用素材的（预览页本身用的是以项目根为站点根的路径，浏览器直接打开找不到图），截完就删。
+ * 内容相同的合成图（列表里每一项都有的同一组装饰）只存一份。
+ * @returns 一组都没有合成出来时返回 undefined。
+ */
+async function mergeBackdrops(root: string, page: SkeletonElement, width: number, capture: NonNullable<PreReadInput['backdrops']>): Promise<{ page: SkeletonElement; merged: { image: string; nodes: string[] }[] } | undefined> {
+  const groups = backdropGroups(page)
+  if (!groups.length) return undefined
+  const scratch = join(root, 'docs/design/.backdrop-preview.html')
+  await mkdir(dirname(scratch), { recursive: true })
+  await writeFile(scratch, skeletonHtml(page).replace(/(src=")\/(?!\/)/g, '$1../../').replace(/(url\()\/(?!\/)/g, '$1../../'), 'utf8')
+  let captures: BackdropCapture[]
+  try { captures = await capture({ url: pathToFileURL(scratch).href, width }, groups) } finally { await rm(scratch, { force: true }).catch(() => undefined) }
+  if (!captures.length) return undefined
+  await mkdir(join(root, BACKDROP_DIR), { recursive: true })
+  const shots = new Map<string, BackdropShot>(), stored = new Map<string, string>()
+  for (const { image, ...shot } of captures) {
+    const digest = createHash('sha256').update(image).digest('hex')
+    let path = stored.get(digest)
+    if (!path) {
+      path = BACKDROP_DIR + '/' + shot.key.replace(/[^A-Za-z0-9]+/g, '-') + '.png'
+      await writeFile(join(root, path), image)
+      stored.set(digest, path)
+    }
+    shots.set(shot.key, { ...shot, path })
+  }
+  return applyBackdrops(page, shots)
 }
 
 /** 一次预读最多补导出的裁切 / 缩略图数量，每次约 2–3 秒。 */

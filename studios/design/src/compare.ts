@@ -805,6 +805,8 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
   // 不该每一轮都报「没有区块根元素」——那是一条实现者改不掉的提示。
   let skeletonIds: Set<string> | undefined
   try { const skeleton = manifest.layoutPlan?.skeleton ? await readOptional(root, manifest.layoutPlan.skeleton, 4_000_000) : null; if (skeleton) skeletonIds = new Set([...skeleton.matchAll(/data-design="([^"]+)"/g)].map(match => match[1]!)) } catch (error) { /* 读不到骨架就照旧判定 */ }
+  // 预读把几层垫底的装饰合成了一张图（写进容器背景，或一张定位的 img）：这些图层在页面上没有各自的元素是对的。
+  const mergedIds = new Set((manifest.layoutPlan?.backdrops ?? []).flatMap(item => item.nodes))
   for (const block of candidates) {
     const report: BlockReport = { nodeId: block.nodeId, name: block.name, status: 'ok', specNodes: block.spec?.length ?? 0, measured: 0, unmeasured: [], failures: 0, hints: 0 }
     blocks.push(report)
@@ -875,12 +877,20 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     // 用节点整图实现的节点（页面上是一张 img）：它里面的文字、图标都画在图里，页面上本来就没有对应元素，不要求标记。
     const parentOf = new Map(block.spec.map(item => [item.id, item.parent] as const))
     const insideWhole = (id: string) => { let current: string | undefined = id, guard = 0; while (current && guard++ < 64) { if ((current !== id && result.nodes[current]?.wholeImage) || wholeUsed.has(current)) return true; current = parentOf.get(current) } return false }
-    for (const spec of block.spec) if (!expectedNodes.has(spec.id) && !insideWhole(spec.id)) expectedNodes.set(spec.id, { block: block.nodeId, name: spec.text !== undefined ? '文字「' + spec.text.slice(0, 12) + '」' : spec.name })
+    for (const spec of block.spec) if (!expectedNodes.has(spec.id) && !insideWhole(spec.id) && !mergedIds.has(spec.id)) expectedNodes.set(spec.id, { block: block.nodeId, name: spec.text !== undefined ? '文字「' + spec.text.slice(0, 12) + '」' : spec.name })
     for (const id of Object.keys(result.nodes)) measuredIds.add(id)
     for (const id of unmeasured) {
       const spec = block.spec.find(item => item.id === id)!
-      if (!(spec.text !== undefined || spec.tag === 'img' || spec.bitmap || spec.padding)) continue
-      if (insideWhole(id)) continue
+      if (insideWhole(id) || mergedIds.has(id)) continue
+      if (!(spec.text !== undefined || spec.tag === 'img' || spec.bitmap || spec.padding)) {
+        // 不使用组件库时页面是从骨架来的：骨架里有的节点页面上都该有。少了就是改写时丢了一段，
+        // 位置碰巧不影响别的节点时逐项比对看不出来，这里直接点名。
+        if (input.library === 'none' && skeletonIds?.has(id)) {
+          differences.push({ block: block.nodeId, node: id, name: spec.name, field: 'data-design', expected: '页面骨架里的节点「' + (spec.name ?? id) + '」带 data-design="' + id + '"', actual: '页面上找不到：多半是改写或拆组件时丢了这一段，从页面骨架 ' + manifest.layoutPlan!.skeleton + ' 里把它原样搬回来', level: 'fail', weight: weights.coverage })
+          report.failures += 1
+        }
+        continue
+      }
       const what = spec.text !== undefined ? '文字「' + spec.text.slice(0, 20) + '」' : spec.bitmap ? '图片' : spec.tag === 'img' ? '图标' : '带内边距的容器'
       differences.push({ block: block.nodeId, node: id, name: spec.name, field: 'data-design', expected: what + '带 data-design="' + id + '"', actual: '页面上找不到', level: 'fail', weight: weights.coverage })
       report.failures += 1
