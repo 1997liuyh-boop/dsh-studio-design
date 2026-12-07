@@ -47,22 +47,24 @@ export interface Regression {
 }
 
 /**
- * 页面的实现文件：模板里带着这次设计稿节点标记的 .vue 文件。只看常见源码目录，文件数与大小有上限。
+ * 页面的实现文件：带着这次设计稿节点标记的源码——Vue 单文件组件、React 组件（.tsx / .jsx）、单页 HTML。
+ * 只看常见源码目录（单页 HTML 还可能放在 public 或项目根），文件数与大小有上限。
  * @param ids 设计稿根与各区块的节点 ID。
  */
 export async function implementationFiles(root: string, ids: readonly string[]): Promise<string[]> {
   const found: string[] = []
   let budget = 800
-  const visit = async (dir: string, depth: number): Promise<void> => {
+  const visit = async (dir: string, depth: number, extension: RegExp = /\.(?:vue|[jt]sx|html?)$/): Promise<void> => {
     if (depth > 6 || budget <= 0) return
     let entries
     try { entries = await readdir(join(root, dir), { withFileTypes: true }) } catch (error) { return }
     for (const entry of entries) {
       if (budget <= 0) return
-      const path = dir + '/' + entry.name
+      const path = dir ? dir + '/' + entry.name : entry.name
       if (entry.isSymbolicLink() || entry.name.startsWith('.') || entry.name === 'node_modules') continue
-      if (entry.isDirectory()) { await visit(path, depth + 1); continue }
-      if (!entry.isFile() || !entry.name.endsWith('.vue')) continue
+      // 项目根只看摆在那里的 .html，不往下走（下面的目录由后面点名的几个各自去看）。
+      if (entry.isDirectory()) { if (dir) await visit(path, depth + 1, extension); continue }
+      if (!entry.isFile() || !extension.test(entry.name)) continue
       budget -= 1
       try {
         if ((await stat(join(root, path))).size > 2_000_000) continue
@@ -72,6 +74,8 @@ export async function implementationFiles(root: string, ids: readonly string[]):
     }
   }
   for (const dir of ['app', 'src', 'pages', 'components', 'layouts']) await visit(dir, 0)
+  await visit('public', 0, /\.html?$/)
+  await visit('', 0, /\.html?$/)
   return found.slice(0, 60)
 }
 

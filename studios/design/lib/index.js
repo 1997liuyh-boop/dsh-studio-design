@@ -62,7 +62,7 @@ async function inspectProject(input) {
   const pkg = object(JSON.parse(content));
   const dependencies = { ...strings(pkg.dependencies), ...strings(pkg.devDependencies) };
   const platform = "@dcloudio/uni-app" in dependencies ? "uniapp" : "web";
-  const framework = "nuxt" in dependencies ? "Nuxt" : "vue" in dependencies ? "Vue" : "\u672A\u77E5";
+  const framework = "nuxt" in dependencies ? "Nuxt" : "vue" in dependencies ? "Vue" : "next" in dependencies ? "Next.js" : "react" in dependencies ? "React" : "\u672A\u77E5";
   const configFiles = [], warnings = [];
   const config = {};
   for (const name3 of ["components.json", "shadcn-docs.json", "tsconfig.json", "jsconfig.json", "nuxt.config.ts", "vite.config.ts", "tailwind.config.ts", "tailwind.config.js", "src/style.css", "src/assets/main.css", "app/assets/theme/base.css"]) {
@@ -72,12 +72,12 @@ async function inspectProject(input) {
     if (name3 === "components.json" || name3 === "shadcn-docs.json") config[name3] = object(JSON.parse(value));
     else config[name3] = value;
   }
-  if (platform === "uniapp") warnings.push("\u9996\u7248\u4EC5\u751F\u6210 Vue Web\uFF1BUniApp \u7684\u7EC4\u4EF6\u4E0E rpx \u89C4\u5219\u9700\u8981\u5355\u72EC\u9002\u914D");
-  if (framework === "\u672A\u77E5") warnings.push("\u672A\u68C0\u6D4B\u5230 Vue \u6216 Nuxt\uFF0C\u8BF7\u786E\u8BA4\u9879\u76EE\u76EE\u5F55");
+  if (platform === "uniapp") warnings.push("uni-app \u9879\u76EE\uFF1A\u4E0D\u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF0C\u9ED8\u8BA4\u6309\u300Cuni-app + CSS\u300D\u8FD8\u539F\uFF08view / text / image\uFF09\uFF1B\u88C5\u4E86 Tailwind \u7684\u6309 Vue + Tailwind");
+  if (framework === "\u672A\u77E5") warnings.push("\u672A\u68C0\u6D4B\u5230 Vue\u3001Nuxt \u6216 React\uFF0C\u8BF7\u786E\u8BA4\u9879\u76EE\u76EE\u5F55");
   if (!configFiles.includes("components.json")) warnings.push("\u6CA1\u6709 components.json\uFF0C\u751F\u6210\u65F6\u5148\u786E\u8BA4\u7EC4\u4EF6\u76EE\u5F55\u3001\u522B\u540D\u4E0E\u4E3B\u9898\uFF0C\u7981\u6B62\u76F2\u76EE\u521D\u59CB\u5316\u8986\u76D6\u9879\u76EE");
   const reborn = config["components.json"] ? object(config["components.json"]) : {};
   const componentRoot = typeof reborn.componentsDir === "string" ? reborn.componentsDir : framework === "Nuxt" ? "app/components" : "src/components";
-  const components = [];
+  const components = [], react = framework === "React" || framework === "Next.js";
   async function scan(dir, depth2) {
     let path2;
     try {
@@ -94,7 +94,7 @@ async function inspectProject(input) {
       }
       if (item.isSymbolicLink()) continue;
       const child = dir + "/" + item.name;
-      if (item.isFile() && item.name.endsWith(".vue")) components.push(child);
+      if (item.isFile() && (react ? /\.[jt]sx$/ : /\.vue$/).test(item.name)) components.push(child);
       else if (item.isDirectory() && depth2 < 3 && !item.name.startsWith(".")) await scan(child, depth2 + 1);
     }
   }
@@ -147,12 +147,12 @@ function withDesignWidth(plan, designWidth) {
   if (!designWidth) return plan;
   return { ...plan, designWidth, factor: plan.unit === "rpx" ? Math.round(RPX_BASE / designWidth * 1e4) / 1e4 : 1 };
 }
-function toUnit(px8, plan) {
-  const value = Math.round(px8 * (plan.factor ?? 1) * 100) / 100;
+function toUnit(px9, plan) {
+  const value = Math.round(px9 * (plan.factor ?? 1) * 100) / 100;
   return value + plan.unit;
 }
 function projectConvertsRpx(config, dependencies) {
-  if (Object.keys(dependencies).some((name3) => /rpx/i.test(name3))) return true;
+  if (Object.keys(dependencies).some((name3) => name3 === "@dcloudio/uni-app" || /rpx/i.test(name3))) return true;
   return Object.entries(config).some(([name3, value]) => /(?:nuxt|vite|postcss)\.config\./.test(name3) && typeof value === "string" && /rpx/i.test(value));
 }
 function rpxSetup(maxWidth = RPX_BASE) {
@@ -227,27 +227,41 @@ var init_unit = __esm({
 });
 
 // studios/design/src/brief.ts
+function externalSliceLine(slice) {
+  const name3 = "\u300C" + (slice.alias ?? slice.name ?? slice.target) + "\u300D" + (slice.nodeId !== slice.target || /^\d+:\d+$/.test(slice.nodeId) ? "\uFF08" + slice.nodeId + "\uFF09" : "");
+  if (slice.status !== "ok") return "- " + name3 + " \u6CA1\u7528\u4E0A\uFF1A" + (slice.note ?? "\u5207\u56FE\u6CA1\u6709\u53D6\u5230");
+  const files = slice.images.map((image) => "`" + image.path + "`").join("\u3001"), from = slice.images.map((image) => image.source.length > 48 ? "\u2026" + image.source.slice(-40) : image.source).join("\u3001");
+  const tail = (slice.applied === false ? "\uFF1B\u9875\u9762\u9AA8\u67B6\u6CA1\u6709\u7528\u4E0A\uFF0C\u5B9E\u73B0\u65F6\u7167\u8FD9\u4E00\u6761\u624B\u5199" : "") + (slice.note ? "\u3002\u6CE8\u610F\uFF1A" + slice.note : "");
+  if (slice.mode === "replace") return "- " + name3 + " \u6574\u4E2A\u6362\u6210\u5207\u56FE " + files + "\uFF08\u6765\u6E90 " + from + "\uFF09\uFF0C\u91CC\u9762\u7684\u56FE\u5C42\u4E0D\u518D\u753B" + tail;
+  const layers = slice.layers?.length ? "\uFF1B\u4E0D\u518D\u753B\u57AB\u5728\u4E0B\u9762\u7684\u56FE\u5C42\uFF1A" + slice.layers.slice(0, 5).join("\u3001") + (slice.layers.length > 5 ? " \u7B49 " + slice.layers.length + " \u5C42" : "") : "";
+  return "- " + name3 + " \u7684\u80CC\u666F\u7528" + (slice.images.length === 3 ? (slice.axis === "x" ? "\u5DE6\u3001\u4E2D\u3001\u53F3" : "\u4E0A\u3001\u4E2D\u3001\u4E0B") + "\u4E09\u6BB5\u5207\u56FE " + files + "\uFF08\u6765\u6E90 " + from + "\uFF09\uFF1A" + (slice.axis === "x" ? "\u5DE6\u53F3" : "\u4E0A\u4E0B") + "\u4E24\u6BB5\u56FA\u5B9A\uFF0C\u4E2D\u95F4\u4E00\u6BB5\u968F\u5185\u5BB9\u62C9\u4F38" : "\u5207\u56FE " + files + "\uFF08\u6765\u6E90 " + from + "\uFF09\uFF0C\u94FA\u6EE1\u5BB9\u5668") + "\uFF1B\u5BB9\u5668\u91CC\u7684\u5185\u5BB9\u7167\u5E38\u6392" + layers + tail;
+}
 function sliceList(manifest) {
   const alias = (id, fallback) => manifest.aliases?.[id]?.alias ?? fallback;
   const rows2 = [], pending = [], covered = /* @__PURE__ */ new Set();
+  const replacedLayers = new Set((manifest.externalSlices ?? []).filter((slice) => slice.status === "ok").flatMap((slice) => slice.dropped ?? []));
+  for (const slice of manifest.externalSlices ?? []) {
+    if (slice.status !== "ok" || slice.mode !== "background") continue;
+    for (const image of slice.images) if (image.path) rows2.push({ nodeId: slice.nodeId, name: alias(slice.nodeId, slice.name ?? slice.target), kind: "background", file: image.path, size: slice.width && slice.height ? Math.round(slice.width) + "\xD7" + Math.round(slice.height) : "", why: "\u7528\u6237\u6307\u5B9A\u7684\u8BBE\u8BA1\u7A3F\u5916\u5207\u56FE\uFF0C\u5F53\u5BB9\u5668\u7684\u80CC\u666F" });
+  }
   for (const whole of manifest.wholeImages ?? []) {
     if (whole.status === "ok" && whole.image) {
-      rows2.push({ nodeId: whole.nodeId, name: alias(whole.nodeId, whole.name ?? whole.nodeId), kind: "whole", file: whole.image, size: whole.width && whole.height ? Math.round(whole.width) + "\xD7" + Math.round(whole.height) : "", why: whole.reason === "recommended" ? "\u8499\u7248\u6216\u5408\u6210\u6548\u679C\uFF0CCSS \u8FD8\u539F\u4E0D\u51FA\u6765" : "\u4E13\u7528\u5B57\u4F53\u7684\u6807\u9898\u3001\u56FE\u5F62\u4E0E\u6587\u5B57\u7684\u7EC4\u5408" });
+      rows2.push({ nodeId: whole.nodeId, name: alias(whole.nodeId, whole.name ?? whole.nodeId), kind: "whole", file: whole.image, size: whole.width && whole.height ? Math.round(whole.width) + "\xD7" + Math.round(whole.height) : "", why: whole.external ? "\u7528\u6237\u6307\u5B9A\u7684\u8BBE\u8BA1\u7A3F\u5916\u5207\u56FE\uFF0C\u6574\u4E2A\u8282\u70B9\u7528\u5B83" : whole.reason === "recommended" ? "\u8499\u7248\u6216\u5408\u6210\u6548\u679C\uFF0CCSS \u8FD8\u539F\u4E0D\u51FA\u6765" : "\u4E13\u7528\u5B57\u4F53\u7684\u6807\u9898\u3001\u56FE\u5F62\u4E0E\u6587\u5B57\u7684\u7EC4\u5408" });
       for (const path2 of whole.covers ?? []) covered.add(path2);
     } else if (whole.reason === "recommended") pending.push({ nodeId: whole.nodeId, name: alias(whole.nodeId, whole.name ?? whole.nodeId), reason: whole.note ?? "\u6574\u56FE\u6CA1\u6709\u5BFC\u51FA\u6210\u529F" });
   }
   const seen = /* @__PURE__ */ new Set();
   for (const block of manifest.blocks) for (const asset of block.assets) {
-    if (!asset.usedBy || covered.has(asset.path) || seen.has(asset.usedBy) || !["image", "icon", "shape"].includes(asset.kind)) continue;
+    if (!asset.usedBy || covered.has(asset.path) || seen.has(asset.usedBy) || replacedLayers.has(asset.usedBy) || !["image", "icon", "shape"].includes(asset.kind)) continue;
     seen.add(asset.usedBy);
     const file = asset.fullImage ?? asset.path;
     rows2.push({ nodeId: asset.usedBy, name: alias(asset.usedBy, file.split("/").pop() ?? asset.usedBy), kind: asset.kind === "image" ? "bitmap" : "vector", file, size: asset.width && asset.height ? Math.round(asset.width) + "\xD7" + Math.round(asset.height) : "", why: asset.kind === "image" ? "\u7A3F\u9762\u91CC\u662F\u56FE\u7247" : "\u7A3F\u9762\u91CC\u662F\u56FE\u5F62" });
   }
   const fonts = [...new Set((manifest.anomalies ?? []).filter((anomaly) => anomaly.kind === "custom-font" && anomaly.nodeId === manifest.root.nodeId).map((anomaly) => anomaly.name ?? "").filter(Boolean))];
-  return { rows: rows2, pending, fonts };
+  return { rows: rows2, pending, fonts, external: (manifest.externalSlices ?? []).map(externalSliceLine) };
 }
 function sliceMarkdown(list3) {
-  const label2 = { whole: "\u8282\u70B9\u6574\u56FE", bitmap: "\u4F4D\u56FE", vector: "\u56FE\u5F62" };
+  const label2 = { whole: "\u8282\u70B9\u6574\u56FE", bitmap: "\u4F4D\u56FE", vector: "\u56FE\u5F62", background: "\u80CC\u666F\u5207\u56FE" };
   return [
     "# \u5207\u56FE\u6E05\u5355",
     "",
@@ -256,6 +270,7 @@ function sliceMarkdown(list3) {
     "| \u8282\u70B9 | \u540D\u79F0 | \u7C7B\u578B | \u5C3A\u5BF8 | \u6587\u4EF6 | \u539F\u56E0 |",
     "| --- | --- | --- | --- | --- | --- |",
     ...list3.rows.map((row) => "| " + [row.nodeId, row.name.replace(/\|/g, "/"), label2[row.kind], row.size, "`" + row.file + "`", row.why].join(" | ") + " |"),
+    ...list3.external.length ? ["", "## \u8BBE\u8BA1\u7A3F\u5916\u7684\u5207\u56FE", "", "\u9700\u6C42\u91CC\u6307\u5B9A\u7684\u5BF9\u5E94\u5173\u7CFB\uFF1A", "", ...list3.external] : [],
     ...list3.pending.length ? ["", "## \u8FD8\u7F3A\u7684\u56FE", "", ...list3.pending.map((item) => "- " + item.name + "\uFF08" + item.nodeId + "\uFF09\uFF1A" + item.reason)] : [],
     ...list3.fonts.length ? ["", "## \u5B57\u4F53", "", "\u7A3F\u9762\u7528\u5230\u3001\u9879\u76EE\u91CC\u6CA1\u6709\u7684\u5B57\u4F53\uFF1A" + list3.fonts.join("\u3001") + "\u3002\u7528\u8FD9\u4E9B\u5B57\u4F53\u7684\u56FA\u5B9A\u6807\u9898\u5DF2\u6309\u6574\u56FE\u5904\u7406\uFF1B\u4F1A\u968F\u6570\u636E\u53D8\u5316\u7684\u6587\u5B57\u4FDD\u7559\u4E3A\u6587\u5B57\uFF0C\u5B57\u4F53\u56DE\u843D\u3002"] : [],
     ""
@@ -263,15 +278,20 @@ function sliceMarkdown(list3) {
 }
 function restoreBrief(input) {
   const { manifest } = input, plan = manifest.layoutPlan, list3 = sliceList(manifest);
-  const count = (kind) => list3.rows.filter((row) => row.kind === kind).length;
-  const tailwind = Object.keys(input.project.dependencies ?? {}).some((name3) => name3 === "tailwindcss" || name3.startsWith("@tailwindcss/") || name3 === "@nuxtjs/tailwindcss");
+  const count = (kind2) => list3.rows.filter((row) => row.kind === kind2).length;
+  const { stack } = input, kind = stack?.framework ?? "vue";
+  const tailwind = stack ? stack.styles === "tailwind" : Object.keys(input.project.dependencies ?? {}).some((name3) => name3 === "tailwindcss" || name3.startsWith("@tailwindcss/") || name3 === "@nuxtjs/tailwindcss");
+  const others = stack ? (input.stackChoices ?? []).filter((item) => item.id !== stack.id).map((item) => item.label) : [];
+  const vueName = /^(?:Nuxt|Vue)$/.test(input.project.framework) || !stack ? input.project.framework : "Vue", reactName = /^(?:React|Next\.js)$/.test(input.project.framework) ? input.project.framework : "React";
+  const narrow = !!input.unit.designWidth && input.unit.designWidth <= 800;
   const blocks = (plan?.outline ?? []).filter((line) => /^ {2}- 〔流式/.test(line)).length;
   const conventions = {
-    framework: input.project.framework + ' \u5355\u6587\u4EF6\u7EC4\u4EF6\uFF08<script setup lang="ts">\uFF09',
-    components: "\u4E00\u4E2A\u9875\u9762\u6587\u4EF6" + (blocks > 1 ? "\uFF0C\u6309\u5E03\u5C40\u65B9\u6848\u7684 " + blocks + " \u4E2A\u4E00\u7EA7\u533A\u5757\u5404\u62C6\u4E00\u4E2A\u7EC4\u4EF6" : "") + "\uFF1B\u7EC4\u4EF6\u653E\u8FDB\u9879\u76EE\u73B0\u6709\u7684\u7EC4\u4EF6\u76EE\u5F55",
-    styles: (tailwind ? "\u6837\u5F0F\u5199 Tailwind \u7C7B\uFF08\u4EFB\u610F\u503C\u91CC\u76F4\u63A5\u5199\u672C\u6B21\u7684\u5355\u4F4D\uFF09" : "\u6837\u5F0F\u5199\u5728 <style scoped> \u91CC") + "\uFF0C\u4E0D\u5199\u884C\u5185 style\uFF1B\u6392\u5E03\u7528 flex / grid / \u6587\u6863\u6D41\uFF0C\u53EA\u6709\u88C5\u9970\u56FE\u5C42\u3001\u60AC\u6D6E\u4EF6\u4E0E\u771F\u6B63\u91CD\u53E0\u7684\u5143\u7D20\u624D\u5B9A\u4F4D\uFF1B\u6587\u5B57\u4E0D\u5199\u5BBD\u9AD8\uFF0C\u968F\u5185\u5BB9\u7684\u5BB9\u5668\u4E0D\u5199\u9AD8\u5EA6" + (input.plain ? "" : "\uFF1B\u6709\u5BF9\u5E94 Reborn \u7EC4\u4EF6\u7684\u63A7\u4EF6\u7528\u7EC4\u4EF6"),
-    unit: input.unit.unit === "rpx" ? "rpx\uFF08\u79FB\u52A8\u7AEF\u7A3F\uFF0C\u968F\u5C4F\u5E55\u5BBD\u5EA6\u7B49\u6BD4\u7F29\u653E" + (input.unit.designWidth ? "\uFF1B\u8BBE\u8BA1\u7A3F\u5BBD " + input.unit.designWidth + "px" + (input.unit.factor && input.unit.factor !== 1 ? "\uFF0C\u7A3F\u9762 1px = " + input.unit.factor + "rpx" : "") : "") + "\uFF09" : "px\uFF08\u6309\u7A3F\u9762\u50CF\u7D20\u539F\u6837\u5199\uFF0C\u4E0D\u505A\u6574\u9875\u7F29\u653E\uFF09",
-    unitProposed: input.unit.proposed,
+    framework: kind === "react" ? reactName + " \u51FD\u6570\u7EC4\u4EF6\uFF08TSX\uFF09" : kind === "html" ? "\u5355\u9875 HTML\uFF08\u4E00\u4EFD\u72EC\u7ACB\u7684 .html \u6587\u4EF6\uFF0C\u4E0D\u4F9D\u8D56\u6846\u67B6\u4E0E\u6784\u5EFA\uFF09" : kind === "uniapp" ? 'uni-app \u5355\u6587\u4EF6\u7EC4\u4EF6\uFF08<script setup lang="ts">\uFF1B\u5BB9\u5668\u7528 view\u3001\u6587\u5B57\u7528 text\u3001\u56FE\u7247\u7528 image\uFF09' : vueName + ' \u5355\u6587\u4EF6\u7EC4\u4EF6\uFF08<script setup lang="ts">\uFF09',
+    components: kind === "html" ? "\u4E00\u4EFD HTML \u6587\u4EF6\uFF0C\u4E0D\u62C6\u7EC4\u4EF6" : "\u4E00\u4E2A\u9875\u9762\u6587\u4EF6" + (blocks > 1 ? "\uFF0C\u6309\u5E03\u5C40\u65B9\u6848\u7684 " + blocks + " \u4E2A\u4E00\u7EA7\u533A\u5757\u5404\u62C6\u4E00\u4E2A\u7EC4\u4EF6" : "") + "\uFF1B\u7EC4\u4EF6\u653E\u8FDB\u9879\u76EE\u73B0\u6709\u7684\u7EC4\u4EF6\u76EE\u5F55",
+    styles: (tailwind ? kind === "html" ? "\u6837\u5F0F\u5199 Tailwind \u7C7B\uFF08\u9875\u9762\u91CC\u7528 Play CDN \u5373\u65F6\u751F\u6210\uFF0C\u53EA\u9002\u5408\u5F00\u53D1\u4E0E\u9884\u89C8\uFF0C\u4E0A\u7EBF\u524D\u6362\u6210\u6784\u5EFA\u51FA\u6765\u7684\u6837\u5F0F\u8868\uFF09" : "\u6837\u5F0F\u5199 Tailwind \u7C7B\uFF08\u4EFB\u610F\u503C\u91CC\u76F4\u63A5\u5199\u672C\u6B21\u7684\u5355\u4F4D\uFF09" : kind === "react" ? "\u6837\u5F0F\u5199\u5728\u9875\u9762\u540C\u540D\u7684 .module.css \u91CC\uFF08CSS Modules\uFF09" : kind === "html" ? "\u6837\u5F0F\u5199\u5728\u9875\u9762\u7684 <style> \u91CC" : "\u6837\u5F0F\u5199\u5728 <style scoped> \u91CC") + "\uFF0C\u4E0D\u5199\u884C\u5185 style\uFF1B\u6392\u5E03\u7528 flex / grid / \u6587\u6863\u6D41\uFF0C\u53EA\u6709\u88C5\u9970\u56FE\u5C42\u3001\u60AC\u6D6E\u4EF6\u4E0E\u771F\u6B63\u91CD\u53E0\u7684\u5143\u7D20\u624D\u5B9A\u4F4D\uFF1B\u6587\u5B57\u4E0D\u5199\u5BBD\u9AD8\uFF0C\u968F\u5185\u5BB9\u7684\u5BB9\u5668\u4E0D\u5199\u9AD8\u5EA6" + (input.plain ? "" : "\uFF1B\u6709\u5BF9\u5E94 Reborn \u7EC4\u4EF6\u7684\u63A7\u4EF6\u7528\u7EC4\u4EF6"),
+    unit: kind === "html" ? "px\uFF08\u5355\u9875 HTML \u4E0D\u7ECF\u8FC7\u6784\u5EFA\uFF0C\u6309\u7A3F\u9762\u50CF\u7D20\u539F\u6837\u5199" + (narrow ? "\uFF1B\u89C6\u53E3\u5BBD\u5EA6\u5B9A\u6210\u8BBE\u8BA1\u7A3F\u7684 " + input.unit.designWidth + "px\uFF0C\u624B\u673A\u4E0A\u6574\u9875\u7B49\u6BD4\u7F29\u653E" : "\uFF0C\u4E0D\u505A\u6574\u9875\u7F29\u653E") + "\uFF09" : input.unit.unit === "rpx" ? "rpx\uFF08\u79FB\u52A8\u7AEF\u7A3F\uFF0C\u968F\u5C4F\u5E55\u5BBD\u5EA6\u7B49\u6BD4\u7F29\u653E" + (input.unit.designWidth ? "\uFF1B\u8BBE\u8BA1\u7A3F\u5BBD " + input.unit.designWidth + "px" + (input.unit.factor && input.unit.factor !== 1 ? "\uFF0C\u7A3F\u9762 1px = " + input.unit.factor + "rpx" : "") : "") + "\uFF09" : "px\uFF08\u6309\u7A3F\u9762\u50CF\u7D20\u539F\u6837\u5199\uFF0C\u4E0D\u505A\u6574\u9875\u7F29\u653E\uFF09",
+    unitProposed: input.unit.proposed && kind !== "html",
+    ...stack ? { stack, ...others.length ? { stackChoices: others } : {} } : {},
     ...input.rules ? { rules: input.rules } : {}
   };
   const lines = ["## \u8FD8\u539F\u65B9\u6848\uFF08\u8BF7\u786E\u8BA4\uFF09", "", "### \u4E00\u3001\u5E03\u5C40"];
@@ -279,17 +299,21 @@ function restoreBrief(input) {
     lines.push("", ...plan.outline.map((line) => line.replace(/^ {2}/, "")), "", "\u5B8C\u6574\u65B9\u6848 `" + plan.path + "`\uFF0C\u7EBF\u6846\u9884\u89C8 `" + plan.preview + "`" + (plan.skeleton ? "\uFF0C\u9875\u9762\u9AA8\u67B6 `" + plan.skeleton + "`" : "") + "\u3002");
     if (plan.skeletonCensus) lines.push("\u9AA8\u67B6\u91CC\u5171 " + plan.skeletonCensus.elements + " \u4E2A\u5143\u7D20\uFF0C\u5176\u4E2D " + plan.skeletonCensus.absolute + " \u4E2A\u5B9A\u4F4D\uFF08\u88C5\u9970\u56FE\u5C42\u3001\u60AC\u6D6E\u4EF6\u3001\u53E0\u653E\u7684\u56FE\u5F62\uFF09\uFF0C" + plan.skeletonCensus.fixedHeight + " \u4E2A\u975E\u56FE\u7247\u5143\u7D20\u5199\u4E86\u9AD8\u5EA6\u3002");
   } else lines.push("", "\u8FD9\u6B21\u6CA1\u6709\u8BFB\u5230\u6574\u4EFD\u8BBE\u8BA1\u6570\u636E\uFF08\u9700\u8981\u5728\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u8BBE\u7F6E\u91CC\u586B MasterGo \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\uFF09\uFF0C\u6240\u4EE5\u6CA1\u6709\u5E03\u5C40\u65B9\u6848\u4E0E\u9875\u9762\u9AA8\u67B6\uFF1A\u6392\u5E03\u7531\u5B9E\u73B0\u65F6\u6309\u89C4\u683C\u8868\u81EA\u884C\u5224\u65AD\uFF0C\u9ED8\u8BA4\u7528\u6587\u6863\u6D41\u3002");
-  lines.push("", "### \u4E8C\u3001\u5207\u56FE", "", "\u76F4\u63A5\u7528\u56FE\u7684\u8282\u70B9\u5171 " + list3.rows.length + " \u4E2A\uFF1A\u8282\u70B9\u6574\u56FE " + count("whole") + "\u3001\u4F4D\u56FE " + count("bitmap") + "\u3001\u56FE\u5F62 " + count("vector") + (manifest.slices?.path ? "\uFF0C\u6E05\u5355\u5728 `" + manifest.slices.path + "`\u3002" : "\u3002"));
+  lines.push("", "### \u4E8C\u3001\u5207\u56FE", "", "\u76F4\u63A5\u7528\u56FE\u7684\u8282\u70B9\u5171 " + new Set(list3.rows.map((row) => row.nodeId)).size + " \u4E2A\uFF1A\u8282\u70B9\u6574\u56FE " + count("whole") + "\u3001\u4F4D\u56FE " + count("bitmap") + "\u3001\u56FE\u5F62 " + count("vector") + (count("background") ? "\u3001\u80CC\u666F\u5207\u56FE " + count("background") + " \u5F20" : "") + (manifest.slices?.path ? "\uFF0C\u6E05\u5355\u5728 `" + manifest.slices.path + "`\u3002" : "\u3002"));
   if (list3.pending.length) lines.push("\u8FD8\u7F3A " + list3.pending.length + " \u5F20\uFF1A" + list3.pending.slice(0, 6).map((item) => item.name + "\uFF08" + item.nodeId + "\uFF09").join("\u3001") + (list3.pending.length > 6 ? " \u7B49" : "") + "\u2014\u2014\u9700\u8981\u8865\u56FE\uFF0C\u6216\u8BF4\u660E\u7528 CSS \u8FD1\u4F3C\u3002");
   if (list3.fonts.length) lines.push("\u7A3F\u9762\u5B57\u4F53 " + list3.fonts.join("\u3001") + " \u9879\u76EE\u91CC\u6CA1\u6709\uFF1A\u56FA\u5B9A\u6807\u9898\u6309\u6574\u56FE\u5904\u7406\uFF0C\u5176\u4F59\u6587\u5B57\u5B57\u4F53\u56DE\u843D\u3002");
   if (plan?.skeleton && input.plain) lines.push("\u786E\u8BA4\u540E\u5DE5\u4F5C\u5BA4\u4F1A\u628A\u7528\u5230\u7684\u5207\u56FE\u590D\u5236\u8FDB\u9879\u76EE\u7684\u9759\u6001\u8D44\u6E90\u76EE\u5F55\uFF08" + ("@dcloudio/uni-app" in input.project.dependencies ? "static" : "public") + "/design/" + manifest.root.nodeId.replace(/[^A-Za-z0-9]+/g, "-") + "/\uFF09\uFF0C\u5E76\u628A\u9AA8\u67B6\u91CC\u7684\u56FE\u7247\u5730\u5740\u6539\u597D\u3002");
-  lines.push("\u8BBE\u8BA1\u7A3F\u4E4B\u5916\u53E6\u6709\u5207\u56FE\u65F6\uFF0C\u8BF7\u628A\u5207\u56FE\u6240\u5728\u56FE\u5C42\u7684\u94FE\u63A5\u6216\u6587\u4EF6\u544A\u8BC9\u6211\uFF0C\u5E76\u8BF4\u660E\u5404\u81EA\u5BF9\u5E94\u54EA\u4E00\u5757\u3002");
-  lines.push("", "### \u4E09\u3001\u6846\u67B6\u4E0E\u5199\u6CD5", "", "- \u6846\u67B6\uFF1A" + conventions.framework, "- \u7EC4\u4EF6\uFF1A" + conventions.components, "- \u6837\u5F0F\uFF1A" + conventions.styles, "- \u5355\u4F4D\uFF1A" + conventions.unit + (conventions.unitProposed ? "\u2014\u2014\u8FD9\u662F\u6309\u8BBE\u8BA1\u7A3F\u5BBD\u5EA6\u7ED9\u7684\u5EFA\u8BAE\uFF0C\u8BF7\u786E\u8BA4\u6216\u6539\u6210 " + (input.unit.unit === "rpx" ? "px" : "rpx") : ""));
+  const external = manifest.externalSlices ?? [];
+  if (external.length) lines.push("", "\u8BBE\u8BA1\u7A3F\u5916\u7684\u5207\u56FE\uFF08\u6309\u9700\u6C42\u91CC\u5199\u7684\u5BF9\u5E94\u5173\u7CFB\uFF09\uFF1A", ...list3.external, "\u5BF9\u5E94\u9519\u4E86\u76F4\u63A5\u8BF4\uFF0C\u6216\u628A\u90A3\u4E00\u884C\u6539\u4E86\u91CD\u53D1\u3002");
+  lines.push("", (external.length ? "\u8FD8\u6709\u522B\u7684" : "\u8BBE\u8BA1\u7A3F\u4E4B\u5916\u53E6\u6709") + "\u5207\u56FE\uFF08\u6446\u5728\u753B\u677F\u5916\u9762\u7684\uFF0C\u6216\u5355\u72EC\u53D1\u7684\u6587\u4EF6\uFF09\u65F6\uFF0C\u4E00\u884C\u4E00\u6761\u544A\u8BC9\u6211\u5B83\u5BF9\u5E94\u7A3F\u9762\u7684\u54EA\u4E2A\u8282\u70B9\uFF1A", "- `\u5207\u56FE <\u7A3F\u9762\u8282\u70B9\u540D\u6216\u8282\u70B9 ID>\uFF1A<\u6765\u6E90>`\u2014\u2014\u6574\u4E2A\u8282\u70B9\u6362\u6210\u8FD9\u5F20\u56FE\uFF1B", "- `\u5207\u56FE <\u7A3F\u9762\u8282\u70B9> \u80CC\u666F\uFF1A<\u6765\u6E90>`\u2014\u2014\u53EA\u5F53\u80CC\u666F\uFF0C\u91CC\u9762\u7684\u5185\u5BB9\u7167\u5E38\u6392\uFF1B\u4E0A\u3001\u4E2D\u3001\u4E0B\u4E09\u6BB5\u7684\u80CC\u666F\u4F9D\u6B21\u5199\u4E09\u4E2A\u6765\u6E90\uFF08\u4E2D\u95F4\u4E00\u6BB5\u4F1A\u968F\u5185\u5BB9\u62C9\u4F38\uFF09\u3002", "\u6765\u6E90\u5199\u5207\u56FE\u56FE\u5C42\u7684 MasterGo \u94FE\u63A5\u3001\u540C\u4E00\u9875\u91CC\u7684\u8282\u70B9 ID\uFF0C\u6216\u9879\u76EE\u91CC\u7684\u56FE\u7247\u8DEF\u5F84\u3002");
+  lines.push("", "### \u4E09\u3001\u6846\u67B6\u4E0E\u5199\u6CD5", "", ...stack ? ["- \u6280\u672F\u6808\uFF1A" + stack.label + (others.length ? "\u2014\u2014\u53EF\u4EE5\u6539\u6210 " + others.join("\u3001") + "\uFF08\u56DE\u590D\u91CC\u8BF4\u4E00\u58F0\uFF0C\u5982\u300C\u6280\u672F\u6808\u7528 " + others[0] + "\u300D\uFF09" : "")] : [], "- \u6846\u67B6\uFF1A" + conventions.framework, "- \u7EC4\u4EF6\uFF1A" + conventions.components, "- \u6837\u5F0F\uFF1A" + conventions.styles, "- \u5355\u4F4D\uFF1A" + conventions.unit + (conventions.unitProposed ? "\u2014\u2014\u8FD9\u662F\u6309\u8BBE\u8BA1\u7A3F\u5BBD\u5EA6\u7ED9\u7684\u5EFA\u8BAE\uFF0C\u8BF7\u786E\u8BA4\u6216\u6539\u6210 " + (input.unit.unit === "rpx" ? "px" : "rpx") : ""));
+  if (stack && stack.styles === "css" && kind !== "html") lines.push("- \u7C7B\u540D\uFF1A\u9AA8\u67B6\u91CC\u7684\u7C7B\u540D\u662F\u6309\u5143\u7D20\u79CD\u7C7B\u8D77\u7684\uFF08box \u5BB9\u5668\u3001text \u6587\u5B57\u3001pic \u56FE\u7247\u52A0\u5E8F\u53F7\uFF09\uFF0C\u62C6\u7EC4\u4EF6\u65F6\u53EF\u4EE5\u6362\u6210\u6709\u610F\u4E49\u7684\u540D\u5B57");
+  if (kind === "uniapp") lines.push("- \u5C0F\u7A0B\u5E8F\uFF1A\u6837\u5F0F\u8868\u91CC\u7684\u672C\u5730\u80CC\u666F\u56FE\u53EA\u6709 40KB \u4EE5\u5185\u7684\u4F1A\u88AB uni-app \u8F6C\u6210 base64\uFF0C\u66F4\u5927\u7684\u80CC\u666F\u5207\u56FE\u5728\u5C0F\u7A0B\u5E8F\u7AEF\u663E\u793A\u4E0D\u51FA\u6765\uFF0C\u8981\u653E\u5230\u670D\u52A1\u5668\u4E0A\u6539\u7528\u7F51\u7EDC\u5730\u5740\uFF08\u53EA\u53D1 H5 \u4E0D\u53D7\u5F71\u54CD\uFF09");
   if (conventions.rules) lines.push("- \u9879\u76EE\u89C4\u5219\uFF1A\u9075\u5B88 `" + conventions.rules + "`");
-  lines.push("", "\u4EE5\u4E0A\u6CA1\u6709\u95EE\u9898\u8BF7\u56DE\u590D\u300C\u786E\u8BA4\u300D\uFF1B\u8981\u8C03\u6574\u54EA\u4E00\u9879\u76F4\u63A5\u8BF4\uFF08\u4F8B\u5982\u300C\u5355\u4F4D\u7528 px\u300D\u300C\u5956\u54C1\u533A\u4E0D\u8981\u62C6\u7EC4\u4EF6\u300D\u300C\u6807\u9898\u7528\u6587\u5B57\u4E0D\u7528\u6574\u56FE\u300D\uFF09\u3002");
+  lines.push("", "\u4EE5\u4E0A\u6CA1\u6709\u95EE\u9898\u8BF7\u56DE\u590D\u300C\u786E\u8BA4\u300D\uFF1B\u8981\u8C03\u6574\u54EA\u4E00\u9879\u76F4\u63A5\u8BF4\uFF08\u4F8B\u5982\u300C\u5355\u4F4D\u7528 px\u300D\u300C\u5956\u54C1\u533A\u4E0D\u8981\u62C6\u7EC4\u4EF6\u300D\u300C\u6807\u9898\u7528\u6587\u5B57\u4E0D\u7528\u6574\u56FE\u300D" + (others.length ? "\u300C\u6280\u672F\u6808\u7528 " + others[0] + "\u300D" : "") + "\uFF09\u3002");
   return {
     layout: { ...plan ? { plan: plan.path, preview: plan.preview, skeleton: plan.skeleton, census: plan.census } : {}, outline: plan?.outline ?? [] },
-    slices: { ...manifest.slices?.path ? { path: manifest.slices.path } : {}, whole: count("whole"), bitmap: count("bitmap"), vector: count("vector"), pending: list3.pending, fonts: list3.fonts },
+    slices: { ...manifest.slices?.path ? { path: manifest.slices.path } : {}, whole: count("whole"), bitmap: count("bitmap"), vector: count("vector"), pending: list3.pending, fonts: list3.fonts, ...external.length ? { external: { used: external.filter((slice) => slice.status === "ok").length, failed: external.filter((slice) => slice.status !== "ok").length, lines: list3.external } } : {} },
     conventions,
     markdown: lines.join("\n")
   };
@@ -300,347 +324,6 @@ var init_brief = __esm({
     "use strict";
     init_define_STUDIO_PROJECT();
     SLICES_PATH = "docs/design/slices.md";
-  }
-});
-
-// studios/design/src/measure.ts
-import { readdir as readdir2, stat as stat4 } from "node:fs/promises";
-import { createRequire } from "node:module";
-import { dirname as dirname3, join as join5 } from "node:path";
-import { pathToFileURL } from "node:url";
-async function exists2(path2) {
-  try {
-    return (await stat4(path2)).isFile();
-  } catch (error) {
-    return false;
-  }
-}
-function newest(names) {
-  const parse = (name3) => {
-    const version = /@(\d+)\.(\d+)\.(\d+)(-[^_]+)?/.exec(name3);
-    return version ? { pre: version[4] ? 1 : 0, parts: [Number(version[1]), Number(version[2]), Number(version[3])] } : void 0;
-  };
-  return names.filter(parse).sort((a, b) => {
-    const x = parse(a), y = parse(b);
-    if (x.pre !== y.pre) return x.pre - y.pre;
-    for (let i2 = 0; i2 < 3; i2 += 1) if (x.parts[i2] !== y.parts[i2]) return y.parts[i2] - x.parts[i2];
-    return 0;
-  })[0];
-}
-async function locatePlaywright(options) {
-  if (options.explicit) return await exists2(options.explicit) ? options.explicit : void 0;
-  const roots = [...new Set(options.roots.filter(Boolean))];
-  for (const root of roots) {
-    const require2 = createRequire(join5(root, "noop.js"));
-    for (const name3 of ["playwright", "playwright-core"]) {
-      try {
-        const entry = require2.resolve(name3);
-        if (await exists2(entry)) return entry;
-      } catch (error) {
-      }
-    }
-  }
-  for (const root of roots) {
-    let dir = root;
-    for (let depth2 = 0; depth2 < 8; depth2 += 1) {
-      for (const name3 of ["playwright", "playwright-core"]) {
-        const direct = join5(dir, "node_modules", name3, "index.js");
-        if (await exists2(direct)) return direct;
-        const store = join5(dir, "node_modules", ".pnpm");
-        let entries = [];
-        try {
-          entries = (await readdir2(store)).filter((entry) => entry.startsWith(name3 + "@"));
-        } catch (error) {
-          entries = [];
-        }
-        const best = newest(entries);
-        if (best) {
-          const entry = join5(store, best, "node_modules", name3, "index.js");
-          if (await exists2(entry)) return entry;
-        }
-      }
-      const parent = dirname3(dir);
-      if (parent === dir) break;
-      dir = parent;
-    }
-  }
-  return void 0;
-}
-async function loadChromium(module2) {
-  const loaded = await import(pathToFileURL(module2).href);
-  const chromium = loaded.chromium ?? loaded.default?.chromium;
-  if (!chromium) throw new Error("Playwright \u6A21\u5757\u6CA1\u6709 chromium \u5165\u53E3\uFF1A" + module2);
-  return chromium;
-}
-function collect(input) {
-  const out2 = {};
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 1;
-  const context2 = canvas.getContext("2d", { willReadFrequently: true });
-  const converted = /* @__PURE__ */ new Map();
-  const fonts = /* @__PURE__ */ new Map();
-  const convert = {
-    /**
-     * 字体是不是真的可用：只看样式里写没写不够，没安装的字体浏览器会悄悄回落，文字宽度就变了。
-     * 拿它配两种兜底字体各量一次，和单用兜底字体量出来的一样宽，就是没有这个字体。
-     */
-    fontMissing(families) {
-      const first = (families.split(",")[0] ?? "").trim().replace(/^["']|["']$/g, "");
-      if (!context2 || !first || /^(?:serif|sans-serif|monospace|system-ui|ui-sans-serif|ui-serif|ui-monospace|cursive|fantasy|inherit|initial|-apple-system|blinkmacsystemfont)$/i.test(first)) return false;
-      const known = fonts.get(first);
-      if (known !== void 0) return known;
-      const sample = "mmmmmmmmlli \u6C38\u6771\u570B 0123456789";
-      const widths = ["monospace", "serif"].map((base) => {
-        context2.font = '72px "' + first + '", ' + base;
-        const own = context2.measureText(sample).width;
-        context2.font = "72px " + base;
-        return own === context2.measureText(sample).width;
-      });
-      const missing = widths.every(Boolean);
-      fonts.set(first, missing);
-      return missing;
-    },
-    rgb(value) {
-      if (!context2 || !value || /^(?:rgba?\(|#)/.test(value)) return value;
-      const known = converted.get(value);
-      if (known !== void 0) return known;
-      const sentinel = "#010203";
-      context2.fillStyle = sentinel;
-      context2.fillStyle = value;
-      let result = value;
-      if (context2.fillStyle !== sentinel) {
-        context2.clearRect(0, 0, 1, 1);
-        context2.fillRect(0, 0, 1, 1);
-        const data = context2.getImageData(0, 0, 1, 1).data;
-        result = data[3] === 255 ? "rgb(" + data[0] + ", " + data[1] + ", " + data[2] + ")" : "rgba(" + data[0] + ", " + data[1] + ", " + data[2] + ", " + Math.round(data[3] / 255 * 1e3) / 1e3 + ")";
-      }
-      converted.set(value, result);
-      return result;
-    },
-    /** 阴影、渐变里嵌着的颜色函数逐个换算。 */
-    colors(value) {
-      return value.replace(/(?:oklch|oklab|lch|lab|hsla?|hwb|color|color-mix)\((?:[^()]|\([^()]*\))*\)/g, (match) => convert.rgb(match));
-    },
-    /** 元素没被带 overflow 的祖先裁掉的面积占比（0–1）：文字换行后被胶囊裁掉一行、定位偏出容器都会小于 1。 */
-    visible(element, rect) {
-      const area2 = rect.width * rect.height;
-      if (!area2) return 0;
-      let left = rect.left, top = rect.top, right = rect.right, bottom = rect.bottom;
-      for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-        const style = getComputedStyle(parent);
-        if (style.overflowX === "visible" && style.overflowY === "visible") continue;
-        const box = parent.getBoundingClientRect();
-        if (style.overflowX !== "visible") {
-          left = Math.max(left, box.left);
-          right = Math.min(right, box.right);
-        }
-        if (style.overflowY !== "visible") {
-          top = Math.max(top, box.top);
-          bottom = Math.min(bottom, box.bottom);
-        }
-      }
-      return Math.max(0, right - left) * Math.max(0, bottom - top) / area2;
-    }
-  };
-  for (const id of input.ids) {
-    const element = document.querySelector("[" + input.attribute + '="' + CSS.escape(id) + '"]');
-    if (!(element instanceof HTMLElement || element instanceof SVGElement)) continue;
-    const rect = element.getBoundingClientRect(), style = getComputedStyle(element);
-    const own = element instanceof HTMLElement ? element.innerText : element.textContent ?? "";
-    out2[id] = {
-      rect: { x: rect.left + window.scrollX, y: rect.top + window.scrollY, width: rect.width, height: rect.height },
-      scrollWidth: element.scrollWidth,
-      scrollHeight: element.scrollHeight,
-      // 直接带文字的元素：样式里的首选字体本机没有时记一笔。
-      ...[...element.childNodes].some((child) => child.nodeType === 3 && !!child.textContent?.trim()) && convert.fontMissing(style.fontFamily) ? { fontMissing: true } : {},
-      // 可见性：被隐藏（hidden 属性、display: none、visibility: hidden），或被祖先裁掉一部分。
-      ...style.display === "none" || style.visibility === "hidden" || element.closest("[hidden]") ? { hidden: true } : {},
-      visibleRatio: Math.round(convert.visible(element, rect) * 100) / 100,
-      // RebornImage 的 data-design 落在根 div 上，真正的图片是它的直接子 img：一并取原图尺寸与 object-fit。
-      ...(() => {
-        const image = element instanceof HTMLImageElement ? element : element.querySelector(":scope > img");
-        if (!(image instanceof HTMLImageElement)) return {};
-        const own2 = image.getBoundingClientRect();
-        return { image: { src: image.currentSrc || image.src, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight, objectFit: getComputedStyle(image).objectFit, width: own2.width, height: own2.height } };
-      })(),
-      ...element.tagName !== "IMG" && element.querySelector(":scope > img.peer") ? { rebornImage: true } : {},
-      // 整个元素就是一张图：它自己是 img，或只包着一个 img、没有别的内容。用节点整图实现的节点，里面的子节点在页面上本来就不存在。
-      ...element.tagName === "IMG" || element.childElementCount === 1 && element.firstElementChild instanceof HTMLImageElement && !(element.textContent ?? "").trim() ? { wholeImage: true } : {},
-      text: own.replace(/\s+/g, " ").trim().slice(0, 200),
-      // 定位基准：最近的已定位祖先上的节点标记（没有标记记空串）。
-      ...element instanceof HTMLElement && element.offsetParent ? { offsetParent: element.offsetParent.getAttribute(input.attribute) ?? "" } : {},
-      styles: {
-        fontSize: style.fontSize,
-        lineHeight: style.lineHeight,
-        fontWeight: style.fontWeight,
-        fontFamily: style.fontFamily,
-        color: convert.rgb(style.color),
-        backgroundColor: convert.rgb(style.backgroundColor),
-        radius: [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius],
-        borderWidth: style.borderTopWidth,
-        borderStyle: style.borderTopStyle,
-        borderColor: convert.rgb(style.borderTopColor),
-        padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
-        opacity: style.opacity,
-        boxShadow: convert.colors(style.boxShadow),
-        backgroundImage: convert.colors(style.backgroundImage),
-        textOverflow: style.textOverflow,
-        whiteSpace: style.whiteSpace,
-        lineClamp: style.webkitLineClamp || "none",
-        textStrokeWidth: style.webkitTextStrokeWidth || "0px",
-        textStrokeColor: convert.rgb(style.webkitTextStrokeColor || ""),
-        filter: style.filter,
-        display: style.display,
-        position: style.position,
-        flexDirection: style.flexDirection,
-        rowGap: style.rowGap,
-        columnGap: style.columnGap
-      }
-    };
-  }
-  return out2;
-}
-async function scrollThrough() {
-  const step = Math.max(400, window.innerHeight);
-  for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
-    window.scrollTo(0, y);
-    await new Promise((resolve9) => setTimeout(resolve9, 60));
-  }
-  window.scrollTo(0, 0);
-  await document.fonts?.ready;
-}
-function resetScroll() {
-  for (const element of document.querySelectorAll("*")) if (element.scrollTop || element.scrollLeft) {
-    element.scrollTop = 0;
-    element.scrollLeft = 0;
-  }
-  window.scrollTo(0, 0);
-}
-function contentWidth() {
-  return Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth ?? 0);
-}
-function playwrightMeasurer(options) {
-  const timeout = options.timeoutMs ?? 6e4;
-  return async (job) => {
-    const chromium = await loadChromium(options.module);
-    const browser = await chromium.launch({ headless: true });
-    const abort2 = () => {
-      void browser.close();
-    };
-    options.signal?.addEventListener("abort", abort2, { once: true });
-    const warnings = [];
-    try {
-      const context2 = await browser.newContext({ viewport: { width: job.width, height: job.height }, deviceScaleFactor: 1, reducedMotion: "reduce", locale: "zh-CN" });
-      const page = await context2.newPage();
-      page.setDefaultTimeout(timeout);
-      await page.goto(job.url, { waitUntil: "networkidle" });
-      await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }" });
-      await page.evaluate(scrollThrough);
-      await page.waitForTimeout(300);
-      const design = await context2.newPage();
-      design.setDefaultTimeout(timeout);
-      const blocks = [];
-      const measured = /* @__PURE__ */ new Map();
-      for (const block of job.blocks) {
-        options.signal?.throwIfAborted();
-        measured.set(block.nodeId, await page.evaluate(collect, { attribute: "data-design", ids: block.ids }));
-      }
-      let pageShot;
-      if (job.pageShot) {
-        try {
-          options.signal?.throwIfAborted();
-          await page.evaluate(resetScroll);
-          const root = (await page.evaluate(collect, { attribute: "data-design", ids: [job.pageShot.rootId] }))[job.pageShot.rootId];
-          pageShot = { image: await page.screenshot({ type: "png", fullPage: true, animations: "disabled", caret: "hide", scale: "css", timeout }), ...root ? { root: root.rect } : {} };
-          if (job.pageShot.referenceHtml) {
-            try {
-              await design.setViewportSize({ width: job.width, height: job.height });
-              await design.goto(pathToFileURL(job.pageShot.referenceHtml).href, { waitUntil: "load" });
-              await design.evaluate(scrollThrough);
-              await design.evaluate(resetScroll);
-              const frame = await design.evaluate((id) => {
-                const element = [...document.querySelectorAll("[data-design]")].find((item) => item.getAttribute("data-design") === id);
-                if (!element) return void 0;
-                const rect = element.getBoundingClientRect();
-                return { x: rect.left + window.scrollX, y: rect.top + window.scrollY, width: rect.width, height: rect.height };
-              }, job.pageShot.rootId);
-              const clip3 = frame && frame.width >= 1 && frame.height >= 1 ? { x: Math.max(0, Math.round(frame.x)), y: Math.max(0, Math.round(frame.y)), width: Math.round(frame.width), height: Math.round(frame.height) } : void 0;
-              pageShot.reference = await design.screenshot({ type: "png", fullPage: true, ...clip3 ? { clip: clip3 } : {}, animations: "disabled", caret: "hide", scale: "css", timeout });
-            } catch (error) {
-              warnings.push("\u515C\u5E95\u53C2\u8003\u9875\u622A\u56FE\u5931\u8D25\uFF0C\u8FD9\u6B21\u6CA1\u6709\u5E76\u6392\u5BF9\u6BD4\u56FE\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 200));
-            }
-          }
-        } catch (error) {
-          warnings.push("\u6574\u9875\u622A\u56FE\u5931\u8D25\uFF0C\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u6CA1\u6709\u505A\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 200));
-        }
-      }
-      for (const block of job.blocks) {
-        options.signal?.throwIfAborted();
-        const nodes = measured.get(block.nodeId);
-        let screenshot;
-        if (nodes[block.nodeId] && !nodes[block.nodeId].hidden && nodes[block.nodeId].rect.width > 0 && nodes[block.nodeId].rect.height > 0) {
-          try {
-            screenshot = await page.locator('[data-design="' + block.nodeId.replace(/"/g, '\\"') + '"]').first().screenshot({ type: "png", animations: "disabled", scale: "css", caret: "hide", timeout });
-          } catch (error) {
-            warnings.push(block.nodeId + "\uFF1A\u533A\u5757\u622A\u56FE\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)));
-          }
-        }
-        let designNodes;
-        if (block.exportHtml) {
-          try {
-            await design.setViewportSize({ width: Math.max(1, block.width ?? job.width), height: job.height });
-            await design.goto(pathToFileURL(block.exportHtml).href, { waitUntil: "load" });
-            await design.addStyleTag({ content: "img { display: block; }" });
-            await design.evaluate(scrollThrough);
-            designNodes = await design.evaluate(collect, { attribute: "data-node-id", ids: block.ids });
-          } catch (error) {
-            warnings.push(block.nodeId + "\uFF1A\u5BFC\u51FA HTML \u6E32\u67D3\u5931\u8D25\uFF0C\u4F4D\u7F6E\u53EA\u6309\u89C4\u683C\u8868\u6BD4\u5BF9\uFF1A" + (error instanceof Error ? error.message : String(error)));
-          }
-        }
-        blocks.push({ nodeId: block.nodeId, nodes, design: designNodes, screenshot });
-      }
-      let layout;
-      if (job.page) {
-        try {
-          options.signal?.throwIfAborted();
-          const rendered = {};
-          for (const block of blocks) {
-            const rect = block.design?.[block.nodeId]?.rect;
-            if (rect) rendered[block.nodeId] = { width: rect.width, height: rect.height };
-          }
-          await design.setViewportSize({ width: job.width, height: job.height });
-          await design.setContent(job.page.build(rendered), { waitUntil: "load" });
-          await page.evaluate(resetScroll);
-          layout = { design: await design.evaluate(collect, { attribute: "data-node-id", ids: job.page.ids }), root: (await page.evaluate(collect, { attribute: "data-design", ids: [job.page.rootId] }))[job.page.rootId] };
-        } catch (error) {
-          warnings.push("\u6574\u9875\u4F4D\u7F6E\u6CA1\u6709\u6BD4\u5BF9\uFF1A\u9AA8\u67B6\u9875\u6E32\u67D3\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)));
-        }
-      }
-      let narrow;
-      if (job.narrow) {
-        try {
-          options.signal?.throwIfAborted();
-          await page.setViewportSize({ width: job.narrow.width, height: job.height });
-          await page.evaluate(scrollThrough);
-          await page.evaluate(resetScroll);
-          await page.waitForTimeout(300);
-          narrow = { width: job.narrow.width, nodes: await page.evaluate(collect, { attribute: "data-design", ids: job.narrow.ids }), documentWidth: await page.evaluate(contentWidth) };
-        } catch (error) {
-          warnings.push("\u5C0F\u5C4F\u590D\u6D4B\u6CA1\u6709\u5B8C\u6210\uFF1A" + (error instanceof Error ? error.message : String(error)));
-        }
-      }
-      return { blocks, warnings, ...layout ? { page: layout } : {}, ...narrow ? { narrow } : {}, ...pageShot ? { pageShot } : {} };
-    } finally {
-      options.signal?.removeEventListener("abort", abort2);
-      await browser.close().catch(() => {
-      });
-    }
-  };
-}
-var init_measure = __esm({
-  "studios/design/src/measure.ts"() {
-    "use strict";
-    init_define_STUDIO_PROJECT();
   }
 });
 
@@ -906,6 +589,1326 @@ var init_layoutPlan = __esm({
   }
 });
 
+// studios/design/src/layoutDocument.ts
+function planOf(node) {
+  if (leafKinds.has(node.kind) || !node.children?.length || distorted(node) || !textual2(node)) return { mode: "leaf" };
+  if (node.flex) return { mode: "flex" };
+  const hint = inferLayout(node);
+  return hint ? { mode: hint.mode, hint } : { mode: "overlay" };
+}
+function settle(node) {
+  if (settled.has(node)) return;
+  settled.add(node);
+  const info2 = node.flex;
+  if (!info2 || !node.children?.length || node.rotate || node.approximate || info2.flexWrap) return;
+  const column = info2.flexDirection === "column", flow = node.children.filter((child) => !floatingInFlex(node.children ?? [], (item) => item.box, node.box).has(child));
+  const start2 = (target, main) => main === column ? target.box.y : target.box.x, size = (target, main) => main === column ? target.box.height : target.box.width;
+  const end = (target, main) => start2(target, main) + size(target, main);
+  if (info2.mainSizing !== "fixed" && flow.some((child) => end(child, true) > end(node, true) + 1.5)) {
+    loose.add(node);
+    for (const child of flow) if (end(child, true) > end(node, true) + 1.5 && child.children?.length) unsettled.add(child);
+  }
+  for (const child of flow) {
+    if (!child.children?.length || size(child, false) <= size(node, false) + 1.5) continue;
+    if (leaves(child).every((leaf) => start2(leaf, false) >= start2(node, false) - 4 && end(leaf, false) <= end(node, false) + 4)) (column ? overwide : overtall).add(child);
+  }
+}
+function layoutOutline(root, names = /* @__PURE__ */ new Map()) {
+  const lines = [], expanded = /* @__PURE__ */ new Map(), byId = /* @__PURE__ */ new Map();
+  const index = (node) => {
+    byId.set(node.id, node);
+    for (const child of node.children ?? []) index(child);
+  };
+  index(root);
+  const describe = (node, depth2, placement) => {
+    const pad = "  ".repeat(depth2), plan = planOf(node), head = pad + "- " + (placement ? placement + " " : "") + label(node, names) + " " + sizeOf(node);
+    if (plan.mode === "leaf") {
+      lines.push(head + (node.kind === "text" ? "" : " \xB7 " + (node.kind === "vector" ? "\u56FE\u5F62" : node.kind === "image" ? "\u4F4D\u56FE" : !node.children?.length ? "\u8272\u5757" : textual2(node) ? "\u7F29\u653E\u8FC7\u7684\u5B9E\u4F8B\uFF08\u5185\u90E8\u5750\u6807\u4E0E\u5916\u6846\u4E0D\u6210\u6BD4\u4F8B\uFF09\uFF1A\u6574\u4F53\u5F53\u4E00\u5E45\u56FE\uFF0C\u7528\u8282\u70B9\u6574\u56FE" : "\u56FE\u5F62\u7EC4\uFF08" + node.children.length + " \u5C42\uFF0C\u4E0D\u542B\u6587\u5B57\uFF1A\u6574\u7EC4\u5F53\u4E00\u5E45\u56FE\u6446\u653E\uFF09")));
+      return;
+    }
+    if (node.kind === "instance" && node.component?.id) {
+      const first = expanded.get(node.component.id);
+      if (first && first !== node.id) {
+        lines.push(head + " \xB7 \u7ED3\u6784\u540C " + first + "\uFF0C\u53EA\u6709\u6587\u5B57\u4E0D\u540C");
+        return;
+      }
+      expanded.set(node.component.id, node.id);
+    }
+    const children = node.children ?? [];
+    const absolute = (child, frame = node.box) => {
+      const edge = edgeAnchor(child.box, frame);
+      return "\u3014\u7EDD\u5BF9\u5B9A\u4F4D " + (edge.byRight ? "right " + round12(edge.right) : "left " + round12(edge.left)) + " " + (edge.byBottom ? "bottom " + round12(edge.bottom) : "top " + round12(edge.top)) + "\u3015";
+    };
+    const trusted = boxLoose(node) ? { ...node.box, width: 0, height: 0 } : boxOvertall(node) ? { ...node.box, height: 0 } : node.box;
+    if (plan.mode === "flex") {
+      const flex = flexOf(node);
+      const grid = gridOfFlex(node);
+      if (grid) {
+        lines.push(head + " \u2192 **grid " + grid.columns + " \u5217**\uFF0C\u5217\u8DDD " + grid.columnGap + "\uFF0C\u884C\u8DDD " + grid.rowGap + (flex.padding ? "\uFF0Cpadding " + flex.padding : "") + "\uFF08\u7A3F\u9762\u662F\u7EB5\u5411 flex \u5957 " + (node.children?.length ?? 0) + " \u884C\u6A2A\u5411 flex\uFF0C\u5404\u884C\u7B49\u5217\u5BF9\u9F50\uFF1A\u5199\u6210 grid\uFF0C\u5B50\u9879\u5E73\u94FA\uFF0C\u4E0D\u9700\u8981\u884C\u5BB9\u5668\uFF09");
+        for (const id of grid.items) describe(byId.get(id), depth2 + 1, "\u3014\u7F51\u683C\u9879\u3015");
+        return;
+      }
+      lines.push(head + " \u2192 **flex " + (flex.direction === "column" ? "\u7EB5\u5411" : "\u6A2A\u5411") + "**" + (flex.gap ? "\uFF0Cgap " + flex.gap : "") + (flex.padding ? "\uFF0Cpadding " + flex.padding : "") + (flex.justify ? "\uFF0C\u4E3B\u8F74 " + flex.justify : "") + (flex.align ? "\uFF0C\u4EA4\u53C9\u8F74 " + flex.align : "") + (flex.wrap ? "\uFF0C" + flex.wrap : "") + "\uFF08\u7A3F\u9762\u7684\u81EA\u52A8\u5E03\u5C40\uFF0C\u7167\u5199\uFF09");
+      for (const child of flexChildren(node)) describe(child, depth2 + 1, "");
+      for (const child of flexFloating(node)) describe(child, depth2 + 1, "\u3014\u60AC\u6D6E\xB7" + absolute(child, trusted).slice(1).replace("\u3015", "\uFF0C\u538B\u5728\u522B\u7684\u5B50\u9879\u4E0A\uFF0C\u4E0D\u53C2\u4E0E\u6392\u5E03\u3015"));
+      return;
+    }
+    const backgroundLine = (ids, indent, owner) => {
+      if (ids?.length) lines.push(indent + "- \u3014\u80CC\u666F\u3015" + ids.map((id) => label(byId.get(id), names)).join("\u3001") + "\uFF1A\u5199\u6210" + owner + "\u81EA\u5DF1\u7684 background\uFF08\u5E95\u8272\u6216\u5E95\u56FE\uFF0C\u591A\u5C42\u6309\u8FD9\u4E2A\u987A\u5E8F\u53E0\u6210\u591A\u91CD\u80CC\u666F\uFF09\uFF0C\u4E0D\u53E6\u8D77\u5143\u7D20\u3001\u4E0D\u5199\u5B9A\u4F4D");
+    };
+    if (plan.mode === "overlay" || !plan.hint) {
+      lines.push(head + " \u2192 **\u53E0\u653E**\uFF1A\u5BB9\u5668 relative \u5E76\u6309\u5C3A\u5BF8\u5B9A\u5BBD\u9AD8\uFF0C\u5B50\u9879\u7EDD\u5BF9\u5B9A\u4F4D");
+      backgroundLine(plan.hint?.backgrounds, pad + "  ", "\u8FD9\u4E2A\u5BB9\u5668");
+      for (const child of children) if (!plan.hint?.backgrounds?.includes(child.id)) describe(child, depth2 + 1, absolute(child));
+      return;
+    }
+    const hint = plan.hint;
+    lines.push(head + " \u2192 **" + (plan.mode === "grid" ? "grid " + hint.columns + " \u5217\uFF0C\u5217\u8DDD " + hint.columnGap + "\uFF0C\u884C\u8DDD " + hint.rowGap : plan.mode === "row" ? "\u4E00\u884C\uFF08flex \u6A2A\u5411\uFF09" : "\u6587\u6863\u6D41\uFF08\u81EA\u4E0A\u800C\u4E0B\uFF09") + "**\uFF0C\u9AD8\u5EA6\u7531\u5185\u5BB9\u6491\u5F00" + (hint.bottom ? "\uFF0C\u4E0B\u5185\u8FB9\u8DDD " + hint.bottom : ""));
+    backgroundLine(hint.backgrounds, pad + "  ", "\u8FD9\u4E2A\u5BB9\u5668");
+    for (const id of hint.layers ?? []) describe(byId.get(id), depth2 + 1, "\u3014\u56FE\u5C42\xB7" + absolute(byId.get(id)).slice(1));
+    const flowLines = (flow, gaps, centred, level, push2) => {
+      const indent = "  ".repeat(level);
+      for (const [order, item] of (flow ?? []).entries()) {
+        const gap = push2 === order ? "\u8D34\u5E95\uFF08margin-top: auto\uFF0C\u4ECE\u8FD9\u4E00\u9879\u8D77\u6CBF\u5E95\u90E8\u5F80\u4E0A\u6392\uFF09" : "\u4E0A\u95F4\u8DDD " + (gaps?.[order] ?? 0);
+        if (typeof item === "string") {
+          const child = byId.get(item);
+          describe(child, level, "\u3014\u6D41\u5F0F\uFF0C" + gap + "\uFF0C" + (centred ? "\u6C34\u5E73\u5C45\u4E2D" : "\u5DE6 " + round12(child.box.x - node.box.x)) + "\u3015");
+          continue;
+        }
+        if ("row" in item) {
+          lines.push(indent + "- \u3014\u4E00\u884C\u3015flex \u6A2A\u5411\uFF0C" + gap + "\uFF0C\u5DE6 " + item.left + "\uFF0C\u9879\u95F4\u8DDD " + (Array.isArray(item.gap) ? item.gap.join(" / ") : item.gap));
+          for (const id of item.row) describe(byId.get(id), level + 1, "");
+          continue;
+        }
+        const top = Math.min(...item.overlay.map((id) => byId.get(id).box.y));
+        lines.push(indent + "- \u3014\u53E0\u653E\u7EC4\u3015relative\u3001\u9AD8 " + item.height + "\uFF0C" + gap + "\uFF1A\u8FD9\u51E0\u9879\u4E92\u76F8\u91CD\u53E0\uFF0C\u5728\u7EC4\u91CC\u7EDD\u5BF9\u5B9A\u4F4D");
+        for (const id of item.overlay) {
+          const child = byId.get(id);
+          describe(child, level + 1, "\u3014\u7EDD\u5BF9\u5B9A\u4F4D left " + round12(child.box.x - node.box.x) + " top " + round12(child.box.y - top) + "\u3015");
+        }
+      }
+    };
+    if (hint.stage) {
+      const stage = hint.stage;
+      lines.push(pad + "  - \u3014\u4E3B\u89C6\u89C9\u3015\u5B9A\u9AD8\u76D2\u5B50\uFF1A\u9AD8 " + stage.height + "\uFF0C**flex \u7EB5\u5411**" + (stage.bottom ? "\uFF0C\u4E0B\u5185\u8FB9\u8DDD " + stage.bottom : "") + "\uFF1B\u5185\u5BB9\u7167\u5E38\u81EA\u4E0A\u800C\u4E0B\u6392\uFF0C" + (stage.push !== void 0 ? "\u4E2D\u95F4\u9694\u7740\u753B\u9762\u7684\u90A3\u4E00\u7EC4\u8D34\u5E95\uFF0C" : "") + "\u53EA\u6709\u8D34\u8FB9\u7684\u60AC\u6D6E\u4EF6\u7EDD\u5BF9\u5B9A\u4F4D");
+      backgroundLine(stage.backgrounds, pad + "    ", "\u8FD9\u4E2A\u76D2\u5B50");
+      for (const id of stage.layers ?? []) describe(byId.get(id), depth2 + 2, "\u3014\u56FE\u5C42\xB7" + absolute(byId.get(id)).slice(1));
+      flowLines(stage.flow, stage.gap, stage.align === "center", depth2 + 2, stage.push);
+      for (const id of stage.items) {
+        const child = byId.get(id), right = round12(node.box.x + node.box.width - child.box.x - child.box.width);
+        describe(child, depth2 + 2, "\u3014\u60AC\u6D6E\xB7\u7EDD\u5BF9\u5B9A\u4F4D " + (right <= child.box.x - node.box.x ? "right " + right : "left " + round12(child.box.x - node.box.x)) + " top " + round12(child.box.y - node.box.y) + "\u3015");
+      }
+    }
+    const pinnedLines = () => {
+      for (const id of hint.pinned ?? []) describe(byId.get(id), depth2 + 1, "\u3014\u9489\u4F4F\xB7" + absolute(byId.get(id)).slice(1));
+    };
+    if (plan.mode === "grid") {
+      for (const [order, id] of hint.flow.entries()) describe(byId.get(id), depth2 + 1, order === 0 ? "\u3014\u7F51\u683C\u9879\uFF0C\u6574\u4E2A\u7F51\u683C\u4E0A\u95F4\u8DDD " + (hint.gap?.[0] ?? 0) + "\u3001\u5DE6 " + hint.left + "\u3015" : "\u3014\u7F51\u683C\u9879\u3015");
+      pinnedLines();
+      return;
+    }
+    flowLines(hint.flow, hint.gap, hint.align === "center", depth2 + 1);
+    pinnedLines();
+  };
+  describe(root, 0, "");
+  return [
+    "# \u5E03\u5C40\u65B9\u6848",
+    "",
+    "\u5DE5\u4F5C\u5BA4\u8BFB\u5B8C\u8BBE\u8BA1\u7A3F\u540E\u7ED9\u51FA\u7684\u6392\u5E03\u65B9\u5F0F\u3002\u5148\u6309\u5B83\u628A\u9875\u9762\u7ED3\u6784\u642D\u51FA\u6765\uFF0C\u518D\u5F80\u91CC\u586B\u5185\u5BB9\u4E0E\u6837\u5F0F\uFF1B\u6570\u503C\u662F\u8BBE\u8BA1\u7A3F\u50CF\u7D20\uFF0C\u5199\u8FDB\u4EE3\u7801\u65F6\u6309\u672C\u6B21\u4EFB\u52A1\u7684\u5355\u4F4D\u6362\u7B97\u3002",
+    "",
+    "- **flex**\uFF1A\u7A3F\u9762\u81EA\u5DF1\u5F00\u4E86\u81EA\u52A8\u5E03\u5C40\uFF0C\u65B9\u5411\u3001gap\u3001padding\u3001\u5BF9\u9F50\u7167\u5199\u3002",
+    "- **\u6587\u6863\u6D41 / \u4E00\u884C / grid**\uFF1A\u7A3F\u9762\u6CA1\u5F00\u81EA\u52A8\u5E03\u5C40\uFF0C\u5DE5\u4F5C\u5BA4\u6309\u51E0\u4F55\u5173\u7CFB\u63A8\u65AD\uFF1A\u5404\u9879\u4E92\u4E0D\u91CD\u53E0\u5730\u6392\u5F00\uFF0C\u300C\u4E0A\u95F4\u8DDD\u300D\u5199\u6210 margin-top \u6216\u5BB9\u5668\u7684 gap / padding-top\uFF0C\u300C\u5DE6\u300D\u5199\u6210 padding-left / margin-left\uFF0C\u300C\u6C34\u5E73\u5C45\u4E2D\u300D\u7528\u5C45\u4E2D\u5BF9\u9F50\u3002",
+    "- **\u3014\u80CC\u666F\u3015**\uFF1A\u94FA\u6EE1\u5BB9\u5668\u7684\u5E95\u8272\u3001\u5E95\u56FE\u3001\u4E0E\u5BB9\u5668\u540C\u5927\u7684\u8FB9\u6846\u56FE\uFF0C\u5199\u6210\u5BB9\u5668\u81EA\u5DF1\u7684 background\uFF0C\u4E0D\u53E6\u8D77\u5143\u7D20\u3001\u4E0D\u5199\u5B9A\u4F4D\u3002",
+    "- **\u3014\u56FE\u5C42\u3015**\uFF1A\u6CA1\u6709\u94FA\u6EE1\u5BB9\u5668\u7684\u88C5\u9970\uFF08\u89D2\u82B1\u3001\u5F69\u5E26\u3001\u661F\u661F\uFF09\uFF0C\u7EDD\u5BF9\u5B9A\u4F4D\u538B\u5728\u5185\u5BB9\u4E0B\u9762\uFF1B**\u3014\u4E3B\u89C6\u89C9\u3015**\uFF1A\u6574\u5E45\u63D2\u753B\u505A\u80CC\u666F\u7684\u5B9A\u9AD8\u76D2\u5B50\uFF0C\u91CC\u9762\u4ECD\u7136\u662F flex \u7EB5\u5411\u2014\u2014\u6807\u9898\u5728\u4E0A\u3001\u64CD\u4F5C\u533A\u8D34\u5E95\uFF0C\u53EA\u6709\u8D34\u7740\u5DE6\u53F3\u8FB9\u7F18\u7684**\u3014\u60AC\u6D6E\u3015**\u4EF6\u7EDD\u5BF9\u5B9A\u4F4D\uFF1B**\u3014\u9489\u4F4F\u3015**\uFF1A\u642D\u5728\u4E3B\u4F53\u5185\u5BB9\u8FB9\u4E0A\u7684\u5C0F\u4EF6\uFF08\u9762\u677F\u4E0A\u6CBF\u7684\u6807\u9898\u6761\u3001\u5361\u7247\u8FB9\u4E0A\u7684\u6807\u7B7E\uFF09\uFF0C\u7EDD\u5BF9\u5B9A\u4F4D\u3001\u5199\u5728\u5185\u5BB9\u540E\u9762\uFF1B**\u53E0\u653E**\uFF1A\u4E92\u76F8\u91CD\u53E0\u7684\u5143\u7D20\u3002\u53EA\u6709\u8FD9\u51E0\u7C7B\u7528\u7EDD\u5BF9\u5B9A\u4F4D\u3002",
+    "- \u7EBF\u6846\u9884\u89C8 `docs/design/layout-plan.html` \u662F\u7167\u8FD9\u4EFD\u65B9\u6848\u7528\u6587\u6863\u6D41\u642D\u51FA\u6765\u7684\uFF0C\u6D4F\u89C8\u5668\u6253\u5F00\u53EF\u4EE5\u770B\u5230\u6BCF\u4E00\u5757\u843D\u5728\u54EA\u91CC\u3002",
+    "",
+    ...lines,
+    ""
+  ].join("\n");
+}
+function layoutWireframe(root, names = /* @__PURE__ */ new Map()) {
+  const byId = /* @__PURE__ */ new Map();
+  const index = (node) => {
+    byId.set(node.id, node);
+    for (const child of node.children ?? []) index(child);
+  };
+  index(root);
+  const tag = (node, style, kind, inner) => '<div data-design="' + escapeHtml(node.id) + '" class="k-' + kind + '" title="' + escapeHtml(label(node, names) + " " + sizeOf(node)) + '" style="' + style + '">' + (inner || "<span>" + escapeHtml((names.get(node.id) ?? node.text ?? node.name).replace(/\s+/g, " ").slice(0, 24)) + "</span>") + "</div>";
+  const backdrop = "background-image:repeating-linear-gradient(135deg,rgba(120,130,140,.10) 0 6px,transparent 6px 12px);";
+  const absoluteAt = (child, originX, originY) => "position:absolute;left:" + px(child.box.x - originX) + ";top:" + px(child.box.y - originY) + ";";
+  const render = (node, placement, kind) => {
+    const plan = planOf(node), width = "width:" + px(node.box.width) + ";";
+    if (plan.mode === "leaf") return tag(node, placement + width + "height:" + px(node.box.height) + ";flex:none;", node.kind === "text" && kind !== "layer" ? "text" : kind, "");
+    const children = node.children ?? [];
+    if (plan.mode === "flex") {
+      const flex = flexOf(node), column = flex.direction === "column";
+      const fixedHeight = column ? flex.mainFixed : flex.crossFixed;
+      const grid = gridOfFlex(node);
+      if (grid) {
+        const cells = grid.items.map((id) => byId.get(id));
+        return tag(node, placement + width + "flex:none;display:grid;grid-template-columns:" + cells.slice(0, grid.columns).map((cell3) => px(cell3.box.width)).join(" ") + ";column-gap:" + px(grid.columnGap) + ";row-gap:" + px(grid.rowGap) + ";align-items:start;" + (flex.padding ? "padding:" + flex.padding + ";" : ""), kind === "layer" || kind === "stage" || kind === "overlay" ? kind : "flow", cells.map((cell3) => render(cell3, "", "flow")).join(""));
+      }
+      const style = placement + width + (fixedHeight ? "height:" + px(node.box.height) + ";" : "") + "flex:none;display:flex;flex-direction:" + flex.direction + ";" + (flex.gap ? "gap:" + flex.gap + ";" : "") + (flex.padding ? "padding:" + flex.padding + ";" : "") + (flex.justify ? "justify-content:" + flex.justify + ";" : "") + (flex.align ? "align-items:" + flex.align + ";" : "") + (flex.wrap ? "flex-wrap:" + flex.wrap + ";" : "");
+      const floating = [...flexFloating(node)];
+      return tag(node, (floating.length && !style.includes("position:") ? "position:relative;" : "") + style, kind === "layer" || kind === "stage" || kind === "overlay" ? kind : "flex", flexChildren(node).map((child) => render(child, "", "flex")).join("") + floating.map((child) => render(child, absoluteAt(child, node.box.x, node.box.y), "stage")).join(""));
+    }
+    if (plan.mode === "overlay" || !plan.hint) return tag(node, placement + (placement.includes("position:absolute") ? "" : "position:relative;") + width + "height:" + px(node.box.height) + ";flex:none;" + (plan.hint?.backgrounds?.length ? backdrop : ""), kind, children.filter((child) => !plan.hint?.backgrounds?.includes(child.id)).map((child) => render(child, absoluteAt(child, node.box.x, node.box.y), "overlay")).join("") || "<span></span>");
+    const hint = plan.hint, parts2 = [];
+    for (const id of hint.layers ?? []) parts2.push(render(byId.get(id), absoluteAt(byId.get(id), node.box.x, node.box.y), "layer"));
+    const flowHtml = (flow, gaps, centred, push2) => (flow ?? []).map((item, order) => {
+      const gap = "margin-top:" + (push2 === order ? "auto" : px(gaps?.[order] ?? 0)) + ";";
+      if (typeof item === "string") {
+        const child = byId.get(item);
+        return render(child, gap + (centred ? "margin-left:auto;margin-right:auto;" : "margin-left:" + px(child.box.x - node.box.x) + ";"), "flow");
+      }
+      return "row" in item ? rowHtml(item, gap, node) : pileHtml(item, gap, node);
+    }).join("");
+    if (hint.stage) {
+      const stage = hint.stage;
+      parts2.push('<div class="k-stage" style="position:relative;display:flex;flex-direction:column;height:' + px(stage.height) + ";padding-bottom:" + px(stage.bottom ?? 0) + ";" + (stage.backgrounds?.length ? backdrop : "") + '">' + (stage.layers ?? []).map((id) => render(byId.get(id), absoluteAt(byId.get(id), node.box.x, node.box.y), "layer")).join("") + flowHtml(stage.flow, stage.gap, stage.align === "center", stage.push) + stage.items.map((id) => render(byId.get(id), absoluteAt(byId.get(id), node.box.x, node.box.y), "stage")).join("") + "</div>");
+    }
+    if (plan.mode === "grid") {
+      const items = hint.flow.map((id) => byId.get(id)), columns = items.slice(0, hint.columns);
+      parts2.push('<div style="display:grid;grid-template-columns:' + columns.map((item) => px(item.box.width)).join(" ") + ";column-gap:" + px(hint.columnGap ?? 0) + ";row-gap:" + px(hint.rowGap ?? 0) + ";align-items:start;justify-items:start;width:max-content;margin-top:" + px(hint.gap?.[0] ?? 0) + ";margin-left:" + px(Number(hint.left ?? 0)) + ';">' + items.map((item) => render(item, "", "flow")).join("") + "</div>");
+    } else parts2.push(flowHtml(hint.flow, hint.gap, hint.align === "center"));
+    for (const id of hint.pinned ?? []) parts2.push(render(byId.get(id), absoluteAt(byId.get(id), node.box.x, node.box.y), "overlay"));
+    const anchors2 = !!(hint.layers?.length || hint.pinned?.length);
+    return tag(node, placement + (placement.includes("position:") || !anchors2 ? "" : "position:relative;") + width + "flex:none;display:flow-root;box-sizing:border-box;padding-bottom:" + px(Math.max(0, hint.bottom ?? 0)) + ";" + (hint.backgrounds?.length ? backdrop : ""), kind, parts2.join(""));
+  };
+  const rowHtml = (item, gap, container) => {
+    const nodes = item.row.map((id) => byId.get(id)), top = Math.min(...nodes.map((child) => child.box.y));
+    return '<div style="display:flex;align-items:flex-start;width:max-content;flex:none;' + gap + "margin-left:" + px(item.left) + ';">' + nodes.map((child, order) => render(child, "margin-top:" + px(child.box.y - top) + ";" + (order ? "margin-left:" + px(child.box.x - (nodes[order - 1].box.x + nodes[order - 1].box.width)) + ";" : ""), "flow")).join("") + "</div>";
+  };
+  const pileHtml = (item, gap, container) => {
+    const nodes = item.overlay.map((id) => byId.get(id)), top = Math.min(...nodes.map((child) => child.box.y));
+    return '<div class="k-overlay" style="position:relative;flex:none;height:' + px(item.height) + ";" + gap + '">' + nodes.map((child) => render(child, absoluteAt(child, container.box.x, top), "overlay")).join("") + "</div>";
+  };
+  const legend = [["flow", "\u6D41\u5F0F\u5185\u5BB9\uFF08\u6587\u6863\u6D41 / \u4E00\u884C / grid\uFF09"], ["flex", "\u7A3F\u9762\u7684\u81EA\u52A8\u5E03\u5C40\uFF08flex\uFF09"], ["layer", "\u56FE\u5C42\uFF08\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u538B\u5728\u5185\u5BB9\u4E0B\u9762\uFF09"], ["stage", "\u4E3B\u89C6\u89C9\u91CC\u8D34\u8FB9\u7684\u60AC\u6D6E\u4EF6\uFF08\u7EDD\u5BF9\u5B9A\u4F4D\uFF09"], ["overlay", "\u53E0\u653E\uFF08\u7EDD\u5BF9\u5B9A\u4F4D\uFF09"], ["text", "\u6587\u5B57"]];
+  return '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=' + Math.round(root.box.width) + '"><title>\u5E03\u5C40\u65B9\u6848 \xB7 \u7EBF\u6846\u9884\u89C8</title><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0;background:#f4f5f7;font:12px/1.2 system-ui,sans-serif}#legend{position:fixed;right:8px;top:8px;z-index:9999;background:#fff;border:1px solid #d0d4da;border-radius:6px;padding:8px 10px;opacity:.94}#legend i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px}#legend div{margin:2px 0;white-space:nowrap}[data-design]{outline:1px solid var(--c);outline-offset:-1px;background:color-mix(in srgb,var(--c) 9%,transparent)}[data-design]>span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--c);font-size:11px;padding:1px 3px;pointer-events:none}' + Object.entries(palette).map(([kind, color]) => ".k-" + kind + "{--c:" + color + "}").join("") + '.k-layer{background:color-mix(in srgb,var(--c) 4%,transparent);outline-style:dashed}.k-text{background:color-mix(in srgb,var(--c) 14%,transparent)}</style></head><body><div id="legend">' + legend.map(([kind, text3]) => '<div><i style="background:' + palette[kind] + '"></i>' + text3 + "</div>").join("") + "</div>" + render(root, "margin:0 auto;", "flow") + "</body></html>";
+}
+var round12, px, leafKinds, textual2, escapeHtml, loose, unsettled, overwide, overtall, settled, leaves, boxOverwide, boxOvertall, boxLoose, flexOf, flexFloating, flexChildren, label, sizeOf, palette;
+var init_layoutDocument = __esm({
+  "studios/design/src/layoutDocument.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    init_layoutPlan();
+    round12 = (value) => Math.round(value * 10) / 10;
+    px = (value) => round12(value) + "px";
+    leafKinds = /* @__PURE__ */ new Set(["text", "image", "shape", "vector"]);
+    textual2 = (node) => node.kind === "text" || (node.children ?? []).some(textual2);
+    escapeHtml = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    loose = /* @__PURE__ */ new WeakSet();
+    unsettled = /* @__PURE__ */ new WeakSet();
+    overwide = /* @__PURE__ */ new WeakSet();
+    overtall = /* @__PURE__ */ new WeakSet();
+    settled = /* @__PURE__ */ new WeakSet();
+    leaves = (node) => node.children?.length ? node.children.flatMap(leaves) : [node];
+    boxOverwide = (node) => overwide.has(node);
+    boxOvertall = (node) => overtall.has(node);
+    boxLoose = (node) => loose.has(node) || unsettled.has(node) || overwide.has(node) || overtall.has(node);
+    flexOf = (node) => {
+      settle(node);
+      const info2 = node.flex ?? {}, text3 = (key) => typeof info2[key] === "string" || typeof info2[key] === "number" ? String(info2[key]) : void 0;
+      const direction = text3("flexDirection") === "column" ? "column" : "row";
+      let align = text3("alignItems"), padding = text3("padding");
+      const children = node.children ?? [];
+      if (!align && children.length) {
+        const start2 = (child) => direction === "column" ? child.box.x - node.box.x : child.box.y - node.box.y;
+        const size = (target) => direction === "column" ? target.box.width : target.box.height;
+        const sides = (padding ?? "").trim().split(/\s+/).filter(Boolean).map((part) => parseFloat(part) || 0);
+        const inset = sides.length ? direction === "column" ? sides[3] ?? sides[1] ?? sides[0] : sides[0] : 0;
+        if (children.some((child) => start2(child) - inset > 1.5)) {
+          if (children.every((child) => Math.abs(start2(child) + size(child) / 2 - size(node) / 2) <= 1.5)) align = "center";
+          else if (children.every((child) => Math.abs(start2(child) + size(child) - size(node)) <= 1.5)) align = "flex-end";
+        }
+      }
+      if (!padding && children.length && !text3("justifyContent") && !loose.has(node) && !unsettled.has(node)) {
+        const column = direction === "column";
+        const before = Math.min(...children.map((child) => column ? child.box.y - node.box.y : child.box.x - node.box.x));
+        const after = text3("mainSizing") === "fixed" && !column ? 0 : Math.min(...children.map((child) => column ? node.box.y + node.box.height - child.box.y - child.box.height : node.box.x + node.box.width - child.box.x - child.box.width));
+        if (before > 1.5 || after > 1.5) padding = column ? px(Math.max(0, before)) + " 0px " + px(Math.max(0, after)) + " 0px" : "0px " + px(Math.max(0, after)) + " 0px " + px(Math.max(0, before));
+      }
+      let gap = text3("gap");
+      const pair = gap?.trim().split(/\s+/);
+      if (pair?.length === 2 && direction === "row") gap = pair[1] + " " + pair[0];
+      if (gap && text3("mainSizing") === "fixed" && !node.rotate && !node.approximate) {
+        const column = direction === "column", floating = floatingInFlex(children, (child) => child.box, node.box);
+        const start2 = (target) => column ? target.box.y : target.box.x, size = (target) => column ? target.box.height : target.box.width;
+        const flow = children.filter((child) => !floating.has(child)).sort((a, b) => start2(a) - start2(b));
+        const parts2 = gap.trim().split(/\s+/), mainIndex = parts2.length === 2 && !column ? 1 : 0, declared = parseFloat(parts2[mainIndex] ?? "");
+        if (flow.length >= 2 && declared > 0 && flow.every((child) => child.kind !== "text")) {
+          const sides = (padding ?? "").trim().split(/\s+/).filter(Boolean).map((part) => parseFloat(part) || 0);
+          const [top = 0, right = top, bottom = top, left = right] = sides;
+          const room = size(node) - (column ? top + bottom : left + right), sum = flow.reduce((total, child) => total + size(child), 0);
+          const actual = flow.slice(1).map((child, order) => start2(child) - start2(flow[order]) - size(flow[order]));
+          const even = actual.every((value) => Math.abs(value - actual[0]) <= 1.5) && actual[0] >= -1.5;
+          const inside3 = start2(flow[0]) >= start2(node) - 1.5 && start2(flow.at(-1)) + size(flow.at(-1)) <= start2(node) + size(node) + 1.5;
+          if (even && inside3 && sum + declared * (flow.length - 1) > room + 1.5 && sum + actual[0] * (flow.length - 1) <= room + 1.5) {
+            parts2[mainIndex] = px(Math.max(0, actual[0]));
+            gap = parts2.every((part) => parseFloat(part) === 0) ? void 0 : parts2.join(" ");
+          }
+        }
+      }
+      return { direction, gap, padding, justify: text3("justifyContent"), align, wrap: text3("flexWrap"), mainFixed: text3("mainSizing") === "fixed", crossFixed: text3("crossSizing") === "fixed" };
+    };
+    flexFloating = (node) => floatingInFlex(node.children ?? [], (child) => child.box, node.rotate || node.approximate ? void 0 : node.box);
+    flexChildren = (node) => {
+      const column = flexOf(node).direction === "column", floating = flexFloating(node);
+      return (node.children ?? []).filter((child) => !floating.has(child)).sort((a, b) => column ? a.box.y - b.box.y : a.box.x - b.box.x);
+    };
+    label = (node, names) => (names.get(node.id) ?? (node.kind === "text" ? "\u6587\u5B57\u300C" + (node.text ?? "").replace(/\s+/g, " ").slice(0, 18) + "\u300D" : node.name)) + "\uFF08" + node.id + "\uFF09";
+    sizeOf = (node) => round12(node.box.width) + "\xD7" + round12(node.box.height);
+    palette = { flow: "#2f9e6b", flex: "#1f78c8", layer: "#9aa3ad", stage: "#b46bd6", overlay: "#d98324", text: "#33373d" };
+  }
+});
+
+// studios/design/src/layoutSkeleton.ts
+function fontStack(family2) {
+  const name3 = family2.trim();
+  const fallbacks = /^(?:san francisco|sf[ -]|\.sf)/i.test(name3) ? ["-apple-system", "BlinkMacSystemFont", "Helvetica Neue", "Arial", "sans-serif"] : /^pingfang ?(?:hk|tc|mo)/i.test(name3) ? ["PingFang TC", "Microsoft JhengHei", "sans-serif"] : ["PingFang SC", "Microsoft YaHei", "sans-serif"];
+  const quoted2 = (value) => /^(?:sans-serif|serif|monospace|system-ui|-apple-system|BlinkMacSystemFont|Arial)$/i.test(value) ? value : "'" + value.replace(/['"]/g, "") + "'";
+  return [name3, ...fallbacks].filter((value, order, list3) => list3.findIndex((other) => other.toLowerCase() === value.toLowerCase()) === order).map(quoted2).join(", ");
+}
+function paint(node) {
+  const decls = [];
+  if (node.fill) decls.push(["background", node.fill]);
+  if (node.radius && node.radius !== "0px") decls.push(["border-radius", node.radius]);
+  else if (node.ellipse) decls.push(["border-radius", "50%"]);
+  const shadows = (node.effects ?? []).map((effect) => effect.replace(/^box-shadow:\s*/, "").replace(/;\s*$/, "")).filter(Boolean);
+  if (node.stroke?.color && node.stroke.width > 0) {
+    if (node.stroke.align === "inside" && !node.stroke.dashed) shadows.unshift("inset 0 0 0 " + px2(node.stroke.width) + " " + node.stroke.color);
+    else decls.push(["outline", px2(node.stroke.width) + " " + (node.stroke.dashed ? "dashed" : "solid") + " " + node.stroke.color], ...node.stroke.align === "inside" ? [["outline-offset", px2(-node.stroke.width)]] : []);
+  }
+  if (shadows.length) decls.push(["box-shadow", shadows.join(", ")]);
+  if (node.opacity !== void 0 && node.opacity < 1) decls.push(["opacity", String(node.opacity)]);
+  if (node.blend && node.blend !== "normal") decls.push(["mix-blend-mode", node.blend]);
+  if (node.rotate) decls.push(["transform", "rotate(" + node.rotate + "deg)"]);
+  return decls;
+}
+function masking(node) {
+  const mask = (node.children ?? []).find((child) => child.mask !== void 0);
+  if (!mask) return { decls: [] };
+  if ((node.children ?? []).length === 1) return { mask, decls: [] };
+  const look = [];
+  if (mask.fill) look.push(["background", mask.fill]);
+  if (mask.radius && mask.radius !== "0px") look.push(["border-radius", mask.radius]);
+  else if (mask.ellipse) look.push(["border-radius", "50%"]);
+  if (mask.stroke?.color && mask.stroke.width > 0) look.push(["outline", px2(mask.stroke.width) + " solid " + mask.stroke.color], ["outline-offset", px2(mask.stroke.align === "inside" ? -mask.stroke.width : mask.stroke.align === "center" ? -mask.stroke.width / 2 : 0)]);
+  const shadows = (mask.effects ?? []).map((effect) => effect.replace(/^box-shadow:\s*/, "").replace(/;\s*$/, "")).filter(Boolean);
+  if (shadows.length) look.push(["box-shadow", shadows.join(", ")]);
+  return { mask, decls: [["overflow", "hidden"], ...look] };
+}
+function buildSkeleton(root, context2) {
+  const byId = /* @__PURE__ */ new Map();
+  const index = (node) => {
+    byId.set(node.id, node);
+    for (const child of node.children ?? []) index(child);
+  };
+  index(root);
+  const familyUse = /* @__PURE__ */ new Map();
+  for (const node of byId.values()) for (const run2 of node.kind === "text" ? node.runs ?? [] : []) if (run2.family) familyUse.set(run2.family, (familyUse.get(run2.family) ?? 0) + Math.max(1, run2.text.length));
+  const baseFamily = [...familyUse].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const at = (node, frame) => {
+    const edge = edgeAnchor(node.box, frame);
+    return [["position", "absolute"], edge.byRight ? ["right", px2(edge.right)] : ["left", px2(edge.left)], edge.byBottom ? ["bottom", px2(edge.bottom)] : ["top", px2(edge.top)]];
+  };
+  const labelOf2 = (node) => context2.names?.get(node.id) ?? node.name;
+  const element = (node, tag, decls, children = []) => ({ tag, id: node.id, name: labelOf2(node), decls, ...node.kind === "image" || node.kind === "vector" ? { graphic: true } : {}, children });
+  const bled = (node, path2, placement, bleed) => {
+    const positioned = placement.some(([property, value]) => property === "position" && value === "absolute");
+    const frame = [...placement.filter(([property, value]) => !(property === "flex" && value === "1")), ...positioned ? [] : [["position", "relative"]], ["width", px2(node.box.width)], ["height", px2(node.box.height)], ...positioned || placement.some(([property]) => property === "flex") ? [] : [["flex", "none"]]];
+    const image = { tag: "img", decls: [["position", "absolute"], ["left", px2(-bleed.left)], ["top", px2(-bleed.top)], ["width", px2(node.box.width + bleed.left + bleed.right)], ["height", px2(node.box.height + bleed.top + bleed.bottom)], ["max-width", "none"]], attrs: { src: "/" + path2.replace(/^\/+/, ""), alt: "" }, children: [] };
+    return element(node, "div", frame, [image]);
+  };
+  const picture = (node, path2, placement) => context2.bleed?.get(node.id) && context2.whole.get(node.id) === path2 ? bled(node, path2, placement, context2.bleed.get(node.id)) : { ...element(node, "img", [
+    ...placement,
+    ...placement.some(([property, value]) => property === "flex" && value === "1") ? [] : [["width", px2(node.box.width)]],
+    ["height", px2(node.box.height)],
+    ...node.opacity !== void 0 && node.opacity < 1 && !context2.whole.has(node.id) ? [["opacity", String(node.opacity)]] : [],
+    // 混合模式不在图片文件里（它取决于图片下面是什么）：不写的话，叠加用的光效会变成一块实心的亮斑。
+    ...node.blend && node.blend !== "normal" ? [["mix-blend-mode", node.blend]] : [],
+    ...turnedByCss(node) ? [["transform", "rotate(" + node.rotate + "deg)"]] : []
+  ]), attrs: { src: "/" + path2.replace(/^\/+/, ""), alt: "" } };
+  const turnedByCss = (node) => !!node.rotate && node.kind === "image" && !context2.whole.has(node.id) && !context2.flattened?.has(node.id);
+  const scaledGraphic = (node) => {
+    if (node.kind !== "instance" || node.flex || node.rotate || !node.children?.length || textual2(node)) return void 0;
+    const left = Math.min(...node.children.map((child) => child.box.x)), top = Math.min(...node.children.map((child) => child.box.y));
+    const width = Math.max(...node.children.map((child) => child.box.x + child.box.width)) - left, height = Math.max(...node.children.map((child) => child.box.y + child.box.height)) - top;
+    if (width <= 0 || height <= 0 || !near(left, node.box.x) || !near(top, node.box.y)) return void 0;
+    const byWidth = node.box.width / width, byHeight = node.box.height / height;
+    if (Math.abs(byWidth - byHeight) > Math.max(byWidth, byHeight) * 0.05 || byWidth > 0.92 && byWidth < 1.08) return void 0;
+    return { x: left, y: top, width, height, byWidth, byHeight };
+  };
+  const textElement = (node, placement, options) => {
+    const run2 = node.runs?.[0], size = run2?.size ?? 0, stated = lengthOf(run2?.lineHeight);
+    const rows2 = (node.text ?? "").trim().split("\n").length, ellipsis = node.textMode === "ellipsis";
+    const unwrapped = node.textMode === "single-line" || node.textMode === "auto-width" || ellipsis && size > 0 && node.box.height < size * 2.2;
+    const measured = unwrapped && size && !node.rotate && !node.approximate ? round13(node.box.height / rows2) : void 0;
+    const byBox = measured !== void 0 && measured >= size * 0.8 && measured <= size * 3 && (stated === void 0 || Math.abs(stated - measured) > 1) ? measured : void 0;
+    const line = byBox ?? (stated !== void 0 && stated >= size * 0.8 && (stated <= size * 3 || node.box.height >= stated * 0.9) ? stated : size ? node.box.height < size * 2.2 ? round13(node.box.height) : Math.round(size * 1.4) : 0);
+    const multiline = line > 0 && node.box.height >= line * 1.6;
+    const boxed = node.textMode !== void 0 && node.textMode !== "auto-width";
+    const decls = [...placement];
+    if (size) decls.push(["font-size", px2(size)]);
+    if (line) decls.push(["line-height", px2(line)]);
+    if (run2?.weight && run2.weight !== 400) decls.push(["font-weight", String(run2.weight)]);
+    if (run2?.family && run2.family !== baseFamily) decls.push(["font-family", fontStack(run2.family)]);
+    const gradient = !!run2?.color && /gradient\(/.test(run2.color);
+    if (gradient) decls.push(["background", run2.color], ["background-clip", "text"], ["-webkit-background-clip", "text"], ["color", "transparent"]);
+    else if (run2?.color) decls.push(["color", run2.color]);
+    if (node.stroke && node.stroke.width > 0) {
+      const width = node.stroke.width, colour = node.stroke.color ?? "currentColor";
+      if (gradient) decls.push(["filter", [[width, 0], [-width, 0], [0, width], [0, -width]].map(([x, y]) => "drop-shadow(" + px2(x) + " " + px2(y) + " 0 " + colour + ")").join(" ")]);
+      else if (node.stroke.align === "outside") decls.push(["-webkit-text-stroke", px2(width * 2) + " " + colour], ["paint-order", "stroke fill"]);
+      else decls.push(["-webkit-text-stroke", px2(width) + " " + colour]);
+    }
+    const spacing = lengthOf(run2?.letterSpacing);
+    if (spacing) decls.push(["letter-spacing", px2(spacing)]);
+    const fills = options.innerWidth !== void 0 && near(node.box.width, options.innerWidth) || placement.some(([property, value]) => property === "flex" && value === "1");
+    if (multiline || ellipsis || boxed && node.textAlign) {
+      if (!fills && !(options.loose && !multiline && !ellipsis)) decls.push(["width", px2(node.box.width)]);
+    }
+    if (node.rotate) decls.push(["transform", "rotate(" + node.rotate + "deg)"]);
+    if (ellipsis) {
+      if (fills && options.stretch && !placement.some(([property]) => property === "align-self" || property === "position")) decls.push(["align-self", "stretch"]);
+      decls.push(["overflow", "hidden"]);
+      if (multiline) decls.push(["display", "-webkit-box"], ["-webkit-box-orient", "vertical"], ["-webkit-line-clamp", String(Math.max(2, Math.round(node.box.height / line)))]);
+      else decls.push(["text-overflow", "ellipsis"]);
+    }
+    const broken = /\n/.test((node.text ?? "").trim());
+    if (broken) decls.push(["white-space", "pre-line"]);
+    else if (!multiline) decls.push(["white-space", "nowrap"]);
+    if (node.textAlign === "center" || node.textAlign === "right") decls.push(["text-align", node.textAlign]);
+    else if (options.centred && multiline && !node.textLeft) decls.push(["text-align", "center"]);
+    else if (options.centred && multiline && fills && !ellipsis && !placement.some(([property]) => property === "align-self" || property === "position")) decls.push(["align-self", "stretch"]);
+    const uniform2 = (node.runs ?? []).every((other) => other.size === run2?.size && other.weight === run2?.weight && other.color === run2?.color && other.family === run2?.family);
+    const result = element(node, multiline || ellipsis || boxed && node.textAlign ? "p" : "span", decls);
+    if (uniform2 || !node.runs?.length) result.text = node.text ?? "";
+    else result.children = node.runs.map((part) => ({ tag: "span", decls: [...part.size && part.size !== size ? [["font-size", px2(part.size)]] : [], ...part.weight && part.weight !== run2?.weight ? [["font-weight", String(part.weight)]] : [], ...part.color && part.color !== run2?.color ? [["color", part.color]] : [], ...part.family && part.family !== run2?.family ? [["font-family", fontStack(part.family)]] : []], text: part.text, children: [] }));
+    return result;
+  };
+  const backgroundDecls = (ids, originX = 0, originY = 0, size) => {
+    const images = [], decls = [];
+    const stack = [];
+    let colour;
+    for (const id of ids ?? []) {
+      const layer = byId.get(id), path2 = context2.whole.get(id) ?? context2.assets.get(id);
+      const covering = !!size && near(layer.box.x, originX) && near(layer.box.y, originY) && near(layer.box.width, size.width) && near(layer.box.height, size.height);
+      const spot = covering ? "0px 0px / 100% 100% no-repeat" : px2(layer.box.x - originX) + " " + px2(layer.box.y - originY) + " / " + px2(layer.box.width) + " " + px2(layer.box.height) + " no-repeat";
+      if (path2) {
+        images.unshift("url(/" + path2.replace(/^\/+/, "") + ") " + spot);
+        stack.unshift(images[0]);
+      } else {
+        if (layer.kind === "vector" && !layer.fill && layer.box.width >= 8 && layer.box.height >= 8) context2.undrawn?.(layer, "no-file");
+        for (const decl of paint(layer)) {
+          if (decl[0] === "transform" || decl[0] === "opacity" || decl[0] === "mix-blend-mode") continue;
+          if (decl[0] !== "background") {
+            if (!decls.some(([property]) => property === decl[0])) decls.push(decl);
+            continue;
+          }
+          colour = decl[1];
+          stack.unshift((/gradient\(/.test(decl[1]) ? decl[1] : "linear-gradient(" + decl[1] + ", " + decl[1] + ")") + " " + spot);
+        }
+      }
+    }
+    if (colour && !images.length) decls.push(["background", colour]);
+    if (images.length) decls.push(["background", stack.join(", ")]);
+    return decls;
+  };
+  const spread = (layer, box) => !!(context2.whole.get(layer.id) ?? context2.assets.get(layer.id)) || !layer.rotate && !(layer.opacity !== void 0 && layer.opacity < 1) && !(layer.blend && layer.blend !== "normal") && Math.abs(layer.box.x - box.x) <= 2 && Math.abs(layer.box.y - box.y) <= 2 && Math.abs(layer.box.x + layer.box.width - box.x - box.width) <= 2 && Math.abs(layer.box.y + layer.box.height - box.y - box.height) <= 2;
+  const graphics = (node, placement, base, fillsParent, tall = false) => {
+    const clip3 = masking(node), all = (node.children ?? []).filter((child) => child !== clip3.mask);
+    if (!all.length) return void 0;
+    const covers = (child) => Math.abs(child.box.x - node.box.x) <= node.box.width * 0.04 && Math.abs(child.box.y - node.box.y) <= node.box.height * 0.04 && child.box.width >= node.box.width * 0.92 && child.box.height >= node.box.height * 0.92;
+    const plain = (child) => !!(context2.whole.get(child.id) ?? context2.assets.get(child.id)) && !masking(child).mask || !child.children?.length;
+    const backgrounds = all.filter((child) => covers(child) && plain(child)), under = all.filter((child) => !backgrounds.includes(child) && (covers(child) || child.opacity !== void 0 && child.opacity < 0.6));
+    const items = all.filter((child) => !backgrounds.includes(child) && !under.includes(child));
+    const absolute = placement.some(([property, value]) => property === "position" && value === "absolute");
+    const layers = under.map((child) => build(child, [...at(child, node.box), ["z-index", "-1"]]));
+    const shell = [...placement, ...layers.length ? [...absolute ? [] : [["position", "relative"]], ["isolation", "isolate"]] : [], ...base, ...backgroundDecls(backgrounds.map((child) => child.id), node.box.x, node.box.y, node.box)];
+    const width = fillsParent ? [] : [["width", px2(node.box.width)]], height = ["height", px2(node.box.height)];
+    if (!items.length) return element(node, "div", [...shell, ...width, height], layers);
+    const left = Math.min(...items.map((child) => child.box.x)) - node.box.x, top = Math.min(...items.map((child) => child.box.y)) - node.box.y;
+    const right = node.box.x + node.box.width - Math.max(...items.map((child) => child.box.x + child.box.width)), bottom = node.box.y + node.box.height - Math.max(...items.map((child) => child.box.y + child.box.height));
+    const centredX = near(left, right), centredY = near(top, bottom);
+    if (left < -NEAR || top < -NEAR || right < -NEAR || bottom < -NEAR) return void 0;
+    const ordered = (axis) => [...items].sort((a, b) => a.box[axis] - b.box[axis]);
+    const sequential = (list4, axis) => list4.every((child, order) => order === 0 || child.box[axis] >= list4[order - 1].box[axis] + (axis === "x" ? list4[order - 1].box.width : list4[order - 1].box.height) - NEAR);
+    const horizontal = items.length === 1 || sequential(ordered("x"), "x"), vertical = items.length > 1 && !horizontal && sequential(ordered("y"), "y");
+    if (!horizontal && !vertical) return void 0;
+    const list3 = ordered(vertical ? "y" : "x"), main = vertical ? "y" : "x", size = (child, axis) => axis === "x" ? child.box.width : child.box.height;
+    const gaps = list3.slice(1).map((child, order) => round13(child.box[main] - list3[order].box[main] - size(list3[order], main)));
+    const evenGap = gaps.length > 0 && gaps.every((value) => near(value, gaps[0]));
+    const cross = vertical ? "x" : "y", crossSize = vertical ? node.box.width : node.box.height;
+    const crossStart = (child) => child.box[cross] - (vertical ? node.box.x : node.box.y);
+    const crossCentred = list3.every((child) => near(crossStart(child) + size(child, cross) / 2, crossSize / 2)) && list3.some((child) => crossStart(child) > NEAR);
+    const decls = [...shell, ["display", "flex"], ...vertical ? [["flex-direction", "column"]] : []];
+    if (crossCentred) decls.push(["align-items", "center"]);
+    else if (!vertical) decls.push(["align-items", "flex-start"]);
+    const mainStart = vertical ? top : left, mainCentred = vertical ? centredY : centredX;
+    if (mainCentred && mainStart > NEAR) decls.push(["justify-content", "center"]);
+    else if (mainStart > NEAR) decls.push([vertical ? "padding-top" : "padding-left", px2(mainStart)]);
+    if (evenGap && gaps[0] > 0) decls.push(["gap", px2(gaps[0])]);
+    const filledMain = near(mainStart, 0) && near(vertical ? bottom : right, 0), filledCross = list3.every((child) => near(size(child, cross), crossSize));
+    const share = !vertical && list3.length > 1 && filledMain && evenGap && list3.every((child) => near(child.box.width, list3[0].box.width));
+    const needsHeight = !tall && (vertical ? !filledMain : !filledCross);
+    decls.push(...width, ...needsHeight ? [height] : []);
+    const children = list3.map((child, order) => {
+      const own = [];
+      if (order && !evenGap) own.push([vertical ? "margin-top" : "margin-left", px2(gaps[order - 1])]);
+      if (!crossCentred && crossStart(child) > NEAR) own.push([vertical ? "margin-left" : "margin-top", px2(crossStart(child))]);
+      if (share) own.push(["flex", "1"]);
+      else if (child.kind !== "text" && !textual2(child)) own.push(["flex", "none"]);
+      return build(child, own, { inRow: !vertical, fill: share || vertical && near(child.box.width, node.box.width), stretch: vertical && crossCentred });
+    });
+    return element(node, "div", decls, [...layers, ...children]);
+  };
+  const build = (node, placement, options = {}) => {
+    const natural = node.rotate ? node.natural : void 0;
+    if (!natural || near(natural.width, node.box.width) && near(natural.height, node.box.height)) return buildNode(node, placement, options);
+    if (context2.whole.has(node.id) || node.kind !== "text" && planOf(node).mode === "leaf" && context2.assets.has(node.id) && !masking(node).mask && !turnedByCss(node)) return buildNode(node, placement, options);
+    const dx = natural.x - node.box.x, dy = natural.y - node.box.y;
+    const shift = (value, by) => /^-?[\d.]+px$/.test(value) ? px2(parseFloat(value) + by) : value;
+    let moved;
+    if (placement.some(([property, value]) => property === "position" && value === "absolute")) moved = placement.map(([property, value]) => property === "left" ? [property, shift(value, dx)] : property === "right" ? [property, shift(value, node.box.x + node.box.width - natural.x - natural.width)] : property === "top" ? [property, shift(value, dy)] : property === "bottom" ? [property, shift(value, node.box.y + node.box.height - natural.y - natural.height)] : [property, value]);
+    else {
+      const margins = /* @__PURE__ */ new Map([["margin-left", dx], ["margin-right", dx], ["margin-top", dy], ["margin-bottom", dy]]);
+      moved = placement.map(([property, value]) => {
+        const by = margins.get(property);
+        if (by === void 0) return [property, value];
+        margins.delete(property);
+        return [property, shift(value, by)];
+      });
+      for (const [property, by] of margins) if (Math.abs(by) >= 0.05) moved.push([property, px2(by)]);
+    }
+    return buildNode({ ...node, box: natural }, moved, options);
+  };
+  const buildNode = (node, placement, options = {}) => {
+    const plan = planOf(node), whole = context2.whole.get(node.id), absolute = placement.some(([property, value]) => property === "position" && value === "absolute");
+    const holder = node.parent ? byId.get(node.parent) : void 0;
+    if (holder?.flex) settle(holder);
+    const tall = boxOvertall(node);
+    const self = (fills) => fills && options.stretch && !absolute && !placement.some(([property]) => property === "align-self") ? [["align-self", "stretch"]] : [];
+    if (whole && (plan.mode === "leaf" || node.kind !== "text")) return picture(node, whole, placement);
+    if (node.kind === "text") return textElement(node, placement, options);
+    if (plan.mode === "leaf") {
+      const asset = context2.assets.get(node.id), masked = !!masking(node).mask;
+      if (node.kind === "vector" && node.ink && (node.box.width < 1 || node.box.height < 1)) {
+        const thick = Math.max(1, node.stroke?.width ?? 1);
+        return element(node, "div", [...placement, ["width", px2(Math.max(thick, node.box.width))], ["height", px2(Math.max(thick, node.box.height))], ["background", node.ink]]);
+      }
+      if (asset && !masked) return picture(node, asset, placement);
+      const scaled = scaledGraphic(node);
+      if (scaled) {
+        const only = node.children.length === 1 && !node.children[0].children?.length && !node.children[0].rotate ? node.children[0] : void 0, file = only ? context2.assets.get(only.id) : void 0;
+        if (file) return picture(node, file, placement);
+        const unnamed = (item) => {
+          const { id: _id, ...rest } = item;
+          return { ...rest, children: item.children.map(unnamed) };
+        };
+        const clip4 = masking(node), natural = scaled;
+        const inner = {
+          tag: "div",
+          name: "\u6309\u7EC4\u4EF6\u539F\u5C3A\u5BF8\u6392\u3001\u6574\u4F53\u7F29\u653E",
+          decls: [["position", "absolute"], ["left", "0px"], ["top", "0px"], ["width", px2(scaled.width)], ["height", px2(scaled.height)], ...clip4.decls, ["transform", "scale(" + Math.round(scaled.byWidth * 1e3) / 1e3 + ", " + Math.round(scaled.byHeight * 1e3) / 1e3 + ")"], ["transform-origin", "0 0"]],
+          children: node.children.filter((child) => child !== clip4.mask).map((child) => unnamed(build(child, at(child, natural))))
+        };
+        return element(node, "div", [...placement, ...absolute ? [] : [["position", "relative"]], ["width", px2(node.box.width)], ["height", px2(node.box.height)], ...placement.some(([property]) => property === "flex") || absolute ? [] : [["flex", "none"]], ...paint(node).filter(([property]) => property === "opacity" || property === "mix-blend-mode")], [inner]);
+      }
+      const box2 = [...placement, ["width", px2(node.box.width)], ["height", px2(node.box.height)]];
+      if (node.children?.length && !distorted(node)) {
+        const laid = graphics(node, [...placement, ...self(!!options.fill)], [...paint(node).filter(([property]) => !masking(node).decls.some(([other]) => other === property)), ...masking(node).decls], !!options.fill, tall);
+        if (laid) return laid;
+      }
+      if (node.children?.length && distorted(node)) context2.undrawn?.(node, "scaled");
+      if (node.children?.length) {
+        const clip4 = masking(node);
+        return element(node, "div", [
+          ...box2,
+          ...absolute ? [] : [["position", "relative"]],
+          ...clip4.decls,
+          ...paint(node).filter(([property]) => property === "transform" || property === "opacity" || property === "mix-blend-mode"),
+          // 缩放过的实例还没拿到整图时，里面是原始大小的内容，比外框大好几倍：先裁在外框里，免得盖住旁边的内容。
+          ...distorted(node) && !clip4.decls.some(([property]) => property === "overflow") ? [["overflow", "hidden"]] : []
+        ], node.children.filter((child) => child !== clip4.mask).map((child) => build(child, at(child, node.box))));
+      }
+      if (node.kind === "vector" && !asset && !node.fill && node.box.width >= 8 && node.box.height >= 8) context2.undrawn?.(node, "no-file");
+      return element(node, "div", [...box2, ...paint(node)]);
+    }
+    const stale = boxOverwide(node);
+    const fillsParent = !!options.fill || options.innerWidth !== void 0 && !options.inRow && near(node.box.width, options.innerWidth) || stale && !options.inRow;
+    const width = fillsParent ? [] : [["width", px2(node.box.width)]];
+    const clip3 = masking(node), look = [...paint(node).filter(([property]) => !clip3.decls.some(([other]) => other === property)), ...clip3.decls];
+    if (plan.mode === "flex") {
+      const flex = flexOf(node), column = flex.direction === "column", padding = (flex.padding ?? "").trim().split(/\s+/).map((part) => lengthOf(part) ?? 0);
+      const [top = 0, right = top, bottom = top, left = right] = padding;
+      const inner = node.box.width - left - right;
+      const hugWidth = !column && !flex.mainFixed && !fillsParent;
+      const selfAlign = hugWidth && !absolute && !options.inRow && !placement.some(([property]) => property === "align-self") ? [["align-self", options.centred ? "center" : "flex-start"]] : [];
+      const decls2 = [...placement, ...selfAlign, ...self(fillsParent), ...hugWidth ? [] : width, ...!column && flex.crossFixed && !tall ? [["height", px2(node.box.height)]] : [], ...look];
+      const floating = [...flexFloating(node)], grid = gridOfFlex(node);
+      const trusted = boxLoose(node) ? { ...node.box, width: 0, height: 0 } : tall ? { ...node.box, height: 0 } : node.box;
+      if (floating.length && !absolute) decls2.push(["position", "relative"]);
+      const behind3 = (child) => child.box.x <= node.box.x + NEAR && child.box.y <= node.box.y + NEAR && child.box.x + child.box.width >= node.box.x + node.box.width - NEAR && child.box.y + child.box.height >= node.box.y + node.box.height - NEAR;
+      if (floating.some(behind3)) decls2.push(["isolation", "isolate"]);
+      if (grid) {
+        const cells = grid.items.map((id) => byId.get(id));
+        decls2.push(["display", "grid"], ["grid-template-columns", cells.slice(0, grid.columns).every((cell3) => near(cell3.box.width, cells[0].box.width)) ? "repeat(" + grid.columns + ", " + px2(cells[0].box.width) + ")" : cells.slice(0, grid.columns).map((cell3) => px2(cell3.box.width)).join(" ")], ["column-gap", px2(grid.columnGap)], ["row-gap", px2(grid.rowGap)]);
+        if (flex.padding) decls2.push(["padding", flex.padding]);
+        return element(node, "div", decls2, cells.map((cell3) => build(cell3, [], { fill: true })));
+      }
+      decls2.push(["display", "flex"]);
+      if (column) decls2.push(["flex-direction", "column"]);
+      const gapValue = lengthOf(flex.gap), overlap2 = gapValue !== void 0 && gapValue < 0 && !/\s/.test((flex.gap ?? "").trim());
+      if (flex.gap && !overlap2) decls2.push(["gap", flex.gap]);
+      const flowing = flexChildren(node).filter((child) => child !== clip3.mask);
+      if (!column && flowing.length > 1 && flowing.at(-1).box.x + flowing.at(-1).box.width > node.box.x + node.box.width + NEAR) decls2.push(["overflow-x", "auto"]);
+      if (flex.padding) decls2.push(["padding", flex.padding]);
+      if (flex.justify) decls2.push(["justify-content", flex.justify]);
+      if (flex.align) decls2.push(["align-items", flex.align]);
+      if (flex.wrap) decls2.push(["flex-wrap", flex.wrap]);
+      const scrolls = decls2.some(([property]) => property === "overflow-x");
+      const mainGap = lengthOf((flex.gap ?? "").trim().split(/\s+/).at(-1)) ?? 0;
+      const packed = Math.abs(inner - flowing.reduce((sum, child) => sum + child.box.width, 0) - mainGap * (flowing.length - 1)) <= 2;
+      const grows = (child) => !column && !!child.grow && !scrolls && packed && (flex.mainFixed || fillsParent);
+      return element(node, "div", decls2, [
+        ...flowing.map((child, order) => build(child, [...grows(child) ? [["flex", "1"], ["min-width", "0"]] : child.kind === "text" || textual2(child) && !scrolls ? [] : [["flex", "none"]], ...overlap2 && order ? [[column ? "margin-top" : "margin-left", px2(gapValue)]] : []], { innerWidth: column ? inner : void 0, inRow: !column, centred: column && flex.align === "center", stretch: column && !!flex.align && flex.align !== "stretch", loose: boxLoose(node), ...grows(child) ? { fill: true } : {} })),
+        ...floating.map((child) => build(child, [...at(child, trusted), ...behind3(child) ? [["z-index", "-1"]] : []]))
+      ]);
+    }
+    if (plan.mode === "overlay" || !plan.hint) {
+      const hint2 = plan.hint;
+      {
+        const laid = graphics(node, [...placement, ...self(fillsParent)], look, fillsParent, tall);
+        if (laid) return laid;
+      }
+      const behind3 = hint2?.backgrounds?.filter((id) => id !== clip3.mask?.id && spread(byId.get(id), node.box));
+      return element(
+        node,
+        "div",
+        [...placement, ...absolute ? [] : [["position", "relative"]], ["width", px2(node.box.width)], ["height", px2(node.box.height)], ...look, ...backgroundDecls(behind3, node.box.x, node.box.y, node.box)],
+        (node.children ?? []).filter((child) => child !== clip3.mask && !behind3?.includes(child.id)).map((child) => build(child, at(child, node.box)))
+      );
+    }
+    const box = visibleBox(node);
+    const plain = (id) => !!(context2.whole.get(id) ?? context2.assets.get(id)) && !masking(byId.get(id)).mask || !byId.get(id).children?.length && spread(byId.get(id), box);
+    const unmasked = (ids) => ids?.filter((id) => id !== clip3.mask?.id);
+    const hint = { ...plan.hint, backgrounds: unmasked(plan.hint.backgrounds)?.filter(plain), layers: [...unmasked(plan.hint.backgrounds)?.filter((id) => !plain(id)) ?? [], ...unmasked(plan.hint.layers) ?? []] };
+    const children = [];
+    const beneath = (id, frame = box) => build(byId.get(id), [...at(byId.get(id), frame), ["z-index", "-1"]]);
+    for (const id of hint.layers ?? []) children.push(beneath(id));
+    if (hint.stage) {
+      const stage = hint.stage;
+      children.push({ tag: "div", name: "\u4E3B\u89C6\u89C9", decls: [["position", "relative"], ...stage.layers?.length ? [["isolation", "isolate"]] : [], ["display", "flex"], ["flex-direction", "column"], ["height", px2(stage.height)], ...stage.bottom ? [["padding-bottom", px2(stage.bottom)]] : [], ...backgroundDecls(stage.backgrounds, node.box.x, node.box.y, { width: node.box.width, height: stage.height })], children: [
+        ...(stage.layers ?? []).map((id) => beneath(id, { ...node.box, height: stage.height })),
+        ...flow(node, stage.flow, stage.gap, stage.align === "center", node.box.width, stage.push).children,
+        ...stage.items.map((id) => {
+          const child = byId.get(id), right = node.box.x + node.box.width - child.box.x - child.box.width;
+          return build(child, right <= child.box.x - node.box.x ? [["position", "absolute"], ["right", px2(right)], ["top", px2(child.box.y - node.box.y)]] : at(child, { ...node.box, height: stage.height }));
+        })
+      ] });
+    }
+    const decls = [...placement, ...self(fillsParent), ...(hint.layers?.length || hint.pinned?.length) && !absolute ? [["position", "relative"]] : [], ...hint.layers?.length ? [["isolation", "isolate"]] : [], ...width, ["display", "flex"], ["flex-direction", "column"]];
+    if (plan.mode === "grid") {
+      const items = hint.flow.map((id) => byId.get(id)), columns = items.slice(0, hint.columns);
+      children.push({ tag: "div", decls: [["display", "grid"], ["grid-template-columns", columns.map((item) => px2(item.box.width)).join(" ")], ["column-gap", px2(hint.columnGap ?? 0)], ["row-gap", px2(hint.rowGap ?? 0)], ["margin-top", px2(hint.gap?.[0] ?? 0)], ["margin-left", px2(Number(hint.left ?? 0))]], children: items.map((item) => build(item, [], { fill: true })) });
+    } else {
+      const laid = flow(node, hint.flow, hint.gap, hint.align === "center", box.width);
+      decls.push(...laid.decls);
+      children.push(...laid.children);
+    }
+    for (const id of hint.pinned ?? []) children.push(build(byId.get(id), at(byId.get(id), box)));
+    if (hint.bottom) decls.push(["padding-bottom", px2(hint.bottom)]);
+    return element(node, "div", [...decls, ...look, ...backgroundDecls(hint.backgrounds, node.box.x, node.box.y, box)], children);
+  };
+  const stretchable = (child) => child.kind !== "text" && !context2.whole.has(child.id) && planOf(child).mode !== "leaf" && !child.rotate && (!child.flex || (child.flex.flexDirection === "column" ? child.flex.crossSizing === "fixed" : child.flex.mainSizing === "fixed"));
+  const flow = (node, items, gaps, centred, width, push2) => {
+    const list3 = items ?? [], decls = [], children = [];
+    const singles = list3.filter((item) => typeof item === "string").map((id) => byId.get(id));
+    const lefts = singles.map((child) => child.box.x - node.box.x), rights = singles.map((child) => node.box.x + width - child.box.x - child.box.width);
+    const padded = singles.length > 0 && lefts.every((value) => near(value, lefts[0])) && rights.every((value) => near(value, rights[0])) && lefts[0] >= 0 && rights[0] >= 0 && (lefts[0] > NEAR || rights[0] > NEAR) && lefts[0] + rights[0] <= width * 0.5;
+    const inner = padded ? width - lefts[0] - rights[0] : width;
+    if (padded) {
+      if (lefts[0] > NEAR) decls.push(["padding-left", px2(lefts[0])]);
+      if (rights[0] > NEAR) decls.push(["padding-right", px2(rights[0])]);
+    }
+    const rest = (gaps ?? []).slice(1), uniformGap = push2 === void 0 && rest.length > 0 && rest.every((value) => near(value, rest[0])) && rest[0] > 0;
+    if ((gaps?.[0] ?? 0) > 0 && push2 !== 0) decls.push(["padding-top", px2(gaps[0])]);
+    if (uniformGap) decls.push(["gap", px2(rest[0])]);
+    for (const [order, item] of list3.entries()) {
+      const gap = gaps?.[order] ?? 0;
+      const top = push2 === order ? [["margin-top", "auto"]] : order === 0 ? gap < 0 ? [["margin-top", px2(gap)]] : [] : uniformGap || near(gap, 0) ? [] : [["margin-top", px2(gap)]];
+      if (typeof item === "string") {
+        const child = byId.get(item), fills = padded || near(child.box.width, width);
+        const before = child.box.x - node.box.x, after = node.box.x + width - child.box.x - child.box.width;
+        const middle = !fills && !centred && before > NEAR && near(before, after);
+        const spans = middle && stretchable(child) && child.box.width >= width * 0.6;
+        const side = fills ? [] : spans ? [["margin-left", px2(before)], ["margin-right", px2(after)]] : centred || middle ? [["align-self", "center"]] : near(child.box.x, node.box.x) ? [["align-self", "flex-start"]] : near(after, 0) ? [["align-self", "flex-end"]] : [["margin-left", px2(before)], ["align-self", "flex-start"]];
+        children.push(build(child, [...top, ...side], { innerWidth: inner, fill: (fills || spans) && child.kind !== "text", centred }));
+        continue;
+      }
+      if ("row" in item) {
+        children.push(row(node, item, top, width));
+        continue;
+      }
+      children.push(pile(node, item, top));
+    }
+    return { decls, children };
+  };
+  const row = (container, item, top, width) => {
+    const nodes = item.row.map((id) => byId.get(id)), first = nodes[0], last = nodes.at(-1);
+    const rowTop = Math.min(...nodes.map((child) => child.box.y)), rowBottom = Math.max(...nodes.map((child) => child.box.y + child.box.height));
+    const left = first.box.x - container.box.x, right = container.box.x + width - last.box.x - last.box.width;
+    const middle = (rowTop + rowBottom) / 2, centredY = nodes.every((child) => near(child.box.y + child.box.height / 2, middle));
+    const decls = [...top, ["display", "flex"], ["align-items", centredY ? "center" : "flex-start"]];
+    if (near(left, right) && left > NEAR) decls.push(["justify-content", "center"]);
+    else if (left > NEAR) decls.push(["padding-left", px2(left)]);
+    if (typeof item.gap === "number" && item.gap > 0) decls.push(["gap", px2(item.gap)]);
+    return { tag: "div", decls, children: nodes.map((child, order) => build(child, [
+      ...centredY || near(child.box.y, rowTop) ? [] : [["margin-top", px2(child.box.y - rowTop)]],
+      ...order && typeof item.gap !== "number" ? [["margin-left", px2(child.box.x - (nodes[order - 1].box.x + nodes[order - 1].box.width))]] : []
+    ], { inRow: true })) };
+  };
+  const pile = (container, item, top) => {
+    const nodes = item.overlay.map((id) => byId.get(id)), pileTop = Math.min(...nodes.map((child) => child.box.y));
+    return { tag: "div", name: "\u53E0\u653E\u7EC4", decls: [...top, ["position", "relative"], ["height", px2(item.height)]], children: nodes.map((child) => build(child, at(child, { x: container.box.x, y: pileTop, width: visibleBox(container).width, height: item.height }))) };
+  };
+  const page = build(root, [["margin-left", "auto"], ["margin-right", "auto"]]);
+  page.tag = "main";
+  if (!page.decls.some(([property]) => property === "overflow" || property === "overflow-x")) page.decls.push(["overflow", "hidden"]);
+  if (baseFamily) page.decls.push(["font-family", fontStack(baseFamily)]);
+  return page;
+}
+function skeletonHtml(page) {
+  const render = (element) => {
+    const attrs = [element.id ? ' data-design="' + escapeAttribute(element.id) + '"' : "", ...Object.entries(element.attrs ?? {}).map(([key, value]) => " " + key + '="' + escapeAttribute(value) + '"'), element.decls.length ? ' style="' + escapeAttribute(element.decls.map(([property, value]) => property + ":" + value).join(";")) + '"' : ""].join("");
+    if (element.tag === "img") return "<img" + attrs + ">";
+    return "<" + element.tag + attrs + ">" + (element.text !== void 0 ? escapeHtml2(element.text) : element.children.map(render).join("")) + "</" + element.tag + ">";
+  };
+  return '<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>\u9875\u9762\u9AA8\u67B6\u9884\u89C8</title><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}p{margin:0}img{display:block;max-width:none}</style></head><body>' + render(page) + "</body></html>";
+}
+function declClass([property, value], unit) {
+  const keyword = keywords[property]?.[value];
+  if (keyword !== void 0) return keyword;
+  const converted = value.replace(/(-?\d+(?:\.\d+)?)px/g, (_match, number3) => Number(number3) === 0 ? "0" : unit(Number(number3)));
+  const negative = /^-\d/.test(converted) && ["margin-top", "margin-left", "margin-right", "margin-bottom", "left", "top", "right", "bottom"].includes(property);
+  if (property === "font-size") return "text-[length:" + arbitrary(converted) + "]";
+  if (property === "color") return "text-[" + arbitrary(converted) + "]";
+  if (property === "font-weight") return "font-[" + converted + "]";
+  if (property === "grid-template-columns") return "grid-cols-[" + arbitrary(converted).replace(/repeat\((\d+),/, "repeat($1,") + "]";
+  if (property === "background" && (/url\(/.test(value) || /\s\/\s/.test(value))) return "[background:" + arbitrary(converted) + "]";
+  const prefix = prefixes[property];
+  if (prefix) return (negative ? "-" : "") + prefix + "-[" + arbitrary(negative ? converted.slice(1) : converted) + "]";
+  return "[" + property + ":" + arbitrary(converted) + "]";
+}
+function skeletonVue(page, unit) {
+  const render = (element, depth2) => {
+    const pad = "  ".repeat(depth2), classes = element.decls.map((decl) => declClass(decl, unit)).filter(Boolean);
+    const merged = classes.includes("ml-auto") && classes.includes("mr-auto") ? ["mx-auto", ...classes.filter((name3) => name3 !== "ml-auto" && name3 !== "mr-auto")] : classes;
+    const attrs = [merged.length ? ' class="' + merged.join(" ") + '"' : "", ...Object.entries(element.attrs ?? {}).map(([key, value]) => " " + key + '="' + escapeAttribute(value) + '"'), element.id ? ' data-design="' + escapeAttribute(element.id) + '"' : ""].join("");
+    const comment2 = element.name && element.children.length && element.tag !== "span" && element.tag !== "p" ? pad + "<!-- " + element.name.replace(/--/g, "\u2014") + " -->\n" : "";
+    if (element.tag === "img") return pad + "<img" + attrs + ">\n";
+    if (element.text !== void 0) return pad + "<" + element.tag + attrs + ">" + escapeHtml2(element.text) + "</" + element.tag + ">\n";
+    if (!element.children.length) return pad + "<" + element.tag + attrs + " />\n";
+    return comment2 + pad + "<" + element.tag + attrs + ">\n" + element.children.map((child) => render(child, depth2 + 1)).join("") + pad + "</" + element.tag + ">\n";
+  };
+  return "<!--\n  \u9875\u9762\u9AA8\u67B6\uFF1A\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u6309\u5E03\u5C40\u65B9\u6848\u751F\u6210\u3002\u6392\u5E03\u65B9\u5F0F\u3001\u95F4\u8DDD\u3001\u5C3A\u5BF8\u7B56\u7565\u4E0E\u6587\u5B57\u5185\u5BB9\u5DF2\u7ECF\u5199\u597D\u2014\u2014\n  \u4EE5\u5B83\u4E3A\u8D77\u70B9\u5B9E\u73B0\u9875\u9762\uFF1A\u62C6\u6210\u7EC4\u4EF6\u3001\u8865\u4EA4\u4E92\u4E0E\u8BED\u4E49\u6807\u7B7E\u3001\u628A\u56FE\u7247\u7684 src \u6362\u6210\u590D\u5236\u8FDB\u9879\u76EE\u540E\u7684\u8DEF\u5F84\uFF1B\n  \u4E0D\u8981\u6539\u56DE\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u4E5F\u4E0D\u8981\u7ED9\u6587\u5B57\u548C\u968F\u5185\u5BB9\u8D70\u7684\u5BB9\u5668\u8865\u5BBD\u9AD8\u3002\n-->\n<template>\n" + render(page, 1) + "</template>\n";
+}
+function skeletonCensus(page) {
+  const census = { elements: 0, absolute: 0, fixedWidth: 0, fixedHeight: 0, text: 0 };
+  const visit = (element) => {
+    census.elements += 1;
+    if (element.decls.some(([property, value]) => property === "position" && value === "absolute")) census.absolute += 1;
+    if (element.tag !== "img" && element.decls.some(([property]) => property === "width")) census.fixedWidth += 1;
+    if (element.tag !== "img" && element.decls.some(([property]) => property === "height")) census.fixedHeight += 1;
+    if (element.text !== void 0) census.text += 1;
+    for (const child of element.children) visit(child);
+  };
+  visit(page);
+  return census;
+}
+var round13, px2, NEAR, near, lengthOf, escapeHtml2, escapeAttribute, arbitrary, keywords, prefixes;
+var init_layoutSkeleton = __esm({
+  "studios/design/src/layoutSkeleton.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    init_layoutDocument();
+    init_layoutPlan();
+    round13 = (value) => Math.round(value * 10) / 10;
+    px2 = (value) => round13(value) + "px";
+    NEAR = 1.5;
+    near = (a, b) => Math.abs(a - b) <= NEAR;
+    lengthOf = (value) => {
+      const parsed = typeof value === "number" ? value : parseFloat(String(value ?? ""));
+      return Number.isFinite(parsed) ? parsed : void 0;
+    };
+    escapeHtml2 = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    escapeAttribute = (value) => escapeHtml2(value).replace(/"/g, "&quot;");
+    arbitrary = (value) => value.trim().replace(/,\s+/g, ",").replace(/\s+/g, "_");
+    keywords = {
+      position: { relative: "relative", absolute: "absolute" },
+      display: { flex: "flex", grid: "grid" },
+      "flex-direction": { column: "flex-col", row: "flex-row" },
+      "align-items": { center: "items-center", "flex-start": "items-start", "flex-end": "items-end", stretch: "items-stretch", baseline: "items-baseline" },
+      "justify-content": { center: "justify-center", "flex-start": "justify-start", "flex-end": "justify-end", "space-between": "justify-between", "space-around": "justify-around" },
+      "align-self": { center: "self-center", "flex-start": "self-start", "flex-end": "self-end", stretch: "self-stretch" },
+      "flex-wrap": { wrap: "flex-wrap" },
+      flex: { none: "shrink-0", "1": "flex-1" },
+      "min-width": { "0": "min-w-0" },
+      width: { "100%": "w-full" },
+      height: { "100%": "h-full" },
+      overflow: { hidden: "overflow-hidden" },
+      "overflow-x": { auto: "overflow-x-auto" },
+      isolation: { isolate: "isolate" },
+      "z-index": { "-1": "-z-[1]" },
+      "white-space": { nowrap: "whitespace-nowrap", "pre-line": "whitespace-pre-line" },
+      "text-overflow": { ellipsis: "text-ellipsis" },
+      "background-clip": { text: "bg-clip-text" },
+      "-webkit-background-clip": { text: "" },
+      "text-align": { center: "text-center", right: "text-right" },
+      "margin-top": { auto: "mt-auto" },
+      "margin-left": { auto: "ml-auto" },
+      "margin-right": { auto: "mr-auto" }
+    };
+    prefixes = {
+      width: "w",
+      height: "h",
+      left: "left",
+      top: "top",
+      right: "right",
+      bottom: "bottom",
+      gap: "gap",
+      "column-gap": "gap-x",
+      "row-gap": "gap-y",
+      "margin-top": "mt",
+      "margin-left": "ml",
+      "margin-right": "mr",
+      "margin-bottom": "mb",
+      "padding-top": "pt",
+      "padding-bottom": "pb",
+      "padding-left": "pl",
+      "padding-right": "pr",
+      padding: "p",
+      "line-height": "leading",
+      "letter-spacing": "tracking",
+      "border-radius": "rounded",
+      background: "bg",
+      "box-shadow": "shadow",
+      opacity: "opacity",
+      "grid-template-columns": "grid-cols"
+    };
+  }
+});
+
+// studios/design/src/skeletonStack.ts
+function requestedStack(request2) {
+  const framework = "(vue|nuxt|uni-?app|react|next(?:\\.js)?|html|\u5355\u9875|\u55AE\u9801|\u9759\u6001\u9875|\u975C\u614B\u9801)", styles = "(tailwind|css\\s*modules?|scoped|\u6837\u5F0F\u8868|\u6A23\u5F0F\u8868|css)";
+  const pick = (first, second) => {
+    if (!first) return void 0;
+    const name3 = first.toLowerCase(), kind = /^uni/.test(name3) ? "uniapp" : /^(?:vue|nuxt)/.test(name3) ? "vue" : /^(?:react|next)/.test(name3) ? "react" : "html";
+    if (!second) return void 0;
+    const id = kind + "-" + (/tailwind/i.test(second) ? "tailwind" : "css");
+    return stackOf(id)?.id ?? (kind === "uniapp" ? "vue-tailwind" : void 0);
+  };
+  const joined = request2.match(new RegExp("(?<![\\w/.-])" + framework + "(?:\\s*(?:\u5355\u6587\u4EF6\u7EC4\u4EF6|\u51FD\u6570\u7EC4\u4EF6|\u7EC4\u4EF6))?\\s*(?:\\+|\uFF0B|/|\uFF0F|\u52A0|\u914D|\u642D\u914D)\\s*" + styles, "i"));
+  if (joined) return pick(joined[1], joined[2]);
+  for (const [, body2] of request2.matchAll(/(?:技术栈|技術棧|tech\s*stack|stack)\s*(?:用|选|選|改成|换成|換成|为|為|是)?\s*[:：]?\s*([^\n。；;]+)/gi)) {
+    const first = body2.match(new RegExp(framework, "i"))?.[1], second = body2.match(new RegExp(styles, "i"))?.[1];
+    const found = pick(first, second);
+    if (found) return found;
+  }
+  return void 0;
+}
+function defaultStack(project) {
+  const names = Object.keys(project.dependencies ?? {});
+  const tailwind = names.some((name3) => name3 === "tailwindcss" || name3.startsWith("@tailwindcss/") || name3 === "@nuxtjs/tailwindcss");
+  const framework = /^(?:nuxt|vue)$/i.test(project.framework) || names.includes("vue") || names.includes("nuxt") ? "vue" : /^(?:react|next\.js)$/i.test(project.framework) || names.includes("react") ? "react" : "vue";
+  if (names.includes("@dcloudio/uni-app") && !tailwind) return "uniapp-css";
+  return framework + "-" + (tailwind ? "tailwind" : "css");
+}
+function stackChoices(project) {
+  const own = stackOf(defaultStack(project)).framework, uni = "@dcloudio/uni-app" in (project.dependencies ?? {});
+  return STACKS.filter((stack) => stack.framework === "html" || (uni ? stack.framework === "vue" || stack.framework === "uniapp" : stack.framework === own));
+}
+function tailwindClasses(element, unit) {
+  const classes = element.decls.map((decl) => declClass(decl, unit)).filter(Boolean);
+  return classes.includes("ml-auto") && classes.includes("mr-auto") ? ["mx-auto", ...classes.filter((name3) => name3 !== "ml-auto" && name3 !== "mr-auto")] : classes;
+}
+function styleSheet(page, unit, selfContained, uniapp = false) {
+  const names = /* @__PURE__ */ new Map(), rules = [], byBody = /* @__PURE__ */ new Map(), counters = /* @__PURE__ */ new Map();
+  const visit = (element, root) => {
+    const lines = element.decls.map(([property, value]) => property + ": " + convert(value, unit) + ";");
+    if (selfContained) {
+      const has3 = (pattern) => element.decls.some(([property]) => pattern.test(property));
+      if (element.tag === "img" && !has3(/^display$/)) lines.unshift("display: block;");
+      if (!uniapp && /^(?:p|h[1-6]|ul|ol|dl|dd|figure|blockquote|pre)$/.test(element.tag) && !has3(/^margin$/)) lines.unshift("margin: 0;");
+      if (has3(/^(?:padding|border(?!-radius|-collapse|-spacing))/) && !has3(/^box-sizing$/)) lines.unshift("box-sizing: border-box;");
+    }
+    if (lines.length || root) {
+      const kind = root ? "page" : element.tag === "img" ? "pic" : element.text !== void 0 || element.tag === "p" || element.tag === "span" ? "text" : "box", body2 = kind + "|" + lines.join("");
+      let name3 = root ? void 0 : byBody.get(body2);
+      if (!name3) {
+        const order = (counters.get(kind) ?? 0) + 1;
+        counters.set(kind, order);
+        name3 = root ? "page" : kind + order;
+        if (!root) byBody.set(body2, name3);
+        rules.push({ name: name3, lines });
+      }
+      names.set(element, name3);
+    }
+    for (const child of element.children) visit(child, false);
+  };
+  visit(page, true);
+  return { names, rules };
+}
+function markup(page, classOf, depth2, tight = false, uniapp = false) {
+  const render = (element, level, bare = false) => {
+    const pad = "  ".repeat(level), name3 = classOf(element);
+    const tag = !uniapp ? element.tag : element.tag === "img" ? "image" : element.tag === "span" ? "text" : "view";
+    const sized = (property) => element.decls.some(([key]) => key === property);
+    const mode = uniapp && element.tag === "img" ? sized("width") && !sized("height") ? ' mode="widthFix"' : sized("height") && !sized("width") ? ' mode="heightFix"' : "" : "";
+    const attrs = [name3 ? ' class="' + escapeAttribute2(name3) + '"' : "", ...Object.entries(element.attrs ?? {}).filter(([key]) => !(uniapp && key === "alt")).map(([key, value]) => " " + key + '="' + escapeAttribute2(value) + '"'), mode, element.id ? ' data-design="' + escapeAttribute2(element.id) + '"' : ""].join("");
+    const label2 = !bare && element.name && element.children.length && element.tag !== "span" && element.tag !== "p" ? pad + "<!-- " + comment(element.name) + " -->\n" : "";
+    if (element.tag === "img") return pad + (uniapp ? "<image" + attrs + " />\n" : "<img" + attrs + ">\n");
+    if (element.text !== void 0) return pad + "<" + tag + attrs + ">" + escapeHtml3(element.text) + "</" + tag + ">\n";
+    if (!element.children.length) return pad + "<" + tag + attrs + "></" + tag + ">\n";
+    if (tight && (tight === "runs" ? element.children.every((child) => child.tag === "span") : element.children.some((child) => child.tag === "span"))) return label2 + pad + "<" + tag + attrs + ">" + element.children.map((child) => render(child, level + 1, true).trim()).join("") + "</" + tag + ">\n";
+    return label2 + pad + "<" + tag + attrs + ">\n" + element.children.map((child) => render(child, level + 1)).join("") + pad + "</" + tag + ">\n";
+  };
+  return render(page, depth2);
+}
+function jsx(page, classOf, depth2) {
+  const render = (element, level) => {
+    const pad = "  ".repeat(level), name3 = classOf(element);
+    const attrs = [name3 ? " className=" + name3 : "", ...Object.entries(element.attrs ?? {}).map(([key, value]) => " " + (JSX_ATTRIBUTE[key] ?? key) + "=" + (/["{}\\\n]/.test(value) ? "{" + JSON.stringify(value) + "}" : '"' + value + '"')), element.id ? ' data-design="' + escapeAttribute2(element.id) + '"' : ""].join("");
+    const label2 = element !== page && element.name && element.children.length && element.tag !== "span" && element.tag !== "p" ? pad + "{/* " + comment(element.name) + " */}\n" : "";
+    if (element.tag === "img" || element.text === void 0 && !element.children.length) return pad + "<" + element.tag + attrs + " />\n";
+    if (element.text !== void 0) return pad + "<" + element.tag + attrs + ">" + jsxText(element.text) + "</" + element.tag + ">\n";
+    return label2 + pad + "<" + element.tag + attrs + ">\n" + element.children.map((child) => render(child, level + 1)).join("") + pad + "</" + element.tag + ">\n";
+  };
+  return render(page, depth2);
+}
+function renderSkeleton(page, stack, unit, meta = {}) {
+  if (stack.id === "vue-tailwind") return { main: skeletonVue(page, unit) };
+  const sheet = stack.styles === "css" ? styleSheet(page, unit, stack.framework !== "html", stack.framework === "uniapp") : void 0;
+  const tailwind = (element) => tailwindClasses(element, unit).join(" ");
+  if (stack.framework === "uniapp") {
+    return { main: "<!--\n" + NOTE.map((line) => "  " + line + "\n").join("") + "  \u8FD9\u662F uni-app \u7684\u5199\u6CD5\uFF1A\u5BB9\u5668\u662F view\u3001\u6587\u5B57\u662F text\u3001\u56FE\u7247\u662F image\uFF0C\u4E0D\u8981\u6362\u56DE div / span / img\u3002\n  \u6837\u5F0F\u5728\u4E0B\u9762\u7684 <style scoped> \u91CC\uFF1A\u7C7B\u540D\u662F\u5DE5\u4F5C\u5BA4\u6309\u5143\u7D20\u79CD\u7C7B\u8D77\u7684\uFF08box \u5BB9\u5668\u3001text \u6587\u5B57\u3001pic \u56FE\u7247\uFF09\uFF0C\u62C6\u7EC4\u4EF6\u65F6\u628A\u7528\u5230\u7684\u89C4\u5219\u4E00\u8D77\u642C\u8D70\u3002\n-->\n<template>\n" + markup(page, (element) => sheet.names.get(element) ?? "", 1, "runs", true) + "</template>\n\n<style scoped>\n" + cssText(sheet) + "</style>\n" };
+  }
+  if (stack.framework === "vue") {
+    return { main: "<!--\n" + NOTE.map((line) => "  " + line + "\n").join("") + "  \u6837\u5F0F\u5728\u4E0B\u9762\u7684 <style scoped> \u91CC\uFF1A\u7C7B\u540D\u662F\u5DE5\u4F5C\u5BA4\u6309\u5143\u7D20\u79CD\u7C7B\u8D77\u7684\uFF08box \u5BB9\u5668\u3001text \u6587\u5B57\u3001pic \u56FE\u7247\uFF09\uFF0C\u62C6\u7EC4\u4EF6\u65F6\u628A\u7528\u5230\u7684\u89C4\u5219\u4E00\u8D77\u642C\u8D70\u3002\n-->\n<template>\n" + markup(page, (element) => sheet.names.get(element) ?? "", 1) + "</template>\n\n<style scoped>\n" + cssText(sheet) + "</style>\n" };
+  }
+  if (stack.framework === "react") {
+    const head = NOTE.map((line) => "// " + line + "\n").join("");
+    const body2 = (classOf) => "export default function " + COMPONENT_NAME + "() {\n  return (\n" + jsx(page, classOf, 2) + "  )\n}\n";
+    if (!sheet) return { main: head + body2((element) => {
+      const names = tailwind(element);
+      return names ? '"' + escapeAttribute2(names) + '"' : "";
+    }) };
+    return {
+      main: head + "// \u6837\u5F0F\u5728\u540C\u540D\u7684 .module.css \u91CC\uFF1A\u7C7B\u540D\u662F\u5DE5\u4F5C\u5BA4\u6309\u5143\u7D20\u79CD\u7C7B\u8D77\u7684\uFF08box \u5BB9\u5668\u3001text \u6587\u5B57\u3001pic \u56FE\u7247\uFF09\uFF0C\u62C6\u7EC4\u4EF6\u65F6\u628A\u7528\u5230\u7684\u89C4\u5219\u4E00\u8D77\u642C\u8D70\u3002\nimport styles from '" + STYLES_IMPORT + "'\n\n" + body2((element) => {
+        const name3 = sheet.names.get(element);
+        return name3 ? "{styles." + name3 + "}" : "";
+      }),
+      styles: cssText(sheet)
+    };
+  }
+  const narrow = !!meta.width && meta.width > 0 && meta.width <= 800;
+  const reset = "*, *::before, *::after { box-sizing: border-box; }\n    html, body { margin: 0; padding: 0; }\n    p { margin: 0; }\n    img { display: block; max-width: none; }\n";
+  return { main: [
+    "<!DOCTYPE html>",
+    "<!--",
+    ...NOTE.map((line) => "  " + line),
+    ...sheet ? [] : ["  Tailwind \u7528\u7684\u662F\u6D4F\u89C8\u5668\u91CC\u5373\u65F6\u751F\u6210\u6837\u5F0F\u7684 Play CDN\uFF0C\u53EA\u9002\u5408\u5F00\u53D1\u4E0E\u9884\u89C8\uFF1B\u4E0A\u7EBF\u524D\u6362\u6210\u6784\u5EFA\u51FA\u6765\u7684\u6837\u5F0F\u8868\u3002"],
+    "-->",
+    '<html lang="zh-CN">',
+    "<head>",
+    '  <meta charset="utf-8">',
+    '  <meta name="viewport" content="' + (narrow ? "width=" + Math.round(meta.width) + ", user-scalable=no" : "width=device-width, initial-scale=1") + '">',
+    "  <title>" + escapeHtml3((meta.title ?? "\u9875\u9762").replace(/\s+/g, " ").slice(0, 60)) + "</title>",
+    ...sheet ? [] : ['  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>'],
+    // 用 Tailwind 时不另写重置：它自带一套，而且写在层外面的规则会压过工具类（p { margin: 0 } 会盖掉文字上的 mt-[…]）。
+    ...sheet ? ["  <style>", "    " + reset.trimEnd(), "", cssText(sheet, "    ").trimEnd(), "  </style>"] : [],
+    "</head>",
+    "<body>",
+    markup(page, (element) => sheet ? sheet.names.get(element) ?? "" : tailwind(element), 1, true).trimEnd(),
+    "</body>",
+    "</html>",
+    ""
+  ].join("\n") };
+}
+var STACKS, LEGACY_STACK, stackOf, stackIds, escapeHtml3, escapeAttribute2, convert, cssText, NOTE, comment, jsxText, JSX_ATTRIBUTE, STYLES_IMPORT, COMPONENT_NAME;
+var init_skeletonStack = __esm({
+  "studios/design/src/skeletonStack.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    init_layoutSkeleton();
+    STACKS = [
+      { id: "vue-tailwind", label: "Vue + Tailwind", framework: "vue", styles: "tailwind", extension: ".vue" },
+      { id: "vue-css", label: "Vue + CSS", framework: "vue", styles: "css", extension: ".vue" },
+      { id: "uniapp-css", label: "uni-app + CSS", framework: "uniapp", styles: "css", extension: ".vue" },
+      { id: "react-tailwind", label: "React + Tailwind", framework: "react", styles: "tailwind", extension: ".tsx" },
+      { id: "react-css", label: "React + CSS Modules", framework: "react", styles: "css", extension: ".tsx" },
+      { id: "html-tailwind", label: "HTML + Tailwind", framework: "html", styles: "tailwind", extension: ".html" },
+      { id: "html-css", label: "HTML + CSS", framework: "html", styles: "css", extension: ".html" }
+    ];
+    LEGACY_STACK = "vue-tailwind";
+    stackOf = (value) => STACKS.find((stack) => stack.id === value);
+    stackIds = STACKS.map((stack) => stack.id);
+    escapeHtml3 = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    escapeAttribute2 = (value) => escapeHtml3(value).replace(/"/g, "&quot;");
+    convert = (value, unit) => value.replace(/(-?\d+(?:\.\d+)?)px/g, (_match, number3) => Number(number3) === 0 ? "0" : unit(Number(number3)));
+    cssText = (sheet, indent = "") => sheet.rules.filter((rule) => rule.lines.length).map((rule) => indent + "." + rule.name + " {\n" + rule.lines.map((line) => indent + "  " + line + "\n").join("") + indent + "}\n").join("\n");
+    NOTE = ["\u9875\u9762\u9AA8\u67B6\uFF1A\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u6309\u5E03\u5C40\u65B9\u6848\u751F\u6210\u3002\u6392\u5E03\u65B9\u5F0F\u3001\u95F4\u8DDD\u3001\u5C3A\u5BF8\u7B56\u7565\u4E0E\u6587\u5B57\u5185\u5BB9\u5DF2\u7ECF\u5199\u597D\u2014\u2014", "\u4EE5\u5B83\u4E3A\u8D77\u70B9\u5B9E\u73B0\u9875\u9762\uFF1A\u62C6\u6210\u7EC4\u4EF6\u3001\u8865\u4EA4\u4E92\u4E0E\u8BED\u4E49\u6807\u7B7E\u3001\u628A\u56FE\u7247\u7684\u5730\u5740\u6362\u6210\u590D\u5236\u8FDB\u9879\u76EE\u540E\u7684\u8DEF\u5F84\uFF1B", "\u4E0D\u8981\u6539\u56DE\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u4E5F\u4E0D\u8981\u7ED9\u6587\u5B57\u548C\u968F\u5185\u5BB9\u8D70\u7684\u5BB9\u5668\u8865\u5BBD\u9AD8\u3002"];
+    comment = (name3) => (name3 ?? "").replace(/--/g, "\u2014").replace(/\*\//g, "* /");
+    jsxText = (text3) => /[{}<>&"'\n\r\t\\]|^\s|\s$|\s{2}/.test(text3) ? "{" + JSON.stringify(text3) + "}" : text3;
+    JSX_ATTRIBUTE = { class: "className", for: "htmlFor", tabindex: "tabIndex", srcset: "srcSet", crossorigin: "crossOrigin" };
+    STYLES_IMPORT = "./layout-skeleton.module.css";
+    COMPONENT_NAME = "DesignPage";
+  }
+});
+
+// studios/design/src/measure.ts
+import { readdir as readdir2, stat as stat4 } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { dirname as dirname3, join as join5 } from "node:path";
+import { pathToFileURL } from "node:url";
+async function exists2(path2) {
+  try {
+    return (await stat4(path2)).isFile();
+  } catch (error) {
+    return false;
+  }
+}
+function newest(names) {
+  const parse = (name3) => {
+    const version = /@(\d+)\.(\d+)\.(\d+)(-[^_]+)?/.exec(name3);
+    return version ? { pre: version[4] ? 1 : 0, parts: [Number(version[1]), Number(version[2]), Number(version[3])] } : void 0;
+  };
+  return names.filter(parse).sort((a, b) => {
+    const x = parse(a), y = parse(b);
+    if (x.pre !== y.pre) return x.pre - y.pre;
+    for (let i2 = 0; i2 < 3; i2 += 1) if (x.parts[i2] !== y.parts[i2]) return y.parts[i2] - x.parts[i2];
+    return 0;
+  })[0];
+}
+async function locatePlaywright(options) {
+  if (options.explicit) return await exists2(options.explicit) ? options.explicit : void 0;
+  const roots = [...new Set(options.roots.filter(Boolean))];
+  for (const root of roots) {
+    const require2 = createRequire(join5(root, "noop.js"));
+    for (const name3 of ["playwright", "playwright-core"]) {
+      try {
+        const entry = require2.resolve(name3);
+        if (await exists2(entry)) return entry;
+      } catch (error) {
+      }
+    }
+  }
+  for (const root of roots) {
+    let dir = root;
+    for (let depth2 = 0; depth2 < 8; depth2 += 1) {
+      for (const name3 of ["playwright", "playwright-core"]) {
+        const direct = join5(dir, "node_modules", name3, "index.js");
+        if (await exists2(direct)) return direct;
+        const store = join5(dir, "node_modules", ".pnpm");
+        let entries = [];
+        try {
+          entries = (await readdir2(store)).filter((entry) => entry.startsWith(name3 + "@"));
+        } catch (error) {
+          entries = [];
+        }
+        const best = newest(entries);
+        if (best) {
+          const entry = join5(store, best, "node_modules", name3, "index.js");
+          if (await exists2(entry)) return entry;
+        }
+      }
+      const parent = dirname3(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+  }
+  return void 0;
+}
+async function loadChromium(module2) {
+  const loaded = await import(pathToFileURL(module2).href);
+  const chromium = loaded.chromium ?? loaded.default?.chromium;
+  if (!chromium) throw new Error("Playwright \u6A21\u5757\u6CA1\u6709 chromium \u5165\u53E3\uFF1A" + module2);
+  return chromium;
+}
+function collect(input) {
+  const out2 = {};
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const context2 = canvas.getContext("2d", { willReadFrequently: true });
+  const converted = /* @__PURE__ */ new Map();
+  const fonts = /* @__PURE__ */ new Map();
+  const convert2 = {
+    /**
+     * 字体是不是真的可用：只看样式里写没写不够，没安装的字体浏览器会悄悄回落，文字宽度就变了。
+     * 拿它配两种兜底字体各量一次，和单用兜底字体量出来的一样宽，就是没有这个字体。
+     */
+    fontMissing(families) {
+      const first = (families.split(",")[0] ?? "").trim().replace(/^["']|["']$/g, "");
+      if (!context2 || !first || /^(?:serif|sans-serif|monospace|system-ui|ui-sans-serif|ui-serif|ui-monospace|cursive|fantasy|inherit|initial|-apple-system|blinkmacsystemfont)$/i.test(first)) return false;
+      const known = fonts.get(first);
+      if (known !== void 0) return known;
+      const sample = "mmmmmmmmlli \u6C38\u6771\u570B 0123456789";
+      const widths = ["monospace", "serif"].map((base) => {
+        context2.font = '72px "' + first + '", ' + base;
+        const own = context2.measureText(sample).width;
+        context2.font = "72px " + base;
+        return own === context2.measureText(sample).width;
+      });
+      const missing = widths.every(Boolean);
+      fonts.set(first, missing);
+      return missing;
+    },
+    rgb(value) {
+      if (!context2 || !value || /^(?:rgba?\(|#)/.test(value)) return value;
+      const known = converted.get(value);
+      if (known !== void 0) return known;
+      const sentinel = "#010203";
+      context2.fillStyle = sentinel;
+      context2.fillStyle = value;
+      let result = value;
+      if (context2.fillStyle !== sentinel) {
+        context2.clearRect(0, 0, 1, 1);
+        context2.fillRect(0, 0, 1, 1);
+        const data = context2.getImageData(0, 0, 1, 1).data;
+        result = data[3] === 255 ? "rgb(" + data[0] + ", " + data[1] + ", " + data[2] + ")" : "rgba(" + data[0] + ", " + data[1] + ", " + data[2] + ", " + Math.round(data[3] / 255 * 1e3) / 1e3 + ")";
+      }
+      converted.set(value, result);
+      return result;
+    },
+    /** 阴影、渐变里嵌着的颜色函数逐个换算。 */
+    colors(value) {
+      return value.replace(/(?:oklch|oklab|lch|lab|hsla?|hwb|color|color-mix)\((?:[^()]|\([^()]*\))*\)/g, (match) => convert2.rgb(match));
+    },
+    /** 元素没被带 overflow 的祖先裁掉的面积占比（0–1）：文字换行后被胶囊裁掉一行、定位偏出容器都会小于 1。 */
+    visible(element, rect) {
+      const area2 = rect.width * rect.height;
+      if (!area2) return 0;
+      let left = rect.left, top = rect.top, right = rect.right, bottom = rect.bottom;
+      for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (style.overflowX === "visible" && style.overflowY === "visible") continue;
+        const box = parent.getBoundingClientRect();
+        if (style.overflowX !== "visible") {
+          left = Math.max(left, box.left);
+          right = Math.min(right, box.right);
+        }
+        if (style.overflowY !== "visible") {
+          top = Math.max(top, box.top);
+          bottom = Math.min(bottom, box.bottom);
+        }
+      }
+      return Math.max(0, right - left) * Math.max(0, bottom - top) / area2;
+    }
+  };
+  for (const id of input.ids) {
+    const element = document.querySelector("[" + input.attribute + '="' + CSS.escape(id) + '"]');
+    if (!(element instanceof HTMLElement || element instanceof SVGElement)) continue;
+    const rect = element.getBoundingClientRect(), style = getComputedStyle(element);
+    const own = element instanceof HTMLElement ? element.innerText : element.textContent ?? "";
+    out2[id] = {
+      rect: { x: rect.left + window.scrollX, y: rect.top + window.scrollY, width: rect.width, height: rect.height },
+      scrollWidth: element.scrollWidth,
+      scrollHeight: element.scrollHeight,
+      // 直接带文字的元素：样式里的首选字体本机没有时记一笔。
+      ...[...element.childNodes].some((child) => child.nodeType === 3 && !!child.textContent?.trim()) && convert2.fontMissing(style.fontFamily) ? { fontMissing: true } : {},
+      // 可见性：被隐藏（hidden 属性、display: none、visibility: hidden），或被祖先裁掉一部分。
+      ...style.display === "none" || style.visibility === "hidden" || element.closest("[hidden]") ? { hidden: true } : {},
+      visibleRatio: Math.round(convert2.visible(element, rect) * 100) / 100,
+      // RebornImage 的 data-design 落在根 div 上，真正的图片是它的直接子 img：一并取原图尺寸与 object-fit。
+      ...(() => {
+        const image = element instanceof HTMLImageElement ? element : element.querySelector(":scope > img");
+        if (!(image instanceof HTMLImageElement)) return {};
+        const own2 = image.getBoundingClientRect();
+        return { image: { src: image.currentSrc || image.src, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight, objectFit: getComputedStyle(image).objectFit, width: own2.width, height: own2.height } };
+      })(),
+      ...element.tagName !== "IMG" && element.querySelector(":scope > img.peer") ? { rebornImage: true } : {},
+      // 整个元素就是一张图：它自己是 img，或只包着一个 img、没有别的内容。用节点整图实现的节点，里面的子节点在页面上本来就不存在。
+      ...element.tagName === "IMG" || element.childElementCount === 1 && element.firstElementChild instanceof HTMLImageElement && !(element.textContent ?? "").trim() ? { wholeImage: true } : {},
+      text: own.replace(/\s+/g, " ").trim().slice(0, 200),
+      // 定位基准：最近的已定位祖先上的节点标记（没有标记记空串）。
+      ...element instanceof HTMLElement && element.offsetParent ? { offsetParent: element.offsetParent.getAttribute(input.attribute) ?? "" } : {},
+      styles: {
+        fontSize: style.fontSize,
+        lineHeight: style.lineHeight,
+        fontWeight: style.fontWeight,
+        fontFamily: style.fontFamily,
+        color: convert2.rgb(style.color),
+        backgroundColor: convert2.rgb(style.backgroundColor),
+        radius: [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius],
+        borderWidth: style.borderTopWidth,
+        borderStyle: style.borderTopStyle,
+        borderColor: convert2.rgb(style.borderTopColor),
+        padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
+        opacity: style.opacity,
+        boxShadow: convert2.colors(style.boxShadow),
+        backgroundImage: convert2.colors(style.backgroundImage),
+        textOverflow: style.textOverflow,
+        whiteSpace: style.whiteSpace,
+        lineClamp: style.webkitLineClamp || "none",
+        textStrokeWidth: style.webkitTextStrokeWidth || "0px",
+        textStrokeColor: convert2.rgb(style.webkitTextStrokeColor || ""),
+        filter: style.filter,
+        display: style.display,
+        position: style.position,
+        flexDirection: style.flexDirection,
+        rowGap: style.rowGap,
+        columnGap: style.columnGap
+      }
+    };
+  }
+  return out2;
+}
+async function scrollThrough() {
+  const step = Math.max(400, window.innerHeight);
+  for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+    window.scrollTo(0, y);
+    await new Promise((resolve9) => setTimeout(resolve9, 60));
+  }
+  window.scrollTo(0, 0);
+  await document.fonts?.ready;
+}
+function resetScroll() {
+  for (const element of document.querySelectorAll("*")) if (element.scrollTop || element.scrollLeft) {
+    element.scrollTop = 0;
+    element.scrollLeft = 0;
+  }
+  window.scrollTo(0, 0);
+}
+function contentWidth() {
+  return Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth ?? 0);
+}
+function playwrightMeasurer(options) {
+  const timeout = options.timeoutMs ?? 6e4;
+  return async (job) => {
+    const chromium = await loadChromium(options.module);
+    const browser = await chromium.launch({ headless: true });
+    const abort2 = () => {
+      void browser.close();
+    };
+    options.signal?.addEventListener("abort", abort2, { once: true });
+    const warnings = [];
+    try {
+      const context2 = await browser.newContext({ viewport: { width: job.width, height: job.height }, deviceScaleFactor: 1, reducedMotion: "reduce", locale: "zh-CN" });
+      const page = await context2.newPage();
+      page.setDefaultTimeout(timeout);
+      await page.goto(job.url, { waitUntil: "networkidle" });
+      await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }" });
+      await page.evaluate(scrollThrough);
+      await page.waitForTimeout(300);
+      const design = await context2.newPage();
+      design.setDefaultTimeout(timeout);
+      const blocks = [];
+      const measured = /* @__PURE__ */ new Map();
+      for (const block of job.blocks) {
+        options.signal?.throwIfAborted();
+        measured.set(block.nodeId, await page.evaluate(collect, { attribute: "data-design", ids: block.ids }));
+      }
+      let pageShot;
+      if (job.pageShot) {
+        try {
+          options.signal?.throwIfAborted();
+          await page.evaluate(resetScroll);
+          const root = (await page.evaluate(collect, { attribute: "data-design", ids: [job.pageShot.rootId] }))[job.pageShot.rootId];
+          pageShot = { image: await page.screenshot({ type: "png", fullPage: true, animations: "disabled", caret: "hide", scale: "css", timeout }), ...root ? { root: root.rect } : {} };
+          if (job.pageShot.referenceHtml) {
+            try {
+              await design.setViewportSize({ width: job.width, height: job.height });
+              await design.goto(pathToFileURL(job.pageShot.referenceHtml).href, { waitUntil: "load" });
+              await design.evaluate(scrollThrough);
+              await design.evaluate(resetScroll);
+              const frame = await design.evaluate((id) => {
+                const element = [...document.querySelectorAll("[data-design]")].find((item) => item.getAttribute("data-design") === id);
+                if (!element) return void 0;
+                const rect = element.getBoundingClientRect();
+                return { x: rect.left + window.scrollX, y: rect.top + window.scrollY, width: rect.width, height: rect.height };
+              }, job.pageShot.rootId);
+              const clip3 = frame && frame.width >= 1 && frame.height >= 1 ? { x: Math.max(0, Math.round(frame.x)), y: Math.max(0, Math.round(frame.y)), width: Math.round(frame.width), height: Math.round(frame.height) } : void 0;
+              pageShot.reference = await design.screenshot({ type: "png", fullPage: true, ...clip3 ? { clip: clip3 } : {}, animations: "disabled", caret: "hide", scale: "css", timeout });
+            } catch (error) {
+              warnings.push("\u515C\u5E95\u53C2\u8003\u9875\u622A\u56FE\u5931\u8D25\uFF0C\u8FD9\u6B21\u6CA1\u6709\u5E76\u6392\u5BF9\u6BD4\u56FE\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 200));
+            }
+          }
+        } catch (error) {
+          warnings.push("\u6574\u9875\u622A\u56FE\u5931\u8D25\uFF0C\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u6CA1\u6709\u505A\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 200));
+        }
+      }
+      for (const block of job.blocks) {
+        options.signal?.throwIfAborted();
+        const nodes = measured.get(block.nodeId);
+        let screenshot;
+        if (nodes[block.nodeId] && !nodes[block.nodeId].hidden && nodes[block.nodeId].rect.width > 0 && nodes[block.nodeId].rect.height > 0) {
+          try {
+            screenshot = await page.locator('[data-design="' + block.nodeId.replace(/"/g, '\\"') + '"]').first().screenshot({ type: "png", animations: "disabled", scale: "css", caret: "hide", timeout });
+          } catch (error) {
+            warnings.push(block.nodeId + "\uFF1A\u533A\u5757\u622A\u56FE\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)));
+          }
+        }
+        let designNodes;
+        if (block.exportHtml) {
+          try {
+            await design.setViewportSize({ width: Math.max(1, block.width ?? job.width), height: job.height });
+            await design.goto(pathToFileURL(block.exportHtml).href, { waitUntil: "load" });
+            await design.addStyleTag({ content: "img { display: block; }" });
+            await design.evaluate(scrollThrough);
+            designNodes = await design.evaluate(collect, { attribute: "data-node-id", ids: block.ids });
+          } catch (error) {
+            warnings.push(block.nodeId + "\uFF1A\u5BFC\u51FA HTML \u6E32\u67D3\u5931\u8D25\uFF0C\u4F4D\u7F6E\u53EA\u6309\u89C4\u683C\u8868\u6BD4\u5BF9\uFF1A" + (error instanceof Error ? error.message : String(error)));
+          }
+        }
+        blocks.push({ nodeId: block.nodeId, nodes, design: designNodes, screenshot });
+      }
+      let layout;
+      if (job.page) {
+        try {
+          options.signal?.throwIfAborted();
+          const rendered = {};
+          for (const block of blocks) {
+            const rect = block.design?.[block.nodeId]?.rect;
+            if (rect) rendered[block.nodeId] = { width: rect.width, height: rect.height };
+          }
+          await design.setViewportSize({ width: job.width, height: job.height });
+          await design.setContent(job.page.build(rendered), { waitUntil: "load" });
+          await page.evaluate(resetScroll);
+          layout = { design: await design.evaluate(collect, { attribute: "data-node-id", ids: job.page.ids }), root: (await page.evaluate(collect, { attribute: "data-design", ids: [job.page.rootId] }))[job.page.rootId] };
+        } catch (error) {
+          warnings.push("\u6574\u9875\u4F4D\u7F6E\u6CA1\u6709\u6BD4\u5BF9\uFF1A\u9AA8\u67B6\u9875\u6E32\u67D3\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)));
+        }
+      }
+      let narrow;
+      if (job.narrow) {
+        try {
+          options.signal?.throwIfAborted();
+          await page.setViewportSize({ width: job.narrow.width, height: job.height });
+          await page.evaluate(scrollThrough);
+          await page.evaluate(resetScroll);
+          await page.waitForTimeout(300);
+          narrow = { width: job.narrow.width, nodes: await page.evaluate(collect, { attribute: "data-design", ids: job.narrow.ids }), documentWidth: await page.evaluate(contentWidth) };
+        } catch (error) {
+          warnings.push("\u5C0F\u5C4F\u590D\u6D4B\u6CA1\u6709\u5B8C\u6210\uFF1A" + (error instanceof Error ? error.message : String(error)));
+        }
+      }
+      return { blocks, warnings, ...layout ? { page: layout } : {}, ...narrow ? { narrow } : {}, ...pageShot ? { pageShot } : {} };
+    } finally {
+      options.signal?.removeEventListener("abort", abort2);
+      await browser.close().catch(() => {
+      });
+    }
+  };
+}
+var init_measure = __esm({
+  "studios/design/src/measure.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+  }
+});
+
 // studios/design/src/spec.ts
 function lengthValue(value, basis) {
   if (!value) return void 0;
@@ -1107,8 +2110,8 @@ function nodeSpec(node, isRoot = false, parent) {
   for (const key of Object.keys(spec)) if (spec[key] === void 0) delete spec[key];
   return spec;
 }
-function textual2(node) {
-  return !!node.text || node.children.some(textual2);
+function textual3(node) {
+  return !!node.text || node.children.some(textual3);
 }
 function blockSpec(tree) {
   const result = [];
@@ -1119,7 +2122,7 @@ function blockSpec(tree) {
     if (isRoot) root = node;
     const spec = nodeSpec(node, isRoot, container);
     if (spec) {
-      if (textual2(node)) spec.textual = true;
+      if (textual3(node)) spec.textual = true;
       if (parent) spec.parent = parent;
       result.push(spec);
     }
@@ -1230,12 +2233,12 @@ function parseDsl(text3) {
 }
 function vectorClassifier(styles) {
   const vectorNode = (node) => isVectorType(node.type) || Array.isArray(node.path) && node.path.length > 0 && node.type !== "TEXT";
-  const drawable = (node) => vectorNode(node) || node.type === "LAYER" && !paint(styles, node.fill).image && !node.children?.length || (node.type === "GROUP" || node.type === "FRAME") && !node.flexContainerInfo && !!node.children?.length && node.children.every(drawable);
+  const drawable = (node) => vectorNode(node) || node.type === "LAYER" && !paint2(styles, node.fill).image && !node.children?.length || (node.type === "GROUP" || node.type === "FRAME") && !node.flexContainerInfo && !!node.children?.length && node.children.every(drawable);
   const hasPath = (node) => vectorNode(node) || (node.children ?? []).some(hasPath);
   const pureVector = (node) => vectorNode(node) || (node.type === "GROUP" || node.type === "FRAME") && drawable(node) && hasPath(node);
   return { vectorNode, pureVector };
 }
-function paint(styles, key) {
+function paint2(styles, key) {
   const value = key ? styles[key]?.value : void 0;
   const first = Array.isArray(value) ? value[0] : void 0;
   if (typeof first === "string") return { css: first };
@@ -1256,13 +2259,13 @@ function designTree(raw) {
     const mirror = !!(layout.rotateX || layout.rotateY);
     const angle = rotate * Math.PI / 180;
     const boxWidth = Math.abs(width * Math.cos(angle)) + Math.abs(height * Math.sin(angle)), boxHeight = Math.abs(width * Math.sin(angle)) + Math.abs(height * Math.cos(angle));
-    const box = { x: round12(x + width / 2 - boxWidth / 2), y: round12(y + height / 2 - boxHeight / 2), width: round12(boxWidth), height: round12(boxHeight) };
-    const filled = paint(raw.styles, node.fill);
+    const box = { x: round14(x + width / 2 - boxWidth / 2), y: round14(y + height / 2 - boxHeight / 2), width: round14(boxWidth), height: round14(boxHeight) };
+    const filled = paint2(raw.styles, node.fill);
     const kind = node.type === "TEXT" ? "text" : node.type === "INSTANCE" ? "instance" : node.type === "COMPONENT" ? "component" : pureVector(node) ? "vector" : filled.image ? "image" : node.type === "FRAME" ? "frame" : node.type === "GROUP" ? "group" : "shape";
     const result = { id: node.id, name: node.name ?? node.type, kind, box, ...parent ? { parent: parent.id } : {} };
     if (rotate) {
-      result.rotate = round12(rotate);
-      result.natural = { x: round12(x), y: round12(y), width: round12(width), height: round12(height) };
+      result.rotate = round14(rotate);
+      result.natural = { x: round14(x), y: round14(y), width: round14(width), height: round14(height) };
     }
     if (mirror) result.mirror = true;
     if (transformed) result.approximate = true;
@@ -1274,7 +2277,7 @@ function designTree(raw) {
     const strokeWidth = rawStroke === void 0 ? void 0 : scaled(rawStroke);
     if (node.strokeColor && strokeWidth) {
       const align = node.strokeAlign === "inside" || node.strokeAlign === "outside" ? node.strokeAlign : "center";
-      result.stroke = { width: strokeWidth, align, ...paint(raw.styles, node.strokeColor).css ? { color: paint(raw.styles, node.strokeColor).css } : {}, ...node.strokeType && node.strokeType !== "solid" ? { dashed: true } : {} };
+      result.stroke = { width: strokeWidth, align, ...paint2(raw.styles, node.strokeColor).css ? { color: paint2(raw.styles, node.strokeColor).css } : {}, ...node.strokeType && node.strokeType !== "solid" ? { dashed: true } : {} };
     }
     if (node.borderRadius) result.radius = node.borderRadius;
     if (node.opacity !== void 0 && node.opacity < 0.995) result.opacity = Math.round(node.opacity * 100) / 100;
@@ -1282,7 +2285,7 @@ function designTree(raw) {
     if (node.mask) result.mask = node.mask;
     if (/ELLIPSE/i.test(node.type)) result.ellipse = true;
     if (kind === "vector" && !node.children?.length) {
-      const ink = paint(raw.styles, node.path?.[0]?.fill).css ?? filled.css ?? paint(raw.styles, node.strokeColor).css;
+      const ink = paint2(raw.styles, node.path?.[0]?.fill).css ?? filled.css ?? paint2(raw.styles, node.strokeColor).css;
       if (ink) result.ink = ink;
     }
     const effects = node.effect ? raw.styles[node.effect]?.value : void 0;
@@ -1296,7 +2299,7 @@ function designTree(raw) {
         const text3 = run2.text ?? "", font = run2.font ? raw.styles[run2.font]?.value : void 0;
         const colored = (node.textColor ?? []).find((item) => offset >= (item.start ?? 0) && offset < (item.end ?? Infinity)) ?? node.textColor?.[0];
         offset += text3.length;
-        const color = paint(raw.styles, colored?.color).css;
+        const color = paint2(raw.styles, colored?.color).css;
         const statedLine = font?.lineHeight && font.lineHeight !== "auto" ? scale !== 1 && /^[\d.]+$/.test(String(font.lineHeight)) ? String(scaled(Number(font.lineHeight))) : String(font.lineHeight) : void 0;
         const lineNumber = statedLine !== void 0 && /^-?[\d.]+(px)?$/.test(statedLine) ? parseFloat(statedLine) : void 0, fontSize = font?.size ? scaled(font.size) : 0;
         const lineHeight = lineNumber !== void 0 && (lineNumber <= 0 || fontSize > 0 && lineNumber > fontSize * 3 && height < lineNumber * 0.9) ? void 0 : statedLine;
@@ -1304,6 +2307,7 @@ function designTree(raw) {
       });
       result.text = result.runs.map((run2) => run2.text).join("");
       if (node.textAlign && node.textAlign !== "left") result.textAlign = node.textAlign;
+      else if (node.textAlign === "left") result.textLeft = true;
       if (node.textMode) result.textMode = node.textMode;
     }
     nodes.set(node.id, result);
@@ -1329,10 +2333,10 @@ function designTree(raw) {
         const start2 = (item) => column ? item.box.y : item.box.x, size = (item) => column ? item.box.height : item.box.width;
         const middle = before && after ? (start2(before) + size(before) + start2(after)) / 2 : before ? start2(before) + size(before) + size(target) / 2 : start2(after) - size(target) / 2;
         const mate = before ?? after, crossMiddle = column ? mate.box.x + mate.box.width / 2 : mate.box.y + mate.box.height / 2;
-        const moveX = round12(column ? crossMiddle - target.box.width / 2 - target.box.x : middle - target.box.width / 2 - target.box.x), moveY = round12(column ? middle - target.box.height / 2 - target.box.y : crossMiddle - target.box.height / 2 - target.box.y);
+        const moveX = round14(column ? crossMiddle - target.box.width / 2 - target.box.x : middle - target.box.width / 2 - target.box.x), moveY = round14(column ? middle - target.box.height / 2 - target.box.y : crossMiddle - target.box.height / 2 - target.box.y);
         const move = (item) => {
-          item.box = { ...item.box, x: round12(item.box.x + moveX), y: round12(item.box.y + moveY) };
-          if (item.natural) item.natural = { ...item.natural, x: round12(item.natural.x + moveX), y: round12(item.natural.y + moveY) };
+          item.box = { ...item.box, x: round14(item.box.x + moveX), y: round14(item.box.y + moveY) };
+          if (item.natural) item.natural = { ...item.natural, x: round14(item.natural.x + moveX), y: round14(item.natural.y + moveY) };
           for (const inner of item.children ?? []) move(inner);
         };
         move(target);
@@ -1372,7 +2376,7 @@ function mergeTreeIntoSpec(specs, nodes) {
     if (!item.flattened && (node.approximate || (node.rotate || node.mirror) && node.kind !== "vector")) item.turned = true;
     if (node.blend) item.blend = node.blend;
     const mask = maskOf(node);
-    if (mask) item.maskedBy = { id: mask.id, shape: maskShape(mask), box: [round12(mask.box.x - node.box.x), round12(mask.box.y - node.box.y), mask.box.width, mask.box.height], ...mask.radius ? { radius: mask.radius } : {}, ...mask.fill ? { fill: mask.fill } : {} };
+    if (mask) item.maskedBy = { id: mask.id, shape: maskShape(mask), box: [round14(mask.box.x - node.box.x), round14(mask.box.y - node.box.y), mask.box.width, mask.box.height], ...mask.radius ? { radius: mask.radius } : {}, ...mask.fill ? { fill: mask.fill } : {} };
     if (node.component?.name) item.component = node.component.name;
   }
   return merged;
@@ -1381,7 +2385,7 @@ function compactTree(root, assets = /* @__PURE__ */ new Map(), aliases = /* @__P
   const expanded = /* @__PURE__ */ new Map();
   const texts2 = (node) => node.kind === "text" ? [node.text ?? ""] : (node.children ?? []).flatMap(texts2);
   const visit = (node, parent) => {
-    const box = [round12(node.box.x - (parent?.box.x ?? 0)), round12(node.box.y - (parent?.box.y ?? 0)), node.box.width, node.box.height];
+    const box = [round14(node.box.x - (parent?.box.x ?? 0)), round14(node.box.y - (parent?.box.y ?? 0)), node.box.width, node.box.height];
     const out2 = { id: node.id, name: node.name, ...aliases.get(node.id) ? { alias: aliases.get(node.id) } : {}, kind: node.kind, box };
     if (node.rotate) out2.rotate = node.rotate;
     if (node.mirror) out2.mirror = true;
@@ -1415,14 +2419,14 @@ function compactTree(root, assets = /* @__PURE__ */ new Map(), aliases = /* @__P
   };
   return visit(root, void 0);
 }
-var round12, number, isVectorType;
+var round14, number, isVectorType;
 var init_designDsl = __esm({
   "studios/design/src/designDsl.ts"() {
     "use strict";
     init_define_STUDIO_PROJECT();
     init_layoutPlan();
     init_spec();
-    round12 = (value) => Math.round(value * 10) / 10;
+    round14 = (value) => Math.round(value * 10) / 10;
     number = (value) => {
       const parsed = typeof value === "number" ? value : parseFloat(String(value ?? ""));
       return Number.isFinite(parsed) ? parsed : void 0;
@@ -1464,7 +2468,7 @@ function detectAnomalies(input) {
     while (basis && !(basis.node.id && basis.origin)) basis = basis.parent;
     if (!basis?.origin || !basis.node.id) return void 0;
     const base = input.geometry?.get(basis.node.id) ?? { x: basis.origin.x, y: basis.origin.y };
-    return { basis: basis.node.id, left: round13(box.x - base.x), top: round13(box.y - base.y), width: round13(box.width), height: round13(box.height), source: "magic" };
+    return { basis: basis.node.id, left: round15(box.x - base.x), top: round15(box.y - base.y), width: round15(box.width), height: round15(box.height), source: "magic" };
   };
   if (!input.synthetic) walk(input.root, (node) => {
     const children = node.children.filter((child) => child.id);
@@ -1502,7 +2506,7 @@ function detectAnomalies(input) {
       nodeId: id,
       name: placed.node.name,
       block: blockOf(id),
-      detail: "\u300C" + (placed.node.name ?? placed.node.tag) + "\u300D\u5BFC\u51FA\u7684\u4F4D\u7F6E\u6BD4\u7A3F\u9762\u504F\u4E86 " + round13(dx) + " / " + round13(dy) + "px\uFF1A\u8282\u70B9\u5E26" + mirrored + "\uFF0C\u5BFC\u51FA\u5199\u7684\u662F\u53D8\u6362\u539F\u70B9\u800C\u4E0D\u662F\u5B83\u5B9E\u9645\u5360\u7684\u76D2\u5B50\uFF08\u5BFC\u51FA\u7684\u56FE\u5F62\u6587\u4EF6\u672C\u8EAB\u5DF2\u7ECF\u5305\u542B\u8FD9\u4E2A\u53D8\u6362\uFF09\u3002\u6B63\u786E\u4F4D\u7F6E\uFF1A\u76F8\u5BF9 " + fixed.basis + " left " + fixed.left + "\u3001top " + fixed.top + "\uFF0C" + fixed.width + "\xD7" + fixed.height,
+      detail: "\u300C" + (placed.node.name ?? placed.node.tag) + "\u300D\u5BFC\u51FA\u7684\u4F4D\u7F6E\u6BD4\u7A3F\u9762\u504F\u4E86 " + round15(dx) + " / " + round15(dy) + "px\uFF1A\u8282\u70B9\u5E26" + mirrored + "\uFF0C\u5BFC\u51FA\u5199\u7684\u662F\u53D8\u6362\u539F\u70B9\u800C\u4E0D\u662F\u5B83\u5B9E\u9645\u5360\u7684\u76D2\u5B50\uFF08\u5BFC\u51FA\u7684\u56FE\u5F62\u6587\u4EF6\u672C\u8EAB\u5DF2\u7ECF\u5305\u542B\u8FD9\u4E2A\u53D8\u6362\uFF09\u3002\u6B63\u786E\u4F4D\u7F6E\uFF1A\u76F8\u5BF9 " + fixed.basis + " left " + fixed.left + "\u3001top " + fixed.top + "\uFF0C" + fixed.width + "\xD7" + fixed.height,
       fix: "\u6309\u7ED9\u51FA\u7684 left / top \u4E0E\u5BBD\u9AD8\u6446\u653E\u5BFC\u51FA\u7684\u539F\u56FE\uFF0C\u4E0D\u518D\u52A0 rotate \u6216\u955C\u50CF",
       placement: fixed
     });
@@ -1602,7 +2606,7 @@ function detectAnomalies(input) {
       nodeId: node.id,
       name: node.name,
       block,
-      detail: "\u300C" + (node.name ?? node.id) + "\u300D\u5BBD " + node.width + "\u3001\u5DE6\u53F3\u5185\u8FB9\u8DDD " + padding[3] + " / " + padding[1] + "\uFF0C\u6587\u5B57\u300C" + lines[0].text + "\u300D\u9700\u8981\u7EA6 " + round13(need) + "px\uFF1A\u7A3F\u9762\u7684 " + border + "px \u63CF\u8FB9\u4E0D\u5360\u5E03\u5C40\uFF0C\u5BFC\u51FA\u5199\u6210 border \u540E\u5185\u5BBD\u53EA\u5269 " + round13(inner2) + "px\uFF0C\u6587\u5B57\u4F1A\u6362\u884C\u5E76\u88AB\u88C1\u6389",
+      detail: "\u300C" + (node.name ?? node.id) + "\u300D\u5BBD " + node.width + "\u3001\u5DE6\u53F3\u5185\u8FB9\u8DDD " + padding[3] + " / " + padding[1] + "\uFF0C\u6587\u5B57\u300C" + lines[0].text + "\u300D\u9700\u8981\u7EA6 " + round15(need) + "px\uFF1A\u7A3F\u9762\u7684 " + border + "px \u63CF\u8FB9\u4E0D\u5360\u5E03\u5C40\uFF0C\u5BFC\u51FA\u5199\u6210 border \u540E\u5185\u5BBD\u53EA\u5269 " + round15(inner2) + "px\uFF0C\u6587\u5B57\u4F1A\u6362\u884C\u5E76\u88AB\u88C1\u6389",
       fix: "\u63CF\u8FB9\u4E0D\u8981\u5360\u5185\u5BB9\u5BBD\u5EA6\uFF1A\u7528 outline \u6216 box-shadow\uFF08\u5185\u63CF\u8FB9\u5199 inset\uFF09\u753B\u8FD9 " + border + "px\uFF0C\u6216\u4FDD\u7559 border \u5E76\u628A\u5DE6\u53F3\u5185\u8FB9\u8DDD\u5404\u51CF " + border + "px\uFF1B\u6587\u5B57\u5199 whitespace-nowrap"
     });
   };
@@ -1772,7 +2776,7 @@ function parseSectionList(text3) {
   }
   return result.size ? result : void 0;
 }
-var round13, systemFont, isFlow, isAbsolute3, hasGraphic, clip, contains;
+var round15, systemFont, isFlow, isAbsolute3, hasGraphic, clip, contains;
 var init_anomalies = __esm({
   "studios/design/src/anomalies.ts"() {
     "use strict";
@@ -1780,7 +2784,7 @@ var init_anomalies = __esm({
     init_spec();
     init_geometry();
     init_designDsl();
-    round13 = (value) => Math.round(value * 10) / 10;
+    round15 = (value) => Math.round(value * 10) / 10;
     systemFont = /^(?:pingfang|苹方|microsoft|微软|helvetica|arial|sf\b|san francisco|-apple-system|system-ui|blinkmacsystemfont|segoe|roboto|noto sans|source han|思源|hiragino|heiti|stheiti|simsun|simhei|宋体|黑体|sans-serif|serif|monospace|tahoma|verdana|times)/i;
     isFlow = (node) => /(?:^|;)\s*display\s*:\s*(?:inline-)?(?:flex|grid)/.test(node.style ?? "");
     isAbsolute3 = (node) => styleProperty(node.style ?? "", "position") === "absolute";
@@ -1793,811 +2797,168 @@ var init_anomalies = __esm({
   }
 });
 
-// studios/design/src/layoutDocument.ts
-function planOf(node) {
-  if (leafKinds.has(node.kind) || !node.children?.length || distorted(node) || !textual3(node)) return { mode: "leaf" };
-  if (node.flex) return { mode: "flex" };
-  const hint = inferLayout(node);
-  return hint ? { mode: hint.mode, hint } : { mode: "overlay" };
-}
-function settle(node) {
-  if (settled.has(node)) return;
-  settled.add(node);
-  const info2 = node.flex;
-  if (!info2 || !node.children?.length || node.rotate || node.approximate || info2.flexWrap) return;
-  const column = info2.flexDirection === "column", flow = node.children.filter((child) => !floatingInFlex(node.children ?? [], (item) => item.box, node.box).has(child));
-  const start2 = (target, main) => main === column ? target.box.y : target.box.x, size = (target, main) => main === column ? target.box.height : target.box.width;
-  const end = (target, main) => start2(target, main) + size(target, main);
-  if (info2.mainSizing !== "fixed" && flow.some((child) => end(child, true) > end(node, true) + 1.5)) {
-    loose.add(node);
-    for (const child of flow) if (end(child, true) > end(node, true) + 1.5 && child.children?.length) unsettled.add(child);
+// studios/design/src/externalSlices.ts
+function separatorAt(body2) {
+  for (let index = 0; index < body2.length; index += 1) {
+    const char = body2[index];
+    if (char === "\uFF1A" || char === "=" || char === "\u2192" || char === "\u2190") return { index, length: 1 };
+    if (char === "-" && body2[index + 1] === ">" || char === "<" && body2[index + 1] === "-") return { index, length: 2 };
+    if (char === ":" && !(/\d/.test(body2[index - 1] ?? "") && /\d/.test(body2[index + 1] ?? ""))) return { index, length: 1 };
   }
-  for (const child of flow) {
-    if (!child.children?.length || size(child, false) <= size(node, false) + 1.5) continue;
-    if (leaves(child).every((leaf) => start2(leaf, false) >= start2(node, false) - 4 && end(leaf, false) <= end(node, false) + 4)) (column ? overwide : overtall).add(child);
+  return void 0;
+}
+function sourceOf(text3) {
+  const value = unquote(text3);
+  if (/^https:\/\/mastergo\.com\//i.test(value)) {
+    try {
+      const url2 = new URL(value.replace(/&amp;/g, "&")), nodeId2 = url2.searchParams.get("layer_id") ?? "", page = url2.searchParams.get("page_id") ?? "";
+      const fileId = url2.pathname.split("/")[1] === "file" ? url2.pathname.split("/")[2] ?? "" : url2.searchParams.get("file") ?? "";
+      if (nodeId2) return { text: value, kind: "node", nodeId: nodeId2, ...fileId ? { fileId } : {}, ...page && page !== "M" ? { pageId: page } : {} };
+    } catch (error) {
+    }
+    return { text: value, kind: "unknown" };
   }
+  if (/^\d+:\d+$/.test(value)) return { text: value, kind: "node", nodeId: value };
+  if (IMAGE_FILE.test(value) && !/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) return { text: value, kind: "file", path: value.replace(/\\/g, "/").replace(/^\.\//, "").replace(/^\/+/, "") };
+  return { text: value, kind: "unknown" };
 }
-function layoutOutline(root, names = /* @__PURE__ */ new Map()) {
-  const lines = [], expanded = /* @__PURE__ */ new Map(), byId = /* @__PURE__ */ new Map();
-  const index = (node) => {
-    byId.set(node.id, node);
-    for (const child of node.children ?? []) index(child);
-  };
-  index(root);
-  const describe = (node, depth2, placement) => {
-    const pad = "  ".repeat(depth2), plan = planOf(node), head = pad + "- " + (placement ? placement + " " : "") + label(node, names) + " " + sizeOf(node);
-    if (plan.mode === "leaf") {
-      lines.push(head + (node.kind === "text" ? "" : " \xB7 " + (node.kind === "vector" ? "\u56FE\u5F62" : node.kind === "image" ? "\u4F4D\u56FE" : !node.children?.length ? "\u8272\u5757" : textual3(node) ? "\u7F29\u653E\u8FC7\u7684\u5B9E\u4F8B\uFF08\u5185\u90E8\u5750\u6807\u4E0E\u5916\u6846\u4E0D\u6210\u6BD4\u4F8B\uFF09\uFF1A\u6574\u4F53\u5F53\u4E00\u5E45\u56FE\uFF0C\u7528\u8282\u70B9\u6574\u56FE" : "\u56FE\u5F62\u7EC4\uFF08" + node.children.length + " \u5C42\uFF0C\u4E0D\u542B\u6587\u5B57\uFF1A\u6574\u7EC4\u5F53\u4E00\u5E45\u56FE\u6446\u653E\uFF09")));
-      return;
+function requestedSlices(request2) {
+  const found = /* @__PURE__ */ new Map();
+  const text3 = request2.replace(/[；;。][ \t]*(?=(?:背景切图|外部切图|切图|切圖)[ \t]+\S)/g, "\n");
+  for (const [, keyword, body2] of text3.matchAll(/^[ \t]*(?:[-*·•][ \t]*)?(?:\d+[.、)）][ \t]*)?(背景切图|外部切图|切图|切圖)[ \t]+(\S.*)$/gm)) {
+    const split = separatorAt(body2);
+    if (!split) continue;
+    let target = unquote(body2.slice(0, split.index)), mode = keyword === "\u80CC\u666F\u5207\u56FE" ? "background" : "replace";
+    const stripped = target.replace(/[ \t]*[（(]?[ \t]*(?:的)?(?:背景图?|底图|background)[ \t]*[）)]?$/i, "");
+    if (stripped !== target && unquote(stripped)) {
+      target = unquote(stripped);
+      mode = "background";
     }
-    if (node.kind === "instance" && node.component?.id) {
-      const first = expanded.get(node.component.id);
-      if (first && first !== node.id) {
-        lines.push(head + " \xB7 \u7ED3\u6784\u540C " + first + "\uFF0C\u53EA\u6709\u6587\u5B57\u4E0D\u540C");
-        return;
+    if (!target || target.length > 80) continue;
+    const sources = [];
+    let label2, axis, labelled = false;
+    for (const raw of body2.slice(split.index + split.length).split(/[、，,；;。\s]+/)) {
+      let token2 = unquote(raw);
+      if (!token2) continue;
+      const whole = PART_LABEL[token2.toLowerCase()];
+      if (whole) {
+        label2 = whole;
+        continue;
       }
-      expanded.set(node.component.id, node.id);
-    }
-    const children = node.children ?? [];
-    const absolute = (child, frame = node.box) => {
-      const edge = edgeAnchor(child.box, frame);
-      return "\u3014\u7EDD\u5BF9\u5B9A\u4F4D " + (edge.byRight ? "right " + round14(edge.right) : "left " + round14(edge.left)) + " " + (edge.byBottom ? "bottom " + round14(edge.bottom) : "top " + round14(edge.top)) + "\u3015";
-    };
-    const trusted = boxLoose(node) ? { ...node.box, width: 0, height: 0 } : boxOvertall(node) ? { ...node.box, height: 0 } : node.box;
-    if (plan.mode === "flex") {
-      const flex = flexOf(node);
-      const grid = gridOfFlex(node);
-      if (grid) {
-        lines.push(head + " \u2192 **grid " + grid.columns + " \u5217**\uFF0C\u5217\u8DDD " + grid.columnGap + "\uFF0C\u884C\u8DDD " + grid.rowGap + (flex.padding ? "\uFF0Cpadding " + flex.padding : "") + "\uFF08\u7A3F\u9762\u662F\u7EB5\u5411 flex \u5957 " + (node.children?.length ?? 0) + " \u884C\u6A2A\u5411 flex\uFF0C\u5404\u884C\u7B49\u5217\u5BF9\u9F50\uFF1A\u5199\u6210 grid\uFF0C\u5B50\u9879\u5E73\u94FA\uFF0C\u4E0D\u9700\u8981\u884C\u5BB9\u5668\uFF09");
-        for (const id of grid.items) describe(byId.get(id), depth2 + 1, "\u3014\u7F51\u683C\u9879\u3015");
-        return;
+      const prefixed = token2.match(/^(上|顶|中间|中|下|底|左|右|top|middle|center|bottom|left|right)[=:：](.+)$/i);
+      if (prefixed) {
+        label2 = PART_LABEL[prefixed[1].toLowerCase()];
+        token2 = unquote(prefixed[2]);
       }
-      lines.push(head + " \u2192 **flex " + (flex.direction === "column" ? "\u7EB5\u5411" : "\u6A2A\u5411") + "**" + (flex.gap ? "\uFF0Cgap " + flex.gap : "") + (flex.padding ? "\uFF0Cpadding " + flex.padding : "") + (flex.justify ? "\uFF0C\u4E3B\u8F74 " + flex.justify : "") + (flex.align ? "\uFF0C\u4EA4\u53C9\u8F74 " + flex.align : "") + (flex.wrap ? "\uFF0C" + flex.wrap : "") + "\uFF08\u7A3F\u9762\u7684\u81EA\u52A8\u5E03\u5C40\uFF0C\u7167\u5199\uFF09");
-      for (const child of flexChildren(node)) describe(child, depth2 + 1, "");
-      for (const child of flexFloating(node)) describe(child, depth2 + 1, "\u3014\u60AC\u6D6E\xB7" + absolute(child, trusted).slice(1).replace("\u3015", "\uFF0C\u538B\u5728\u522B\u7684\u5B50\u9879\u4E0A\uFF0C\u4E0D\u53C2\u4E0E\u6392\u5E03\u3015"));
-      return;
-    }
-    const backgroundLine = (ids, indent, owner) => {
-      if (ids?.length) lines.push(indent + "- \u3014\u80CC\u666F\u3015" + ids.map((id) => label(byId.get(id), names)).join("\u3001") + "\uFF1A\u5199\u6210" + owner + "\u81EA\u5DF1\u7684 background\uFF08\u5E95\u8272\u6216\u5E95\u56FE\uFF0C\u591A\u5C42\u6309\u8FD9\u4E2A\u987A\u5E8F\u53E0\u6210\u591A\u91CD\u80CC\u666F\uFF09\uFF0C\u4E0D\u53E6\u8D77\u5143\u7D20\u3001\u4E0D\u5199\u5B9A\u4F4D");
-    };
-    if (plan.mode === "overlay" || !plan.hint) {
-      lines.push(head + " \u2192 **\u53E0\u653E**\uFF1A\u5BB9\u5668 relative \u5E76\u6309\u5C3A\u5BF8\u5B9A\u5BBD\u9AD8\uFF0C\u5B50\u9879\u7EDD\u5BF9\u5B9A\u4F4D");
-      backgroundLine(plan.hint?.backgrounds, pad + "  ", "\u8FD9\u4E2A\u5BB9\u5668");
-      for (const child of children) if (!plan.hint?.backgrounds?.includes(child.id)) describe(child, depth2 + 1, absolute(child));
-      return;
-    }
-    const hint = plan.hint;
-    lines.push(head + " \u2192 **" + (plan.mode === "grid" ? "grid " + hint.columns + " \u5217\uFF0C\u5217\u8DDD " + hint.columnGap + "\uFF0C\u884C\u8DDD " + hint.rowGap : plan.mode === "row" ? "\u4E00\u884C\uFF08flex \u6A2A\u5411\uFF09" : "\u6587\u6863\u6D41\uFF08\u81EA\u4E0A\u800C\u4E0B\uFF09") + "**\uFF0C\u9AD8\u5EA6\u7531\u5185\u5BB9\u6491\u5F00" + (hint.bottom ? "\uFF0C\u4E0B\u5185\u8FB9\u8DDD " + hint.bottom : ""));
-    backgroundLine(hint.backgrounds, pad + "  ", "\u8FD9\u4E2A\u5BB9\u5668");
-    for (const id of hint.layers ?? []) describe(byId.get(id), depth2 + 1, "\u3014\u56FE\u5C42\xB7" + absolute(byId.get(id)).slice(1));
-    const flowLines = (flow, gaps, centred, level, push2) => {
-      const indent = "  ".repeat(level);
-      for (const [order, item] of (flow ?? []).entries()) {
-        const gap = push2 === order ? "\u8D34\u5E95\uFF08margin-top: auto\uFF0C\u4ECE\u8FD9\u4E00\u9879\u8D77\u6CBF\u5E95\u90E8\u5F80\u4E0A\u6392\uFF09" : "\u4E0A\u95F4\u8DDD " + (gaps?.[order] ?? 0);
-        if (typeof item === "string") {
-          const child = byId.get(item);
-          describe(child, level, "\u3014\u6D41\u5F0F\uFF0C" + gap + "\uFF0C" + (centred ? "\u6C34\u5E73\u5C45\u4E2D" : "\u5DE6 " + round14(child.box.x - node.box.x)) + "\u3015");
-          continue;
-        }
-        if ("row" in item) {
-          lines.push(indent + "- \u3014\u4E00\u884C\u3015flex \u6A2A\u5411\uFF0C" + gap + "\uFF0C\u5DE6 " + item.left + "\uFF0C\u9879\u95F4\u8DDD " + (Array.isArray(item.gap) ? item.gap.join(" / ") : item.gap));
-          for (const id of item.row) describe(byId.get(id), level + 1, "");
-          continue;
-        }
-        const top = Math.min(...item.overlay.map((id) => byId.get(id).box.y));
-        lines.push(indent + "- \u3014\u53E0\u653E\u7EC4\u3015relative\u3001\u9AD8 " + item.height + "\uFF0C" + gap + "\uFF1A\u8FD9\u51E0\u9879\u4E92\u76F8\u91CD\u53E0\uFF0C\u5728\u7EC4\u91CC\u7EDD\u5BF9\u5B9A\u4F4D");
-        for (const id of item.overlay) {
-          const child = byId.get(id);
-          describe(child, level + 1, "\u3014\u7EDD\u5BF9\u5B9A\u4F4D left " + round14(child.box.x - node.box.x) + " top " + round14(child.box.y - top) + "\u3015");
-        }
+      const source = sourceOf(token2);
+      if (label2) {
+        source.part = label2.part;
+        labelled = true;
+        if (label2.part !== "middle" || !axis) axis = label2.part === "middle" ? axis ?? label2.axis : label2.axis;
       }
-    };
-    if (hint.stage) {
-      const stage = hint.stage;
-      lines.push(pad + "  - \u3014\u4E3B\u89C6\u89C9\u3015\u5B9A\u9AD8\u76D2\u5B50\uFF1A\u9AD8 " + stage.height + "\uFF0C**flex \u7EB5\u5411**" + (stage.bottom ? "\uFF0C\u4E0B\u5185\u8FB9\u8DDD " + stage.bottom : "") + "\uFF1B\u5185\u5BB9\u7167\u5E38\u81EA\u4E0A\u800C\u4E0B\u6392\uFF0C" + (stage.push !== void 0 ? "\u4E2D\u95F4\u9694\u7740\u753B\u9762\u7684\u90A3\u4E00\u7EC4\u8D34\u5E95\uFF0C" : "") + "\u53EA\u6709\u8D34\u8FB9\u7684\u60AC\u6D6E\u4EF6\u7EDD\u5BF9\u5B9A\u4F4D");
-      backgroundLine(stage.backgrounds, pad + "    ", "\u8FD9\u4E2A\u76D2\u5B50");
-      for (const id of stage.layers ?? []) describe(byId.get(id), depth2 + 2, "\u3014\u56FE\u5C42\xB7" + absolute(byId.get(id)).slice(1));
-      flowLines(stage.flow, stage.gap, stage.align === "center", depth2 + 2, stage.push);
-      for (const id of stage.items) {
-        const child = byId.get(id), right = round14(node.box.x + node.box.width - child.box.x - child.box.width);
-        describe(child, depth2 + 2, "\u3014\u60AC\u6D6E\xB7\u7EDD\u5BF9\u5B9A\u4F4D " + (right <= child.box.x - node.box.x ? "right " + right : "left " + round14(child.box.x - node.box.x)) + " top " + round14(child.box.y - node.box.y) + "\u3015");
-      }
+      label2 = void 0;
+      sources.push(source);
     }
-    const pinnedLines = () => {
-      for (const id of hint.pinned ?? []) describe(byId.get(id), depth2 + 1, "\u3014\u9489\u4F4F\xB7" + absolute(byId.get(id)).slice(1));
-    };
-    if (plan.mode === "grid") {
-      for (const [order, id] of hint.flow.entries()) describe(byId.get(id), depth2 + 1, order === 0 ? "\u3014\u7F51\u683C\u9879\uFF0C\u6574\u4E2A\u7F51\u683C\u4E0A\u95F4\u8DDD " + (hint.gap?.[0] ?? 0) + "\u3001\u5DE6 " + hint.left + "\u3015" : "\u3014\u7F51\u683C\u9879\u3015");
-      pinnedLines();
-      return;
-    }
-    flowLines(hint.flow, hint.gap, hint.align === "center", depth2 + 1);
-    pinnedLines();
-  };
-  describe(root, 0, "");
-  return [
-    "# \u5E03\u5C40\u65B9\u6848",
-    "",
-    "\u5DE5\u4F5C\u5BA4\u8BFB\u5B8C\u8BBE\u8BA1\u7A3F\u540E\u7ED9\u51FA\u7684\u6392\u5E03\u65B9\u5F0F\u3002\u5148\u6309\u5B83\u628A\u9875\u9762\u7ED3\u6784\u642D\u51FA\u6765\uFF0C\u518D\u5F80\u91CC\u586B\u5185\u5BB9\u4E0E\u6837\u5F0F\uFF1B\u6570\u503C\u662F\u8BBE\u8BA1\u7A3F\u50CF\u7D20\uFF0C\u5199\u8FDB\u4EE3\u7801\u65F6\u6309\u672C\u6B21\u4EFB\u52A1\u7684\u5355\u4F4D\u6362\u7B97\u3002",
-    "",
-    "- **flex**\uFF1A\u7A3F\u9762\u81EA\u5DF1\u5F00\u4E86\u81EA\u52A8\u5E03\u5C40\uFF0C\u65B9\u5411\u3001gap\u3001padding\u3001\u5BF9\u9F50\u7167\u5199\u3002",
-    "- **\u6587\u6863\u6D41 / \u4E00\u884C / grid**\uFF1A\u7A3F\u9762\u6CA1\u5F00\u81EA\u52A8\u5E03\u5C40\uFF0C\u5DE5\u4F5C\u5BA4\u6309\u51E0\u4F55\u5173\u7CFB\u63A8\u65AD\uFF1A\u5404\u9879\u4E92\u4E0D\u91CD\u53E0\u5730\u6392\u5F00\uFF0C\u300C\u4E0A\u95F4\u8DDD\u300D\u5199\u6210 margin-top \u6216\u5BB9\u5668\u7684 gap / padding-top\uFF0C\u300C\u5DE6\u300D\u5199\u6210 padding-left / margin-left\uFF0C\u300C\u6C34\u5E73\u5C45\u4E2D\u300D\u7528\u5C45\u4E2D\u5BF9\u9F50\u3002",
-    "- **\u3014\u80CC\u666F\u3015**\uFF1A\u94FA\u6EE1\u5BB9\u5668\u7684\u5E95\u8272\u3001\u5E95\u56FE\u3001\u4E0E\u5BB9\u5668\u540C\u5927\u7684\u8FB9\u6846\u56FE\uFF0C\u5199\u6210\u5BB9\u5668\u81EA\u5DF1\u7684 background\uFF0C\u4E0D\u53E6\u8D77\u5143\u7D20\u3001\u4E0D\u5199\u5B9A\u4F4D\u3002",
-    "- **\u3014\u56FE\u5C42\u3015**\uFF1A\u6CA1\u6709\u94FA\u6EE1\u5BB9\u5668\u7684\u88C5\u9970\uFF08\u89D2\u82B1\u3001\u5F69\u5E26\u3001\u661F\u661F\uFF09\uFF0C\u7EDD\u5BF9\u5B9A\u4F4D\u538B\u5728\u5185\u5BB9\u4E0B\u9762\uFF1B**\u3014\u4E3B\u89C6\u89C9\u3015**\uFF1A\u6574\u5E45\u63D2\u753B\u505A\u80CC\u666F\u7684\u5B9A\u9AD8\u76D2\u5B50\uFF0C\u91CC\u9762\u4ECD\u7136\u662F flex \u7EB5\u5411\u2014\u2014\u6807\u9898\u5728\u4E0A\u3001\u64CD\u4F5C\u533A\u8D34\u5E95\uFF0C\u53EA\u6709\u8D34\u7740\u5DE6\u53F3\u8FB9\u7F18\u7684**\u3014\u60AC\u6D6E\u3015**\u4EF6\u7EDD\u5BF9\u5B9A\u4F4D\uFF1B**\u3014\u9489\u4F4F\u3015**\uFF1A\u642D\u5728\u4E3B\u4F53\u5185\u5BB9\u8FB9\u4E0A\u7684\u5C0F\u4EF6\uFF08\u9762\u677F\u4E0A\u6CBF\u7684\u6807\u9898\u6761\u3001\u5361\u7247\u8FB9\u4E0A\u7684\u6807\u7B7E\uFF09\uFF0C\u7EDD\u5BF9\u5B9A\u4F4D\u3001\u5199\u5728\u5185\u5BB9\u540E\u9762\uFF1B**\u53E0\u653E**\uFF1A\u4E92\u76F8\u91CD\u53E0\u7684\u5143\u7D20\u3002\u53EA\u6709\u8FD9\u51E0\u7C7B\u7528\u7EDD\u5BF9\u5B9A\u4F4D\u3002",
-    "- \u7EBF\u6846\u9884\u89C8 `docs/design/layout-plan.html` \u662F\u7167\u8FD9\u4EFD\u65B9\u6848\u7528\u6587\u6863\u6D41\u642D\u51FA\u6765\u7684\uFF0C\u6D4F\u89C8\u5668\u6253\u5F00\u53EF\u4EE5\u770B\u5230\u6BCF\u4E00\u5757\u843D\u5728\u54EA\u91CC\u3002",
-    "",
-    ...lines,
-    ""
-  ].join("\n");
-}
-function layoutWireframe(root, names = /* @__PURE__ */ new Map()) {
-  const byId = /* @__PURE__ */ new Map();
-  const index = (node) => {
-    byId.set(node.id, node);
-    for (const child of node.children ?? []) index(child);
-  };
-  index(root);
-  const tag = (node, style, kind, inner) => '<div data-design="' + escapeHtml(node.id) + '" class="k-' + kind + '" title="' + escapeHtml(label(node, names) + " " + sizeOf(node)) + '" style="' + style + '">' + (inner || "<span>" + escapeHtml((names.get(node.id) ?? node.text ?? node.name).replace(/\s+/g, " ").slice(0, 24)) + "</span>") + "</div>";
-  const backdrop = "background-image:repeating-linear-gradient(135deg,rgba(120,130,140,.10) 0 6px,transparent 6px 12px);";
-  const absoluteAt = (child, originX, originY) => "position:absolute;left:" + px(child.box.x - originX) + ";top:" + px(child.box.y - originY) + ";";
-  const render = (node, placement, kind) => {
-    const plan = planOf(node), width = "width:" + px(node.box.width) + ";";
-    if (plan.mode === "leaf") return tag(node, placement + width + "height:" + px(node.box.height) + ";flex:none;", node.kind === "text" && kind !== "layer" ? "text" : kind, "");
-    const children = node.children ?? [];
-    if (plan.mode === "flex") {
-      const flex = flexOf(node), column = flex.direction === "column";
-      const fixedHeight = column ? flex.mainFixed : flex.crossFixed;
-      const grid = gridOfFlex(node);
-      if (grid) {
-        const cells = grid.items.map((id) => byId.get(id));
-        return tag(node, placement + width + "flex:none;display:grid;grid-template-columns:" + cells.slice(0, grid.columns).map((cell3) => px(cell3.box.width)).join(" ") + ";column-gap:" + px(grid.columnGap) + ";row-gap:" + px(grid.rowGap) + ";align-items:start;" + (flex.padding ? "padding:" + flex.padding + ";" : ""), kind === "layer" || kind === "stage" || kind === "overlay" ? kind : "flow", cells.map((cell3) => render(cell3, "", "flow")).join(""));
-      }
-      const style = placement + width + (fixedHeight ? "height:" + px(node.box.height) + ";" : "") + "flex:none;display:flex;flex-direction:" + flex.direction + ";" + (flex.gap ? "gap:" + flex.gap + ";" : "") + (flex.padding ? "padding:" + flex.padding + ";" : "") + (flex.justify ? "justify-content:" + flex.justify + ";" : "") + (flex.align ? "align-items:" + flex.align + ";" : "") + (flex.wrap ? "flex-wrap:" + flex.wrap + ";" : "");
-      const floating = [...flexFloating(node)];
-      return tag(node, (floating.length && !style.includes("position:") ? "position:relative;" : "") + style, kind === "layer" || kind === "stage" || kind === "overlay" ? kind : "flex", flexChildren(node).map((child) => render(child, "", "flex")).join("") + floating.map((child) => render(child, absoluteAt(child, node.box.x, node.box.y), "stage")).join(""));
-    }
-    if (plan.mode === "overlay" || !plan.hint) return tag(node, placement + (placement.includes("position:absolute") ? "" : "position:relative;") + width + "height:" + px(node.box.height) + ";flex:none;" + (plan.hint?.backgrounds?.length ? backdrop : ""), kind, children.filter((child) => !plan.hint?.backgrounds?.includes(child.id)).map((child) => render(child, absoluteAt(child, node.box.x, node.box.y), "overlay")).join("") || "<span></span>");
-    const hint = plan.hint, parts2 = [];
-    for (const id of hint.layers ?? []) parts2.push(render(byId.get(id), absoluteAt(byId.get(id), node.box.x, node.box.y), "layer"));
-    const flowHtml = (flow, gaps, centred, push2) => (flow ?? []).map((item, order) => {
-      const gap = "margin-top:" + (push2 === order ? "auto" : px(gaps?.[order] ?? 0)) + ";";
-      if (typeof item === "string") {
-        const child = byId.get(item);
-        return render(child, gap + (centred ? "margin-left:auto;margin-right:auto;" : "margin-left:" + px(child.box.x - node.box.x) + ";"), "flow");
-      }
-      return "row" in item ? rowHtml(item, gap, node) : pileHtml(item, gap, node);
-    }).join("");
-    if (hint.stage) {
-      const stage = hint.stage;
-      parts2.push('<div class="k-stage" style="position:relative;display:flex;flex-direction:column;height:' + px(stage.height) + ";padding-bottom:" + px(stage.bottom ?? 0) + ";" + (stage.backgrounds?.length ? backdrop : "") + '">' + (stage.layers ?? []).map((id) => render(byId.get(id), absoluteAt(byId.get(id), node.box.x, node.box.y), "layer")).join("") + flowHtml(stage.flow, stage.gap, stage.align === "center", stage.push) + stage.items.map((id) => render(byId.get(id), absoluteAt(byId.get(id), node.box.x, node.box.y), "stage")).join("") + "</div>");
-    }
-    if (plan.mode === "grid") {
-      const items = hint.flow.map((id) => byId.get(id)), columns = items.slice(0, hint.columns);
-      parts2.push('<div style="display:grid;grid-template-columns:' + columns.map((item) => px(item.box.width)).join(" ") + ";column-gap:" + px(hint.columnGap ?? 0) + ";row-gap:" + px(hint.rowGap ?? 0) + ";align-items:start;justify-items:start;width:max-content;margin-top:" + px(hint.gap?.[0] ?? 0) + ";margin-left:" + px(Number(hint.left ?? 0)) + ';">' + items.map((item) => render(item, "", "flow")).join("") + "</div>");
-    } else parts2.push(flowHtml(hint.flow, hint.gap, hint.align === "center"));
-    for (const id of hint.pinned ?? []) parts2.push(render(byId.get(id), absoluteAt(byId.get(id), node.box.x, node.box.y), "overlay"));
-    const anchors2 = !!(hint.layers?.length || hint.pinned?.length);
-    return tag(node, placement + (placement.includes("position:") || !anchors2 ? "" : "position:relative;") + width + "flex:none;display:flow-root;box-sizing:border-box;padding-bottom:" + px(Math.max(0, hint.bottom ?? 0)) + ";" + (hint.backgrounds?.length ? backdrop : ""), kind, parts2.join(""));
-  };
-  const rowHtml = (item, gap, container) => {
-    const nodes = item.row.map((id) => byId.get(id)), top = Math.min(...nodes.map((child) => child.box.y));
-    return '<div style="display:flex;align-items:flex-start;width:max-content;flex:none;' + gap + "margin-left:" + px(item.left) + ';">' + nodes.map((child, order) => render(child, "margin-top:" + px(child.box.y - top) + ";" + (order ? "margin-left:" + px(child.box.x - (nodes[order - 1].box.x + nodes[order - 1].box.width)) + ";" : ""), "flow")).join("") + "</div>";
-  };
-  const pileHtml = (item, gap, container) => {
-    const nodes = item.overlay.map((id) => byId.get(id)), top = Math.min(...nodes.map((child) => child.box.y));
-    return '<div class="k-overlay" style="position:relative;flex:none;height:' + px(item.height) + ";" + gap + '">' + nodes.map((child) => render(child, absoluteAt(child, container.box.x, top), "overlay")).join("") + "</div>";
-  };
-  const legend = [["flow", "\u6D41\u5F0F\u5185\u5BB9\uFF08\u6587\u6863\u6D41 / \u4E00\u884C / grid\uFF09"], ["flex", "\u7A3F\u9762\u7684\u81EA\u52A8\u5E03\u5C40\uFF08flex\uFF09"], ["layer", "\u56FE\u5C42\uFF08\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u538B\u5728\u5185\u5BB9\u4E0B\u9762\uFF09"], ["stage", "\u4E3B\u89C6\u89C9\u91CC\u8D34\u8FB9\u7684\u60AC\u6D6E\u4EF6\uFF08\u7EDD\u5BF9\u5B9A\u4F4D\uFF09"], ["overlay", "\u53E0\u653E\uFF08\u7EDD\u5BF9\u5B9A\u4F4D\uFF09"], ["text", "\u6587\u5B57"]];
-  return '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=' + Math.round(root.box.width) + '"><title>\u5E03\u5C40\u65B9\u6848 \xB7 \u7EBF\u6846\u9884\u89C8</title><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0;background:#f4f5f7;font:12px/1.2 system-ui,sans-serif}#legend{position:fixed;right:8px;top:8px;z-index:9999;background:#fff;border:1px solid #d0d4da;border-radius:6px;padding:8px 10px;opacity:.94}#legend i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px}#legend div{margin:2px 0;white-space:nowrap}[data-design]{outline:1px solid var(--c);outline-offset:-1px;background:color-mix(in srgb,var(--c) 9%,transparent)}[data-design]>span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--c);font-size:11px;padding:1px 3px;pointer-events:none}' + Object.entries(palette).map(([kind, color]) => ".k-" + kind + "{--c:" + color + "}").join("") + '.k-layer{background:color-mix(in srgb,var(--c) 4%,transparent);outline-style:dashed}.k-text{background:color-mix(in srgb,var(--c) 14%,transparent)}</style></head><body><div id="legend">' + legend.map(([kind, text3]) => '<div><i style="background:' + palette[kind] + '"></i>' + text3 + "</div>").join("") + "</div>" + render(root, "margin:0 auto;", "flow") + "</body></html>";
-}
-var round14, px, leafKinds, textual3, escapeHtml, loose, unsettled, overwide, overtall, settled, leaves, boxOverwide, boxOvertall, boxLoose, flexOf, flexFloating, flexChildren, label, sizeOf, palette;
-var init_layoutDocument = __esm({
-  "studios/design/src/layoutDocument.ts"() {
-    "use strict";
-    init_define_STUDIO_PROJECT();
-    init_layoutPlan();
-    round14 = (value) => Math.round(value * 10) / 10;
-    px = (value) => round14(value) + "px";
-    leafKinds = /* @__PURE__ */ new Set(["text", "image", "shape", "vector"]);
-    textual3 = (node) => node.kind === "text" || (node.children ?? []).some(textual3);
-    escapeHtml = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    loose = /* @__PURE__ */ new WeakSet();
-    unsettled = /* @__PURE__ */ new WeakSet();
-    overwide = /* @__PURE__ */ new WeakSet();
-    overtall = /* @__PURE__ */ new WeakSet();
-    settled = /* @__PURE__ */ new WeakSet();
-    leaves = (node) => node.children?.length ? node.children.flatMap(leaves) : [node];
-    boxOverwide = (node) => overwide.has(node);
-    boxOvertall = (node) => overtall.has(node);
-    boxLoose = (node) => loose.has(node) || unsettled.has(node) || overwide.has(node) || overtall.has(node);
-    flexOf = (node) => {
-      settle(node);
-      const info2 = node.flex ?? {}, text3 = (key) => typeof info2[key] === "string" || typeof info2[key] === "number" ? String(info2[key]) : void 0;
-      const direction = text3("flexDirection") === "column" ? "column" : "row";
-      let align = text3("alignItems"), padding = text3("padding");
-      const children = node.children ?? [];
-      if (!align && children.length) {
-        const start2 = (child) => direction === "column" ? child.box.x - node.box.x : child.box.y - node.box.y;
-        const size = (target) => direction === "column" ? target.box.width : target.box.height;
-        if (children.some((child) => start2(child) > 1.5)) {
-          if (children.every((child) => Math.abs(start2(child) + size(child) / 2 - size(node) / 2) <= 1.5)) align = "center";
-          else if (children.every((child) => Math.abs(start2(child) + size(child) - size(node)) <= 1.5)) align = "flex-end";
-        }
-      }
-      if (!padding && children.length && !text3("justifyContent") && !loose.has(node) && !unsettled.has(node)) {
-        const column = direction === "column";
-        const before = Math.min(...children.map((child) => column ? child.box.y - node.box.y : child.box.x - node.box.x));
-        const after = text3("mainSizing") === "fixed" && !column ? 0 : Math.min(...children.map((child) => column ? node.box.y + node.box.height - child.box.y - child.box.height : node.box.x + node.box.width - child.box.x - child.box.width));
-        if (before > 1.5 || after > 1.5) padding = column ? px(Math.max(0, before)) + " 0px " + px(Math.max(0, after)) + " 0px" : "0px " + px(Math.max(0, after)) + " 0px " + px(Math.max(0, before));
-      }
-      let gap = text3("gap");
-      const pair = gap?.trim().split(/\s+/);
-      if (pair?.length === 2 && direction === "row") gap = pair[1] + " " + pair[0];
-      if (gap && text3("mainSizing") === "fixed" && !node.rotate && !node.approximate) {
-        const column = direction === "column", floating = floatingInFlex(children, (child) => child.box, node.box);
-        const start2 = (target) => column ? target.box.y : target.box.x, size = (target) => column ? target.box.height : target.box.width;
-        const flow = children.filter((child) => !floating.has(child)).sort((a, b) => start2(a) - start2(b));
-        const parts2 = gap.trim().split(/\s+/), mainIndex = parts2.length === 2 && !column ? 1 : 0, declared = parseFloat(parts2[mainIndex] ?? "");
-        if (flow.length >= 2 && declared > 0 && flow.every((child) => child.kind !== "text")) {
-          const sides = (padding ?? "").trim().split(/\s+/).filter(Boolean).map((part) => parseFloat(part) || 0);
-          const [top = 0, right = top, bottom = top, left = right] = sides;
-          const room = size(node) - (column ? top + bottom : left + right), sum = flow.reduce((total, child) => total + size(child), 0);
-          const actual = flow.slice(1).map((child, order) => start2(child) - start2(flow[order]) - size(flow[order]));
-          const even = actual.every((value) => Math.abs(value - actual[0]) <= 1.5) && actual[0] >= -1.5;
-          const inside3 = start2(flow[0]) >= start2(node) - 1.5 && start2(flow.at(-1)) + size(flow.at(-1)) <= start2(node) + size(node) + 1.5;
-          if (even && inside3 && sum + declared * (flow.length - 1) > room + 1.5 && sum + actual[0] * (flow.length - 1) <= room + 1.5) {
-            parts2[mainIndex] = px(Math.max(0, actual[0]));
-            gap = parts2.every((part) => parseFloat(part) === 0) ? void 0 : parts2.join(" ");
-          }
-        }
-      }
-      return { direction, gap, padding, justify: text3("justifyContent"), align, wrap: text3("flexWrap"), mainFixed: text3("mainSizing") === "fixed", crossFixed: text3("crossSizing") === "fixed" };
-    };
-    flexFloating = (node) => floatingInFlex(node.children ?? [], (child) => child.box, node.rotate || node.approximate ? void 0 : node.box);
-    flexChildren = (node) => {
-      const column = flexOf(node).direction === "column", floating = flexFloating(node);
-      return (node.children ?? []).filter((child) => !floating.has(child)).sort((a, b) => column ? a.box.y - b.box.y : a.box.x - b.box.x);
-    };
-    label = (node, names) => (names.get(node.id) ?? (node.kind === "text" ? "\u6587\u5B57\u300C" + (node.text ?? "").replace(/\s+/g, " ").slice(0, 18) + "\u300D" : node.name)) + "\uFF08" + node.id + "\uFF09";
-    sizeOf = (node) => round14(node.box.width) + "\xD7" + round14(node.box.height);
-    palette = { flow: "#2f9e6b", flex: "#1f78c8", layer: "#9aa3ad", stage: "#b46bd6", overlay: "#d98324", text: "#33373d" };
-  }
-});
-
-// studios/design/src/layoutSkeleton.ts
-function fontStack(family2) {
-  const name3 = family2.trim();
-  const fallbacks = /^(?:san francisco|sf[ -]|\.sf)/i.test(name3) ? ["-apple-system", "BlinkMacSystemFont", "Helvetica Neue", "Arial", "sans-serif"] : /^pingfang ?(?:hk|tc|mo)/i.test(name3) ? ["PingFang TC", "Microsoft JhengHei", "sans-serif"] : ["PingFang SC", "Microsoft YaHei", "sans-serif"];
-  const quoted2 = (value) => /^(?:sans-serif|serif|monospace|system-ui|-apple-system|BlinkMacSystemFont|Arial)$/i.test(value) ? value : "'" + value.replace(/['"]/g, "") + "'";
-  return [name3, ...fallbacks].filter((value, order, list3) => list3.findIndex((other) => other.toLowerCase() === value.toLowerCase()) === order).map(quoted2).join(", ");
-}
-function paint2(node) {
-  const decls = [];
-  if (node.fill) decls.push(["background", node.fill]);
-  if (node.radius && node.radius !== "0px") decls.push(["border-radius", node.radius]);
-  else if (node.ellipse) decls.push(["border-radius", "50%"]);
-  const shadows = (node.effects ?? []).map((effect) => effect.replace(/^box-shadow:\s*/, "").replace(/;\s*$/, "")).filter(Boolean);
-  if (node.stroke?.color && node.stroke.width > 0) {
-    if (node.stroke.align === "inside" && !node.stroke.dashed) shadows.unshift("inset 0 0 0 " + px2(node.stroke.width) + " " + node.stroke.color);
-    else decls.push(["outline", px2(node.stroke.width) + " " + (node.stroke.dashed ? "dashed" : "solid") + " " + node.stroke.color], ...node.stroke.align === "inside" ? [["outline-offset", px2(-node.stroke.width)]] : []);
-  }
-  if (shadows.length) decls.push(["box-shadow", shadows.join(", ")]);
-  if (node.opacity !== void 0 && node.opacity < 1) decls.push(["opacity", String(node.opacity)]);
-  if (node.blend && node.blend !== "normal") decls.push(["mix-blend-mode", node.blend]);
-  if (node.rotate) decls.push(["transform", "rotate(" + node.rotate + "deg)"]);
-  return decls;
-}
-function masking(node) {
-  const mask = (node.children ?? []).find((child) => child.mask !== void 0);
-  if (!mask) return { decls: [] };
-  if ((node.children ?? []).length === 1) return { mask, decls: [] };
-  const look = [];
-  if (mask.fill) look.push(["background", mask.fill]);
-  if (mask.radius && mask.radius !== "0px") look.push(["border-radius", mask.radius]);
-  else if (mask.ellipse) look.push(["border-radius", "50%"]);
-  if (mask.stroke?.color && mask.stroke.width > 0) look.push(["outline", px2(mask.stroke.width) + " solid " + mask.stroke.color], ["outline-offset", px2(mask.stroke.align === "inside" ? -mask.stroke.width : mask.stroke.align === "center" ? -mask.stroke.width / 2 : 0)]);
-  const shadows = (mask.effects ?? []).map((effect) => effect.replace(/^box-shadow:\s*/, "").replace(/;\s*$/, "")).filter(Boolean);
-  if (shadows.length) look.push(["box-shadow", shadows.join(", ")]);
-  return { mask, decls: [["overflow", "hidden"], ...look] };
-}
-function buildSkeleton(root, context2) {
-  const byId = /* @__PURE__ */ new Map();
-  const index = (node) => {
-    byId.set(node.id, node);
-    for (const child of node.children ?? []) index(child);
-  };
-  index(root);
-  const familyUse = /* @__PURE__ */ new Map();
-  for (const node of byId.values()) for (const run2 of node.kind === "text" ? node.runs ?? [] : []) if (run2.family) familyUse.set(run2.family, (familyUse.get(run2.family) ?? 0) + Math.max(1, run2.text.length));
-  const baseFamily = [...familyUse].sort((a, b) => b[1] - a[1])[0]?.[0];
-  const at = (node, frame) => {
-    const edge = edgeAnchor(node.box, frame);
-    return [["position", "absolute"], edge.byRight ? ["right", px2(edge.right)] : ["left", px2(edge.left)], edge.byBottom ? ["bottom", px2(edge.bottom)] : ["top", px2(edge.top)]];
-  };
-  const labelOf2 = (node) => context2.names?.get(node.id) ?? node.name;
-  const element = (node, tag, decls, children = []) => ({ tag, id: node.id, name: labelOf2(node), decls, ...node.kind === "image" || node.kind === "vector" ? { graphic: true } : {}, children });
-  const bled = (node, path2, placement, bleed) => {
-    const positioned = placement.some(([property, value]) => property === "position" && value === "absolute");
-    const frame = [...placement.filter(([property, value]) => !(property === "flex" && value === "1")), ...positioned ? [] : [["position", "relative"]], ["width", px2(node.box.width)], ["height", px2(node.box.height)], ...positioned || placement.some(([property]) => property === "flex") ? [] : [["flex", "none"]]];
-    const image = { tag: "img", decls: [["position", "absolute"], ["left", px2(-bleed.left)], ["top", px2(-bleed.top)], ["width", px2(node.box.width + bleed.left + bleed.right)], ["height", px2(node.box.height + bleed.top + bleed.bottom)], ["max-width", "none"]], attrs: { src: "/" + path2.replace(/^\/+/, ""), alt: "" }, children: [] };
-    return element(node, "div", frame, [image]);
-  };
-  const picture = (node, path2, placement) => context2.bleed?.get(node.id) && context2.whole.get(node.id) === path2 ? bled(node, path2, placement, context2.bleed.get(node.id)) : { ...element(node, "img", [
-    ...placement,
-    ...placement.some(([property, value]) => property === "flex" && value === "1") ? [] : [["width", px2(node.box.width)]],
-    ["height", px2(node.box.height)],
-    ...node.opacity !== void 0 && node.opacity < 1 && !context2.whole.has(node.id) ? [["opacity", String(node.opacity)]] : [],
-    // 混合模式不在图片文件里（它取决于图片下面是什么）：不写的话，叠加用的光效会变成一块实心的亮斑。
-    ...node.blend && node.blend !== "normal" ? [["mix-blend-mode", node.blend]] : [],
-    ...turnedByCss(node) ? [["transform", "rotate(" + node.rotate + "deg)"]] : []
-  ]), attrs: { src: "/" + path2.replace(/^\/+/, ""), alt: "" } };
-  const turnedByCss = (node) => !!node.rotate && node.kind === "image" && !context2.whole.has(node.id) && !context2.flattened?.has(node.id);
-  const scaledGraphic = (node) => {
-    if (node.kind !== "instance" || node.flex || node.rotate || !node.children?.length || textual3(node)) return void 0;
-    const left = Math.min(...node.children.map((child) => child.box.x)), top = Math.min(...node.children.map((child) => child.box.y));
-    const width = Math.max(...node.children.map((child) => child.box.x + child.box.width)) - left, height = Math.max(...node.children.map((child) => child.box.y + child.box.height)) - top;
-    if (width <= 0 || height <= 0 || !near(left, node.box.x) || !near(top, node.box.y)) return void 0;
-    const byWidth = node.box.width / width, byHeight = node.box.height / height;
-    if (Math.abs(byWidth - byHeight) > Math.max(byWidth, byHeight) * 0.05 || byWidth > 0.92 && byWidth < 1.08) return void 0;
-    return { x: left, y: top, width, height, byWidth, byHeight };
-  };
-  const textElement = (node, placement, options) => {
-    const run2 = node.runs?.[0], size = run2?.size ?? 0, stated = lengthOf(run2?.lineHeight);
-    const rows2 = (node.text ?? "").trim().split("\n").length, ellipsis = node.textMode === "ellipsis";
-    const unwrapped = node.textMode === "single-line" || node.textMode === "auto-width" || ellipsis && size > 0 && node.box.height < size * 2.2;
-    const measured = unwrapped && size && !node.rotate && !node.approximate ? round15(node.box.height / rows2) : void 0;
-    const byBox = measured !== void 0 && measured >= size * 0.8 && measured <= size * 3 && (stated === void 0 || Math.abs(stated - measured) > 1) ? measured : void 0;
-    const line = byBox ?? (stated !== void 0 && stated >= size * 0.8 && (stated <= size * 3 || node.box.height >= stated * 0.9) ? stated : size ? node.box.height < size * 2.2 ? round15(node.box.height) : Math.round(size * 1.4) : 0);
-    const multiline = line > 0 && node.box.height >= line * 1.6;
-    const boxed = node.textMode !== void 0 && node.textMode !== "auto-width";
-    const decls = [...placement];
-    if (size) decls.push(["font-size", px2(size)]);
-    if (line) decls.push(["line-height", px2(line)]);
-    if (run2?.weight && run2.weight !== 400) decls.push(["font-weight", String(run2.weight)]);
-    if (run2?.family && run2.family !== baseFamily) decls.push(["font-family", fontStack(run2.family)]);
-    const gradient = !!run2?.color && /gradient\(/.test(run2.color);
-    if (gradient) decls.push(["background", run2.color], ["background-clip", "text"], ["-webkit-background-clip", "text"], ["color", "transparent"]);
-    else if (run2?.color) decls.push(["color", run2.color]);
-    if (node.stroke && node.stroke.width > 0) {
-      const width = node.stroke.width, colour = node.stroke.color ?? "currentColor";
-      if (gradient) decls.push(["filter", [[width, 0], [-width, 0], [0, width], [0, -width]].map(([x, y]) => "drop-shadow(" + px2(x) + " " + px2(y) + " 0 " + colour + ")").join(" ")]);
-      else if (node.stroke.align === "outside") decls.push(["-webkit-text-stroke", px2(width * 2) + " " + colour], ["paint-order", "stroke fill"]);
-      else decls.push(["-webkit-text-stroke", px2(width) + " " + colour]);
-    }
-    const spacing = lengthOf(run2?.letterSpacing);
-    if (spacing) decls.push(["letter-spacing", px2(spacing)]);
-    const fills = options.innerWidth !== void 0 && near(node.box.width, options.innerWidth) || placement.some(([property, value]) => property === "flex" && value === "1");
-    if (multiline || ellipsis || boxed && node.textAlign) {
-      if (!fills && !(options.loose && !multiline && !ellipsis)) decls.push(["width", px2(node.box.width)]);
-    }
-    if (node.rotate) decls.push(["transform", "rotate(" + node.rotate + "deg)"]);
-    if (ellipsis) {
-      if (fills && options.stretch && !placement.some(([property]) => property === "align-self" || property === "position")) decls.push(["align-self", "stretch"]);
-      decls.push(["overflow", "hidden"]);
-      if (multiline) decls.push(["display", "-webkit-box"], ["-webkit-box-orient", "vertical"], ["-webkit-line-clamp", String(Math.max(2, Math.round(node.box.height / line)))]);
-      else decls.push(["text-overflow", "ellipsis"]);
-    }
-    const broken = /\n/.test((node.text ?? "").trim());
-    if (broken) decls.push(["white-space", "pre-line"]);
-    else if (!multiline) decls.push(["white-space", "nowrap"]);
-    if (node.textAlign === "center" || node.textAlign === "right") decls.push(["text-align", node.textAlign]);
-    else if (options.centred && multiline) decls.push(["text-align", "center"]);
-    const uniform2 = (node.runs ?? []).every((other) => other.size === run2?.size && other.weight === run2?.weight && other.color === run2?.color && other.family === run2?.family);
-    const result = element(node, multiline || ellipsis || boxed && node.textAlign ? "p" : "span", decls);
-    if (uniform2 || !node.runs?.length) result.text = node.text ?? "";
-    else result.children = node.runs.map((part) => ({ tag: "span", decls: [...part.size && part.size !== size ? [["font-size", px2(part.size)]] : [], ...part.weight && part.weight !== run2?.weight ? [["font-weight", String(part.weight)]] : [], ...part.color && part.color !== run2?.color ? [["color", part.color]] : [], ...part.family && part.family !== run2?.family ? [["font-family", fontStack(part.family)]] : []], text: part.text, children: [] }));
-    return result;
-  };
-  const backgroundDecls = (ids, originX = 0, originY = 0, size) => {
-    const images = [], decls = [];
-    const stack = [];
-    let colour;
-    for (const id of ids ?? []) {
-      const layer = byId.get(id), path2 = context2.whole.get(id) ?? context2.assets.get(id);
-      const covering = !!size && near(layer.box.x, originX) && near(layer.box.y, originY) && near(layer.box.width, size.width) && near(layer.box.height, size.height);
-      const spot = covering ? "0px 0px / 100% 100% no-repeat" : px2(layer.box.x - originX) + " " + px2(layer.box.y - originY) + " / " + px2(layer.box.width) + " " + px2(layer.box.height) + " no-repeat";
-      if (path2) {
-        images.unshift("url(/" + path2.replace(/^\/+/, "") + ") " + spot);
-        stack.unshift(images[0]);
-      } else {
-        if (layer.kind === "vector" && !layer.fill && layer.box.width >= 8 && layer.box.height >= 8) context2.undrawn?.(layer, "no-file");
-        for (const decl of paint2(layer)) {
-          if (decl[0] === "transform" || decl[0] === "opacity" || decl[0] === "mix-blend-mode") continue;
-          if (decl[0] !== "background") {
-            if (!decls.some(([property]) => property === decl[0])) decls.push(decl);
-            continue;
-          }
-          colour = decl[1];
-          stack.unshift((/gradient\(/.test(decl[1]) ? decl[1] : "linear-gradient(" + decl[1] + ", " + decl[1] + ")") + " " + spot);
-        }
-      }
-    }
-    if (colour && !images.length) decls.push(["background", colour]);
-    if (images.length) decls.push(["background", stack.join(", ")]);
-    return decls;
-  };
-  const spread = (layer, box) => !!(context2.whole.get(layer.id) ?? context2.assets.get(layer.id)) || !layer.rotate && !(layer.opacity !== void 0 && layer.opacity < 1) && !(layer.blend && layer.blend !== "normal") && Math.abs(layer.box.x - box.x) <= 2 && Math.abs(layer.box.y - box.y) <= 2 && Math.abs(layer.box.x + layer.box.width - box.x - box.width) <= 2 && Math.abs(layer.box.y + layer.box.height - box.y - box.height) <= 2;
-  const graphics = (node, placement, base, fillsParent, tall = false) => {
-    const clip3 = masking(node), all = (node.children ?? []).filter((child) => child !== clip3.mask);
-    if (!all.length) return void 0;
-    const covers = (child) => Math.abs(child.box.x - node.box.x) <= node.box.width * 0.04 && Math.abs(child.box.y - node.box.y) <= node.box.height * 0.04 && child.box.width >= node.box.width * 0.92 && child.box.height >= node.box.height * 0.92;
-    const plain = (child) => !!(context2.whole.get(child.id) ?? context2.assets.get(child.id)) && !masking(child).mask || !child.children?.length;
-    const backgrounds = all.filter((child) => covers(child) && plain(child)), under = all.filter((child) => !backgrounds.includes(child) && (covers(child) || child.opacity !== void 0 && child.opacity < 0.6));
-    const items = all.filter((child) => !backgrounds.includes(child) && !under.includes(child));
-    const absolute = placement.some(([property, value]) => property === "position" && value === "absolute");
-    const layers = under.map((child) => build(child, [...at(child, node.box), ["z-index", "-1"]]));
-    const shell = [...placement, ...layers.length ? [...absolute ? [] : [["position", "relative"]], ["isolation", "isolate"]] : [], ...base, ...backgroundDecls(backgrounds.map((child) => child.id), node.box.x, node.box.y, node.box)];
-    const width = fillsParent ? [] : [["width", px2(node.box.width)]], height = ["height", px2(node.box.height)];
-    if (!items.length) return element(node, "div", [...shell, ...width, height], layers);
-    const left = Math.min(...items.map((child) => child.box.x)) - node.box.x, top = Math.min(...items.map((child) => child.box.y)) - node.box.y;
-    const right = node.box.x + node.box.width - Math.max(...items.map((child) => child.box.x + child.box.width)), bottom = node.box.y + node.box.height - Math.max(...items.map((child) => child.box.y + child.box.height));
-    const centredX = near(left, right), centredY = near(top, bottom);
-    if (left < -NEAR || top < -NEAR || right < -NEAR || bottom < -NEAR) return void 0;
-    const ordered = (axis) => [...items].sort((a, b) => a.box[axis] - b.box[axis]);
-    const sequential = (list4, axis) => list4.every((child, order) => order === 0 || child.box[axis] >= list4[order - 1].box[axis] + (axis === "x" ? list4[order - 1].box.width : list4[order - 1].box.height) - NEAR);
-    const horizontal = items.length === 1 || sequential(ordered("x"), "x"), vertical = items.length > 1 && !horizontal && sequential(ordered("y"), "y");
-    if (!horizontal && !vertical) return void 0;
-    const list3 = ordered(vertical ? "y" : "x"), main = vertical ? "y" : "x", size = (child, axis) => axis === "x" ? child.box.width : child.box.height;
-    const gaps = list3.slice(1).map((child, order) => round15(child.box[main] - list3[order].box[main] - size(list3[order], main)));
-    const evenGap = gaps.length > 0 && gaps.every((value) => near(value, gaps[0]));
-    const cross = vertical ? "x" : "y", crossSize = vertical ? node.box.width : node.box.height;
-    const crossStart = (child) => child.box[cross] - (vertical ? node.box.x : node.box.y);
-    const crossCentred = list3.every((child) => near(crossStart(child) + size(child, cross) / 2, crossSize / 2)) && list3.some((child) => crossStart(child) > NEAR);
-    const decls = [...shell, ["display", "flex"], ...vertical ? [["flex-direction", "column"]] : []];
-    if (crossCentred) decls.push(["align-items", "center"]);
-    else if (!vertical) decls.push(["align-items", "flex-start"]);
-    const mainStart = vertical ? top : left, mainCentred = vertical ? centredY : centredX;
-    if (mainCentred && mainStart > NEAR) decls.push(["justify-content", "center"]);
-    else if (mainStart > NEAR) decls.push([vertical ? "padding-top" : "padding-left", px2(mainStart)]);
-    if (evenGap && gaps[0] > 0) decls.push(["gap", px2(gaps[0])]);
-    const filledMain = near(mainStart, 0) && near(vertical ? bottom : right, 0), filledCross = list3.every((child) => near(size(child, cross), crossSize));
-    const share = !vertical && list3.length > 1 && filledMain && evenGap && list3.every((child) => near(child.box.width, list3[0].box.width));
-    const needsHeight = !tall && (vertical ? !filledMain : !filledCross);
-    decls.push(...width, ...needsHeight ? [height] : []);
-    const children = list3.map((child, order) => {
-      const own = [];
-      if (order && !evenGap) own.push([vertical ? "margin-top" : "margin-left", px2(gaps[order - 1])]);
-      if (!crossCentred && crossStart(child) > NEAR) own.push([vertical ? "margin-left" : "margin-top", px2(crossStart(child))]);
-      if (share) own.push(["flex", "1"]);
-      else if (child.kind !== "text" && !textual3(child)) own.push(["flex", "none"]);
-      return build(child, own, { inRow: !vertical, fill: share || vertical && near(child.box.width, node.box.width), stretch: vertical && crossCentred });
-    });
-    return element(node, "div", decls, [...layers, ...children]);
-  };
-  const build = (node, placement, options = {}) => {
-    const natural = node.rotate ? node.natural : void 0;
-    if (!natural || near(natural.width, node.box.width) && near(natural.height, node.box.height)) return buildNode(node, placement, options);
-    if (context2.whole.has(node.id) || node.kind !== "text" && planOf(node).mode === "leaf" && context2.assets.has(node.id) && !masking(node).mask && !turnedByCss(node)) return buildNode(node, placement, options);
-    const dx = natural.x - node.box.x, dy = natural.y - node.box.y;
-    const shift = (value, by) => /^-?[\d.]+px$/.test(value) ? px2(parseFloat(value) + by) : value;
-    let moved;
-    if (placement.some(([property, value]) => property === "position" && value === "absolute")) moved = placement.map(([property, value]) => property === "left" ? [property, shift(value, dx)] : property === "right" ? [property, shift(value, node.box.x + node.box.width - natural.x - natural.width)] : property === "top" ? [property, shift(value, dy)] : property === "bottom" ? [property, shift(value, node.box.y + node.box.height - natural.y - natural.height)] : [property, value]);
-    else {
-      const margins = /* @__PURE__ */ new Map([["margin-left", dx], ["margin-right", dx], ["margin-top", dy], ["margin-bottom", dy]]);
-      moved = placement.map(([property, value]) => {
-        const by = margins.get(property);
-        if (by === void 0) return [property, value];
-        margins.delete(property);
-        return [property, shift(value, by)];
+    if (!sources.some((source) => source.kind !== "unknown")) continue;
+    const entry = { key: "", target, mode, sources };
+    const unknown = sources.filter((source) => source.kind === "unknown");
+    if (unknown.length) entry.problem = "\u6765\u6E90\u300C" + unknown.map((source) => source.text.slice(0, 60)).join("\u300D\u300C") + "\u300D\u8BA4\u4E0D\u51FA\u6765\uFF1A\u5199\u5207\u56FE\u56FE\u5C42\u7684 MasterGo \u94FE\u63A5\uFF08\u8981\u5E26 layer_id\uFF09\u3001\u540C\u4E00\u9875\u91CC\u7684\u8282\u70B9 ID\uFF0C\u6216\u9879\u76EE\u91CC\u7684\u56FE\u7247\u6587\u4EF6\u8DEF\u5F84";
+    else if (sources.length === 3) {
+      entry.mode = "background";
+      entry.axis = axis ?? "y";
+      if (!labelled) sources.forEach((source, order) => {
+        source.part = ["start", "middle", "end"][order];
       });
-      for (const [property, by] of margins) if (Math.abs(by) >= 0.05) moved.push([property, px2(by)]);
-    }
-    return buildNode({ ...node, box: natural }, moved, options);
-  };
-  const buildNode = (node, placement, options = {}) => {
-    const plan = planOf(node), whole = context2.whole.get(node.id), absolute = placement.some(([property, value]) => property === "position" && value === "absolute");
-    const holder = node.parent ? byId.get(node.parent) : void 0;
-    if (holder?.flex) settle(holder);
-    const tall = boxOvertall(node);
-    const self = (fills) => fills && options.stretch && !absolute && !placement.some(([property]) => property === "align-self") ? [["align-self", "stretch"]] : [];
-    if (whole && (plan.mode === "leaf" || node.kind !== "text")) return picture(node, whole, placement);
-    if (node.kind === "text") return textElement(node, placement, options);
-    if (plan.mode === "leaf") {
-      const asset = context2.assets.get(node.id), masked = !!masking(node).mask;
-      if (node.kind === "vector" && node.ink && (node.box.width < 1 || node.box.height < 1)) {
-        const thick = Math.max(1, node.stroke?.width ?? 1);
-        return element(node, "div", [...placement, ["width", px2(Math.max(thick, node.box.width))], ["height", px2(Math.max(thick, node.box.height))], ["background", node.ink]]);
-      }
-      if (asset && !masked) return picture(node, asset, placement);
-      const scaled = scaledGraphic(node);
-      if (scaled) {
-        const only = node.children.length === 1 && !node.children[0].children?.length && !node.children[0].rotate ? node.children[0] : void 0, file = only ? context2.assets.get(only.id) : void 0;
-        if (file) return picture(node, file, placement);
-        const unnamed = (item) => {
-          const { id: _id, ...rest } = item;
-          return { ...rest, children: item.children.map(unnamed) };
-        };
-        const clip4 = masking(node), natural = scaled;
-        const inner = {
-          tag: "div",
-          name: "\u6309\u7EC4\u4EF6\u539F\u5C3A\u5BF8\u6392\u3001\u6574\u4F53\u7F29\u653E",
-          decls: [["position", "absolute"], ["left", "0px"], ["top", "0px"], ["width", px2(scaled.width)], ["height", px2(scaled.height)], ...clip4.decls, ["transform", "scale(" + Math.round(scaled.byWidth * 1e3) / 1e3 + ", " + Math.round(scaled.byHeight * 1e3) / 1e3 + ")"], ["transform-origin", "0 0"]],
-          children: node.children.filter((child) => child !== clip4.mask).map((child) => unnamed(build(child, at(child, natural))))
-        };
-        return element(node, "div", [...placement, ...absolute ? [] : [["position", "relative"]], ["width", px2(node.box.width)], ["height", px2(node.box.height)], ...placement.some(([property]) => property === "flex") || absolute ? [] : [["flex", "none"]], ...paint2(node).filter(([property]) => property === "opacity" || property === "mix-blend-mode")], [inner]);
-      }
-      const box2 = [...placement, ["width", px2(node.box.width)], ["height", px2(node.box.height)]];
-      if (node.children?.length && !distorted(node)) {
-        const laid = graphics(node, [...placement, ...self(!!options.fill)], [...paint2(node).filter(([property]) => !masking(node).decls.some(([other]) => other === property)), ...masking(node).decls], !!options.fill, tall);
-        if (laid) return laid;
-      }
-      if (node.children?.length && distorted(node)) context2.undrawn?.(node, "scaled");
-      if (node.children?.length) {
-        const clip4 = masking(node);
-        return element(node, "div", [
-          ...box2,
-          ...absolute ? [] : [["position", "relative"]],
-          ...clip4.decls,
-          ...paint2(node).filter(([property]) => property === "transform" || property === "opacity" || property === "mix-blend-mode"),
-          // 缩放过的实例还没拿到整图时，里面是原始大小的内容，比外框大好几倍：先裁在外框里，免得盖住旁边的内容。
-          ...distorted(node) && !clip4.decls.some(([property]) => property === "overflow") ? [["overflow", "hidden"]] : []
-        ], node.children.filter((child) => child !== clip4.mask).map((child) => build(child, at(child, node.box))));
-      }
-      if (node.kind === "vector" && !asset && !node.fill && node.box.width >= 8 && node.box.height >= 8) context2.undrawn?.(node, "no-file");
-      return element(node, "div", [...box2, ...paint2(node)]);
-    }
-    const stale = boxOverwide(node);
-    const fillsParent = !!options.fill || options.innerWidth !== void 0 && !options.inRow && near(node.box.width, options.innerWidth) || stale && !options.inRow;
-    const width = fillsParent ? [] : [["width", px2(node.box.width)]];
-    const clip3 = masking(node), look = [...paint2(node).filter(([property]) => !clip3.decls.some(([other]) => other === property)), ...clip3.decls];
-    if (plan.mode === "flex") {
-      const flex = flexOf(node), column = flex.direction === "column", padding = (flex.padding ?? "").trim().split(/\s+/).map((part) => lengthOf(part) ?? 0);
-      const [top = 0, right = top, bottom = top, left = right] = padding;
-      const inner = node.box.width - left - right;
-      const hugWidth = !column && !flex.mainFixed && !fillsParent;
-      const selfAlign = hugWidth && !absolute && !options.inRow && !placement.some(([property]) => property === "align-self") ? [["align-self", options.centred ? "center" : "flex-start"]] : [];
-      const decls2 = [...placement, ...selfAlign, ...self(fillsParent), ...hugWidth ? [] : width, ...!column && flex.crossFixed && !tall ? [["height", px2(node.box.height)]] : [], ...look];
-      const floating = [...flexFloating(node)], grid = gridOfFlex(node);
-      const trusted = boxLoose(node) ? { ...node.box, width: 0, height: 0 } : tall ? { ...node.box, height: 0 } : node.box;
-      if (floating.length && !absolute) decls2.push(["position", "relative"]);
-      const behind2 = (child) => child.box.x <= node.box.x + NEAR && child.box.y <= node.box.y + NEAR && child.box.x + child.box.width >= node.box.x + node.box.width - NEAR && child.box.y + child.box.height >= node.box.y + node.box.height - NEAR;
-      if (floating.some(behind2)) decls2.push(["isolation", "isolate"]);
-      if (grid) {
-        const cells = grid.items.map((id) => byId.get(id));
-        decls2.push(["display", "grid"], ["grid-template-columns", cells.slice(0, grid.columns).every((cell3) => near(cell3.box.width, cells[0].box.width)) ? "repeat(" + grid.columns + ", " + px2(cells[0].box.width) + ")" : cells.slice(0, grid.columns).map((cell3) => px2(cell3.box.width)).join(" ")], ["column-gap", px2(grid.columnGap)], ["row-gap", px2(grid.rowGap)]);
-        if (flex.padding) decls2.push(["padding", flex.padding]);
-        return element(node, "div", decls2, cells.map((cell3) => build(cell3, [], { fill: true })));
-      }
-      decls2.push(["display", "flex"]);
-      if (column) decls2.push(["flex-direction", "column"]);
-      const gapValue = lengthOf(flex.gap), overlap2 = gapValue !== void 0 && gapValue < 0 && !/\s/.test((flex.gap ?? "").trim());
-      if (flex.gap && !overlap2) decls2.push(["gap", flex.gap]);
-      const flowing = flexChildren(node).filter((child) => child !== clip3.mask);
-      if (!column && flowing.length > 1 && flowing.at(-1).box.x + flowing.at(-1).box.width > node.box.x + node.box.width + NEAR) decls2.push(["overflow-x", "auto"]);
-      if (flex.padding) decls2.push(["padding", flex.padding]);
-      if (flex.justify) decls2.push(["justify-content", flex.justify]);
-      if (flex.align) decls2.push(["align-items", flex.align]);
-      if (flex.wrap) decls2.push(["flex-wrap", flex.wrap]);
-      const scrolls = decls2.some(([property]) => property === "overflow-x");
-      const mainGap = lengthOf((flex.gap ?? "").trim().split(/\s+/).at(-1)) ?? 0;
-      const packed = Math.abs(inner - flowing.reduce((sum, child) => sum + child.box.width, 0) - mainGap * (flowing.length - 1)) <= 2;
-      const grows = (child) => !column && !!child.grow && !scrolls && packed && (flex.mainFixed || fillsParent);
-      return element(node, "div", decls2, [
-        ...flowing.map((child, order) => build(child, [...grows(child) ? [["flex", "1"], ["min-width", "0"]] : child.kind === "text" || textual3(child) && !scrolls ? [] : [["flex", "none"]], ...overlap2 && order ? [[column ? "margin-top" : "margin-left", px2(gapValue)]] : []], { innerWidth: column ? inner : void 0, inRow: !column, centred: column && flex.align === "center", stretch: column && !!flex.align && flex.align !== "stretch", loose: boxLoose(node), ...grows(child) ? { fill: true } : {} })),
-        ...floating.map((child) => build(child, [...at(child, trusted), ...behind2(child) ? [["z-index", "-1"]] : []]))
-      ]);
-    }
-    if (plan.mode === "overlay" || !plan.hint) {
-      const hint2 = plan.hint;
-      {
-        const laid = graphics(node, [...placement, ...self(fillsParent)], look, fillsParent, tall);
-        if (laid) return laid;
-      }
-      const behind2 = hint2?.backgrounds?.filter((id) => id !== clip3.mask?.id && spread(byId.get(id), node.box));
-      return element(
-        node,
-        "div",
-        [...placement, ...absolute ? [] : [["position", "relative"]], ["width", px2(node.box.width)], ["height", px2(node.box.height)], ...look, ...backgroundDecls(behind2, node.box.x, node.box.y, node.box)],
-        (node.children ?? []).filter((child) => child !== clip3.mask && !behind2?.includes(child.id)).map((child) => build(child, at(child, node.box)))
-      );
-    }
-    const box = visibleBox(node);
-    const plain = (id) => !!(context2.whole.get(id) ?? context2.assets.get(id)) && !masking(byId.get(id)).mask || !byId.get(id).children?.length && spread(byId.get(id), box);
-    const unmasked = (ids) => ids?.filter((id) => id !== clip3.mask?.id);
-    const hint = { ...plan.hint, backgrounds: unmasked(plan.hint.backgrounds)?.filter(plain), layers: [...unmasked(plan.hint.backgrounds)?.filter((id) => !plain(id)) ?? [], ...unmasked(plan.hint.layers) ?? []] };
-    const children = [];
-    const beneath = (id, frame = box) => build(byId.get(id), [...at(byId.get(id), frame), ["z-index", "-1"]]);
-    for (const id of hint.layers ?? []) children.push(beneath(id));
-    if (hint.stage) {
-      const stage = hint.stage;
-      children.push({ tag: "div", name: "\u4E3B\u89C6\u89C9", decls: [["position", "relative"], ...stage.layers?.length ? [["isolation", "isolate"]] : [], ["display", "flex"], ["flex-direction", "column"], ["height", px2(stage.height)], ...stage.bottom ? [["padding-bottom", px2(stage.bottom)]] : [], ...backgroundDecls(stage.backgrounds, node.box.x, node.box.y, { width: node.box.width, height: stage.height })], children: [
-        ...(stage.layers ?? []).map((id) => beneath(id, { ...node.box, height: stage.height })),
-        ...flow(node, stage.flow, stage.gap, stage.align === "center", node.box.width, stage.push).children,
-        ...stage.items.map((id) => {
-          const child = byId.get(id), right = node.box.x + node.box.width - child.box.x - child.box.width;
-          return build(child, right <= child.box.x - node.box.x ? [["position", "absolute"], ["right", px2(right)], ["top", px2(child.box.y - node.box.y)]] : at(child, { ...node.box, height: stage.height }));
-        })
-      ] });
-    }
-    const decls = [...placement, ...self(fillsParent), ...(hint.layers?.length || hint.pinned?.length) && !absolute ? [["position", "relative"]] : [], ...hint.layers?.length ? [["isolation", "isolate"]] : [], ...width, ["display", "flex"], ["flex-direction", "column"]];
-    if (plan.mode === "grid") {
-      const items = hint.flow.map((id) => byId.get(id)), columns = items.slice(0, hint.columns);
-      children.push({ tag: "div", decls: [["display", "grid"], ["grid-template-columns", columns.map((item) => px2(item.box.width)).join(" ")], ["column-gap", px2(hint.columnGap ?? 0)], ["row-gap", px2(hint.rowGap ?? 0)], ["margin-top", px2(hint.gap?.[0] ?? 0)], ["margin-left", px2(Number(hint.left ?? 0))]], children: items.map((item) => build(item, [], { fill: true })) });
-    } else {
-      const laid = flow(node, hint.flow, hint.gap, hint.align === "center", box.width);
-      decls.push(...laid.decls);
-      children.push(...laid.children);
-    }
-    for (const id of hint.pinned ?? []) children.push(build(byId.get(id), at(byId.get(id), box)));
-    if (hint.bottom) decls.push(["padding-bottom", px2(hint.bottom)]);
-    return element(node, "div", [...decls, ...look, ...backgroundDecls(hint.backgrounds, node.box.x, node.box.y, box)], children);
-  };
-  const stretchable = (child) => child.kind !== "text" && !context2.whole.has(child.id) && planOf(child).mode !== "leaf" && !child.rotate && (!child.flex || (child.flex.flexDirection === "column" ? child.flex.crossSizing === "fixed" : child.flex.mainSizing === "fixed"));
-  const flow = (node, items, gaps, centred, width, push2) => {
-    const list3 = items ?? [], decls = [], children = [];
-    const singles = list3.filter((item) => typeof item === "string").map((id) => byId.get(id));
-    const lefts = singles.map((child) => child.box.x - node.box.x), rights = singles.map((child) => node.box.x + width - child.box.x - child.box.width);
-    const padded = singles.length > 0 && lefts.every((value) => near(value, lefts[0])) && rights.every((value) => near(value, rights[0])) && lefts[0] >= 0 && rights[0] >= 0 && (lefts[0] > NEAR || rights[0] > NEAR) && lefts[0] + rights[0] <= width * 0.5;
-    const inner = padded ? width - lefts[0] - rights[0] : width;
-    if (padded) {
-      if (lefts[0] > NEAR) decls.push(["padding-left", px2(lefts[0])]);
-      if (rights[0] > NEAR) decls.push(["padding-right", px2(rights[0])]);
-    }
-    const rest = (gaps ?? []).slice(1), uniformGap = push2 === void 0 && rest.length > 0 && rest.every((value) => near(value, rest[0])) && rest[0] > 0;
-    if ((gaps?.[0] ?? 0) > 0 && push2 !== 0) decls.push(["padding-top", px2(gaps[0])]);
-    if (uniformGap) decls.push(["gap", px2(rest[0])]);
-    for (const [order, item] of list3.entries()) {
-      const gap = gaps?.[order] ?? 0;
-      const top = push2 === order ? [["margin-top", "auto"]] : order === 0 ? gap < 0 ? [["margin-top", px2(gap)]] : [] : uniformGap || near(gap, 0) ? [] : [["margin-top", px2(gap)]];
-      if (typeof item === "string") {
-        const child = byId.get(item), fills = padded || near(child.box.width, width);
-        const before = child.box.x - node.box.x, after = node.box.x + width - child.box.x - child.box.width;
-        const middle = !fills && !centred && before > NEAR && near(before, after);
-        const spans = middle && stretchable(child) && child.box.width >= width * 0.6;
-        const side = fills ? [] : spans ? [["margin-left", px2(before)], ["margin-right", px2(after)]] : centred || middle ? [["align-self", "center"]] : near(child.box.x, node.box.x) ? [["align-self", "flex-start"]] : near(after, 0) ? [["align-self", "flex-end"]] : [["margin-left", px2(before)], ["align-self", "flex-start"]];
-        children.push(build(child, [...top, ...side], { innerWidth: inner, fill: (fills || spans) && child.kind !== "text", centred }));
-        continue;
-      }
-      if ("row" in item) {
-        children.push(row(node, item, top, width));
-        continue;
-      }
-      children.push(pile(node, item, top));
-    }
-    return { decls, children };
-  };
-  const row = (container, item, top, width) => {
-    const nodes = item.row.map((id) => byId.get(id)), first = nodes[0], last = nodes.at(-1);
-    const rowTop = Math.min(...nodes.map((child) => child.box.y)), rowBottom = Math.max(...nodes.map((child) => child.box.y + child.box.height));
-    const left = first.box.x - container.box.x, right = container.box.x + width - last.box.x - last.box.width;
-    const middle = (rowTop + rowBottom) / 2, centredY = nodes.every((child) => near(child.box.y + child.box.height / 2, middle));
-    const decls = [...top, ["display", "flex"], ["align-items", centredY ? "center" : "flex-start"]];
-    if (near(left, right) && left > NEAR) decls.push(["justify-content", "center"]);
-    else if (left > NEAR) decls.push(["padding-left", px2(left)]);
-    if (typeof item.gap === "number" && item.gap > 0) decls.push(["gap", px2(item.gap)]);
-    return { tag: "div", decls, children: nodes.map((child, order) => build(child, [
-      ...centredY || near(child.box.y, rowTop) ? [] : [["margin-top", px2(child.box.y - rowTop)]],
-      ...order && typeof item.gap !== "number" ? [["margin-left", px2(child.box.x - (nodes[order - 1].box.x + nodes[order - 1].box.width))]] : []
-    ], { inRow: true })) };
-  };
-  const pile = (container, item, top) => {
-    const nodes = item.overlay.map((id) => byId.get(id)), pileTop = Math.min(...nodes.map((child) => child.box.y));
-    return { tag: "div", name: "\u53E0\u653E\u7EC4", decls: [...top, ["position", "relative"], ["height", px2(item.height)]], children: nodes.map((child) => build(child, at(child, { x: container.box.x, y: pileTop, width: visibleBox(container).width, height: item.height }))) };
-  };
-  const page = build(root, [["margin-left", "auto"], ["margin-right", "auto"]]);
-  page.tag = "main";
-  if (!page.decls.some(([property]) => property === "overflow" || property === "overflow-x")) page.decls.push(["overflow", "hidden"]);
-  if (baseFamily) page.decls.push(["font-family", fontStack(baseFamily)]);
-  return page;
+      const parts2 = new Set(sources.map((source) => source.part));
+      if (parts2.size !== 3 || parts2.has(void 0)) entry.problem = "\u4E09\u6BB5\u5F0F\u80CC\u666F\u8981\u4E0A\u3001\u4E2D\u3001\u4E0B\uFF08\u6216\u5DE6\u3001\u4E2D\u3001\u53F3\uFF09\u5404\u4E00\u5F20";
+      else sources.sort((a, b) => ["start", "middle", "end"].indexOf(a.part) - ["start", "middle", "end"].indexOf(b.part));
+    } else if (sources.length !== 1) entry.problem = "\u4E00\u4E2A\u8282\u70B9\u5BF9\u5E94\u4E00\u5F20\u5207\u56FE\uFF1B\u5F53\u80CC\u666F\u7528\u65F6\u53EF\u4EE5\u7ED9\u4E0A\u3001\u4E2D\u3001\u4E0B\u4E09\u5F20\uFF08\u73B0\u5728\u7ED9\u4E86 " + sources.length + " \u5F20\uFF09";
+    else delete sources[0].part;
+    entry.key = [entry.mode, entry.axis ?? "", target, ...sources.map((source) => source.kind === "node" ? (source.fileId ?? "") + "#" + source.nodeId : source.kind === "file" ? source.path : source.text)].join("|");
+    found.set(target, entry);
+  }
+  return [...found.values()];
 }
-function skeletonHtml(page) {
-  const render = (element) => {
-    const attrs = [element.id ? ' data-design="' + escapeAttribute(element.id) + '"' : "", ...Object.entries(element.attrs ?? {}).map(([key, value]) => " " + key + '="' + escapeAttribute(value) + '"'), element.decls.length ? ' style="' + escapeAttribute(element.decls.map(([property, value]) => property + ":" + value).join(";")) + '"' : ""].join("");
-    if (element.tag === "img") return "<img" + attrs + ">";
-    return "<" + element.tag + attrs + ">" + (element.text !== void 0 ? escapeHtml2(element.text) : element.children.map(render).join("")) + "</" + element.tag + ">";
+function slicePlacement(pixel, box, scale) {
+  const distance = (factor) => Math.abs(Math.log(pixel.width / factor / Math.max(1, box.width))) + Math.abs(Math.log(pixel.height / factor / Math.max(1, box.height)));
+  const used = scale ?? [1, 2, 3].reduce((best, factor) => distance(factor) < distance(best) - 1e-9 ? factor : best, 1);
+  const width = Math.round(pixel.width / used * 10) / 10, height = Math.round(pixel.height / used * 10) / 10;
+  const near2 = (a, b) => Math.abs(a - b) <= Math.max(1.5, b * 0.03);
+  if (box.width <= 0 || box.height <= 0 || near2(width, box.width) && near2(height, box.height)) return { width, height, scale: used, fit: true };
+  const x = Math.round((width - box.width) / 2 * 10) / 10, y = Math.round((height - box.height) / 2 * 10) / 10;
+  return { width, height, scale: used, fit: false, bleed: { left: x, top: y, right: x, bottom: y } };
+}
+function externalBackgroundValue(item) {
+  if (item.images.length === 1) return url(item.images[0].path) + " 0px 0px / 100% 100% no-repeat";
+  if (item.images.length !== 3 || item.images.some((image) => !image.pixelWidth || !image.pixelHeight)) return void 0;
+  const [start2, middle, end] = item.images;
+  if (item.axis === "x") {
+    const first2 = start2.pixelWidth * item.box.height / start2.pixelHeight, last2 = end.pixelWidth * item.box.height / end.pixelHeight;
+    return [url(start2.path) + " 0px 0px / " + px3(first2) + " 100% no-repeat", url(end.path) + " 100% 0px / " + px3(last2) + " 100% no-repeat", url(middle.path) + " " + px3(first2) + " 0px / calc(100% - " + px3(first2 + last2) + ") 100% no-repeat"].join(", ");
+  }
+  const first = start2.pixelHeight * item.box.width / start2.pixelWidth, last = end.pixelHeight * item.box.width / end.pixelWidth;
+  return [url(start2.path) + " 0px 0px / 100% " + px3(first) + " no-repeat", url(end.path) + " 0px 100% / 100% " + px3(last) + " no-repeat", url(middle.path) + " 0px " + px3(first) + " / 100% calc(100% - " + px3(first + last) + ") no-repeat"].join(", ");
+}
+function applyExternalBackgrounds(page, items) {
+  const wanted = new Map(items.map((item) => [item.nodeId, item])), results = /* @__PURE__ */ new Map();
+  const rebuild = (element) => {
+    const item = element.id ? wanted.get(element.id) : void 0;
+    if (!item || results.has(item.nodeId)) return { ...element, children: element.children.map(rebuild) };
+    if (element.tag === "img" || element.text !== void 0 || !element.children.length) {
+      results.set(item.nodeId, { status: "leaf", layers: [], nodes: [], replaced: false });
+      return element;
+    }
+    const value = externalBackgroundValue(item);
+    if (!value) {
+      results.set(item.nodeId, { status: "size", layers: [], nodes: [], replaced: false });
+      return { ...element, children: element.children.map(rebuild) };
+    }
+    const layers = [], nodes = [];
+    const collect2 = (layer) => {
+      if (layer.id) nodes.push(layer.id);
+      layer.children.forEach(collect2);
+    };
+    for (const layer of element.children.filter(behind)) {
+      layers.push(layer.name ?? layer.id ?? layer.tag);
+      collect2(layer);
+    }
+    const replaced = element.decls.some(([property]) => property === "background" || property === "box-shadow");
+    results.set(item.nodeId, { status: "ok", layers, nodes, replaced });
+    const decls = [...element.decls.filter(([property]) => property !== "background" && property !== "box-shadow"), ["background", value]];
+    return { ...element, decls, children: element.children.filter((child) => !behind(child)).map(rebuild) };
   };
-  return '<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>\u9875\u9762\u9AA8\u67B6\u9884\u89C8</title><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}p{margin:0}img{display:block;max-width:none}</style></head><body>' + render(page) + "</body></html>";
+  const next = rebuild(page);
+  for (const item of items) if (!results.has(item.nodeId)) results.set(item.nodeId, { status: "missing", layers: [], nodes: [], replaced: false });
+  return { page: next, results };
 }
-function declClass([property, value], unit) {
-  const keyword = keywords[property]?.[value];
-  if (keyword !== void 0) return keyword;
-  const converted = value.replace(/(-?\d+(?:\.\d+)?)px/g, (_match, number3) => Number(number3) === 0 ? "0" : unit(Number(number3)));
-  const negative = /^-\d/.test(converted) && ["margin-top", "margin-left", "margin-right", "margin-bottom", "left", "top", "right", "bottom"].includes(property);
-  if (property === "font-size") return "text-[length:" + arbitrary(converted) + "]";
-  if (property === "color") return "text-[" + arbitrary(converted) + "]";
-  if (property === "font-weight") return "font-[" + converted + "]";
-  if (property === "grid-template-columns") return "grid-cols-[" + arbitrary(converted).replace(/repeat\((\d+),/, "repeat($1,") + "]";
-  if (property === "background" && (/url\(/.test(value) || /\s\/\s/.test(value))) return "[background:" + arbitrary(converted) + "]";
-  const prefix = prefixes[property];
-  if (prefix) return (negative ? "-" : "") + prefix + "-[" + arbitrary(negative ? converted.slice(1) : converted) + "]";
-  return "[" + property + ":" + arbitrary(converted) + "]";
-}
-function skeletonVue(page, unit) {
-  const render = (element, depth2) => {
-    const pad = "  ".repeat(depth2), classes = element.decls.map((decl) => declClass(decl, unit)).filter(Boolean);
-    const merged = classes.includes("ml-auto") && classes.includes("mr-auto") ? ["mx-auto", ...classes.filter((name3) => name3 !== "ml-auto" && name3 !== "mr-auto")] : classes;
-    const attrs = [merged.length ? ' class="' + merged.join(" ") + '"' : "", ...Object.entries(element.attrs ?? {}).map(([key, value]) => " " + key + '="' + escapeAttribute(value) + '"'), element.id ? ' data-design="' + escapeAttribute(element.id) + '"' : ""].join("");
-    const comment = element.name && element.children.length && element.tag !== "span" && element.tag !== "p" ? pad + "<!-- " + element.name.replace(/--/g, "\u2014") + " -->\n" : "";
-    if (element.tag === "img") return pad + "<img" + attrs + ">\n";
-    if (element.text !== void 0) return pad + "<" + element.tag + attrs + ">" + escapeHtml2(element.text) + "</" + element.tag + ">\n";
-    if (!element.children.length) return pad + "<" + element.tag + attrs + " />\n";
-    return comment + pad + "<" + element.tag + attrs + ">\n" + element.children.map((child) => render(child, depth2 + 1)).join("") + pad + "</" + element.tag + ">\n";
-  };
-  return "<!--\n  \u9875\u9762\u9AA8\u67B6\uFF1A\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u6309\u5E03\u5C40\u65B9\u6848\u751F\u6210\u3002\u6392\u5E03\u65B9\u5F0F\u3001\u95F4\u8DDD\u3001\u5C3A\u5BF8\u7B56\u7565\u4E0E\u6587\u5B57\u5185\u5BB9\u5DF2\u7ECF\u5199\u597D\u2014\u2014\n  \u4EE5\u5B83\u4E3A\u8D77\u70B9\u5B9E\u73B0\u9875\u9762\uFF1A\u62C6\u6210\u7EC4\u4EF6\u3001\u8865\u4EA4\u4E92\u4E0E\u8BED\u4E49\u6807\u7B7E\u3001\u628A\u56FE\u7247\u7684 src \u6362\u6210\u590D\u5236\u8FDB\u9879\u76EE\u540E\u7684\u8DEF\u5F84\uFF1B\n  \u4E0D\u8981\u6539\u56DE\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u4E5F\u4E0D\u8981\u7ED9\u6587\u5B57\u548C\u968F\u5185\u5BB9\u8D70\u7684\u5BB9\u5668\u8865\u5BBD\u9AD8\u3002\n-->\n<template>\n" + render(page, 1) + "</template>\n";
-}
-function skeletonCensus(page) {
-  const census = { elements: 0, absolute: 0, fixedWidth: 0, fixedHeight: 0, text: 0 };
-  const visit = (element) => {
-    census.elements += 1;
-    if (element.decls.some(([property, value]) => property === "position" && value === "absolute")) census.absolute += 1;
-    if (element.tag !== "img" && element.decls.some(([property]) => property === "width")) census.fixedWidth += 1;
-    if (element.tag !== "img" && element.decls.some(([property]) => property === "height")) census.fixedHeight += 1;
-    if (element.text !== void 0) census.text += 1;
-    for (const child of element.children) visit(child);
-  };
-  visit(page);
-  return census;
-}
-var round15, px2, NEAR, near, lengthOf, escapeHtml2, escapeAttribute, arbitrary, keywords, prefixes;
-var init_layoutSkeleton = __esm({
-  "studios/design/src/layoutSkeleton.ts"() {
+var IMAGE_FILE, PART_LABEL, unquote, sliceKeys, has, behind, px3, url;
+var init_externalSlices = __esm({
+  "studios/design/src/externalSlices.ts"() {
     "use strict";
     init_define_STUDIO_PROJECT();
-    init_layoutDocument();
-    init_layoutPlan();
-    round15 = (value) => Math.round(value * 10) / 10;
-    px2 = (value) => round15(value) + "px";
-    NEAR = 1.5;
-    near = (a, b) => Math.abs(a - b) <= NEAR;
-    lengthOf = (value) => {
-      const parsed = typeof value === "number" ? value : parseFloat(String(value ?? ""));
-      return Number.isFinite(parsed) ? parsed : void 0;
+    IMAGE_FILE = /\.(?:png|jpe?g|webp|gif|avif|svg)$/i;
+    PART_LABEL = {
+      \u4E0A: { part: "start", axis: "y" },
+      \u9876: { part: "start", axis: "y" },
+      top: { part: "start", axis: "y" },
+      \u4E2D: { part: "middle", axis: "y" },
+      \u4E2D\u95F4: { part: "middle", axis: "y" },
+      middle: { part: "middle", axis: "y" },
+      center: { part: "middle", axis: "y" },
+      \u4E0B: { part: "end", axis: "y" },
+      \u5E95: { part: "end", axis: "y" },
+      bottom: { part: "end", axis: "y" },
+      \u5DE6: { part: "start", axis: "x" },
+      left: { part: "start", axis: "x" },
+      \u53F3: { part: "end", axis: "x" },
+      right: { part: "end", axis: "x" }
     };
-    escapeHtml2 = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    escapeAttribute = (value) => escapeHtml2(value).replace(/"/g, "&quot;");
-    arbitrary = (value) => value.trim().replace(/,\s+/g, ",").replace(/\s+/g, "_");
-    keywords = {
-      position: { relative: "relative", absolute: "absolute" },
-      display: { flex: "flex", grid: "grid" },
-      "flex-direction": { column: "flex-col", row: "flex-row" },
-      "align-items": { center: "items-center", "flex-start": "items-start", "flex-end": "items-end", stretch: "items-stretch", baseline: "items-baseline" },
-      "justify-content": { center: "justify-center", "flex-start": "justify-start", "flex-end": "justify-end", "space-between": "justify-between", "space-around": "justify-around" },
-      "align-self": { center: "self-center", "flex-start": "self-start", "flex-end": "self-end", stretch: "self-stretch" },
-      "flex-wrap": { wrap: "flex-wrap" },
-      flex: { none: "shrink-0", "1": "flex-1" },
-      "min-width": { "0": "min-w-0" },
-      width: { "100%": "w-full" },
-      height: { "100%": "h-full" },
-      overflow: { hidden: "overflow-hidden" },
-      "overflow-x": { auto: "overflow-x-auto" },
-      isolation: { isolate: "isolate" },
-      "z-index": { "-1": "-z-[1]" },
-      "white-space": { nowrap: "whitespace-nowrap", "pre-line": "whitespace-pre-line" },
-      "text-overflow": { ellipsis: "text-ellipsis" },
-      "background-clip": { text: "bg-clip-text" },
-      "-webkit-background-clip": { text: "" },
-      "text-align": { center: "text-center", right: "text-right" },
-      "margin-top": { auto: "mt-auto" },
-      "margin-left": { auto: "ml-auto" },
-      "margin-right": { auto: "mr-auto" }
-    };
-    prefixes = {
-      width: "w",
-      height: "h",
-      left: "left",
-      top: "top",
-      right: "right",
-      bottom: "bottom",
-      gap: "gap",
-      "column-gap": "gap-x",
-      "row-gap": "gap-y",
-      "margin-top": "mt",
-      "margin-left": "ml",
-      "margin-right": "mr",
-      "margin-bottom": "mb",
-      "padding-top": "pt",
-      "padding-bottom": "pb",
-      "padding-left": "pl",
-      "padding-right": "pr",
-      padding: "p",
-      "line-height": "leading",
-      "letter-spacing": "tracking",
-      "border-radius": "rounded",
-      background: "bg",
-      "box-shadow": "shadow",
-      opacity: "opacity",
-      "grid-template-columns": "grid-cols"
-    };
+    unquote = (text3) => text3.trim().replace(/^[「“"'`<]+|[」”"'`>]+$/g, "").trim();
+    sliceKeys = (keys) => [...keys].sort().join("\n");
+    has = (element, property, value) => element.decls.some(([name3, current]) => name3 === property && (value === void 0 || current === value));
+    behind = (element) => has(element, "position", "absolute") && has(element, "z-index", "-1");
+    px3 = (value) => Math.round(value * 10) / 10 + "px";
+    url = (path2) => "url(/" + path2.replace(/^\/+/, "") + ")";
   }
 });
 
@@ -3158,7 +3519,7 @@ var init_states = __esm({
 import { createHash as createHash2, randomUUID as randomUUID3 } from "node:crypto";
 import { pathToFileURL as pathToFileURL2 } from "node:url";
 import { copyFile as copyFile2, mkdir as mkdir6, readdir as readdir3, readFile as readFile4, rename as rename3, rm as rm3, stat as stat5, writeFile as writeFile5 } from "node:fs/promises";
-import { dirname as dirname4, isAbsolute as isAbsolute4, join as join6, relative as relative3, resolve as resolve4, sep as sep3 } from "node:path";
+import { dirname as dirname4, isAbsolute as isAbsolute4, join as join6, relative as relative4, resolve as resolve4, sep as sep3 } from "node:path";
 function artboardCollection(root, request2 = "") {
   const withId = root.children.filter((child) => child.id);
   const boards = withId.filter((child) => child.width !== void 0 && child.height !== void 0);
@@ -3188,7 +3549,7 @@ function artboardCollection(root, request2 = "") {
     artboards: boards.map((child) => ({ nodeId: child.id, name: child.name ?? child.tag, width: child.width, height: child.height, role: child === base ? "base" : states.includes(child) ? "state" : "extra" }))
   };
 }
-function px3(style, property) {
+function px4(style, property) {
   const match = new RegExp("(?:^|;)\\s*" + property + "\\s*:\\s*(-?[\\d.]+)px").exec(style);
   return match ? Number(match[1]) : void 0;
 }
@@ -3263,10 +3624,10 @@ function parseNodeTree(html) {
       tag,
       id: attribute2("data-node-id")?.[1] ?? attribute2("data-node-id")?.[2],
       name: attribute2("data-name")?.[1] ?? attribute2("data-name")?.[2],
-      width: px3(style, "width"),
-      height: px3(style, "height"),
-      left: px3(style, "left"),
-      top: px3(style, "top"),
+      width: px4(style, "width"),
+      height: px4(style, "height"),
+      left: px4(style, "left"),
+      top: px4(style, "top"),
       src: attribute2("src")?.[1] ?? attribute2("src")?.[2],
       style: style || void 0,
       depth: parent.depth + 1,
@@ -3467,7 +3828,7 @@ async function validateExport(root, dir, htmlFiles) {
   if (!htmlFiles.length) throw new Error("\u5BFC\u51FA\u6CA1\u6709\u8FD4\u56DE HTML \u6587\u4EF6\uFF0C\u4E0D\u80FD\u6309\u6210\u529F\u5904\u7406");
   const base = await inside(root, dir);
   for (const file of htmlFiles) {
-    const path2 = await inside(root, file), within2 = relative3(base, path2);
+    const path2 = await inside(root, file), within2 = relative4(base, path2);
     if (within2 === ".." || within2.startsWith(".." + sep3) || isAbsolute4(within2)) throw new Error("\u5BFC\u51FA HTML \u4E0D\u5728\u5F53\u524D\u533A\u5757\u76EE\u5F55\u5185");
     const html = await readOptional(root, file, 4e6);
     if (!html?.trim() || !parseNodeTree(html).children.length) throw new Error("\u5BFC\u51FA HTML \u4E0D\u5B58\u5728\u3001\u4E3A\u7A7A\u6216\u6CA1\u6709\u53EF\u8BFB\u53D6\u7684\u8282\u70B9");
@@ -3482,8 +3843,8 @@ async function validateExport(root, dir, htmlFiles) {
       if (!reference || reference.startsWith("#") || reference.startsWith("data:")) continue;
       if (/^(?:[A-Za-z]+:|\/\/)/.test(reference)) throw new Error("\u5BFC\u51FA\u7D20\u6750\u4ECD\u4E3A\u8FDC\u7A0B\u6216\u4E34\u65F6\u5730\u5740\uFF0C\u8BF7\u901A\u8FC7 MasterGo MCP \u91CD\u65B0\u5BFC\u51FA\u843D\u76D8");
       const clean = decodeURIComponent(reference.split(/[?#]/)[0]);
-      const asset = await inside(root, relative3(root, resolve4(dirname4(path2), clean)));
-      const assetWithin = relative3(base, asset);
+      const asset = await inside(root, relative4(root, resolve4(dirname4(path2), clean)));
+      const assetWithin = relative4(base, asset);
       if (assetWithin === ".." || assetWithin.startsWith(".." + sep3) || isAbsolute4(assetWithin)) throw new Error("\u5F15\u7528\u7D20\u6750\u4E0D\u5728\u5F53\u524D\u533A\u5757\u5BFC\u51FA\u76EE\u5F55\u5185");
       const info2 = await stat5(asset);
       if (!info2.isFile() || info2.size === 0 || info2.size > 32e6) throw new Error("\u5BFC\u51FA\u7D20\u6750\u4E3A\u7A7A\u3001\u4E0D\u662F\u6587\u4EF6\u6216\u8D85\u8FC7\u5927\u5C0F\u4E0A\u9650");
@@ -3504,7 +3865,7 @@ async function scanAssets(root, dir, htmlFiles, context2) {
   const base = await inside(root, dir);
   const assets = [];
   for (const file of await listFiles(join6(base, "asset"))) {
-    const relativeToBlock = relative3(base, file).split(sep3).join("/");
+    const relativeToBlock = relative4(base, file).split(sep3).join("/");
     const info2 = await stat5(file);
     if (info2.size === 0 || info2.size > 32e6) throw new Error("\u5BFC\u51FA\u7D20\u6750\u4E3A\u7A7A\u6216\u8D85\u8FC7\u5927\u5C0F\u4E0A\u9650\uFF1A" + relativeToBlock);
     const size = imageSize(await readFile4(file), file);
@@ -3654,11 +4015,11 @@ async function localizeScreenshot(root, dir, source) {
 }
 function routedNode(nodeId2, target) {
   if (!target.fileId) return nodeId2;
-  const url = new URL("https://mastergo.com/goto");
-  url.searchParams.set("file", target.fileId);
-  if (target.pageId) url.searchParams.set("page_id", target.pageId);
-  url.searchParams.set("layer_id", nodeId2);
-  return url.href;
+  const url2 = new URL("https://mastergo.com/goto");
+  url2.searchParams.set("file", target.fileId);
+  if (target.pageId) url2.searchParams.set("page_id", target.pageId);
+  url2.searchParams.set("layer_id", nodeId2);
+  return url2.href;
 }
 async function preRead(host, input) {
   const reader = new CanvasReader(host, input.root);
@@ -3705,7 +4066,7 @@ async function preRead(host, input) {
     const begin = (host.now ?? Date.now)();
     try {
       const result = parseExportResult(await reader.call("get_frontend_code", { targetNodeIds: [routedNode(block.nodeId, input.target)], frontendFramework: "html", writeToFile: true, outDir: dir }, CALL_TIMEOUT_MS));
-      const files = result.files.map((file) => relative3(input.root, isAbsolute4(file) ? file : resolve4(input.root, file)).split(sep3).join("/"));
+      const files = result.files.map((file) => relative4(input.root, isAbsolute4(file) ? file : resolve4(input.root, file)).split(sep3).join("/"));
       await validateExport(input.root, dir, files);
       record3.html = files[0];
       record3.screenshot = result.screenshots[0] ? await localizeScreenshot(input.root, dir, result.screenshots[0]) : { status: result.screenshotFailed ? "failed" : "missing" };
@@ -3809,6 +4170,13 @@ async function preRead(host, input) {
     if (alias) anomaly.alias = alias.alias;
   }
   const wholeImages = await captureWholeImages(reader, host, input, records, anomalies, trees, rootNode, remainingBudget, aliasMap);
+  const external = input.externalSlices?.length ? await captureExternalSlices(reader, host, input, records, trees, rootNode, design, remainingBudget, aliasMap) : { slices: [], whole: [] };
+  const externalSlices = external.slices;
+  for (const whole of external.whole) {
+    const at = wholeImages.findIndex((item) => item.nodeId === whole.nodeId);
+    if (at >= 0) wholeImages.splice(at, 1, whole);
+    else wholeImages.unshift(whole);
+  }
   if (design) {
     try {
       const assets = /* @__PURE__ */ new Map();
@@ -3856,6 +4224,21 @@ async function preRead(host, input) {
       const bleedOf = new Map(wholeImages.filter((whole) => whole.status === "ok" && whole.bleed).map((whole) => [whole.nodeId, whole.bleed]));
       const flattenedOf = turnedBitmaps(records.flatMap((record3) => record3.assets), design.nodes, !!input.magic);
       let page = buildSkeleton(design.root, { assets: assetOf, whole: wholeOf, bleed: bleedOf, flattened: flattenedOf, names });
+      const backgrounds = externalSlices.filter((slice) => slice.status === "ok" && slice.mode === "background");
+      if (backgrounds.length) {
+        const applied = applyExternalBackgrounds(page, backgrounds.map((slice) => ({ nodeId: slice.nodeId, images: slice.images.map((image) => ({ path: image.path, pixelWidth: image.pixelWidth, pixelHeight: image.pixelHeight })), axis: slice.axis, box: { width: slice.width ?? 0, height: slice.height ?? 0 } })));
+        page = applied.page;
+        for (const slice of backgrounds) {
+          const outcome = applied.results.get(slice.nodeId);
+          if (outcome?.status === "ok") {
+            slice.layers = outcome.layers;
+            slice.dropped = outcome.nodes;
+            continue;
+          }
+          slice.status = "failed";
+          slice.note = outcome?.status === "leaf" ? "\u8FD9\u4E2A\u8282\u70B9\u5728\u9875\u9762\u9AA8\u67B6\u91CC\u662F\u4E00\u5F20\u56FE\u6216\u4E00\u6BB5\u6587\u5B57\uFF0C\u6CA1\u6709\u5185\u5BB9\u53EF\u4EE5\u7559\u5728\u80CC\u666F\u4E0A\u9762\uFF1A\u53BB\u6389\u300C\u80CC\u666F\u300D\u4E8C\u5B57\uFF0C\u6574\u5F20\u66FF\u6362" : outcome?.status === "size" ? "\u4E09\u6BB5\u5F0F\u80CC\u666F\u8981\u77E5\u9053\u6BCF\u5F20\u56FE\u7684\u50CF\u7D20\u5C3A\u5BF8\uFF0C\u8FD9\u51E0\u5F20\u8BFB\u4E0D\u51FA\u6765\uFF08SVG \u7B49\u683C\u5F0F\u6CA1\u6709\uFF09\uFF1A\u6362\u6210 PNG" : "\u9875\u9762\u9AA8\u67B6\u91CC\u6CA1\u6709\u8FD9\u4E2A\u8282\u70B9\uFF08\u5B83\u5728\u4E00\u5F20\u6574\u56FE\u91CC\u9762\uFF0C\u6216\u5DF2\u7ECF\u5E76\u8FDB\u4E86\u7236\u5BB9\u5668\u7684\u80CC\u666F\uFF09\uFF1A\u6539\u6307\u5B83\u5916\u9762\u90A3\u5C42\u5BB9\u5668";
+        }
+      }
       let backdrops;
       if (input.backdrops && remainingBudget() > 2e4) {
         try {
@@ -3869,11 +4252,18 @@ async function preRead(host, input) {
         }
       }
       const narrow = design.root.box.width > 0 && design.root.box.width <= 800;
-      const unitName = input.unit?.unit ?? (narrow ? "rpx" : "px");
-      const factor = input.unit?.factor ?? (unitName === "rpx" && design.root.box.width > 0 ? Math.round(750 / design.root.box.width * 1e4) / 1e4 : 1);
-      await writeFile5(join6(input.root, LAYOUT_SKELETON_PATH), skeletonVue(page, (value) => Math.round(value * factor * 100) / 100 + unitName));
-      await writeFile5(join6(input.root, LAYOUT_SKELETON_PREVIEW_PATH), skeletonHtml(page));
-      layoutPlanFile = { ...layoutPlanFile, skeleton: LAYOUT_SKELETON_PATH, skeletonPreview: LAYOUT_SKELETON_PREVIEW_PATH, skeletonCensus: skeletonCensus(page), ...backdrops?.length ? { backdrops } : {}, unit: { unit: unitName, factor, ...input.unit ? {} : { proposed: true } } };
+      const stack = stackOf(input.stack) ?? stackOf(LEGACY_STACK), standalone = stack.framework === "html";
+      const unitName = standalone ? "px" : input.unit?.unit ?? (narrow ? "rpx" : "px");
+      const factor = standalone ? 1 : input.unit?.factor ?? (unitName === "rpx" && design.root.box.width > 0 ? Math.round(750 / design.root.box.width * 1e4) / 1e4 : 1);
+      await writeFile5(join6(input.root, LAYOUT_SKELETON_TREE_PATH), JSON.stringify({ schemaVersion: 1, title: design.root.name, width: design.root.box.width, page }));
+      const skeletonFiles = await writeSkeletonFiles(input.root, page, stack, { unit: unitName, factor }, { title: design.root.name, width: design.root.box.width });
+      const previewHtml = skeletonHtml(page);
+      await writeFile5(join6(input.root, LAYOUT_SKELETON_PREVIEW_PATH), previewHtml);
+      for (const slice of externalSlices) if (slice.status === "ok") {
+        slice.applied = slice.images.every((image) => !!image.path && previewHtml.includes("/" + image.path));
+        if (!slice.applied && !slice.note) slice.note = "\u9875\u9762\u9AA8\u67B6\u6CA1\u6709\u7528\u4E0A\u8FD9\u5F20\u56FE\uFF1A\u8FD9\u4E2A\u8282\u70B9\u5728\u53E6\u4E00\u5F20\u6574\u56FE\u91CC\u9762\uFF0C\u6216\u4E0D\u5728\u9AA8\u67B6\u91CC";
+      }
+      layoutPlanFile = { ...layoutPlanFile, ...skeletonFiles, stack: stack.id, skeletonTree: LAYOUT_SKELETON_TREE_PATH, skeletonPreview: LAYOUT_SKELETON_PREVIEW_PATH, skeletonCensus: skeletonCensus(page), ...backdrops?.length ? { backdrops } : {}, unit: { unit: unitName, factor, ...input.unit || standalone ? {} : { proposed: true } } };
     } catch (error) {
       if (host.signal.aborted) throw error;
     }
@@ -3901,6 +4291,7 @@ async function preRead(host, input) {
     signals,
     anomalies,
     wholeImages,
+    ...externalSlices.length ? { externalSlices } : {},
     ...geometryState ? { geometry: geometryState } : {},
     ...Object.keys(aliases).length ? { aliases } : {},
     ...designTreeFile ? { designTree: designTreeFile } : {},
@@ -4082,6 +4473,154 @@ async function captureWholeImages(reader, host, input, records, anomalies, trees
   }
   return result;
 }
+async function captureExternalSlices(reader, host, input, records, trees, rootNode, design, remaining, aliases) {
+  const slices = [], whole = [];
+  const locate2 = (id) => {
+    for (const tree of trees.values()) {
+      const found = findNode(tree, id);
+      if (found) return found;
+    }
+    ;
+    return findNode(rootNode, id);
+  };
+  const fromExport = (node, same = 1) => node?.id ? { id: node.id, name: node.name, width: node.width, height: node.height, same } : void 0;
+  const fromTree = (node, same = 1) => node ? { id: node.id, name: node.name, width: node.box.width, height: node.box.height, same } : void 0;
+  const resolve9 = (name3) => {
+    if (/^(?:页面|整页|整个页面|整張頁面|根节点|page|root)$/i.test(name3)) return design ? fromTree(design.root) : fromExport(rootNode);
+    const byId = design?.nodes.get(name3);
+    if (byId) return fromTree(byId);
+    if (locate2(name3)) return fromExport(locate2(name3));
+    if (design) {
+      const named = [...design.nodes.values()].filter((node) => node.name === name3 && !node.id.includes("/"));
+      if (named.length) return fromTree(named[0], named.length);
+    }
+    const byName = (node) => node.id && node.name === name3 ? node : node.children.map(byName).find(Boolean);
+    const exported = byName(rootNode) ?? [...trees.values()].map(byName).find(Boolean);
+    if (exported) return fromExport(exported);
+    const aliased = [...aliases].find(([, alias]) => alias.alias === name3)?.[0];
+    return aliased ? fromTree(design?.nodes.get(aliased)) ?? fromExport(locate2(aliased)) : void 0;
+  };
+  const covered = (id) => {
+    const ids = /* @__PURE__ */ new Set();
+    const walkTree = (node) => {
+      ids.add(node.id);
+      node.children?.forEach(walkTree);
+    };
+    const walkExport = (node) => {
+      if (node.id) ids.add(node.id);
+      node.children.forEach(walkExport);
+    };
+    const tree = design?.nodes.get(id), exported = locate2(id);
+    if (tree) walkTree(tree);
+    if (exported) walkExport(exported);
+    return [...new Set(records.flatMap((record3) => record3.assets.filter((asset) => ids.has(record3.nodeId) || asset.usedBy !== void 0 && ids.has(asset.usedBy)).map((asset) => asset.path)))];
+  };
+  for (const request2 of input.externalSlices ?? []) {
+    const entry = { request: request2.key, target: request2.target, nodeId: request2.target, mode: request2.mode, ...request2.axis ? { axis: request2.axis } : {}, images: request2.sources.map((source) => ({ source: source.text })), status: "failed" };
+    slices.push(entry);
+    if (request2.problem) {
+      entry.note = request2.problem;
+      continue;
+    }
+    const target = resolve9(request2.target);
+    if (!target) {
+      entry.note = "\u7A3F\u9762\u91CC\u627E\u4E0D\u5230\u300C" + request2.target + "\u300D\uFF1A\u6838\u5BF9\u56FE\u5C42\u540D\uFF0C\u6216\u6539\u5199\u8282\u70B9 ID\uFF08\u5728 MasterGo \u91CC\u53F3\u952E\u56FE\u5C42\u590D\u5236\u94FE\u63A5\uFF0C\u94FE\u63A5\u91CC layer_id \u540E\u9762\u7684\u5C31\u662F\uFF09";
+      continue;
+    }
+    entry.nodeId = target.id;
+    if (target.name) entry.name = target.name;
+    if (target.width) entry.width = target.width;
+    if (target.height) entry.height = target.height;
+    const alias = aliases.get(target.id)?.alias;
+    if (alias) entry.alias = alias;
+    if (slices.some((other) => other !== entry && other.nodeId === target.id)) {
+      entry.note = "\u8FD9\u4E2A\u8282\u70B9\u5DF2\u7ECF\u6307\u5B9A\u8FC7\u4E00\u6761\u5207\u56FE\uFF1A\u4E00\u4E2A\u8282\u70B9\u53EA\u7559\u4E00\u6761";
+      continue;
+    }
+    let failure = "";
+    for (const [order, source] of request2.sources.entries()) {
+      const image = entry.images[order];
+      const stem = SLICE_DIR + "/" + target.id.replace(/[^A-Za-z0-9]+/g, "-") + (request2.mode === "background" ? "-bg" : "-slice") + (request2.sources.length > 1 ? "-" + (order + 1) : "");
+      try {
+        let from;
+        if (source.kind === "file") {
+          try {
+            from = await inside(input.root, source.path);
+          } catch (error) {
+            throw new Error(error instanceof Error && "code" in error && error.code === "ENOENT" ? "\u9879\u76EE\u91CC\u6CA1\u6709\u8FD9\u4E2A\u6587\u4EF6\uFF08\u8DEF\u5F84\u76F8\u5BF9\u9879\u76EE\u6839\u76EE\u5F55\uFF09" : "\u6587\u4EF6\u4E0D\u5728\u9879\u76EE\u76EE\u5F55\u91CC");
+          }
+          const info2 = await stat5(from);
+          if (!info2.isFile() || info2.size === 0) throw new Error("\u4E0D\u662F\u4E00\u5F20\u56FE\u7247\u6587\u4EF6");
+          if (info2.size > 3e7) throw new Error("\u6587\u4EF6\u8D85\u8FC7 30MB");
+        } else {
+          if (source.nodeId.includes("/")) throw new Error("\u5B9E\u4F8B\u5185\u90E8\u7684\u56FE\u5C42\u753B\u5E03\u4E0D\u63A5\u53D7\u5355\u72EC\u51FA\u56FE\uFF1A\u6539\u6307\u5B83\u6240\u5728\u7684\u5B9E\u4F8B\uFF0C\u6216\u753B\u677F\u5916\u9762\u90A3\u5F20\u5207\u56FE\u56FE\u5C42");
+          if (remaining() < 3e4) throw new Error("\u9884\u8BFB\u9884\u7B97\u4E0D\u8DB3\uFF0C\u8FD9\u5F20\u6CA1\u6709\u53D6\uFF1A\u8BF4\u300C\u91CD\u65B0\u8BFB\u53D6\u300D\u518D\u53D6\u4E00\u6B21");
+          const shots = parseScreenshotResult(await reader.call("get_screenshot", { targetNodeId: routedNode(source.nodeId, { ...input.target, ...source.fileId ? { fileId: source.fileId, pageId: source.pageId ?? (source.fileId === input.target.fileId ? input.target.pageId : "") } : {} }), scale: 2 }, 9e4));
+          if (!shots[0] || !isAbsolute4(shots[0]) || !/\.(?:png|jpe?g|webp)$/i.test(shots[0])) throw new Error("\u753B\u5E03\u6CA1\u6709\u8FD4\u56DE\u8FD9\u4E2A\u56FE\u5C42\u7684\u622A\u56FE");
+          from = shots[0];
+          image.scale = 2;
+        }
+        const extension = from.slice(from.lastIndexOf(".")).toLowerCase(), path2 = stem + extension, to = join6(input.root, path2);
+        await mkdir6(join6(input.root, SLICE_DIR), { recursive: true });
+        if (pathResolve(from) !== pathResolve(to)) await copyFile2(from, to);
+        const size = extension === ".svg" ? void 0 : imageSize(await readFile4(to), path2);
+        image.path = path2;
+        if (size) {
+          image.pixelWidth = size.width;
+          image.pixelHeight = size.height;
+        }
+      } catch (error) {
+        if (host.signal.aborted) throw error;
+        failure = "\u300C" + source.text.slice(0, 80) + "\u300D\u6CA1\u53D6\u5230\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 160) + (source.kind === "node" ? "\u3002\u4E5F\u53EF\u4EE5\u628A\u8FD9\u5F20\u5207\u56FE\u5BFC\u51FA\u6210\u6587\u4EF6\u653E\u8FDB\u9879\u76EE\uFF0C\u6765\u6E90\u6539\u5199\u6210\u6587\u4EF6\u8DEF\u5F84" : "");
+        break;
+      }
+    }
+    if (failure) {
+      entry.note = failure;
+      continue;
+    }
+    entry.status = "ok";
+    const notes = [];
+    if (target.same > 1) notes.push("\u7A3F\u9762\u91CC\u53EB\u300C" + request2.target + "\u300D\u7684\u56FE\u5C42\u6709 " + target.same + " \u4E2A\uFF0C\u53D6\u4E86\u7B2C\u4E00\u4E2A\uFF08" + target.id + "\uFF09\uFF1B\u4E0D\u662F\u5B83\u7684\u8BDD\u6539\u5199\u8282\u70B9 ID");
+    if (request2.mode === "replace") {
+      const image = entry.images[0], box = { width: target.width ?? 0, height: target.height ?? 0 };
+      const placement = image.pixelWidth && image.pixelHeight && box.width > 0 && box.height > 0 ? slicePlacement({ width: image.pixelWidth, height: image.pixelHeight }, box, image.scale) : void 0;
+      if (placement && !placement.fit) notes.push("\u5207\u56FE " + placement.width + "\xD7" + placement.height + " \u548C\u8282\u70B9 " + box.width + "\xD7" + box.height + " \u4E0D\u4E00\u6837\u5927\uFF1A\u6309\u5207\u56FE\u81EA\u5DF1\u7684\u5C3A\u5BF8\u5C45\u4E2D\u6446\u5728\u8282\u70B9\u7684\u4F4D\u7F6E\u4E0A");
+      const covers = covered(target.id);
+      whole.push({ nodeId: target.id, name: target.name, reason: "recommended", image: image.path, pixelWidth: image.pixelWidth, pixelHeight: image.pixelHeight, ...box.width > 0 ? { width: box.width } : {}, ...box.height > 0 ? { height: box.height } : {}, ...covers.length ? { covers } : {}, ...placement?.bleed ? { bleed: placement.bleed } : {}, status: "ok", note: "\u7528\u6237\u6307\u5B9A\u7684\u5916\u90E8\u5207\u56FE\uFF1A" + image.source.slice(0, 120), external: true });
+    } else if (request2.sources.length === 1 && entry.images[0].pixelWidth && entry.images[0].pixelHeight && target.width && target.height) {
+      const ratio = entry.images[0].pixelWidth / entry.images[0].pixelHeight / (target.width / target.height);
+      if (ratio > 1.06 || ratio < 0.94) notes.push("\u5207\u56FE\u7684\u5BBD\u9AD8\u6BD4\u548C\u5BB9\u5668\uFF08" + target.width + "\xD7" + target.height + "\uFF09\u4E0D\u4E00\u6837\uFF0C\u94FA\u6EE1\u4F1A\u88AB\u62C9\u4F38\uFF1A\u5185\u5BB9\u9AD8\u5EA6\u4F1A\u53D8\u7684\u5BB9\u5668\u5EFA\u8BAE\u7ED9\u4E0A\u3001\u4E2D\u3001\u4E0B\u4E09\u5F20");
+    }
+    if (notes.length) entry.note = notes.join("\uFF1B");
+  }
+  return { slices, whole };
+}
+async function writeSkeletonFiles(root, page, stack, unit, meta) {
+  const rendered = renderSkeleton(page, stack, (value) => Math.round(value * unit.factor * 100) / 100 + unit.unit, meta), path2 = skeletonPathFor(stack);
+  await mkdir6(join6(root, "docs/design"), { recursive: true });
+  for (const stale of [".vue", ".tsx", ".html"].map((extension) => LAYOUT_SKELETON_PATH.replace(/\.vue$/, extension)).concat(LAYOUT_SKELETON_STYLES_PATH)) if (stale !== path2 && !(rendered.styles !== void 0 && stale === LAYOUT_SKELETON_STYLES_PATH)) await rm3(join6(root, stale), { force: true });
+  await writeFile5(join6(root, path2), rendered.main);
+  if (rendered.styles !== void 0) await writeFile5(join6(root, LAYOUT_SKELETON_STYLES_PATH), rendered.styles);
+  return { skeleton: path2, ...rendered.styles !== void 0 ? { skeletonStyles: LAYOUT_SKELETON_STYLES_PATH } : {} };
+}
+async function restackSkeleton(root, manifest, stackId) {
+  const plan = manifest.layoutPlan, stack = stackOf(stackId);
+  if (!plan?.skeletonTree || !plan.unit || !stack) return void 0;
+  if (stack.framework === "html" && plan.unit.unit !== "px") return void 0;
+  let tree;
+  try {
+    tree = JSON.parse(await readFile4(await inside(root, plan.skeletonTree), "utf8"));
+  } catch (error) {
+    return void 0;
+  }
+  if (!tree.page || typeof tree.page.tag !== "string" || !Array.isArray(tree.page.decls)) return void 0;
+  const files = await writeSkeletonFiles(root, tree.page, stack, { unit: plan.unit.unit, factor: plan.unit.factor }, { title: tree.title, width: tree.width });
+  const { skeletonStyles, ...rest } = plan;
+  const next = { ...manifest, layoutPlan: { ...rest, ...files, stack: stack.id } };
+  await writeJsonAtomic(root, MANIFEST_PATH, next);
+  return next;
+}
 async function mergeBackdrops(root, page, width, capture) {
   const groups = backdropGroups(page);
   if (!groups.length) return void 0;
@@ -4135,7 +4674,7 @@ async function recoverPartialAssets(reader, host, input, record3, remainingBudge
       for (const file of await listFiles(join6(base, "asset"))) {
         const size = imageSize(await readFile4(file), file);
         if (!size || /\.svg$/i.test(file)) continue;
-        const candidate = { path: (dir + "/" + relative3(base, file).split(sep3).join("/")).replaceAll("\\", "/"), width: size.width, height: size.height, same: file.split(sep3).pop() === name3 };
+        const candidate = { path: (dir + "/" + relative4(base, file).split(sep3).join("/")).replaceAll("\\", "/"), width: size.width, height: size.height, same: file.split(sep3).pop() === name3 };
         if (!best || candidate.same && !best.same || candidate.same === best.same && size.width * size.height > best.width * best.height) best = candidate;
       }
       if (best && best.width > (asset.width ?? 0) * 1.05 && best.height >= (asset.height ?? 0)) {
@@ -4371,7 +4910,7 @@ async function exportFrameAdditions(reader, host, input, reading, remaining) {
     }
     try {
       const result = parseExportResult(await reader.call("get_frontend_code", { targetNodeIds: [routedNode(node.id, { fileId: input.target.fileId, pageId: record3.pageId })], frontendFramework: "html", writeToFile: true, outDir: entry.dir }, CALL_TIMEOUT_MS));
-      const files = result.files.map((file) => relative3(input.root, isAbsolute4(file) ? file : resolve4(input.root, file)).split(sep3).join("/"));
+      const files = result.files.map((file) => relative4(input.root, isAbsolute4(file) ? file : resolve4(input.root, file)).split(sep3).join("/"));
       await validateExport(input.root, entry.dir, files);
       entry.html = files[0];
       entry.assets = await scanAssets(input.root, entry.dir, files);
@@ -4391,6 +4930,7 @@ async function reusableManifest(root, nodeId2, request2, target, frameIds = [], 
   try {
     const value = JSON.parse(content);
     if (value.schemaVersion !== 1 || value.source?.nodeId !== nodeId2 || !Array.isArray(value.blocks)) return null;
+    if (request2 && sliceKeys(requestedSlices(request2).map((item) => item.key)) !== sliceKeys((value.externalSlices ?? []).map((item) => item.request))) return null;
     if ((value.magic ? "magic" : "canvas") !== reader) return null;
     if (!Array.isArray(value.signals)) return null;
     if (!Array.isArray(value.anomalies)) return null;
@@ -4447,6 +4987,7 @@ function manifestSummary(manifest, reused = false, mapping) {
     // 数据异常与节点整图：实现前逐条看；covers 太长，留在 manifest 文件里。
     ...manifest.anomalies?.length ? { anomalies: manifest.anomalies.map(({ covers, nodes, ...anomaly }) => ({ ...anomaly, ...nodes ? { nodeCount: nodes.length } : {} })) } : {},
     ...manifest.wholeImages?.length ? { wholeImages: manifest.wholeImages.map(({ covers, ...image }) => ({ ...image, covers: covers?.length ?? 0 })) } : {},
+    ...manifest.externalSlices?.length ? { externalSlices: manifest.externalSlices.map(({ dropped, request: request2, ...slice }) => ({ ...slice, dropped: dropped?.length ?? 0 })) } : {},
     // 语义别名、精简设计树与整页参考图。
     ...manifest.designTree ? { designTree: manifest.designTree } : {},
     ...manifest.layoutPlan ? { layoutPlan: manifest.layoutPlan } : {},
@@ -4468,7 +5009,7 @@ function manifestSummary(manifest, reused = false, mapping) {
     } : {}
   };
 }
-var DESIGN_TREE_PATH, outlineTree, LAYOUT_PLAN_PATH, LAYOUT_PREVIEW_PATH, LAYOUT_SKELETON_PATH, LAYOUT_SKELETON_PREVIEW_PATH, MAX_PAGE_SHOT_PIXELS, MAX_WHOLE_IMAGES, MAX_AUTO_FRAMES, MANIFEST_PATH, CHECKLIST_PATH, EXPORT_DIR, voidTags, silentTags, entities, DEFAULT_MAX_BLOCKS, SHOT_END, SHOT_PATH, CALL_TIMEOUT_MS, SERVER_COOLDOWN_MS, CanvasReader, isTimeout, isConflict, BACKDROP_DIR, MAX_RECOVERIES, statePropKey;
+var pathResolve, DESIGN_TREE_PATH, outlineTree, LAYOUT_PLAN_PATH, LAYOUT_PREVIEW_PATH, LAYOUT_SKELETON_PATH, LAYOUT_SKELETON_TREE_PATH, skeletonPathFor, LAYOUT_SKELETON_STYLES_PATH, LAYOUT_SKELETON_PREVIEW_PATH, MAX_PAGE_SHOT_PIXELS, MAX_WHOLE_IMAGES, MAX_AUTO_FRAMES, MANIFEST_PATH, CHECKLIST_PATH, EXPORT_DIR, SLICE_DIR, voidTags, silentTags, entities, DEFAULT_MAX_BLOCKS, SHOT_END, SHOT_PATH, CALL_TIMEOUT_MS, SERVER_COOLDOWN_MS, CanvasReader, isTimeout, isConflict, BACKDROP_DIR, MAX_RECOVERIES, statePropKey;
 var init_reader = __esm({
   "studios/design/src/reader.ts"() {
     "use strict";
@@ -4483,10 +5024,13 @@ var init_reader = __esm({
     init_layoutDocument();
     init_layoutSkeleton();
     init_skeletonBackdrop();
+    init_externalSlices();
+    init_skeletonStack();
     init_brief();
     init_naming();
     init_signals();
     init_states();
+    pathResolve = (path2) => resolve4(path2).toLowerCase();
     DESIGN_TREE_PATH = "docs/design/design-tree.json";
     outlineTree = (text3) => {
       const lines = text3.split(/\r?\n/);
@@ -4495,6 +5039,9 @@ var init_reader = __esm({
     LAYOUT_PLAN_PATH = "docs/design/layout-plan.md";
     LAYOUT_PREVIEW_PATH = "docs/design/layout-plan.html";
     LAYOUT_SKELETON_PATH = "docs/design/layout-skeleton.vue";
+    LAYOUT_SKELETON_TREE_PATH = "docs/design/layout-skeleton.json";
+    skeletonPathFor = (stack) => LAYOUT_SKELETON_PATH.replace(/\.vue$/, stack.extension);
+    LAYOUT_SKELETON_STYLES_PATH = "docs/design/layout-skeleton.module.css";
     LAYOUT_SKELETON_PREVIEW_PATH = "docs/design/layout-skeleton.html";
     MAX_PAGE_SHOT_PIXELS = 6e6;
     MAX_WHOLE_IMAGES = 24;
@@ -4502,6 +5049,7 @@ var init_reader = __esm({
     MANIFEST_PATH = "docs/design/mastergo-manifest.json";
     CHECKLIST_PATH = "docs/design/implementation-checklist.md";
     EXPORT_DIR = ".mastergo/export";
+    SLICE_DIR = EXPORT_DIR + "/slices";
     voidTags = /* @__PURE__ */ new Set(["img", "br", "hr", "input", "meta", "link", "source"]);
     silentTags = /* @__PURE__ */ new Set(["#root", "html", "head", "style", "script", "title", "body"]);
     entities = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&apos;": "'", "&nbsp;": " " };
@@ -4594,7 +5142,7 @@ function compareLayout(blocks, options) {
   if (!blocks.length) return { differences, offset: { x: 0, y: 0 }, compared: 0 };
   const sorted = [...blocks].sort((a, b) => a.design.y - b.design.y || a.design.x - b.design.x);
   const offset = { x: 0, y: options.rootMeasured ? 0 : round16(sorted[0].actual.y - sorted[0].design.y) };
-  if (Math.abs(offset.y) > tolerance) differences.push({ block: sorted[0].nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-y", expected: "\u7B2C\u4E00\u4E2A\u533A\u5757\u8DDD\u9875\u9762\u9876\u90E8 " + px4(sorted[0].design.y), actual: px4(sorted[0].actual.y) + "\uFF08\u9875\u9762\u6574\u4F53\u6BD4\u7A3F\u9762\u4F4E " + px4(offset.y) + '\uFF1A\u7A3F\u9762\u4E4B\u5916\u7684\u5185\u5BB9\uFF0C\u5982\u5E03\u5C40\u91CC\u7684\u516C\u5171\u5934\u90E8\uFF1B\u7ED9\u5BF9\u5E94\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u7684\u5143\u7D20\u52A0 data-design="' + options.rootId + '" \u540E\u6309\u5B83\u5BF9\u9F50\uFF0C\u8FD9\u6761\u63D0\u793A\u624D\u4F1A\u53D8\u6210\u786E\u5B9A\u7684\u7ED3\u8BBA\uFF09', delta: Math.abs(offset.y), level: "hint", weight: 0 });
+  if (Math.abs(offset.y) > tolerance) differences.push({ block: sorted[0].nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-y", expected: "\u7B2C\u4E00\u4E2A\u533A\u5757\u8DDD\u9875\u9762\u9876\u90E8 " + px5(sorted[0].design.y), actual: px5(sorted[0].actual.y) + "\uFF08\u9875\u9762\u6574\u4F53\u6BD4\u7A3F\u9762\u4F4E " + px5(offset.y) + '\uFF1A\u7A3F\u9762\u4E4B\u5916\u7684\u5185\u5BB9\uFF0C\u5982\u5E03\u5C40\u91CC\u7684\u516C\u5171\u5934\u90E8\uFF1B\u7ED9\u5BF9\u5E94\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u7684\u5143\u7D20\u52A0 data-design="' + options.rootId + '" \u540E\u6309\u5B83\u5BF9\u9F50\uFF0C\u8FD9\u6761\u63D0\u793A\u624D\u4F1A\u53D8\u6210\u786E\u5B9A\u7684\u7ED3\u8BBA\uFF09', delta: Math.abs(offset.y), level: "hint", weight: 0 });
   const overlap2 = (a, b) => Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
   if (options.absolute) {
     const moved = sorted.map((block) => ({ block, signed: round16(block.actual.y - offset.y - block.design.y) })).filter((item) => Math.abs(item.signed) > tolerance);
@@ -4605,8 +5153,8 @@ function compareLayout(blocks, options) {
     }
     for (const items of byDelta.values()) {
       const first = items[0], delta = Math.abs(first.signed);
-      if (items.length >= 3) differences.push({ block: first.block.nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-y", expected: items.length + " \u4E2A\u533A\u5757\u5230\u9875\u9762\u9876\u90E8\u7684\u8DDD\u79BB\uFF08\u5982\u300C" + first.block.name + "\u300D\u8DDD\u9876 " + px4(first.block.design.y) + "\uFF09", actual: "\u4E00\u81F4\u504F" + (first.signed > 0 ? "\u4E0B" : "\u4E0A") + " " + px4(delta) + "\uFF08" + items.slice(0, 4).map((item) => item.block.name).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u5B83\u4EEC\u5171\u540C\u7684\u5B9A\u4F4D\u5BB9\u5668\u4F4D\u7F6E\u4E0D\u5BF9\uFF0C\u6216\u9875\u9762\u6839\u4E0A\u65B9\u591A\u4E86 / \u5C11\u4E86\u5185\u5BB9\uFF09", delta: round16(delta), signed: first.signed, level: "fail", weight: LAYOUT_WEIGHT + delta + 20, count: items.length, nodes: items.slice(0, 12).map((item) => item.block.nodeId) });
-      else for (const item of items) differences.push({ block: item.block.nodeId, node: item.block.nodeId, name: item.block.name, field: "page-y", expected: "\u8DDD\u9875\u9762\u9876\u90E8 " + px4(item.block.design.y), actual: px4(item.block.actual.y - offset.y) + "\uFF08\u504F" + (item.signed > 0 ? "\u4E0B" : "\u4E0A") + " " + px4(Math.abs(item.signed)) + "\uFF1A\u5B83\u5728\u6587\u6863\u6D41\u91CC\u65F6\u770B\u5B83\u4E0A\u65B9\u5185\u5BB9\u7684\u9AD8\u5EA6\u4E0E\u95F4\u8DDD\uFF0C\u5B83\u662F\u538B\u5728\u753B\u9762\u4E0A\u7684\u56FE\u5C42\u65F6\u6838\u5BF9 top\uFF09", delta: round16(Math.abs(item.signed)), signed: item.signed, level: "fail", weight: LAYOUT_WEIGHT + Math.abs(item.signed) });
+      if (items.length >= 3) differences.push({ block: first.block.nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-y", expected: items.length + " \u4E2A\u533A\u5757\u5230\u9875\u9762\u9876\u90E8\u7684\u8DDD\u79BB\uFF08\u5982\u300C" + first.block.name + "\u300D\u8DDD\u9876 " + px5(first.block.design.y) + "\uFF09", actual: "\u4E00\u81F4\u504F" + (first.signed > 0 ? "\u4E0B" : "\u4E0A") + " " + px5(delta) + "\uFF08" + items.slice(0, 4).map((item) => item.block.name).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u5B83\u4EEC\u5171\u540C\u7684\u5B9A\u4F4D\u5BB9\u5668\u4F4D\u7F6E\u4E0D\u5BF9\uFF0C\u6216\u9875\u9762\u6839\u4E0A\u65B9\u591A\u4E86 / \u5C11\u4E86\u5185\u5BB9\uFF09", delta: round16(delta), signed: first.signed, level: "fail", weight: LAYOUT_WEIGHT + delta + 20, count: items.length, nodes: items.slice(0, 12).map((item) => item.block.nodeId) });
+      else for (const item of items) differences.push({ block: item.block.nodeId, node: item.block.nodeId, name: item.block.name, field: "page-y", expected: "\u8DDD\u9875\u9762\u9876\u90E8 " + px5(item.block.design.y), actual: px5(item.block.actual.y - offset.y) + "\uFF08\u504F" + (item.signed > 0 ? "\u4E0B" : "\u4E0A") + " " + px5(Math.abs(item.signed)) + "\uFF1A\u5B83\u5728\u6587\u6863\u6D41\u91CC\u65F6\u770B\u5B83\u4E0A\u65B9\u5185\u5BB9\u7684\u9AD8\u5EA6\u4E0E\u95F4\u8DDD\uFF0C\u5B83\u662F\u538B\u5728\u753B\u9762\u4E0A\u7684\u56FE\u5C42\u65F6\u6838\u5BF9 top\uFF09", delta: round16(Math.abs(item.signed)), signed: item.signed, level: "fail", weight: LAYOUT_WEIGHT + Math.abs(item.signed) });
     }
   } else for (const block of sorted) {
     let above;
@@ -4617,11 +5165,11 @@ function compareLayout(blocks, options) {
     if (above) {
       const expected = block.design.y - (above.design.y + above.design.height), actual = block.actual.y - (above.actual.y + above.actual.height);
       const delta = Math.abs(expected - actual);
-      if (delta > tolerance) differences.push({ block: block.nodeId, node: block.nodeId, name: block.name, field: "page-y", expected: "\u4E0E\u4E0A\u65B9\u533A\u5757\u300C" + above.name + "\u300D\u95F4\u8DDD " + px4(expected), actual: px4(actual) + "\uFF08" + (actual > expected ? "\u591A" : "\u5C11") + " " + px4(delta) + "\uFF1A\u770B\u4E24\u8005\u5171\u540C\u7236\u5BB9\u5668\u7684 gap / padding\uFF0C\u6216\u8FD9\u4E24\u4E2A\u533A\u5757\u81EA\u5DF1\u7684 margin\uFF09", delta: round16(delta), signed: round16(actual - expected), level: "fail", weight: LAYOUT_WEIGHT + delta });
+      if (delta > tolerance) differences.push({ block: block.nodeId, node: block.nodeId, name: block.name, field: "page-y", expected: "\u4E0E\u4E0A\u65B9\u533A\u5757\u300C" + above.name + "\u300D\u95F4\u8DDD " + px5(expected), actual: px5(actual) + "\uFF08" + (actual > expected ? "\u591A" : "\u5C11") + " " + px5(delta) + "\uFF1A\u770B\u4E24\u8005\u5171\u540C\u7236\u5BB9\u5668\u7684 gap / padding\uFF0C\u6216\u8FD9\u4E24\u4E2A\u533A\u5757\u81EA\u5DF1\u7684 margin\uFF09", delta: round16(delta), signed: round16(actual - expected), level: "fail", weight: LAYOUT_WEIGHT + delta });
     } else {
       const expected = block.design.y, actual = block.actual.y - offset.y;
       const delta = Math.abs(expected - actual);
-      if (delta > tolerance) differences.push({ block: block.nodeId, node: block.nodeId, name: block.name, field: "page-y", expected: "\u8DDD\u9875\u9762\u9876\u90E8 " + px4(expected), actual: px4(actual) + "\uFF08\u4E0A\u65B9\u6CA1\u6709\u522B\u7684\u533A\u5757\uFF1A\u770B\u9875\u9762\u6839\u6216\u6240\u5728\u5217\u5BB9\u5668\u7684 padding-top\uFF09", delta: round16(delta), signed: round16(actual - expected), level: "fail", weight: LAYOUT_WEIGHT + delta });
+      if (delta > tolerance) differences.push({ block: block.nodeId, node: block.nodeId, name: block.name, field: "page-y", expected: "\u8DDD\u9875\u9762\u9876\u90E8 " + px5(expected), actual: px5(actual) + "\uFF08\u4E0A\u65B9\u6CA1\u6709\u522B\u7684\u533A\u5757\uFF1A\u770B\u9875\u9762\u6839\u6216\u6240\u5728\u5217\u5BB9\u5668\u7684 padding-top\uFF09", delta: round16(delta), signed: round16(actual - expected), level: "fail", weight: LAYOUT_WEIGHT + delta });
     }
   }
   const shifted = sorted.map((block) => ({ block, signed: round16(block.actual.x - block.design.x) })).filter((item) => Math.abs(item.signed) > tolerance);
@@ -4632,8 +5180,8 @@ function compareLayout(blocks, options) {
   }
   for (const items of groups.values()) {
     const first = items[0], delta = Math.abs(first.signed);
-    if (items.length >= 3) differences.push({ block: first.block.nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-x", expected: items.length + " \u4E2A\u533A\u5757\u7684\u5DE6\u7F18\u4F4D\u7F6E\uFF08\u5982\u300C" + first.block.name + "\u300D\u8DDD\u9875\u9762\u5DE6\u7F18 " + px4(first.block.design.x) + "\uFF09", actual: "\u4E00\u81F4\u504F" + (first.signed > 0 ? "\u53F3" : "\u5DE6") + " " + px4(delta) + "\uFF08" + items.slice(0, 4).map((item) => item.block.name).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u770B\u5185\u5BB9\u680F\u7684\u5BBD\u5EA6\u3001\u5DE6\u53F3\u5185\u8FB9\u8DDD\u6216\u5C45\u4E2D\u65B9\u5F0F\uFF09", delta: round16(delta), signed: first.signed, level: "fail", weight: LAYOUT_WEIGHT + delta + 20, count: items.length, nodes: items.slice(0, 12).map((item) => item.block.nodeId) });
-    else for (const item of items) differences.push({ block: item.block.nodeId, node: item.block.nodeId, name: item.block.name, field: "page-x", expected: "\u8DDD\u9875\u9762\u5DE6\u7F18 " + px4(item.block.design.x), actual: px4(item.block.actual.x) + "\uFF08\u504F" + (item.signed > 0 ? "\u53F3" : "\u5DE6") + " " + px4(Math.abs(item.signed)) + "\uFF09", delta: round16(Math.abs(item.signed)), signed: item.signed, level: "fail", weight: LAYOUT_WEIGHT + Math.abs(item.signed) });
+    if (items.length >= 3) differences.push({ block: first.block.nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-x", expected: items.length + " \u4E2A\u533A\u5757\u7684\u5DE6\u7F18\u4F4D\u7F6E\uFF08\u5982\u300C" + first.block.name + "\u300D\u8DDD\u9875\u9762\u5DE6\u7F18 " + px5(first.block.design.x) + "\uFF09", actual: "\u4E00\u81F4\u504F" + (first.signed > 0 ? "\u53F3" : "\u5DE6") + " " + px5(delta) + "\uFF08" + items.slice(0, 4).map((item) => item.block.name).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u770B\u5185\u5BB9\u680F\u7684\u5BBD\u5EA6\u3001\u5DE6\u53F3\u5185\u8FB9\u8DDD\u6216\u5C45\u4E2D\u65B9\u5F0F\uFF09", delta: round16(delta), signed: first.signed, level: "fail", weight: LAYOUT_WEIGHT + delta + 20, count: items.length, nodes: items.slice(0, 12).map((item) => item.block.nodeId) });
+    else for (const item of items) differences.push({ block: item.block.nodeId, node: item.block.nodeId, name: item.block.name, field: "page-x", expected: "\u8DDD\u9875\u9762\u5DE6\u7F18 " + px5(item.block.design.x), actual: px5(item.block.actual.x) + "\uFF08\u504F" + (item.signed > 0 ? "\u53F3" : "\u5DE6") + " " + px5(Math.abs(item.signed)) + "\uFF09", delta: round16(Math.abs(item.signed)), signed: item.signed, level: "fail", weight: LAYOUT_WEIGHT + Math.abs(item.signed) });
   }
   return { differences, offset, compared: blocks.length };
 }
@@ -4680,7 +5228,7 @@ function collapseOffsets(differences, block, specs) {
       name: names.get(parent) ?? (parent === block ? "\u533A\u5757\u6839" : parent),
       field: first.field,
       expected: items.length + " \u4E2A\u5B50\u8282\u70B9\u7684" + (first.field === "x" ? "\u6A2A\u5411" : "\u7EB5\u5411") + "\u4F4D\u7F6E",
-      actual: "\u4E00\u81F4\u504F" + direction + " " + px4(Math.abs(first.signed)) + "\uFF08" + items.slice(0, 4).map((item) => String(item.name ?? item.node).slice(0, 16)).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u5148\u67E5\u8FD9\u4E2A\u5BB9\u5668\u7684 padding\u3001gap\u3001\u5BF9\u9F50\u65B9\u5F0F\uFF0C\u4E0D\u8981\u9010\u4E2A\u8282\u70B9\u52A0 margin\uFF09",
+      actual: "\u4E00\u81F4\u504F" + direction + " " + px5(Math.abs(first.signed)) + "\uFF08" + items.slice(0, 4).map((item) => String(item.name ?? item.node).slice(0, 16)).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u5148\u67E5\u8FD9\u4E2A\u5BB9\u5668\u7684 padding\u3001gap\u3001\u5BF9\u9F50\u65B9\u5F0F\uFF0C\u4E0D\u8981\u9010\u4E2A\u8282\u70B9\u52A0 margin\uFF09",
       delta: round16(Math.abs(first.signed)),
       signed: first.signed,
       level: "fail",
@@ -4691,7 +5239,7 @@ function collapseOffsets(differences, block, specs) {
   }
   return result;
 }
-var skipped, attribute, round16, px4, LAYOUT_WEIGHT, COLLAPSED_WEIGHT;
+var skipped, attribute, round16, px5, LAYOUT_WEIGHT, COLLAPSED_WEIGHT;
 var init_layout = __esm({
   "studios/design/src/layout.ts"() {
     "use strict";
@@ -4699,7 +5247,7 @@ var init_layout = __esm({
     skipped = /* @__PURE__ */ new Set(["#root", "html", "head", "body", "style", "script", "title", "meta", "link"]);
     attribute = (value) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     round16 = (value) => Math.round(value * 10) / 10;
-    px4 = (value) => round16(value) + "px";
+    px5 = (value) => round16(value) + "px";
     LAYOUT_WEIGHT = 600;
     COLLAPSED_WEIGHT = 550;
   }
@@ -4791,6 +5339,34 @@ function pickVisualRegions(regions, max = VISUAL_MAX_TILES) {
     chosen.push(region);
   }
   return chosen;
+}
+function hotBands(mask, width, height, rows2, max, taken = [], minRatio = VISUAL_BAND_MIN_RATIO) {
+  const size = Math.min(rows2, height);
+  if (size <= 0 || width <= 0 || max <= 0) return [];
+  const perRow = new Float64Array(height);
+  for (let y = 0; y < height; y += 1) {
+    const spans = taken.filter((box) => y >= box.y && y < box.y + box.height);
+    let sum = 0;
+    for (let x = 0; x < width; x += 1) if (mask[y * width + x] && !spans.some((box) => x >= box.x && x < box.x + box.width)) sum += 1;
+    perRow[y] = sum;
+  }
+  const bands = [];
+  while (bands.length < max) {
+    let current = 0;
+    for (let row = 0; row < size; row += 1) current += perRow[row];
+    let best = current, offset = 0;
+    for (let row = size; row < height; row += 1) {
+      current += perRow[row] - perRow[row - size];
+      if (current > best) {
+        best = current;
+        offset = row - size + 1;
+      }
+    }
+    if (best < minRatio * width * size) break;
+    bands.push({ y: offset, rows: size, mismatched: best, ratio: Math.round(best / (width * size) * 1e3) / 1e3 });
+    for (let row = offset; row < offset + size; row += 1) perRow[row] = 0;
+  }
+  return bands;
 }
 function densestRows(mask, maskWidth, x, y, width, height, rows2) {
   if (rows2 >= height) return 0;
@@ -4927,7 +5503,7 @@ async function runVisualAudit(root, tiles, ask, options) {
     note: "\u770B\u56FE\u9A8C\u6536\u770B\u4E86 " + seen.length + " \u5757\u5DEE\u5F02\u6700\u5927\u7684\u533A\u57DF\uFF0C\u6307\u51FA " + found + " \u5904\u4E0D\u540C\uFF08\u5199\u5728\u5BF9\u5E94\u533A\u5757\u7684 page-pixel \u5DEE\u5F02\u8BF4\u660E\u91CC\uFF09\u3002\u8FD9\u662F\u89C6\u89C9\u6A21\u578B\u5BF9\u7167\u5DE6\u53F3\u4E24\u56FE\u7684\u5224\u65AD\uFF0C\u7528\u6765\u5B9A\u4F4D\u95EE\u9898\uFF0C\u4E0D\u662F\u5B9E\u6D4B\uFF1A\u548C\u5B9E\u6D4B\u5DEE\u5F02\u5BF9\u5F97\u4E0A\u7684\u5148\u6539\uFF1B\u5BF9\u4E0D\u4E0A\u7684\u5148\u6253\u5F00 where \u6307\u7684\u4EE3\u7801\u786E\u8BA4\uFF0C\u786E\u8BA4\u4E0D\u4E86\u5C31\u4E0D\u6539\u3002"
   };
 }
-var VISUAL_MAX_TILES, VISUAL_BUDGET_MS, VISUAL_CALL_MS, VISUAL_TILE_MAX_HEIGHT, VISUAL_KINDS, KIND_LABEL, area, overlap, clip2;
+var VISUAL_MAX_TILES, VISUAL_BUDGET_MS, VISUAL_CALL_MS, VISUAL_TILE_MAX_HEIGHT, VISUAL_BAND_ROWS, VISUAL_BAND_MIN_RATIO, VISUAL_KINDS, KIND_LABEL, area, overlap, clip2;
 var init_visualAudit = __esm({
   "studios/design/src/visualAudit.ts"() {
     "use strict";
@@ -4936,6 +5512,8 @@ var init_visualAudit = __esm({
     VISUAL_BUDGET_MS = 9e4;
     VISUAL_CALL_MS = 45e3;
     VISUAL_TILE_MAX_HEIGHT = 1400;
+    VISUAL_BAND_ROWS = 1e3;
+    VISUAL_BAND_MIN_RATIO = 0.08;
     VISUAL_KINDS = ["missing", "extra", "image", "text", "color", "position", "size", "clipped", "other"];
     KIND_LABEL = { missing: "\u9875\u9762\u4E0A\u7F3A\u5C11", extra: "\u9875\u9762\u4E0A\u591A\u51FA", image: "\u56FE\u7247\u4E0D\u662F\u540C\u4E00\u5F20", text: "\u6587\u5B57\u4E0D\u540C", color: "\u989C\u8272\u4E0D\u540C", position: "\u4F4D\u7F6E\u4E0D\u540C", size: "\u5927\u5C0F\u4E0D\u540C", clipped: "\u88AB\u906E\u6321\u6216\u88C1\u5207", other: "\u5176\u4ED6\u4E0D\u540C" };
     area = (box) => box.width * box.height;
@@ -4950,7 +5528,7 @@ import { dirname as dirname5, join as join8 } from "node:path";
 async function implementationFiles(root, ids) {
   const found = [];
   let budget = 800;
-  const visit = async (dir, depth2) => {
+  const visit = async (dir, depth2, extension = /\.(?:vue|[jt]sx|html?)$/) => {
     if (depth2 > 6 || budget <= 0) return;
     let entries;
     try {
@@ -4960,13 +5538,13 @@ async function implementationFiles(root, ids) {
     }
     for (const entry of entries) {
       if (budget <= 0) return;
-      const path2 = dir + "/" + entry.name;
+      const path2 = dir ? dir + "/" + entry.name : entry.name;
       if (entry.isSymbolicLink() || entry.name.startsWith(".") || entry.name === "node_modules") continue;
       if (entry.isDirectory()) {
-        await visit(path2, depth2 + 1);
+        if (dir) await visit(path2, depth2 + 1, extension);
         continue;
       }
-      if (!entry.isFile() || !entry.name.endsWith(".vue")) continue;
+      if (!entry.isFile() || !extension.test(entry.name)) continue;
       budget -= 1;
       try {
         if ((await stat6(join8(root, path2))).size > 2e6) continue;
@@ -4977,6 +5555,8 @@ async function implementationFiles(root, ids) {
     }
   };
   for (const dir of ["app", "src", "pages", "components", "layouts"]) await visit(dir, 0);
+  await visit("public", 0, /\.html?$/);
+  await visit("", 0, /\.html?$/);
   return found.slice(0, 60);
 }
 async function restoreRound(root, design, round) {
@@ -5142,8 +5722,8 @@ function checklistPreviewUrl(markdown) {
   if (!match) return void 0;
   const value = match[1].trim();
   if (!value || value.startsWith("\uFF08") || value.startsWith("(")) return void 0;
-  const url = /https?:\/\/\S+/.exec(value)?.[0]?.replace(/[，。；,;）)`]+$/, "");
-  return url && loopback.test(url) ? url : void 0;
+  const url2 = /https?:\/\/\S+/.exec(value)?.[0]?.replace(/[，。；,;）)`]+$/, "");
+  return url2 && loopback.test(url2) ? url2 : void 0;
 }
 function resolvePreviewUrl(options) {
   const override = options.override === void 0 ? "" : text(options.override, 512).trim();
@@ -5192,8 +5772,8 @@ function compareNode(block, spec, actual, actualRoot, design, designRoot2, optio
   const result = [];
   const tolerance = options.tolerance ?? POSITION_TOLERANCE;
   const base = { block, node: spec.id, name: spec.name };
-  const rect = relative4(actual, actualRoot);
-  const rendered = design && designRoot2 ? relative4(design, designRoot2) : void 0;
+  const rect = relative5(actual, actualRoot);
+  const rendered = design && designRoot2 ? relative5(design, designRoot2) : void 0;
   const designRect = options.designUnreliable ? void 0 : rendered;
   const styles = actual.styles ?? {};
   const fontMismatch = !!(spec.text !== void 0 && (actual.fontMissing || spec.fontFamily && styles.fontFamily && !family(styles.fontFamily).includes(spec.fontFamily.toLowerCase()) && !styles.fontFamily.toLowerCase().includes(spec.fontFamily.toLowerCase()))) || !!options.fontShifted;
@@ -5204,7 +5784,7 @@ function compareNode(block, spec, actual, actualRoot, design, designRoot2, optio
       level = "fail";
       reason = void 0;
     }
-    if (delta > tolerance) result.push({ ...base, field, expected: px5(expected), actual: px5(value), delta: round17(delta), ...field === "x" || field === "y" ? { signed: round17(value - expected) } : {}, level, weight: round17(delta), ...level === "hint" && reason ? { reason } : {} });
+    if (delta > tolerance) result.push({ ...base, field, expected: px6(expected), actual: px6(value), delta: round17(delta), ...field === "x" || field === "y" ? { signed: round17(value - expected) } : {}, level, weight: round17(delta), ...level === "hint" && reason ? { reason } : {} });
   };
   const horizontal = (fallback) => options.designUnreliable ? ["hint", "overflow"] : fontMismatch ? ["hint", "font"] : [fallback, void 0];
   numeric("width", designRect?.width ?? spec.width, rect.width, ...horizontal(spec.textual && spec.width === void 0 ? "hint" : "fail"));
@@ -5234,7 +5814,7 @@ function compareNode(block, spec, actual, actualRoot, design, designRoot2, optio
     for (let index = 0; index < 4; index += 1) {
       const expected = spec.radius[index], value = radiusPx(styles.radius[index], rect.width, rect.height);
       if (value === void 0 || sameRadius(expected, value, expectedBox.width, expectedBox.height)) continue;
-      result.push({ ...base, field: "radius" + corners[index], expected: px5(expected), actual: px5(value), delta: round17(Math.abs(expected - value)), level: "fail", weight: weights.radius + Math.abs(expected - value) });
+      result.push({ ...base, field: "radius" + corners[index], expected: px6(expected), actual: px6(value), delta: round17(Math.abs(expected - value)), level: "fail", weight: weights.radius + Math.abs(expected - value) });
       break;
     }
   }
@@ -5247,7 +5827,7 @@ function compareNode(block, spec, actual, actualRoot, design, designRoot2, optio
     const asDesigned = image.width === void 0 || image.width === rect.width ? wanted.width !== void 0 && wanted.height !== void 0 && Math.abs(shown.width - wanted.width) <= 2 && Math.abs(shown.height - wanted.height) <= 2 : false;
     const undistorted = Math.abs(shown.width / shown.height - image.naturalWidth / image.naturalHeight) <= 0.03 * (image.naturalWidth / image.naturalHeight);
     const lowRes = undistorted || asDesigned && Math.abs(shown.width / shown.height - image.naturalWidth / image.naturalHeight) <= 0.08 * (image.naturalWidth / image.naturalHeight);
-    if (scale > 1.25) result.push({ ...base, field: lowRes ? "low-res" : "stretch", expected: "\u539F\u56FE " + image.naturalWidth + "\xD7" + image.naturalHeight, actual: "\u6E32\u67D3 " + px5(shown.width) + "\xD7" + px5(shown.height) + "\uFF08\u653E\u5927 " + round17(scale) + " \u500D\uFF0Cobject-fit: " + image.objectFit + "\uFF09" + (lowRes ? "\uFF1A\u56FE\u7247\u6CA1\u6709\u53D8\u5F62\uFF0C\u662F\u5BFC\u51FA\u7684\u4F4D\u56FE\u5206\u8FA8\u7387\u4E0D\u591F\uFF0C\u4F1A\u53D1\u865A\uFF0C\u6539\u9875\u9762\u4E0A\u7684\u5C3A\u5BF8\u89E3\u51B3\u4E0D\u4E86\uFF1B\u8981\u6E05\u6670\u9700\u8981\u66F4\u5927\u7684\u5207\u56FE\uFF08\u9700\u6C42\u91CC\u5199\u300C\u6574\u56FE <\u8282\u70B9>\u300D\u6216\u8BF7\u8BBE\u8BA1\u5E08\u5BFC\u51FA 2 \u500D\u56FE\uFF09" : ""), delta: round17(scale), level: lowRes ? "hint" : "fail", weight: lowRes ? 0 : weights.stretch + scale * 10 });
+    if (scale > 1.25) result.push({ ...base, field: lowRes ? "low-res" : "stretch", expected: "\u539F\u56FE " + image.naturalWidth + "\xD7" + image.naturalHeight, actual: "\u6E32\u67D3 " + px6(shown.width) + "\xD7" + px6(shown.height) + "\uFF08\u653E\u5927 " + round17(scale) + " \u500D\uFF0Cobject-fit: " + image.objectFit + "\uFF09" + (lowRes ? "\uFF1A\u56FE\u7247\u6CA1\u6709\u53D8\u5F62\uFF0C\u662F\u5BFC\u51FA\u7684\u4F4D\u56FE\u5206\u8FA8\u7387\u4E0D\u591F\uFF0C\u4F1A\u53D1\u865A\uFF0C\u6539\u9875\u9762\u4E0A\u7684\u5C3A\u5BF8\u89E3\u51B3\u4E0D\u4E86\uFF1B\u8981\u6E05\u6670\u9700\u8981\u66F4\u5927\u7684\u5207\u56FE\uFF08\u9700\u6C42\u91CC\u5199\u300C\u6574\u56FE <\u8282\u70B9>\u300D\u6216\u8BF7\u8BBE\u8BA1\u5E08\u5BFC\u51FA 2 \u500D\u56FE\uFF09" : ""), delta: round17(scale), level: lowRes ? "hint" : "fail", weight: lowRes ? 0 : weights.stretch + scale * 10 });
   }
   if (options.library !== "none" && spec.bitmap && !actual.rebornImage) result.push({ ...base, field: "reborn-image", expected: spec.bitmap === "background" ? "\u56FE\u7247\u586B\u5145\u7528 RebornImage\uFF0C\u5B50\u5143\u7D20\u653E\u8FDB\u5B83\u7684\u9ED8\u8BA4\u63D2\u69FD" : "\u4F4D\u56FE\u7528 RebornImage\uFF08\u4F20\u7A3F\u9762 width / height\uFF0Cmode \u5BF9\u5E94 object-fit\uFF09", actual: actual.image ? "\u539F\u751F img" : "\u4E0D\u662F RebornImage\uFF08\u53EF\u80FD\u662F CSS \u80CC\u666F\u56FE\uFF09", level: "fail", weight: weights.bitmap });
   if (spec.padding && styles.padding && (spec.sizing?.width === "hug" || spec.sizing?.height === "hug")) {
@@ -5258,7 +5838,7 @@ function compareNode(block, spec, actual, actualRoot, design, designRoot2, optio
   }
   if (spec.gap !== void 0 && /flex|grid/.test(styles.display ?? "")) {
     const value = pxValue(/column/.test(styles.flexDirection ?? "") ? styles.rowGap : styles.columnGap);
-    if (value !== void 0 && Math.abs(value - spec.gap) >= 1) result.push({ ...base, field: "gap", expected: px5(spec.gap), actual: px5(value), delta: round17(Math.abs(value - spec.gap)), level: "fail", weight: weights.gap + Math.abs(value - spec.gap) });
+    if (value !== void 0 && Math.abs(value - spec.gap) >= 1) result.push({ ...base, field: "gap", expected: px6(spec.gap), actual: px6(value), delta: round17(Math.abs(value - spec.gap)), level: "fail", weight: weights.gap + Math.abs(value - spec.gap) });
   }
   if (spec.opacity !== void 0 && styles.opacity !== void 0) {
     const value = Number(styles.opacity);
@@ -5283,7 +5863,7 @@ function compareNode(block, spec, actual, actualRoot, design, designRoot2, optio
   }
   if (spec.border) {
     const width = styles.borderStyle === "none" || styles.borderStyle === void 0 && styles.borderWidth === void 0 ? 0 : pxValue(styles.borderWidth);
-    if (width !== void 0 && Math.abs(width - spec.border.width) >= 1) result.push({ ...base, field: "borderWidth", expected: px5(spec.border.width), actual: px5(width), delta: round17(Math.abs(width - spec.border.width)), level: "fail", weight: weights.border });
+    if (width !== void 0 && Math.abs(width - spec.border.width) >= 1) result.push({ ...base, field: "borderWidth", expected: px6(spec.border.width), actual: px6(width), delta: round17(Math.abs(width - spec.border.width)), level: "fail", weight: weights.border });
     else if (spec.border.color && styles.borderColor) exact("border", spec.border.color, normalizeColor(styles.borderColor) ?? styles.borderColor);
   }
   const parent = options.parent;
@@ -5298,7 +5878,7 @@ function compareNode(block, spec, actual, actualRoot, design, designRoot2, optio
         const delta = Math.max(offLeft ? Math.abs(left - spec.left) : 0, offTop ? Math.abs(top - spec.top) : 0);
         const fontOnly = fontMismatch && !offTop && !!spec.anchor;
         for (const item of moved) result.splice(result.indexOf(item), 1);
-        result.push({ ...base, field: "position", expected: "\u76F8\u5BF9" + where + " left " + (spec.left === void 0 ? "\u2014" : px5(spec.left)) + "\u3001top " + (spec.top === void 0 ? "\u2014" : px5(spec.top)), actual: "left " + px5(left) + "\u3001top " + px5(top) + "\u3002" + cause, delta: round17(delta), level: fontOnly ? "hint" : "fail", ...fontOnly ? { reason: "font" } : {}, weight: fontOnly ? 0 : POSITION_WEIGHT + delta });
+        result.push({ ...base, field: "position", expected: "\u76F8\u5BF9" + where + " left " + (spec.left === void 0 ? "\u2014" : px6(spec.left)) + "\u3001top " + (spec.top === void 0 ? "\u2014" : px6(spec.top)), actual: "left " + px6(left) + "\u3001top " + px6(top) + "\u3002" + cause, delta: round17(delta), level: fontOnly ? "hint" : "fail", ...fontOnly ? { reason: "font" } : {}, weight: fontOnly ? 0 : POSITION_WEIGHT + delta });
       } else if (parent.compared) {
         for (const item of moved) result.splice(result.indexOf(item), 1);
       }
@@ -5435,7 +6015,7 @@ function applyVisualAudit(result, audit) {
   for (const tile of audit.tiles) {
     if (tile.error) continue;
     const text3 = tile.findings.length ? "\u770B\u56FE\u9A8C\u6536\uFF08\u89C6\u89C9\u6A21\u578B\u5BF9\u7167 " + tile.image + " \u5DE6\u53F3\u4E24\u534A\u7684\u5224\u65AD\uFF0C\u7528\u6765\u5B9A\u4F4D\uFF0C\u4E0D\u662F\u5B9E\u6D4B\uFF09\uFF1A" + describeVisualFindings(tile.findings) : "\u770B\u56FE\u9A8C\u6536\uFF1A\u89C6\u89C9\u6A21\u578B\u5BF9\u7167 " + tile.image + " \u7684\u5DE6\u53F3\u4E24\u534A\u6CA1\u6709\u770B\u51FA\u660E\u663E\u4E0D\u540C\uFF0C\u8FD9\u4E00\u5757\u7684\u50CF\u7D20\u5DEE\u591A\u534A\u6765\u81EA\u5B57\u4F53\u6E32\u67D3\u6216\u7EC6\u5C0F\u504F\u79FB\uFF0C\u6392\u5728\u5176\u4ED6\u5DEE\u5F02\u540E\u9762\u5904\u7406";
-    const target = result.differences.find((item) => item.field === "page-pixel" && item.node === tile.nodeId);
+    const target = tile.band ? void 0 : result.differences.find((item) => item.field === "page-pixel" && item.node === tile.nodeId);
     if (target) target.actual += "\u3002" + text3;
     else if (tile.findings.length) result.differences.push({ block: tile.nodeId, node: tile.nodeId, name: tile.name, field: "visual", expected: "\u4E0E\u8BBE\u8BA1\u7A3F\u770B\u8D77\u6765\u4E00\u81F4", actual: text3, level: "hint", weight: 0 });
   }
@@ -5514,18 +6094,18 @@ function compareNarrow(base, narrow, options) {
     const common = { block: entry.block, node: id, name: entry.spec.name, level: textual4 ? "hint" : "fail" };
     if (sizeDelta > 0) {
       const unscaled = Math.abs(actual.width - before.rect.width) <= 1 && Math.abs(actual.height - before.rect.height) <= 1;
-      all.push({ ...common, field: "narrow-size", expected: options.narrowWidth + " \u5BBD\u4E0B\u5E94\u4E3A " + px5(expected.width) + "\xD7" + px5(expected.height) + "\uFF08" + options.baseWidth + " \u5BBD\u65F6 " + px5(before.rect.width) + "\xD7" + px5(before.rect.height) + "\uFF09", actual: px5(actual.width) + "\xD7" + px5(actual.height) + (unscaled ? "\uFF0C\u5B8C\u5168\u6CA1\u6709\u7F29\u5C0F\uFF1A\u5C3A\u5BF8\u662F\u56FA\u5B9A\u50CF\u7D20\uFF08\u56FE\u7247\u53EA\u5199\u4E86 width / height \u5C5E\u6027\uFF0C\u6216\u5BBD\u9AD8\u5199\u6210\u4E86 px\uFF09\uFF0C\u6539\u7528\u672C\u6B21\u7684\u57FA\u7840\u5355\u4F4D" : "\uFF0C\u6CA1\u6709\u7B49\u6BD4\u7F29\u5C0F\uFF1A\u68C0\u67E5\u5BBD\u9AD8\u662F\u5426\u6DF7\u7528\u4E86\u56FA\u5B9A\u50CF\u7D20\u3001rem \u6216\u767E\u5206\u6BD4"), delta: round17(sizeDelta), weight: textual4 ? 0 : weights.narrow + sizeDelta });
+      all.push({ ...common, field: "narrow-size", expected: options.narrowWidth + " \u5BBD\u4E0B\u5E94\u4E3A " + px6(expected.width) + "\xD7" + px6(expected.height) + "\uFF08" + options.baseWidth + " \u5BBD\u65F6 " + px6(before.rect.width) + "\xD7" + px6(before.rect.height) + "\uFF09", actual: px6(actual.width) + "\xD7" + px6(actual.height) + (unscaled ? "\uFF0C\u5B8C\u5168\u6CA1\u6709\u7F29\u5C0F\uFF1A\u5C3A\u5BF8\u662F\u56FA\u5B9A\u50CF\u7D20\uFF08\u56FE\u7247\u53EA\u5199\u4E86 width / height \u5C5E\u6027\uFF0C\u6216\u5BBD\u9AD8\u5199\u6210\u4E86 px\uFF09\uFF0C\u6539\u7528\u672C\u6B21\u7684\u57FA\u7840\u5355\u4F4D" : "\uFF0C\u6CA1\u6709\u7B49\u6BD4\u7F29\u5C0F\uFF1A\u68C0\u67E5\u5BBD\u9AD8\u662F\u5426\u6DF7\u7528\u4E86\u56FA\u5B9A\u50CF\u7D20\u3001rem \u6216\u767E\u5206\u6BD4"), delta: round17(sizeDelta), weight: textual4 ? 0 : weights.narrow + sizeDelta });
       continue;
     }
     const positionDelta = Math.max(Math.abs(actual.x - expected.x) - allowed(expected.x), Math.abs(actual.y - expected.y) - allowed(expected.y));
-    if (positionDelta > 0) all.push({ ...common, field: "narrow-position", expected: options.narrowWidth + " \u5BBD\u4E0B\u8DDD\u9875\u9762\u6839 left " + px5(expected.x) + "\u3001top " + px5(expected.y), actual: "left " + px5(actual.x) + "\u3001top " + px5(actual.y) + "\uFF1A\u5C3A\u5BF8\u7F29\u4E86\u4F46\u4F4D\u7F6E\u6CA1\u8DDF\u7740\u7F29\uFF0C\u5B9A\u4F4D\u503C\u6216\u5B83\u4E0A\u65B9\u5185\u5BB9\u7684\u9AD8\u5EA6\u6CA1\u6709\u7528\u57FA\u7840\u5355\u4F4D", delta: round17(positionDelta), weight: textual4 ? 0 : weights.narrow - 20 + Math.min(19, positionDelta / 10) });
+    if (positionDelta > 0) all.push({ ...common, field: "narrow-position", expected: options.narrowWidth + " \u5BBD\u4E0B\u8DDD\u9875\u9762\u6839 left " + px6(expected.x) + "\u3001top " + px6(expected.y), actual: "left " + px6(actual.x) + "\u3001top " + px6(actual.y) + "\uFF1A\u5C3A\u5BF8\u7F29\u4E86\u4F46\u4F4D\u7F6E\u6CA1\u8DDF\u7740\u7F29\uFF0C\u5B9A\u4F4D\u503C\u6216\u5B83\u4E0A\u65B9\u5185\u5BB9\u7684\u9AD8\u5EA6\u6CA1\u6709\u7528\u57FA\u7840\u5355\u4F4D", delta: round17(positionDelta), weight: textual4 ? 0 : weights.narrow - 20 + Math.min(19, positionDelta / 10) });
   }
   const failures = all.filter((item) => item.level === "fail").length;
   all.sort((a, b) => b.weight - a.weight);
   return { differences: all.slice(0, MAX_NARROW_DIFFERENCES), compared, failures };
 }
 async function runCompare(input) {
-  const { root, manifest, url, round } = input;
+  const { root, manifest, url: url2, round } = input;
   const tolerance = input.thresholdPx ?? POSITION_TOLERANCE;
   const width = manifest.root.width ?? 1920, height = Math.min(Math.max(manifest.root.height ?? 1080, 720), 4e3);
   const warnings = [], issues = [];
@@ -5590,7 +6170,7 @@ async function runCompare(input) {
       warnings.push("\u515C\u5E95\u53C2\u8003\u9875\u6CA1\u6709\u751F\u6210\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 160));
     }
   }
-  const measured = await input.measurer({ url, width, height, blocks: jobs, ...page ? { page } : {}, ...reference || referenceHtml ? { pageShot: { rootId: manifest.root.nodeId, ...referenceHtml ? { referenceHtml } : {} } } : {}, ...narrowWidth ? { narrow: { width: narrowWidth, ids: [.../* @__PURE__ */ new Set([manifest.root.nodeId, ...jobs.flatMap((job) => job.ids)])] } } : {} });
+  const measured = await input.measurer({ url: url2, width, height, blocks: jobs, ...page ? { page } : {}, ...reference || referenceHtml ? { pageShot: { rootId: manifest.root.nodeId, ...referenceHtml ? { referenceHtml } : {} } } : {}, ...narrowWidth ? { narrow: { width: narrowWidth, ids: [.../* @__PURE__ */ new Set([manifest.root.nodeId, ...jobs.flatMap((job) => job.ids)])] } } : {} });
   warnings.push(...measured.warnings);
   const designScaled = new Set(manifest.blocks.flatMap((block) => block.assets.filter((asset) => asset.scaledByDesign).map((asset) => asset.path.split("/").pop())));
   await mkdir8(join9(root, COMPARE_DIR), { recursive: true });
@@ -5604,7 +6184,7 @@ async function runCompare(input) {
     if (skeleton) skeletonIds = new Set([...skeleton.matchAll(/data-design="([^"]+)"/g)].map((match) => match[1]));
   } catch (error) {
   }
-  const mergedIds = new Set((manifest.layoutPlan?.backdrops ?? []).flatMap((item) => item.nodes));
+  const mergedIds = /* @__PURE__ */ new Set([...(manifest.layoutPlan?.backdrops ?? []).flatMap((item) => item.nodes), ...(manifest.externalSlices ?? []).filter((slice) => slice.status === "ok").flatMap((slice) => slice.dropped ?? [])]);
   for (const block of candidates) {
     const report = { nodeId: block.nodeId, name: block.name, status: "ok", specNodes: block.spec?.length ?? 0, measured: 0, unmeasured: [], failures: 0, hints: 0 };
     blocks.push(report);
@@ -5671,7 +6251,7 @@ async function runCompare(input) {
         const shadowColor = shadows >= 2 ? /rgba?\([^()]*\)|#[0-9a-f]{3,8}\b/i.exec(shadowList[0][1])?.[0] : void 0;
         const color = shadowColor ? normalizeColor(shadowColor) ?? shadowColor : normalizeColor(actual.styles.textStrokeColor) ?? actual.styles.textStrokeColor;
         const expected = wanted + "px " + (spec.textStroke.align === "outside" ? "\u5916" : spec.textStroke.align === "inside" ? "\u5185" : "\u5C45\u4E2D") + "\u63CF\u8FB9" + (spec.textStroke.color ? " " + spec.textStroke.color : "");
-        if (!matches) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: "textStroke", expected, actual: width2 ? "\u63CF\u8FB9 " + px5(width2) : "\u6CA1\u6709\u63CF\u8FB9\u3002\u6539\u6CD5\uFF1A" + (spec.gradient ? "\u8FD9\u662F\u6E10\u53D8\u5B57\uFF08\u586B\u5145\u900F\u660E\uFF0C-webkit-text-stroke \u4F1A\u5403\u6389\u5B57\u5F62\uFF09\uFF0C\u7528\u56DB\u4E2A\u65B9\u5411\u7684 drop-shadow\uFF1Afilter: " + [[wanted, 0], [-wanted, 0], [0, wanted], [0, -wanted]].map(([dx, dy]) => "drop-shadow(" + dx + "px " + dy + "px 0 " + (spec.textStroke.color ?? "\u63CF\u8FB9\u8272") + ")").join(" ") + "\uFF0C\u6216\u5728\u4E0B\u9762\u57AB\u4E00\u5C42\u5E26\u63CF\u8FB9\u7684\u540C\u6587\u5B57" : "-webkit-text-stroke: " + (spec.textStroke.align === "outside" ? wanted * 2 : wanted) + "px " + (spec.textStroke.color ?? "\u63CF\u8FB9\u8272") + (spec.textStroke.align === "outside" ? " \u52A0 paint-order: stroke fill" : "")), level: "fail", weight: weights.textStroke });
+        if (!matches) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: "textStroke", expected, actual: width2 ? "\u63CF\u8FB9 " + px6(width2) : "\u6CA1\u6709\u63CF\u8FB9\u3002\u6539\u6CD5\uFF1A" + (spec.gradient ? "\u8FD9\u662F\u6E10\u53D8\u5B57\uFF08\u586B\u5145\u900F\u660E\uFF0C-webkit-text-stroke \u4F1A\u5403\u6389\u5B57\u5F62\uFF09\uFF0C\u7528\u56DB\u4E2A\u65B9\u5411\u7684 drop-shadow\uFF1Afilter: " + [[wanted, 0], [-wanted, 0], [0, wanted], [0, -wanted]].map(([dx, dy]) => "drop-shadow(" + dx + "px " + dy + "px 0 " + (spec.textStroke.color ?? "\u63CF\u8FB9\u8272") + ")").join(" ") + "\uFF0C\u6216\u5728\u4E0B\u9762\u57AB\u4E00\u5C42\u5E26\u63CF\u8FB9\u7684\u540C\u6587\u5B57" : "-webkit-text-stroke: " + (spec.textStroke.align === "outside" ? wanted * 2 : wanted) + "px " + (spec.textStroke.color ?? "\u63CF\u8FB9\u8272") + (spec.textStroke.align === "outside" ? " \u52A0 paint-order: stroke fill" : "")), level: "fail", weight: weights.textStroke });
         else if (spec.textStroke.color && color && !sameColor(spec.textStroke.color, color)) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: "textStroke", expected, actual: "\u63CF\u8FB9\u989C\u8272 " + color, level: "fail", weight: weights.textStroke });
       }
       if (spec.text !== void 0) {
@@ -5818,15 +6398,23 @@ async function runCompare(input) {
       pageCompare.sideImage = sidePath;
       pageCompare.diffImage = diffPath;
       if (reference && !input.only) {
-        const tiles = [], pad = 8;
-        for (const region of pickVisualRegions(regions)) {
-          const left = Math.max(0, Math.floor(region.x * factor) - pad), top = Math.max(0, Math.floor(region.y * factor) - pad);
-          const right = Math.min(diff.width, Math.ceil((region.x + region.width) * factor) + pad), bottom = Math.min(diff.height, Math.ceil((region.y + region.height) * factor) + pad);
-          if (right - left < 24 || bottom - top < 24) continue;
+        const tiles = [], pad = 8, taken = [];
+        const rects = pickVisualRegions(regions).map((region) => ({ region, left: Math.max(0, Math.floor(region.x * factor) - pad), top: Math.max(0, Math.floor(region.y * factor) - pad), right: Math.min(diff.width, Math.ceil((region.x + region.width) * factor) + pad), bottom: Math.min(diff.height, Math.ceil((region.y + region.height) * factor) + pad) })).filter((item) => item.right - item.left >= 24 && item.bottom - item.top >= 24);
+        const bandRows = Math.min(diff.height, VISUAL_BAND_ROWS, VISUAL_TILE_MAX_HEIGHT);
+        const reserve = hotBands(diff.mask, diff.width, diff.height, bandRows, 1, rects.map((item) => ({ x: item.left, y: item.top, width: item.right - item.left, height: item.bottom - item.top }))).length;
+        for (const { region, left, top, right, bottom } of rects.slice(0, VISUAL_MAX_TILES - reserve)) {
           const rows2 = Math.min(bottom - top, VISUAL_TILE_MAX_HEIGHT), from = top + densestRows(diff.mask, diff.width, left, top, right - left, bottom - top, rows2);
           const image = COMPARE_DIR + "/visual-" + region.nodeId.replace(/[^A-Za-z0-9]+/g, "-") + ".png";
           await writeFile7(join9(root, image), encodePng(pairImage(cropImage(reference2, left, from, right - left, rows2), cropImage(actual, left, from, right - left, rows2))));
           tiles.push({ nodeId: region.nodeId, name: region.name, image, ratio: region.ratio });
+          taken.push({ x: left, y: top, width: right - left, height: bottom - top });
+        }
+        for (const [order, band] of hotBands(diff.mask, diff.width, diff.height, bandRows, VISUAL_MAX_TILES - tiles.length, taken).entries()) {
+          const share = (box) => Math.max(0, Math.min(diff.width, (box.x + box.width) * factor) - Math.max(0, box.x * factor)) * Math.max(0, Math.min(band.y + band.rows, (box.y + box.height) * factor) - Math.max(band.y, box.y * factor));
+          const owner = boxes.map((item) => ({ item, area: share(item.box) })).filter((entry) => entry.area > 0).sort((a, b) => b.area - a.area)[0]?.item;
+          const image = COMPARE_DIR + "/visual-band-" + (order + 1) + ".png";
+          await writeFile7(join9(root, image), encodePng(pairImage(cropImage(reference2, 0, band.y, diff.width, band.rows), cropImage(actual, 0, band.y, diff.width, band.rows))));
+          tiles.push({ nodeId: owner?.nodeId ?? "page", name: "\u9875\u9762\u7B2C " + Math.round(band.y / factor) + "\u2013" + Math.round((band.y + band.rows) / factor) + "px \u8FD9\u4E00\u6BB5" + (owner ? "\uFF08" + owner.name + " \u4E00\u5E26\uFF09" : ""), image, ratio: band.ratio, band: true });
         }
         if (tiles.length) pageCompare.visualTiles = tiles;
       }
@@ -5853,8 +6441,8 @@ async function runCompare(input) {
     }
     if (measured.page?.root) baseNodes.set(manifest.root.nodeId, measured.page.root);
     const baseRoot = baseNodes.get(manifest.root.nodeId)?.rect, narrowRoot = measured.narrow.nodes[manifest.root.nodeId]?.rect;
-    if (baseRoot && narrowRoot && Math.abs(narrowRoot.width - baseRoot.width) <= 1 && baseRoot.width > narrowWidth + 1) issues.push(narrowWidth + " \u5BBD\u7684\u89C6\u53E3\u4E0B\u9875\u9762\u6839\u5143\u7D20\u4ECD\u662F " + px5(narrowRoot.width) + "\uFF1A\u9875\u9762\u6CA1\u6709\u968F\u5C4F\u5E55\u7F29\u653E\u3002\u672C\u6B21\u57FA\u7840\u5355\u4F4D\u662F rpx\u2014\u2014\u68C0\u67E5 rpx \u7684\u8F6C\u6362\u914D\u7F6E\u662F\u5426\u751F\u6548\uFF08\u6837\u5F0F\u91CC\u7684 rpx \u5230\u4E86\u6D4F\u89C8\u5668\u8FD8\u662F rpx \u5C31\u4F1A\u88AB\u6574\u6761\u4E22\u5F03\uFF09\uFF0C\u4EE5\u53CA\u6839\u5143\u7D20\u662F\u5426\u5199\u4E86\u56FA\u5B9A\u50CF\u7D20\u5BBD\u5EA6");
-    if ((measured.narrow.documentWidth ?? 0) > narrowWidth + tolerance) issues.push(narrowWidth + " \u5BBD\u7684\u89C6\u53E3\u4E0B\u9875\u9762\u5185\u5BB9\u5BBD " + px5(measured.narrow.documentWidth) + "\uFF0C\u51FA\u73B0\u6A2A\u5411\u6EDA\u52A8\uFF1A\u6709\u5143\u7D20\u6CA1\u6709\u968F\u5C4F\u5E55\u7F29\u5C0F\u6216\u504F\u51FA\u4E86\u9875\u9762\u6839\uFF0C\u7ED9\u9875\u9762\u6839\u52A0 overflow-hidden \u4E4B\u524D\u5148\u627E\u5230\u5B83");
+    if (baseRoot && narrowRoot && Math.abs(narrowRoot.width - baseRoot.width) <= 1 && baseRoot.width > narrowWidth + 1) issues.push(narrowWidth + " \u5BBD\u7684\u89C6\u53E3\u4E0B\u9875\u9762\u6839\u5143\u7D20\u4ECD\u662F " + px6(narrowRoot.width) + "\uFF1A\u9875\u9762\u6CA1\u6709\u968F\u5C4F\u5E55\u7F29\u653E\u3002\u672C\u6B21\u57FA\u7840\u5355\u4F4D\u662F rpx\u2014\u2014\u68C0\u67E5 rpx \u7684\u8F6C\u6362\u914D\u7F6E\u662F\u5426\u751F\u6548\uFF08\u6837\u5F0F\u91CC\u7684 rpx \u5230\u4E86\u6D4F\u89C8\u5668\u8FD8\u662F rpx \u5C31\u4F1A\u88AB\u6574\u6761\u4E22\u5F03\uFF09\uFF0C\u4EE5\u53CA\u6839\u5143\u7D20\u662F\u5426\u5199\u4E86\u56FA\u5B9A\u50CF\u7D20\u5BBD\u5EA6");
+    if ((measured.narrow.documentWidth ?? 0) > narrowWidth + tolerance) issues.push(narrowWidth + " \u5BBD\u7684\u89C6\u53E3\u4E0B\u9875\u9762\u5185\u5BB9\u5BBD " + px6(measured.narrow.documentWidth) + "\uFF0C\u51FA\u73B0\u6A2A\u5411\u6EDA\u52A8\uFF1A\u6709\u5143\u7D20\u6CA1\u6709\u968F\u5C4F\u5E55\u7F29\u5C0F\u6216\u504F\u51FA\u4E86\u9875\u9762\u6839\uFF0C\u7ED9\u9875\u9762\u6839\u52A0 overflow-hidden \u4E4B\u524D\u5148\u627E\u5230\u5B83");
     const outcome = compareNarrow(baseNodes, measured.narrow.nodes, { baseWidth: width, narrowWidth, rootId: manifest.root.nodeId, specs });
     for (const item of outcome.differences) {
       const report = blocks.find((block) => block.nodeId === item.block);
@@ -5930,9 +6518,9 @@ async function runCompare(input) {
   const next = ready2 ? "\u51E0\u4F55\u4E0E\u6837\u5F0F\u6BD4\u5BF9\u5168\u90E8\u5728\u5BB9\u5DEE\u5185\u3002\u50CF\u7D20\u76F8\u4F3C\u5EA6\u53EA\u53CD\u6620\u8D8B\u52BF\uFF08\u5B57\u4F53\u6E32\u67D3\u5DEE\u5F02\u4F1A\u8BA1\u5165\uFF09\uFF0C\u8BF7\u5BF9\u7167 " + COMPARE_DIR + "/ \u4E0B\u7684\u5DEE\u5F02\u56FE\u786E\u8BA4\uFF1B\u518D\u8C03\u7528 design_review(stage=verify) \u767B\u8BB0\u8BC1\u636E\u3002" : "\u7B2C " + round + " \u8F6E\u6BD4\u5BF9\u8FD8\u6709\u5DEE\u5F02\uFF1A\u73B0\u5728\u5C31\u6309\u5DEE\u5F02\u6E05\u5355\u4ECE\u4E0A\u5F80\u4E0B\u9010\u6761\u5B9A\u70B9\u4FEE\u6539\uFF08\u6BCF\u6761\u7684 where \u662F\u5B83\u5728\u5B9E\u73B0\u6587\u4EF6\u91CC\u7684\u4F4D\u7F6E\uFF09\uFF0C\u6539\u5B8C\u7ACB\u5373\u518D\u6B21\u8C03\u7528 design_review(stage=compare)\uFF0C\u4E0D\u8981\u505C\u4E0B\u6765\u7B49\u7528\u6237\u786E\u8BA4\uFF0C\u4E5F\u4E0D\u8981\u5148\u5199\u300C\u5269\u4F59\u5DEE\u5F02\u300D\u2014\u2014\u53EA\u8981\u6BD4\u4E0A\u4E00\u8F6E\u6709\u8FDB\u6B65\uFF08\u6574\u9875\u76F8\u4F3C\u5EA6\u63D0\u9AD8\u6216\u5931\u8D25\u6761\u6570\u51CF\u5C11\uFF09\u5C31\u53EF\u4EE5\u7EE7\u7EED\u6BD4\uFF0C\u8FDE\u7EED\u4E24\u8F6E\u6CA1\u6709\u8FDB\u5C55\u5DE5\u4F5C\u5BA4\u624D\u4F1A\u53EB\u505C\uFF0C\u90A3\u65F6\u518D\u628A\u786E\u5B9E\u6D88\u4E0D\u6389\u7684\u5DEE\u5F02\u5199\u8FDB " + CHECKLIST_PATH + " \u7684\u300C\u56DB\u3001\u5269\u4F59\u5DEE\u5F02\u300D\u3002\u5904\u7406\u987A\u5E8F\uFF0C\u5148\u56E0\u540E\u679C\uFF1Apage-x / page-y\uFF08\u533A\u5757\u5728\u6574\u9875\u91CC\u7684\u4F4D\u7F6E\uFF09\u4E0E\u5E26 count \u7684\u5408\u5E76\u9879\uFF08\u4E00\u6279\u5B50\u8282\u70B9\u4E00\u81F4\u504F\u79FB\uFF0C\u6539 node \u6307\u5411\u7684\u7236\u5BB9\u5668\uFF09\u6392\u5728\u6700\u524D\uFF0C\u6539\u5B8C\u5B83\u4EEC\u540E\u9762\u8BB8\u591A\u5355\u8282\u70B9\u5DEE\u5F02\u4F1A\u4E00\u8D77\u6D88\u5931\uFF1B\u7F3A\u5C11 data-design \u7684\u533A\u5757\u6839\u5148\u8865\u5C5E\u6027\u3002\u76F8\u4F3C\u5EA6\u504F\u4F4E\u7684\u533A\u5757\u770B blocks[].pixel.hotspots \u5B9A\u4F4D\u3002";
   const blockingNote = !ready2 && (summary.blocking?.length || issues.length) ? "\u6709\u4E0D\u80FD\u9760\u8BF4\u660E\u653E\u884C\u7684\u95EE\u9898\uFF08" + [...(summary.blocking ?? []).map((item) => item.field + " " + item.count + " \u6761"), ...issues.length ? ["issues " + issues.length + " \u6761"] : []].join("\u3001") + "\uFF09\uFF1A\u6587\u5B57\u88AB\u9690\u85CF\u6216\u88C1\u6389\u3001\u56FE\u7247\u88AB\u62C9\u4F38\u3001\u5C0F\u5C4F\u4E0B\u6CA1\u6709\u7F29\u653E\u3001\u5143\u7D20\u627E\u4E0D\u5230\u90FD\u662F\u7528\u6237\u4E00\u773C\u80FD\u770B\u5230\u7684\u7F3A\u9677\uFF0C\u5FC5\u987B\u4FEE\u590D\u540E\u91CD\u65B0 compare\u3002" : "";
   const pageNote = pageCompare ? (pageCompare.reference === "skeleton" ? "\u5E76\u6392\u5BF9\u6BD4\u56FE\uFF08\u5DE6\u4FA7\u662F\u5DE5\u4F5C\u5BA4\u6309\u8BBE\u8BA1\u6570\u636E\u6E32\u67D3\u7684\u53C2\u8003\u9875\uFF0C\u753B\u5E03\u622A\u56FE\u6CA1\u62FF\u5230\uFF09" : "\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u76F8\u4F3C\u5EA6 " + pageCompare.similarity + (pageCompare.regions.length ? "\uFF0C\u4E0D\u4E00\u81F4\u6700\u96C6\u4E2D\u7684\u533A\u5757\uFF1A" + pageCompare.regions.slice(0, 5).map((region) => region.name + "\uFF08" + region.nodeId + "\uFF0C" + Math.round(region.ratio * 100) + "%\uFF09").join("\u3001") : "") + "\uFF1B\u5E76\u6392\u5BF9\u6BD4\u56FE") + " " + pageCompare.sideImage + "\u2014\u2014\u4EA4\u4ED8\u65F6\u628A\u8FD9\u5F20\u56FE\u7ED9\u7528\u6237\u3002" : "";
-  const full = { stage: "compare", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences, summary, layout, ...pageCompare ? { page: pageCompare } : {}, ...history ? { history } : {} };
+  const full = { stage: "compare", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), round, url: url2, width, thresholdPx: tolerance, issues, warnings, blocks, differences, summary, layout, ...pageCompare ? { page: pageCompare } : {}, ...history ? { history } : {} };
   await writeJsonAtomic(root, COMPARE_REPORT_PATH, full);
-  return { stage: "compare", ready: ready2, round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, layout, ...pageCompare ? { page: pageCompare } : {}, ...history ? { history } : {}, report: COMPARE_REPORT_PATH, next: regressionNote + blockingNote + pageNote + next };
+  return { stage: "compare", ready: ready2, round, url: url2, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, layout, ...pageCompare ? { page: pageCompare } : {}, ...history ? { history } : {}, report: COMPARE_REPORT_PATH, next: regressionNote + blockingNote + pageNote + next };
 }
 async function previewWidth(root, block) {
   return (await previewSize(root, block))?.width;
@@ -6006,7 +6594,7 @@ async function readManifestForCompare(root) {
   if (manifest.schemaVersion !== 1 || !Array.isArray(manifest.blocks)) throw new Error("\u9884\u8BFB\u6E05\u5355\u65E0\u6548");
   return manifest;
 }
-var COMPARE_REPORT_PATH, COMPARE_DIR, POSITION_TOLERANCE, PIXEL_THRESHOLD, MAX_DIFFERENCES, BLOCKING_FIELDS, REGRESSION_WEIGHT, LAYOUT_MODE_WEIGHT, POSITION_WEIGHT, weights, loopback, relative4, round17, px5, family, signature, MAX_NARROW_DIFFERENCES;
+var COMPARE_REPORT_PATH, COMPARE_DIR, POSITION_TOLERANCE, PIXEL_THRESHOLD, MAX_DIFFERENCES, BLOCKING_FIELDS, REGRESSION_WEIGHT, LAYOUT_MODE_WEIGHT, POSITION_WEIGHT, weights, loopback, relative5, round17, px6, family, signature, MAX_NARROW_DIFFERENCES;
 var init_compare = __esm({
   "studios/design/src/compare.ts"() {
     "use strict";
@@ -6033,9 +6621,9 @@ var init_compare = __esm({
     POSITION_WEIGHT = 520;
     weights = { textVisible: 510, narrow: 340, textStroke: 270, bitmap: 330, coverage: 60, truncate: 90, text: 100, radius: 150, border: 150, lineHeight: 200, shadow: 240, opacity: 260, fontWeight: 300, gap: 310, padding: 320, stretch: 350, fontSize: 400, gradient: 480, color: 500, background: 500 };
     loopback = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?(?:\/[^\s"'<>）)]*)?$/;
-    relative4 = (node, root) => ({ x: node.rect.x - root.rect.x, y: node.rect.y - root.rect.y, width: node.rect.width, height: node.rect.height });
+    relative5 = (node, root) => ({ x: node.rect.x - root.rect.x, y: node.rect.y - root.rect.y, width: node.rect.width, height: node.rect.height });
     round17 = (value) => Math.round(value * 10) / 10;
-    px5 = (value) => round17(value) + "px";
+    px6 = (value) => round17(value) + "px";
     family = (value) => value?.split(",")[0]?.replace(/["']/g, "").trim().toLowerCase() ?? "";
     signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
     MAX_NARROW_DIFFERENCES = 40;
@@ -6047,13 +6635,13 @@ function mergeable(layer) {
   if (!layer.id) return false;
   let ok = true;
   walk2(layer, (element) => {
-    if (element.text !== void 0 && element.text.trim() || has(element, "mix-blend-mode") || has(element, "background-clip")) ok = false;
+    if (element.text !== void 0 && element.text.trim() || has2(element, "mix-blend-mode") || has2(element, "background-clip")) ok = false;
   });
   return ok;
 }
 function imageBackground(container) {
   const background = container.decls.find(([property]) => property === "background")?.[1];
-  if (!background || has(container, "border-radius")) return false;
+  if (!background || has2(container, "border-radius")) return false;
   const layers = [];
   let depth2 = 0, start2 = 0;
   for (let index = 0; index < background.length; index += 1) {
@@ -6069,7 +6657,7 @@ function imageBackground(container) {
   return layers.every((layer) => /^\s*url\([^)]+\)\s+\S+\s+\S+\s+\/\s+\S+\s+\S+\s+no-repeat\s*$/.test(layer));
 }
 function runsOf(container) {
-  const layers = container.children.filter(behind), runs = [];
+  const layers = container.children.filter(behind2), runs = [];
   const backed = imageBackground(container);
   let current = [], start2 = 0;
   const close = () => {
@@ -6117,11 +6705,11 @@ function anchors(shot) {
   const edge = edgeAnchor({ x: shot.left, y: shot.top, width: shot.width, height: shot.height }, { x: 0, y: 0, width: shot.frameWidth ?? 0, height: shot.frameHeight ?? 0 });
   return { ...edge.byRight ? { right: edge.right } : {}, ...edge.byBottom ? { bottom: edge.bottom } : {} };
 }
-function backgroundLayer(url, shot) {
+function backgroundLayer(url2, shot) {
   const edge = anchors(shot);
   const keyed = !shot.spanX && !shot.spanY && (edge.right !== void 0 || edge.bottom !== void 0);
-  const position = keyed ? (edge.right !== void 0 ? "right " + px6(edge.right) : "left " + px6(shot.left)) + " " + (edge.bottom !== void 0 ? "bottom " + px6(edge.bottom) : "top " + px6(shot.top)) : (shot.spanX ? "0px" : px6(shot.left)) + " " + (shot.spanY ? "0px" : px6(shot.top));
-  return url + " " + position + " / " + (shot.spanX ? "100%" : px6(shot.width)) + " " + (shot.spanY ? "100%" : px6(shot.height)) + " no-repeat";
+  const position = keyed ? (edge.right !== void 0 ? "right " + px7(edge.right) : "left " + px7(shot.left)) + " " + (edge.bottom !== void 0 ? "bottom " + px7(edge.bottom) : "top " + px7(shot.top)) : (shot.spanX ? "0px" : px7(shot.left)) + " " + (shot.spanY ? "0px" : px7(shot.top));
+  return url2 + " " + position + " / " + (shot.spanX ? "100%" : px7(shot.width)) + " " + (shot.spanY ? "100%" : px7(shot.height)) + " no-repeat";
 }
 function applyBackdrops(page, shots) {
   const merged = [];
@@ -6144,21 +6732,21 @@ function applyBackdrops(page, shots) {
       }
       const file = run2.single ? run2.layers[0].attrs.src : "/" + shot.path.replace(/^\/+/, "");
       merged.push({ image: file.replace(/^\/+/, ""), nodes });
-      const url = "url(" + file + ")";
+      const url2 = "url(" + file + ")";
       if (run2.background) decls = decls.filter(([property]) => property !== "background");
       if (run2.base && shot.inside) {
-        const layer = backgroundLayer(url, shot);
+        const layer = backgroundLayer(url2, shot);
         const existing = decls.find(([property]) => property === "background");
         decls = existing ? decls.map((decl) => decl === existing ? ["background", layer + ", " + existing[1]] : decl) : [...decls, ["background", layer]];
       } else {
         const edge = anchors(shot);
         replaced.set(run2.layers[0], { tag: "img", name: "\u88C5\u9970\u5408\u6210\u56FE", decls: [
           ["position", "absolute"],
-          shot.spanX ? ["left", "0px"] : edge.right !== void 0 ? ["right", px6(edge.right)] : ["left", px6(shot.left)],
-          edge.bottom !== void 0 ? ["bottom", px6(edge.bottom)] : ["top", px6(shot.top)],
+          shot.spanX ? ["left", "0px"] : edge.right !== void 0 ? ["right", px7(edge.right)] : ["left", px7(shot.left)],
+          edge.bottom !== void 0 ? ["bottom", px7(edge.bottom)] : ["top", px7(shot.top)],
           ["z-index", "-1"],
-          ["width", shot.spanX ? "100%" : px6(shot.width)],
-          ["height", px6(shot.height)],
+          ["width", shot.spanX ? "100%" : px7(shot.width)],
+          ["height", px7(shot.height)],
           ["max-width", "none"]
         ], attrs: { src: file, alt: "" }, children: [] });
       }
@@ -6171,8 +6759,8 @@ function applyBackdrops(page, shots) {
       }
       if (!dropped.has(child)) children.push(rebuild(child));
     }
-    if (!children.some(behind)) decls = decls.filter(([property]) => property !== "isolation");
-    if (!children.some((child) => has(child, "position", "absolute"))) decls = decls.filter(([property, value]) => !(property === "position" && value === "relative"));
+    if (!children.some(behind2)) decls = decls.filter(([property]) => property !== "isolation");
+    if (!children.some((child) => has2(child, "position", "absolute"))) decls = decls.filter(([property, value]) => !(property === "position" && value === "relative"));
     return { ...element, decls, children };
   };
   return { page: rebuild(page), merged };
@@ -6323,21 +6911,21 @@ async function renderBackdrops(options) {
   }
   return result;
 }
-var has, behind, walk2, plainImage, px6, BACKDROP_MAX_AREA, SNAP;
+var has2, behind2, walk2, plainImage, px7, BACKDROP_MAX_AREA, SNAP;
 var init_skeletonBackdrop = __esm({
   "studios/design/src/skeletonBackdrop.ts"() {
     "use strict";
     init_define_STUDIO_PROJECT();
     init_measure();
     init_layoutPlan();
-    has = (element, property, value) => element.decls.some(([name3, current]) => name3 === property && (value === void 0 || current === value));
-    behind = (element) => has(element, "position", "absolute") && has(element, "z-index", "-1");
+    has2 = (element, property, value) => element.decls.some(([name3, current]) => name3 === property && (value === void 0 || current === value));
+    behind2 = (element) => has2(element, "position", "absolute") && has2(element, "z-index", "-1");
     walk2 = (element, visit) => {
       visit(element);
       for (const child of element.children) walk2(child, visit);
     };
     plainImage = (layer) => layer.tag === "img" && !!layer.attrs?.src && !layer.children.length && layer.decls.every(([property]) => ["position", "left", "top", "right", "bottom", "z-index", "width", "height", "max-width"].includes(property));
-    px6 = (value) => Math.round(value * 10) / 10 + "px";
+    px7 = (value) => Math.round(value * 10) / 10 + "px";
     BACKDROP_MAX_AREA = 25e5;
     SNAP = 0.06;
   }
@@ -6353,12 +6941,12 @@ init_define_STUDIO_PROJECT();
 // studios/design/src/mastergo.ts
 init_define_STUDIO_PROJECT();
 function mastergoSpec(address, version, service = "vibe") {
-  const url = new URL(address.trim());
-  if (service === "vibe" && (url.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))) throw new Error("Vibe \u670D\u52A1\u5730\u5740\u5E94\u4E3A\u672C\u673A HTTP \u5730\u5740\uFF0C\u4F8B\u5982 http://127.0.0.1:30678");
-  if (service === "magic" && (url.protocol !== "https:" || url.hostname !== "mastergo.com")) throw new Error("Magic \u670D\u52A1\u5730\u5740\u5E94\u4E3A https://mastergo.com");
-  if (url.username || url.password || url.pathname !== "/" || url.search || url.hash) throw new Error("\u670D\u52A1\u5730\u5740\u53EA\u80FD\u586B\u5199\u6765\u6E90\u5730\u5740\uFF0C\u4E0D\u542B\u8DEF\u5F84\u6216\u51ED\u636E");
+  const url2 = new URL(address.trim());
+  if (service === "vibe" && (url2.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(url2.hostname))) throw new Error("Vibe \u670D\u52A1\u5730\u5740\u5E94\u4E3A\u672C\u673A HTTP \u5730\u5740\uFF0C\u4F8B\u5982 http://127.0.0.1:30678");
+  if (service === "magic" && (url2.protocol !== "https:" || url2.hostname !== "mastergo.com")) throw new Error("Magic \u670D\u52A1\u5730\u5740\u5E94\u4E3A https://mastergo.com");
+  if (url2.username || url2.password || url2.pathname !== "/" || url2.search || url2.hash) throw new Error("\u670D\u52A1\u5730\u5740\u53EA\u80FD\u586B\u5199\u6765\u6E90\u5730\u5740\uFF0C\u4E0D\u542B\u8DEF\u5F84\u6216\u51ED\u636E");
   if (!/^(?:latest|\d+\.\d+\.\d+(?:-[\w.-]+)?)$/.test(version)) throw new Error("\u9002\u914D\u5668\u7248\u672C\u5E94\u4E3A\u5B8C\u6574\u7248\u672C\u53F7\u6216 latest");
-  return { command: "npx", args: ["-y", "@mastergo/" + service + "-mcp@" + version, "--url=" + url.origin] };
+  return { command: "npx", args: ["-y", "@mastergo/" + service + "-mcp@" + version, "--url=" + url2.origin] };
 }
 function mastergoForm(spec) {
   const fallback = { mode: "custom", service: "vibe", address: "http://127.0.0.1:30678", version: "latest" };
@@ -6408,9 +6996,9 @@ var mastergoLink = /https:\/\/mastergo\.com\/file\/\d+[^\s<>（）()，。；、
 function mastergoTarget(request2) {
   const link = request2.match(mastergoLink)?.[0];
   if (!link) return null;
-  const url = new URL(link.replace(/&amp;/g, "&"));
-  const page = url.searchParams.get("page_id") || "";
-  return { fileId: url.pathname.split("/")[2], pageId: page === "M" ? "" : page, nodeId: url.searchParams.get("layer_id") || "" };
+  const url2 = new URL(link.replace(/&amp;/g, "&"));
+  const page = url2.searchParams.get("page_id") || "";
+  return { fileId: url2.pathname.split("/")[2], pageId: page === "M" ? "" : page, nodeId: url2.searchParams.get("layer_id") || "" };
 }
 function linkLabel(before, after) {
   const explicit = /(?:状态|狀態|state)\s*[「“"']?\s*([^「」“”"'：:\s][^「」“”"'：:]{0,19}?)\s*[」”"']?\s*[:：]\s*$/i.exec(before)?.[1];
@@ -6979,9 +7567,9 @@ function settings(input) {
 function previewUrl(input) {
   const value = text(input, 2048);
   if (!value) return "";
-  const url = new URL(value);
-  if (url.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) || url.username || url.password) throw new Error("\u9884\u89C8\u5730\u5740\u4EC5\u652F\u6301\u672C\u673A HTTP \u670D\u52A1");
-  return url.href;
+  const url2 = new URL(value);
+  if (url2.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(url2.hostname) || url2.username || url2.password) throw new Error("\u9884\u89C8\u5730\u5740\u4EC5\u652F\u6301\u672C\u673A HTTP \u670D\u52A1");
+  return url2.href;
 }
 function mappings(input) {
   if (!Array.isArray(input) || input.length > 500) throw new Error("\u7EC4\u4EF6\u6620\u5C04\u6570\u91CF\u65E0\u6548");
@@ -11520,12 +12108,12 @@ function unitSection(plan, plain) {
   if (!plan) return [];
   const origin = plan.source === "request" ? "\u7528\u6237\u5728\u9700\u6C42\u91CC\u6307\u5B9A" : "\u7528\u6237\u56DE\u7B54\u5DE5\u4F5C\u5BA4\u63D0\u95EE\u65F6\u9009\u5B9A";
   if (plan.unit === "px") return ["\u3010\u5C3A\u5BF8\u5355\u4F4D\u3011\u672C\u6B21\u4EFB\u52A1\u7684\u57FA\u7840\u5355\u4F4D\u662F px\uFF08" + origin + "\uFF09\uFF1A\u6309\u7A3F\u9762\u50CF\u7D20\u539F\u6837\u5B9E\u73B0\uFF0C\u89C4\u683C\u8868\u91CC\u7684\u6570\u503C\u76F4\u63A5\u5199\u6210 px\u3002\u4E0D\u505A\u6574\u9875\u7F29\u653E\u2014\u2014\u4E0D\u6539 html \u6839\u5B57\u53F7\uFF0C\u4E0D\u628A\u6570\u503C\u6362\u7B97\u6210 rem / vw\uFF0C\u4E0D\u7528 transform: scale\u3002\u7A84\u5C4F\u4E0B\u7684\u8868\u73B0\u4E0D\u5728\u672C\u6B21\u8303\u56F4\u5185\uFF0C\u9664\u975E\u7528\u6237\u53E6\u6709\u8981\u6C42\u3002"];
-  const example = (px8) => px8 + "px \u2192 " + toUnit(px8, plan);
+  const example = (px9) => px9 + "px \u2192 " + toUnit(px9, plan);
   return [
     "\u3010\u5C3A\u5BF8\u5355\u4F4D\u3011\u672C\u6B21\u4EFB\u52A1\u7684\u57FA\u7840\u5355\u4F4D\u662F rpx\uFF08" + origin + "\uFF09\uFF1A\u6574\u5F20\u8BBE\u8BA1\u7A3F\u7684\u5BBD\u5EA6\u8BB0\u4E3A " + RPX_BASE + "rpx\uFF0C\u9875\u9762\u968F\u5C4F\u5E55\u5BBD\u5EA6\u7B49\u6BD4\u7F29\u653E\u3002" + (plan.factor ? "\u8BBE\u8BA1\u7A3F\u5BBD " + plan.designWidth + "px\uFF0C\u6362\u7B97\u7CFB\u6570 " + plan.factor + "\uFF1A\u89C4\u683C\u8868\u4E0E\u5BFC\u51FA HTML \u91CC\u7684\u6BCF\u4E2A px \u6570\u503C\u4E58\u4EE5\u5B83\u5199\u6210 rpx\uFF08" + example(343) + "\u3001" + example(28) + "\uFF09\u3002" : "\u6362\u7B97\u7CFB\u6570 = " + RPX_BASE + " \xF7 \u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u5BBD\u5EA6\uFF08" + RPX_BASE + " \u5BBD\u7684\u7A3F\u662F 1\uFF0C375 \u5BBD\u7684\u7A3F\u662F 2\uFF09\uFF1A\u89C4\u683C\u8868\u4E0E\u5BFC\u51FA HTML \u91CC\u7684\u6BCF\u4E2A px \u6570\u503C\u4E58\u4EE5\u5B83\u5199\u6210 rpx\u3002") + "\u5BBD\u9AD8\u3001left / top\u3001\u5185\u5916\u8FB9\u8DDD\u3001gap\u3001\u5B57\u53F7\u3001\u884C\u9AD8\u3001\u5706\u89D2\u3001\u63CF\u8FB9\u5BBD\u5EA6\u3001\u9634\u5F71\u7684\u504F\u79FB\u4E0E\u6A21\u7CCA\u5168\u90E8\u7528 rpx\uFF1B\u53EA\u6709 0 \u548C 1px \u7684\u7EC6\u7EBF\u53EF\u4EE5\u4FDD\u7559 px\u3002Tailwind \u4EFB\u610F\u503C\u7167\u5E38\u5199\uFF1Aw-[343rpx]\u3001left-[24rpx]\u3001rounded-[20rpx]\u3001leading-[40rpx]\uFF1B\u5B57\u53F7\u5FC5\u987B\u5199\u6210 text-[length:28rpx]\uFF08\u4E0D\u5E26 length: \u63D0\u793A\u4F1A\u88AB\u5F53\u6210\u989C\u8272\uFF09\uFF1B<style> \u91CC\u540C\u6837\u5199 rpx\u3002\u56FE\u7247\u4E0E SVG \u56FE\u6807\u7684\u5C3A\u5BF8\u5199\u5728 class \u6216\u6837\u5F0F\u91CC\uFF08w-[118rpx] h-[130rpx]\uFF09\uFF0C\u4E0D\u80FD\u53EA\u5199 width / height \u5C5E\u6027\u2014\u2014\u5C5E\u6027\u662F\u56FA\u5B9A\u50CF\u7D20\uFF0C\u4E0D\u968F\u5C4F\u5E55\u7F29\u653E\uFF0C\u5C0F\u5C4F\u4E0B\u56FE\u7247\u4F1A\u6BD4\u5468\u56F4\u5185\u5BB9\u5927\uFF1B\u5C5E\u6027\u53EF\u4EE5\u4FDD\u7559\u7528\u6765\u5360\u4F4D\u3002" + (plain ? "" : 'Reborn \u7EC4\u4EF6\u7684\u6570\u503C\u578B\u5C3A\u5BF8\u53C2\u6570\uFF08\u5982 RebornImage \u7684 :width / :height\uFF09\u6309\u50CF\u7D20\u89E3\u91CA\uFF1Arpx \u4EFB\u52A1\u91CC\u6539\u4F20\u5E26\u5355\u4F4D\u7684\u5B57\u7B26\u4E32\uFF08width="343rpx"\uFF09\u6216\u7528 class \u5199\u5C3A\u5BF8\uFF0C\u4F20\u4E4B\u524D\u8BFB\u5DF2\u5B89\u88C5\u7684\u7EC4\u4EF6\u6E90\u7801\u786E\u8BA4\u5B83\u63A5\u53D7\u5B57\u7B26\u4E32\u3002') + "\u4E0D\u8981\u7528 html \u6839\u5B57\u53F7\uFF08rem\uFF09\u3001vw \u6216 transform: scale \u53E6\u505A\u4E00\u5957\u6574\u9875\u7F29\u653E\uFF1A\u6839\u5B57\u53F7\u4E00\u65E6\u88AB\u653E\u5927\uFF0C\u6CA1\u6709\u81EA\u5DF1\u5199\u5B57\u53F7\u7684\u6587\u5B57\u5BB9\u5668\u4F1A\u7EE7\u627F\u5B83\uFF0C\u884C\u6846\u88AB\u6491\u9AD8\uFF0C\u6587\u5B57\u4E0B\u6C89\u3001\u884C\u8DDD\u53D8\u5927\u3002\u5305\u7740\u591A\u6BB5\u6587\u5B57\u7684\u5BB9\u5668\uFF08p\u3001span\u3001div\uFF09\u81EA\u5DF1\u5199 font-size \u4E0E line-height\uFF0C\u4E0D\u4F9D\u8D56\u7EE7\u627F\u3002\u9875\u9762\u91CC\u5BF9\u5E94\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u7684\u6700\u5916\u5C42\u5143\u7D20\u5199 w-[" + RPX_BASE + "rpx] \u5E76\u6C34\u5E73\u5C45\u4E2D\u3002" + (plan.projectReady ? "\u9879\u76EE\u91CC\u5DF2\u7ECF\u6709 rpx \u7684\u8F6C\u6362\u914D\u7F6E\uFF0C\u76F4\u63A5\u5199 rpx\u3002" : "rpx \u4E0D\u662F\u6D4F\u89C8\u5668\u539F\u751F\u5355\u4F4D\uFF0C\u8FD9\u4E2A\u9879\u76EE\u8FD8\u6CA1\u6709\u8F6C\u6362\u914D\u7F6E\uFF1A\u5148\u6309 design_workspace \u8FD4\u56DE\u7684 unit.setup \u63A5\u5165\uFF08\u4E00\u4E2A\u628A Nrpx \u6362\u6210 calc(N * var(--rpx)) \u7684 PostCSS \u63D2\u4EF6\uFF0C\u52A0\u4E0A :root \u91CC\u7684 --rpx \u5B9A\u4E49\uFF1B\u684C\u9762\u7AEF\u7531\u5B83\u9650\u5BBD\uFF09\uFF0C\u63A5\u5165\u540E\u5728\u6D4F\u89C8\u5668\u91CC\u786E\u8BA4 " + NARROW_WIDTH + " \u5BBD\u89C6\u53E3\u4E0B\u9875\u9762\u6839\u5143\u7D20\u5BBD " + NARROW_WIDTH + "px\uFF0C\u518D\u5199\u9875\u9762\u3002\u9879\u76EE\u5DF2\u6709\u522B\u7684 rpx \u65B9\u6848\u65F6\u6CBF\u7528\u5B83\uFF0C\u4E0D\u53E6\u88C5\u4E00\u5957\u3002") + "design_review(stage=check) \u4F1A\u62D2\u7EDD rpx \u4EFB\u52A1\u91CC\u7684\u56FA\u5B9A\u50CF\u7D20\u3001\u53EA\u6709\u5BBD\u9AD8\u5C5E\u6027\u7684\u56FE\u7247\u4E0E\u6839\u5B57\u53F7\u7F29\u653E\uFF1Bdesign_review(stage=compare) \u5728\u8BBE\u8BA1\u7A3F\u5BBD\u5EA6\uFF08\u6B64\u65F6 1rpx = 1px\uFF0C\u5B9E\u6D4B\u503C\u76F4\u63A5\u5BF9\u89C4\u683C\u8868\uFF09\u4E4B\u5916\uFF0C\u518D\u7528 " + NARROW_WIDTH + " \u5BBD\u6D4B\u4E00\u8F6E\uFF0C\u6838\u5BF9\u6BCF\u4E2A\u8282\u70B9\u662F\u5426\u7B49\u6BD4\u7F29\u5C0F\u3001\u6709\u6CA1\u6709\u6A2A\u5411\u6EA2\u51FA\u3002"
   ];
 }
-var workspaceInstructions = "\u7528\u6237\u901A\u8FC7 @\u5DE5\u4F5C\u5BA4:design \u6216 @\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4 \u6307\u5B9A\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u3002\u8BBE\u8BA1\u3001\u5B9E\u73B0\u9875\u9762\u3001\u4F18\u5316\u6307\u5B9A\u8282\u70B9\u3001\u8BFB\u53D6 MasterGo\u3001\u751F\u6210\u9879\u76EE\u8BBE\u8BA1\u89C4\u5219\u65F6\uFF0C\u5148\u8C03\u7528 design_workspace\uFF0Ctask \u5206\u522B\u4E3A generate\u3001optimize\u3001read\u3001rules\uFF08\u4EC5\u660E\u786E\u8981\u6C42\u5199\u56DE\u753B\u5E03\u65F6\u4F7F\u7528 sync\uFF09\uFF0Crequest \u4FDD\u7559\u7528\u6237\u9700\u6C42\u3002\u7528\u6237\u53EA\u7ED9\u51FA MasterGo \u94FE\u63A5\uFF08\u53EF\u5E26\u5C11\u91CF\u8BF4\u660E\uFF09\u65F6\uFF0C\u76F4\u63A5\u8C03\u7528 design_workspace(task=generate, request=\u7528\u6237\u539F\u6587)\uFF0C\u4E0D\u8981\u5148\u8FFD\u95EE\u9700\u6C42\uFF1B\u5DE5\u5177\u4F1A\u81EA\u884C\u6309\u533A\u5757\u9884\u8BFB\u8BBE\u8BA1\u7A3F\u5E76\u843D\u76D8\uFF0C\u8FD4\u56DE\u7684 manifest \u5C31\u662F\u7ED3\u6784\u3001\u7D20\u6750\u4E0E\u9884\u89C8\u56FE\u6E05\u5355\uFF0C\u4E4B\u540E\u53EA\u8BFB\u672C\u5730\u6587\u4EF6\uFF0C\u4E0D\u518D\u6574\u9875\u8BFB\u53D6\u753B\u5E03\u3002\u8BE5\u5DE5\u5177\u8FD4\u56DE\u5F53\u524D\u6267\u884C\u4F1A\u8BDD\u7684\u771F\u5B9E\u5DE5\u4F5C\u533A\u548C\u6240\u9700\u89C4\u5219\uFF1B\u6309\u8FD4\u56DE\u8D44\u6599\u7EE7\u7EED\u5728\u5F53\u524D\u4F1A\u8BDD\u64CD\u4F5C\uFF0C\u65E0\u9700\u8BA9\u7528\u6237\u5728\u5DE5\u4F5C\u5BA4\u91CD\u65B0\u9009\u62E9\u76EE\u5F55\u6216\u521B\u5EFA\u4F1A\u8BDD\u3002\u591A\u4E2A\u5DE5\u4F5C\u533A\u72EC\u7ACB\uFF0C\u4E0D\u501F\u7528\u8BBE\u7F6E\u4E2D\u7684\u65E7\u9879\u76EE\u76EE\u5F55\u6216\u5176\u4ED6\u4F1A\u8BDD\u7684 MCP\u3002\u6CA1\u6709\u5DE5\u4F5C\u533A\u65F6\u8BF7\u7528\u6237\u5728 dsh \u5DE5\u4F5C\u533A\u4E2D\u6253\u5F00\u9879\u76EE\u3002\u4EC5\u660E\u786E\u8981\u6C42\u6253\u5F00\u8BBE\u7F6E\u65F6\u4F7F\u7528 studio open\uFF1B@\u6307\u5B9A\u80FD\u529B\u672C\u8EAB\u4E0D\u6253\u5F00\u9762\u677F\u3002\u8BBE\u8BA1\u7A3F\u8BFB\u53D6\u5931\u8D25\u6216\u8D85\u65F6\u65F6\u7981\u6B62\u6839\u636E\u60F3\u8C61\u7EE7\u7EED\u6539\u5199\u9875\u9762\uFF1A\u8D85\u65F6\u5148\u6309\u533A\u5757\u8282\u70B9\u62C6\u5206\u91CD\u8BD5\uFF0C\u4E0D\u6574\u9875\u91CD\u590D\u8BFB\u53D6\uFF1B\u56FE\u6807\u4E0E\u56FE\u7247\u5FC5\u987B\u4E0B\u8F7D\u5E76\u4F7F\u7528\u5BF9\u5E94\u8282\u70B9\u7684\u539F\u59CB\u7D20\u6750\uFF0C\u4E0D\u7528\u9879\u76EE\u56FE\u6807\u5E93\u7684\u76F8\u4F3C\u56FE\u6807\u66FF\u6362\uFF0C\u7981\u6B62\u4ECE\u622A\u56FE\u88C1\u5207\uFF1B\u4F18\u5316\u5DF2\u6709\u8282\u70B9\u65F6\u4F7F\u7528 task=optimize\uFF0C\u5148\u8BFB MCP \u518D\u5BF9\u7167\u5DF2\u6709\u5B9E\u73B0\uFF1B\u641C\u7D22\u3001\u8F6E\u64AD\u3001\u4E0B\u62C9\u7B49\u590D\u6742\u63A7\u4EF6\u4E0D\u80FD\u5168\u90E8\u7528 Button \u52A0 CSS \u5B9E\u73B0\u3002design_workspace \u8FD4\u56DE\u7684 library \u8BF4\u660E\u672C\u6B21\u662F\u5426\u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF1A\u7528\u6237\u8BF4\u300C\u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\u300D\u300C\u4E0D\u7528 Reborn\u300D\u300C\u7EAF\u539F\u751F\u5B9E\u73B0\u300D\uFF0C\u6216\u9879\u76EE\u8BBE\u7F6E\u4E3A\u4E0D\u4F7F\u7528\u65F6\u662F none\uFF08\u7528\u6237\u660E\u786E\u8FD9\u6837\u8981\u6C42\u65F6\u8C03\u7528\u53EF\u4F20 library=none\uFF09\uFF0C\u6B64\u65F6\u6309\u8FD4\u56DE\u7684\u539F\u751F\u5B9E\u73B0\u6307\u5F15\u505A\uFF0C\u4E0D\u8C03\u7528 Reborn MCP\u3001\u4E0D\u5B89\u88C5\u7EC4\u4EF6\uFF1B\u662F reborn \u65F6\u7EC4\u4EF6\u53D6\u503C\u4EE5\u9879\u76EE\u5185\u5DF2\u5B89\u88C5\u6E90\u7801\u4E3A\u51C6\uFF0C\u6837\u5F0F\u53EA\u7ECF props \u4E0E ui \u8C03\u6574\u3002\u8BF7\u6C42\u91CC\u53EF\u4EE5\u7ED9\u540C\u4E00\u6587\u4EF6\u7684\u591A\u6761\u94FE\u63A5\uFF1A\u7B2C\u4E00\u6761\u662F\u9ED8\u8BA4\u6001\uFF0C\u5176\u4F59\u662F\u5176\u4ED6\u72B6\u6001\u2014\u2014\u6574\u9875\u7684\u72B6\u6001\u753B\u677F\uFF08\u5982\u300C\u9996\u9875/\u641C\u7D22\u5C55\u5F00\u300D\u300C\u9996\u9875/\u767B\u5F55\u6001\u300D\uFF09\uFF0C\u4E5F\u53EF\u4EE5\u53EA\u662F\u67D0\u4E2A\u7EC4\u4EF6\u7684\u53E6\u4E00\u4E2A\u53D8\u4F53\u6216\u4E00\u4E2A\u5F39\u5C42\uFF0C\u53EF\u5199\u6210\u300C\u72B6\u6001 \u60AC\u505C\uFF1A<\u94FE\u63A5>\u300D\u6807\u660E\u72B6\u6001\u540D\uFF1B\u5DE5\u4F5C\u5BA4\u9010\u4E2A\u9884\u8BFB\u5E76\u628A\u72B6\u6001\u5DEE\u5F02\u3001\u7A3F\u9762\u91CC\u5DF2\u7ECF\u7ED9\u51FA\u7684\u72B6\u6001\u6837\u5F0F\u8868\u4E0E docs/design/interactions.yaml \u4EA4\u4E92\u89C4\u8303\u4E00\u5E76\u8FD4\u56DE\uFF1B\u7528\u6237\u7528\u300C\u4EA4\u4E92 <\u8282\u70B9>\uFF1A<\u89E6\u53D1> \u2192 <\u54CD\u5E94>\u300D\u8865\u5145\u7684\u4EA4\u4E92\u7531\u5DE5\u4F5C\u5BA4\u5199\u56DE\u89C4\u8303\u6587\u4EF6\u3002\u5B9E\u73B0\u6216\u4F18\u5316\u9875\u9762\u5206\u4E94\u6B65\uFF1A\u4E00\u3001\u786E\u5B9A\u5E03\u5C40\uFF1B\u4E8C\u3001\u786E\u5B9A\u5207\u56FE\uFF1B\u4E09\u3001\u786E\u8BA4\u6846\u67B6\u5199\u6CD5\u4E0E\u57FA\u7840\u5355\u4F4D\uFF08rpx = \u79FB\u52A8\u7AEF\u7A3F\u3001\u968F\u5C4F\u5E55\u7B49\u6BD4\u7F29\u653E\uFF1Bpx = \u684C\u9762\u7A3F\u3001\u539F\u6837\u50CF\u7D20\uFF09\uFF1B\u56DB\u3001\u8FD8\u539F\uFF1B\u4E94\u3001\u6BD4\u5BF9\u5E76\u8C03\u6574\u3002\u524D\u4E09\u6B65\u7531\u5DE5\u4F5C\u5BA4\u8BFB\u7A3F\u540E\u6574\u7406\u6210\u4E00\u9875\u300C\u8FD8\u539F\u65B9\u6848\u300D\uFF1Agenerate / optimize \u7B2C\u4E00\u6B21\u8C03\u7528 design_workspace \u4F1A\u8FD4\u56DE needs=confirm \u548C question\uFF0C\u8FD9\u65F6\u505C\u4E0B\u6765\u628A question \u539F\u6837\u53D1\u7ED9\u7528\u6237\uFF08\u4E0D\u8981\u6539\u5199\u3001\u4E0D\u8981\u66FF\u7528\u6237\u786E\u8BA4\uFF0C\u4E5F\u4E0D\u8981\u5148\u52A8\u624B\u5199\u9875\u9762\uFF09\uFF0C\u7528\u6237\u56DE\u590D\u540E\u518D\u8C03\u7528\u4E00\u6B21 design_workspace\uFF1Arequest \u4FDD\u6301\u539F\u6587\uFF0Cconfirm=true\uFF0C\u7528\u6237\u6539\u4E86\u5355\u4F4D\u5C31\u5E26 unit\uFF0C\u63D0\u4E86\u522B\u7684\u8C03\u6574\u5C31\u628A\u539F\u8BDD\u653E\u8FDB adjustments\uFF1B\u8FD9\u6B21\u8FD4\u56DE\u7684 instructions \u624D\u662F\u8FD8\u539F\u8BF4\u660E\u3002\u7528\u6237\u5728\u9700\u6C42\u91CC\u5199\u4E86\u300C\u5355\u4F4D rpx\u300D\u300C\u4F7F\u7528 px\u300D\u4E4B\u7C7B\u7684\u8BDD\u65F6\uFF0C\u539F\u6587\u7167\u4F20\u7ED9 request \u5373\u53EF\u3002\u8FD8\u539F\u8FC7\u7A0B\u4E2D\u9047\u5230\u7684\u62A5\u9519\uFF08\u6784\u5EFA\u5931\u8D25\u3001\u547D\u4EE4\u51FA\u9519\u3001\u9884\u89C8\u8D77\u4E0D\u6765\uFF09\u7528 design_review(stage=note) \u8BB0\u8FDB\u8FC7\u7A0B\u65E5\u5FD7 docs/design/journal.md\u3002";
+var workspaceInstructions = "\u7528\u6237\u901A\u8FC7 @\u5DE5\u4F5C\u5BA4:design \u6216 @\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4 \u6307\u5B9A\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u3002\u8BBE\u8BA1\u3001\u5B9E\u73B0\u9875\u9762\u3001\u4F18\u5316\u6307\u5B9A\u8282\u70B9\u3001\u8BFB\u53D6 MasterGo\u3001\u751F\u6210\u9879\u76EE\u8BBE\u8BA1\u89C4\u5219\u65F6\uFF0C\u5148\u8C03\u7528 design_workspace\uFF0Ctask \u5206\u522B\u4E3A generate\u3001optimize\u3001read\u3001rules\uFF08\u4EC5\u660E\u786E\u8981\u6C42\u5199\u56DE\u753B\u5E03\u65F6\u4F7F\u7528 sync\uFF09\uFF0Crequest \u4FDD\u7559\u7528\u6237\u9700\u6C42\u3002\u7528\u6237\u53EA\u7ED9\u51FA MasterGo \u94FE\u63A5\uFF08\u53EF\u5E26\u5C11\u91CF\u8BF4\u660E\uFF09\u65F6\uFF0C\u76F4\u63A5\u8C03\u7528 design_workspace(task=generate, request=\u7528\u6237\u539F\u6587)\uFF0C\u4E0D\u8981\u5148\u8FFD\u95EE\u9700\u6C42\uFF1B\u5DE5\u5177\u4F1A\u81EA\u884C\u6309\u533A\u5757\u9884\u8BFB\u8BBE\u8BA1\u7A3F\u5E76\u843D\u76D8\uFF0C\u8FD4\u56DE\u7684 manifest \u5C31\u662F\u7ED3\u6784\u3001\u7D20\u6750\u4E0E\u9884\u89C8\u56FE\u6E05\u5355\uFF0C\u4E4B\u540E\u53EA\u8BFB\u672C\u5730\u6587\u4EF6\uFF0C\u4E0D\u518D\u6574\u9875\u8BFB\u53D6\u753B\u5E03\u3002\u8BE5\u5DE5\u5177\u8FD4\u56DE\u5F53\u524D\u6267\u884C\u4F1A\u8BDD\u7684\u771F\u5B9E\u5DE5\u4F5C\u533A\u548C\u6240\u9700\u89C4\u5219\uFF1B\u6309\u8FD4\u56DE\u8D44\u6599\u7EE7\u7EED\u5728\u5F53\u524D\u4F1A\u8BDD\u64CD\u4F5C\uFF0C\u65E0\u9700\u8BA9\u7528\u6237\u5728\u5DE5\u4F5C\u5BA4\u91CD\u65B0\u9009\u62E9\u76EE\u5F55\u6216\u521B\u5EFA\u4F1A\u8BDD\u3002\u591A\u4E2A\u5DE5\u4F5C\u533A\u72EC\u7ACB\uFF0C\u4E0D\u501F\u7528\u8BBE\u7F6E\u4E2D\u7684\u65E7\u9879\u76EE\u76EE\u5F55\u6216\u5176\u4ED6\u4F1A\u8BDD\u7684 MCP\u3002\u6CA1\u6709\u5DE5\u4F5C\u533A\u65F6\u8BF7\u7528\u6237\u5728 dsh \u5DE5\u4F5C\u533A\u4E2D\u6253\u5F00\u9879\u76EE\u3002\u4EC5\u660E\u786E\u8981\u6C42\u6253\u5F00\u8BBE\u7F6E\u65F6\u4F7F\u7528 studio open\uFF1B@\u6307\u5B9A\u80FD\u529B\u672C\u8EAB\u4E0D\u6253\u5F00\u9762\u677F\u3002\u8BBE\u8BA1\u7A3F\u8BFB\u53D6\u5931\u8D25\u6216\u8D85\u65F6\u65F6\u7981\u6B62\u6839\u636E\u60F3\u8C61\u7EE7\u7EED\u6539\u5199\u9875\u9762\uFF1A\u8D85\u65F6\u5148\u6309\u533A\u5757\u8282\u70B9\u62C6\u5206\u91CD\u8BD5\uFF0C\u4E0D\u6574\u9875\u91CD\u590D\u8BFB\u53D6\uFF1B\u56FE\u6807\u4E0E\u56FE\u7247\u5FC5\u987B\u4E0B\u8F7D\u5E76\u4F7F\u7528\u5BF9\u5E94\u8282\u70B9\u7684\u539F\u59CB\u7D20\u6750\uFF0C\u4E0D\u7528\u9879\u76EE\u56FE\u6807\u5E93\u7684\u76F8\u4F3C\u56FE\u6807\u66FF\u6362\uFF0C\u7981\u6B62\u4ECE\u622A\u56FE\u88C1\u5207\uFF1B\u4F18\u5316\u5DF2\u6709\u8282\u70B9\u65F6\u4F7F\u7528 task=optimize\uFF0C\u5148\u8BFB MCP \u518D\u5BF9\u7167\u5DF2\u6709\u5B9E\u73B0\uFF1B\u641C\u7D22\u3001\u8F6E\u64AD\u3001\u4E0B\u62C9\u7B49\u590D\u6742\u63A7\u4EF6\u4E0D\u80FD\u5168\u90E8\u7528 Button \u52A0 CSS \u5B9E\u73B0\u3002design_workspace \u8FD4\u56DE\u7684 library \u8BF4\u660E\u672C\u6B21\u662F\u5426\u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF1A\u7528\u6237\u8BF4\u300C\u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\u300D\u300C\u4E0D\u7528 Reborn\u300D\u300C\u7EAF\u539F\u751F\u5B9E\u73B0\u300D\uFF0C\u6216\u9879\u76EE\u8BBE\u7F6E\u4E3A\u4E0D\u4F7F\u7528\u65F6\u662F none\uFF08\u7528\u6237\u660E\u786E\u8FD9\u6837\u8981\u6C42\u65F6\u8C03\u7528\u53EF\u4F20 library=none\uFF09\uFF0C\u6B64\u65F6\u6309\u8FD4\u56DE\u7684\u539F\u751F\u5B9E\u73B0\u6307\u5F15\u505A\uFF0C\u4E0D\u8C03\u7528 Reborn MCP\u3001\u4E0D\u5B89\u88C5\u7EC4\u4EF6\uFF1B\u662F reborn \u65F6\u7EC4\u4EF6\u53D6\u503C\u4EE5\u9879\u76EE\u5185\u5DF2\u5B89\u88C5\u6E90\u7801\u4E3A\u51C6\uFF0C\u6837\u5F0F\u53EA\u7ECF props \u4E0E ui \u8C03\u6574\u3002\u8BF7\u6C42\u91CC\u53EF\u4EE5\u7ED9\u540C\u4E00\u6587\u4EF6\u7684\u591A\u6761\u94FE\u63A5\uFF1A\u7B2C\u4E00\u6761\u662F\u9ED8\u8BA4\u6001\uFF0C\u5176\u4F59\u662F\u5176\u4ED6\u72B6\u6001\u2014\u2014\u6574\u9875\u7684\u72B6\u6001\u753B\u677F\uFF08\u5982\u300C\u9996\u9875/\u641C\u7D22\u5C55\u5F00\u300D\u300C\u9996\u9875/\u767B\u5F55\u6001\u300D\uFF09\uFF0C\u4E5F\u53EF\u4EE5\u53EA\u662F\u67D0\u4E2A\u7EC4\u4EF6\u7684\u53E6\u4E00\u4E2A\u53D8\u4F53\u6216\u4E00\u4E2A\u5F39\u5C42\uFF0C\u53EF\u5199\u6210\u300C\u72B6\u6001 \u60AC\u505C\uFF1A<\u94FE\u63A5>\u300D\u6807\u660E\u72B6\u6001\u540D\uFF1B\u5DE5\u4F5C\u5BA4\u9010\u4E2A\u9884\u8BFB\u5E76\u628A\u72B6\u6001\u5DEE\u5F02\u3001\u7A3F\u9762\u91CC\u5DF2\u7ECF\u7ED9\u51FA\u7684\u72B6\u6001\u6837\u5F0F\u8868\u4E0E docs/design/interactions.yaml \u4EA4\u4E92\u89C4\u8303\u4E00\u5E76\u8FD4\u56DE\uFF1B\u7528\u6237\u7528\u300C\u4EA4\u4E92 <\u8282\u70B9>\uFF1A<\u89E6\u53D1> \u2192 <\u54CD\u5E94>\u300D\u8865\u5145\u7684\u4EA4\u4E92\u7531\u5DE5\u4F5C\u5BA4\u5199\u56DE\u89C4\u8303\u6587\u4EF6\u3002\u5B9E\u73B0\u6216\u4F18\u5316\u9875\u9762\u5206\u4E94\u6B65\uFF1A\u4E00\u3001\u786E\u5B9A\u5E03\u5C40\uFF1B\u4E8C\u3001\u786E\u5B9A\u5207\u56FE\uFF1B\u4E09\u3001\u786E\u8BA4\u6846\u67B6\u5199\u6CD5\u4E0E\u57FA\u7840\u5355\u4F4D\uFF08rpx = \u79FB\u52A8\u7AEF\u7A3F\u3001\u968F\u5C4F\u5E55\u7B49\u6BD4\u7F29\u653E\uFF1Bpx = \u684C\u9762\u7A3F\u3001\u539F\u6837\u50CF\u7D20\uFF09\uFF1B\u56DB\u3001\u8FD8\u539F\uFF1B\u4E94\u3001\u6BD4\u5BF9\u5E76\u8C03\u6574\u3002\u524D\u4E09\u6B65\u7531\u5DE5\u4F5C\u5BA4\u8BFB\u7A3F\u540E\u6574\u7406\u6210\u4E00\u9875\u300C\u8FD8\u539F\u65B9\u6848\u300D\uFF1Agenerate / optimize \u7B2C\u4E00\u6B21\u8C03\u7528 design_workspace \u4F1A\u8FD4\u56DE needs=confirm \u548C question\uFF0C\u8FD9\u65F6\u505C\u4E0B\u6765\u628A question \u539F\u6837\u53D1\u7ED9\u7528\u6237\uFF08\u4E0D\u8981\u6539\u5199\u3001\u4E0D\u8981\u66FF\u7528\u6237\u786E\u8BA4\uFF0C\u4E5F\u4E0D\u8981\u5148\u52A8\u624B\u5199\u9875\u9762\uFF09\uFF0C\u7528\u6237\u56DE\u590D\u540E\u518D\u8C03\u7528\u4E00\u6B21 design_workspace\uFF1Arequest \u4FDD\u6301\u539F\u6587\uFF0Cconfirm=true\uFF0C\u7528\u6237\u6539\u4E86\u5355\u4F4D\u5C31\u5E26 unit\uFF0C\u6539\u4E86\u6280\u672F\u6808\u5C31\u5E26 stack\uFF08vue-tailwind\u3001vue-css\u3001uniapp-css\u3001react-tailwind\u3001react-css\u3001html-tailwind\u3001html-css \u4E4B\u4E00\uFF09\uFF0C\u63D0\u4E86\u522B\u7684\u8C03\u6574\u5C31\u628A\u539F\u8BDD\u653E\u8FDB adjustments\uFF1B\u8FD9\u6B21\u8FD4\u56DE\u7684 instructions \u624D\u662F\u8FD8\u539F\u8BF4\u660E\u3002\u7528\u6237\u5728\u9700\u6C42\u91CC\u5199\u4E86\u300C\u5355\u4F4D rpx\u300D\u300C\u4F7F\u7528 px\u300D\u4E4B\u7C7B\u7684\u8BDD\u65F6\uFF0C\u539F\u6587\u7167\u4F20\u7ED9 request \u5373\u53EF\u3002\u8FD8\u539F\u8FC7\u7A0B\u4E2D\u9047\u5230\u7684\u62A5\u9519\uFF08\u6784\u5EFA\u5931\u8D25\u3001\u547D\u4EE4\u51FA\u9519\u3001\u9884\u89C8\u8D77\u4E0D\u6765\uFF09\u7528 design_review(stage=note) \u8BB0\u8FDB\u8FC7\u7A0B\u65E5\u5FD7 docs/design/journal.md\u3002";
 function designPrompt(project, workspace, request2, kind = "generate", source, mastergoTools2 = [], imageInput = "unknown", manifest, mapping, interactions, extras = {}) {
   const plain = extras.library === "none";
   if (kind === "rules" && plain) return [
@@ -11544,7 +12132,7 @@ function designPrompt(project, workspace, request2, kind = "generate", source, m
     "\u5148\u9605\u8BFB\u5DF2\u6709 docs/design-rules.md\uFF0C\u518D\u5B9A\u5411\u66F4\u65B0\uFF0C\u4FDD\u7559\u4EBA\u5DE5\u7EA6\u675F\u3002\u4EC5\u5728\u6839 AGENTS.md \u8865\u5145\u4E00\u6B21\u7B80\u77ED\u89C4\u5219\u6587\u4EF6\u5F15\u7528\uFF0C\u4FDD\u7559\u5176\u4ED6\u5185\u5BB9\uFF1B\u5982\u679C\u6CA1\u6709 AGENTS.md\uFF0C\u53EA\u65B0\u589E\u6B64\u5F15\u7528\u3002\u62A5\u544A\u5199\u5165\u6587\u4EF6\u3001\u8BC1\u636E\u4E0E\u5F85\u786E\u8BA4\u9879\uFF0C\u4E0D\u58F0\u79F0\u9884\u89C8\u6216\u4E1A\u52A1\u68C0\u67E5\u5DF2\u6267\u884C\u3002",
     "\n\u9879\u76EE\u914D\u7F6E\uFF08\u6570\u636E\uFF09\uFF1A\n" + JSON.stringify(project, null, 2)
   ].join("\n");
-  if (project.platform !== "web" || project.framework === "\u672A\u77E5") throw new Error("\u9996\u7248\u53EA\u652F\u6301 Vue / Nuxt Web \u9879\u76EE");
+  if (project.platform !== "web" && !plain || project.framework === "\u672A\u77E5") throw new Error(project.platform !== "web" ? "uni-app \u9879\u76EE\u53EA\u652F\u6301\u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\u7684\u8FD8\u539F\uFF08Reborn \u662F Web \u7AEF\u7684\u7EC4\u4EF6\u5E93\uFF09" : "\u53EA\u652F\u6301 Vue / Nuxt / React \u4E0E uni-app \u9879\u76EE");
   if (!request2.trim()) throw new Error("\u8BF7\u586B\u5199\u9875\u9762\u9700\u6C42\u6216\u8BBE\u8BA1\u8282\u70B9");
   const reading = manifest ? [
     "\u3010\u8BBE\u8BA1\u7A3F\u5DF2\u9884\u8BFB\u3011\u5DE5\u4F5C\u5BA4\u5DF2\u6309\u533A\u5757\u8BFB\u53D6\u8BBE\u8BA1\u7A3F\u5E76\u843D\u76D8\uFF1A\u6E05\u5355 docs/design/mastergo-manifest.json \u8BB0\u5F55\u6BCF\u4E2A\u533A\u5757\u7684\u8282\u70B9 ID\u3001\u540D\u79F0\u3001\u5C3A\u5BF8\u3001\u5BFC\u51FA HTML\u3001\u9884\u89C8\u56FE\u8DEF\u5F84\u3001\u7D20\u6750\u50CF\u7D20\u5C3A\u5BF8\u4E0E\u88C1\u5207\u6807\u8BB0\uFF0C\u4EE5\u53CA\u533A\u5757\u5185\u7684\u7EC4\u4EF6\u5B9E\u4F8B\uFF08components\uFF1A\u8282\u70B9 ID\u3001\u5B9E\u4F8B\u540D\u3001\u5C3A\u5BF8\u3001\u4F4D\u7F6E\u4E0E MasterGo \u5C5E\u6027\u503C" + (plain ? "\uFF0C\u7528\u6765\u5224\u65AD\u54EA\u4E9B\u8282\u70B9\u662F\u540C\u4E00\u4E2A\u7EC4\u4EF6\u3001\u5404\u81EA\u5904\u5728\u4EC0\u4E48\u72B6\u6001" : "\uFF1B\u6458\u8981\u91CC\u7684 mapping \u662F\u5B9E\u4F8B\u540D\u4E0E docs/design/component-map.json \u7684\u5339\u914D\u7ED3\u679C\uFF0C\u5F85\u6620\u5C04\u5B9E\u4F8B\u5DF2\u5199\u8FDB\u5B9E\u73B0\u6E05\u5355\u300C\u5F85\u6620\u5C04\u7EC4\u4EF6\u300D") + "\uFF09\uFF0C\u5BFC\u51FA\u76EE\u5F55 .mastergo/export/<\u5E8F\u53F7-\u540D\u79F0-\u8282\u70B9ID>/\uFF08asset/icons\u3001asset/images \u4E3A\u539F\u59CB\u7D20\u6750\uFF09\uFF0C\u5B9E\u73B0\u6E05\u5355\u9AA8\u67B6\u5728 docs/design/implementation-checklist.md\u3002\u7ED3\u6784\u3001\u5C3A\u5BF8\u3001\u6587\u6848\u3001\u989C\u8272\u4E0E\u7D20\u6750\u53EA\u4ECE\u8FD9\u4E9B\u672C\u5730\u6587\u4EF6\u8BFB\u53D6\uFF1B\u4E0D\u8981\u518D\u8C03\u7528 get_selection_node\u3001get_screenshot\u3001get_variables \u8BFB\u53D6\u6574\u9875\u6216\u5F53\u524D\u9009\u533A\u3002manifest.pending \u975E\u7A7A\u6216\u6709\u533A\u5757 status \u4E0D\u662F ok \u65F6\uFF0C\u4E0D\u8981\u81EA\u5DF1\u8C03\u7528 get_frontend_code \u8865\u8BFB\uFF08\u81EA\u5DF1\u5BFC\u51FA\u7684\u533A\u5757\u6CA1\u6709\u89C4\u683C\u8868\u4E0E\u9884\u89C8\u56FE\uFF0C\u5BA1\u8BA1\u8986\u76D6\u4E0D\u5230\uFF09\uFF1A\u5728\u9700\u6C42\u91CC\u5199\u300C\u91CD\u65B0\u8BFB\u53D6\u300D\u518D\u8C03\u7528 design_workspace\uFF0C\u7531\u5DE5\u4F5C\u5BA4\u91CD\u65B0\u9884\u8BFB\uFF1B\u53EA\u6709\u5DE5\u4F5C\u5BA4\u4E24\u6B21\u90FD\u8BFB\u4E0D\u5230\u7684\u8282\u70B9\u624D\u5141\u8BB8\u4E00\u6B21\u4E00\u4E2A\u5730\u8C03\u7528 get_frontend_code\uFF08targetNodeIds=[\u8282\u70B9ID]\uFF0CfrontendFramework=html\uFF0CwriteToFile=true\uFF0CoutDir=.mastergo/export/<\u5E8F\u53F7-\u540D\u79F0-\u8282\u70B9ID>\uFF09\uFF0C\u5E76\u5728\u5B9E\u73B0\u6E05\u5355\u6CE8\u660E\u8BE5\u533A\u5757\u672A\u7ECF\u5BA1\u8BA1\u3002\u9884\u89C8\u56FE\u5DF2\u5C3D\u91CF\u590D\u5236\u4E3A\u533A\u5757\u76EE\u5F55\u4E0B\u7684 preview.png\uFF08\u5426\u5219 screenshot \u4E3A MasterGo \u5DE5\u4F5C\u533A\u8DEF\u5F84\uFF09\uFF0C\u5B83\u4EEC\u53EA\u662F\u6587\u4EF6\u8DEF\u5F84\uFF0C\u4E0D\u4F1A\u8FDB\u5165\u4F1A\u8BDD\uFF1B\u8BFB\u4E0D\u5230\u65F6\u89C6\u89C9\u9A8C\u6536\u8BB0\u4E3A\u5F85\u5B8C\u6210\u3002design_review(stage=plan) \u7684 assets.exported \u76F4\u63A5\u586B manifest \u91CC\u7684\u7D20\u6750\u8DEF\u5F84\uFF0C\u88C1\u5207\u7D20\u6750\u4E5F\u8981\u767B\u8BB0\uFF1Bplan \u8FD4\u56DE\u7684 warnings \u5217\u51FA\u672A\u767B\u8BB0\u6620\u5C04\u7684\u533A\u5757\uFF0C\u7EAF\u5E03\u5C40\u533A\u5757\u5728\u5B9E\u73B0\u6E05\u5355\u91CC\u8BF4\u660E\u5373\u53EF\u3002\u6BCF\u4E2A\u533A\u5757\u7684 spec \u662F\u8282\u70B9\u89C4\u683C\u8868\uFF08\u8282\u70B9 ID\u3001\u6587\u5B57\u3001\u5BBD\u9AD8\u3001left/top\u3001\u5B57\u53F7\u3001\u884C\u9AD8\u3001\u5B57\u91CD\u3001\u5B57\u4F53\u3001\u989C\u8272\u3001\u80CC\u666F\u3001\u5706\u89D2\u3001\u63CF\u8FB9\uFF0C\u4EE5\u53CA sizing \u5BBD\u9AD8\u53D6\u503C\u65B9\u5F0F\u3001padding \u5185\u8FB9\u8DDD\u3001gap \u5B50\u9879\u95F4\u8DDD\u3001bitmap \u4F4D\u56FE\u7C7B\u578B\u3001opacity \u4E0D\u900F\u660E\u5EA6\u3001shadow \u9634\u5F71\u5404\u5C42\u3001gradient \u6E10\u53D8\u65B9\u5411\u4E0E\u989C\u8272\u8282\u70B9\u3001truncate \u6587\u5B57\u622A\u65AD\u884C\u6570\u3001parent \u7236\u8282\u70B9\uFF09\uFF0C\u5B9E\u73B0\u65F6\u6309\u5B83\u53D6\u503C\uFF0Cdesign_review(stage=compare) \u6309\u5B83\u9010\u9879\u5B9E\u6D4B\u6BD4\u5BF9\uFF1A\u5B57\u53F7\u3001\u884C\u9AD8\u3001\u5B57\u91CD\u3001\u989C\u8272\u9010\u5B57\u7CBE\u786E\uFF0C\u56FE\u6807\u4E0E\u6587\u5B57\u7684\u8DDD\u79BB\u6309 gap \u4E0E\u5750\u6807\u6838\u5BF9\uFF0C\u9634\u5F71\u3001\u6E10\u53D8\u3001\u4E0D\u900F\u660E\u5EA6\u4E0E\u6587\u5B57\u622A\u65AD\u540C\u6837\u4F1A\u6BD4\uFF0C\u4E0D\u8981\u56E0\u4E3A\u5B83\u4EEC\u4E0D\u8D77\u773C\u5C31\u7701\u7565\u6216\u7528\u8FD1\u4F3C\u503C\u3002\u533A\u5757\u5BBD\u5EA6\u4EE5 manifest.blocks[].width \u4E0E spec \u4E3A\u51C6\uFF1A\u5BFC\u51FA HTML \u7684\u533A\u5757\u6839\u8282\u70B9\u5E38\u5199 align-self: stretch \u800C\u4E0D\u5199\u5BBD\u5EA6\uFF0C\u5355\u72EC\u6253\u5F00\u6216\u6E32\u67D3\u65F6\u4F1A\u88AB\u6491\u5230\u89C6\u53E3\u5BBD\uFF08\u5982 1920\uFF09\uFF0C\u90A3\u4E0D\u662F\u8BBE\u8BA1\u5BBD\u5EA6\uFF1B\u533A\u5757\u843D\u5728\u54EA\u4E00\u5217\uFF08\u4F8B\u5982 1440 \u5185\u5BB9\u680F\uFF09\u770B\u7236\u5BB9\u5668\uFF0C\u4E0D\u8981\u628A\u8FD9\u7C7B\u533A\u5757\u505A\u6210\u901A\u680F\u3002\u6E05\u5355\u7531\u5DE5\u4F5C\u5BA4\u5199\u51FA\u5E76\u5728\u9879\u76EE\u5916\u8BB0\u5F55\u4E86\u51ED\u636E\uFF0C\u4E0D\u5F97\u7F16\u5199\u3001\u4EFF\u5199\u6216\u4FEE\u6539 docs/design/mastergo-manifest.json\uFF0C\u5BA1\u8BA1\u4F1A\u62D2\u7EDD\u4E0D\u662F\u5DE5\u4F5C\u5BA4\u5199\u51FA\u7684\u6E05\u5355\u3002",
@@ -11671,7 +12259,10 @@ function describeOutcome(stage, result) {
 
 // studios/design/src/restorePrompt.ts
 function restorePrompt(input) {
-  const { brief: brief2 } = input, skeleton = brief2.layout.skeleton;
+  const { brief: brief2 } = input, skeleton = brief2.layout.skeleton, stack = brief2.conventions.stack;
+  const kind = stack?.framework ?? "vue", sheet = stack?.styles === "css";
+  const followUp = kind === "html" ? "\u8FD9\u662F\u4E00\u4EFD\u72EC\u7ACB\u7684 HTML \u9875\u9762\uFF0C\u4E0D\u62C6\u7EC4\u4EF6\uFF1A\u5728\u8FD9\u4EFD\u6587\u4EF6\u4E0A\u628A\u53EF\u70B9\u51FB\u7684\u5143\u7D20\u6362\u6210 button / a\uFF0C\u4EA4\u4E92\u7528\u9875\u9762\u91CC\u7684 <script> \u8865\u4E0A\uFF1B\u91CD\u590D\u7684\u7ED3\u6784\u4FDD\u6301\u539F\u6837\uFF08\u6BCF\u4E00\u9879\u4ECD\u5E26\u5404\u81EA\u7684 data-design\uFF09\u3002" : kind === "react" ? "\u6309\u300C" + brief2.conventions.components + "\u300D\u62C6\u7EC4\u4EF6\uFF08\u628A\u5BF9\u5E94\u7684\u90A3\u6BB5 JSX \u539F\u6837\u642C\u8FDB\u7EC4\u4EF6\uFF0CclassName \u4E0E data-design \u4E0D\u52A8" + (sheet ? "\uFF0C\u7528\u5230\u7684\u6837\u5F0F\u89C4\u5219\u4E00\u8D77\u642C\u8FDB\u7EC4\u4EF6\u81EA\u5DF1\u7684 .module.css" : "") + "\uFF09\uFF1B\u91CD\u590D\u7684\u7ED3\u6784\u6539\u6210\u6570\u7EC4 map \u6E32\u67D3\uFF08\u6BCF\u4E00\u9879\u5E26 key\uFF0C\u4ECD\u5E26\u5404\u81EA\u7684 data-design\uFF09\uFF1B\u53EF\u70B9\u51FB\u7684\u5143\u7D20\u6362\u6210 button / a \u5E76\u8865\u4EA4\u4E92\u3002\u8DEF\u7531\u767B\u8BB0\u7167\u9879\u76EE\u7684\u505A\u6CD5\u8865\u4E0A\u3002" : "\u6309\u300C" + brief2.conventions.components + "\u300D\u62C6\u7EC4\u4EF6\uFF08\u628A\u5BF9\u5E94\u7684\u90A3\u6BB5\u6A21\u677F\u539F\u6837\u642C\u8FDB\u7EC4\u4EF6\uFF0Cclass \u4E0E data-design \u4E0D\u52A8" + (sheet ? "\uFF0C\u7528\u5230\u7684\u6837\u5F0F\u89C4\u5219\u4E00\u8D77\u642C\u8FDB\u7EC4\u4EF6\u7684 <style scoped>" : "") + "\uFF09\uFF1B\u91CD\u590D\u7684\u7ED3\u6784\u6539\u6210 v-for \u63A5\u6570\u636E\uFF08\u6BCF\u4E00\u9879\u4ECD\u5E26\u5404\u81EA\u7684 data-design\uFF09\uFF1B" + (kind === "uniapp" ? "\u53EF\u70B9\u51FB\u7684\u5143\u7D20\u7528 button \u7EC4\u4EF6\u6216\u7ED9 view \u52A0 @tap\uFF0C\u9875\u9762\u8DF3\u8F6C\u7528 navigator \u6216 uni.navigateTo\uFF1B\u6807\u7B7E\u4FDD\u6301 view / text / image\uFF0C\u4E0D\u8981\u6362\u56DE div / span / img\u3002\u9875\u9762\u5728 pages.json \u91CC\u767B\u8BB0\u3002" : "\u53EF\u70B9\u51FB\u7684\u5143\u7D20\u6362\u6210 button / a \u5E76\u8865\u4EA4\u4E92\u3002\u8DEF\u7531\u767B\u8BB0\uFF08\u5982 uni-app \u7684 pages.json\uFF09\u7167\u9879\u76EE\u7684\u505A\u6CD5\u8865\u4E0A\u3002");
+  const extension = stack?.extension ?? ".vue";
   const lines = [
     "\u7528\u6237\u5DF2\u7ECF\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\uFF0C\u73B0\u5728\u5F00\u59CB\u8FD8\u539F\u3002\u53EA\u6309\u4E0B\u9762\u8FD9\u4E00\u9875\u505A\uFF0C\u4E0D\u8981\u518D\u53BB\u8BFB\u522B\u7684\u8BBE\u8BA1\u6570\u636E\u3002",
     "",
@@ -11683,16 +12274,17 @@ function restorePrompt(input) {
   const source = "\u5B83\u662F\u8FD9\u5F20\u8BBE\u8BA1\u7A3F\u7ED3\u6784\u4E0E\u6837\u5F0F\u7684\u552F\u4E00\u6765\u6E90\u2014\u2014\u4E0D\u8981\u53BB\u8BFB\u6216\u8F6C\u5199 .mastergo/export \u4E0B\u7684\u5BFC\u51FA HTML\uFF0C\u4E5F\u4E0D\u8981\u6309 docs/design/mastergo-manifest.json \u91CC\u7684\u89C4\u683C\u8868\u91CD\u6392\u7ED3\u6784\uFF08\u90A3\u4EFD\u53EA\u7ED9\u6BD4\u5BF9\u7528\uFF09\u3002";
   const filled = "\u6392\u5E03\u3001\u95F4\u8DDD\u3001\u5185\u8FB9\u8DDD\u3001\u5C3A\u5BF8\u7B56\u7565\u3001\u6587\u5B57\u5185\u5BB9\u4E0E\u5B57\u53F7\u989C\u8272\u3001\u5E95\u8272\u5706\u89D2\u63CF\u8FB9\u90FD\u5DF2\u7ECF\u5199\u597D\uFF0C\u6BCF\u4E2A\u8BBE\u8BA1\u8282\u70B9\u5E26 data-design";
   if (input.hasSkeleton && skeleton) lines.push(
-    input.page?.written ? "1. \u9875\u9762\u5DF2\u7ECF\u7531\u5DE5\u4F5C\u5BA4\u5199\u597D\uFF1A" + input.page.path + "\uFF08\u7167\u9875\u9762\u9AA8\u67B6 " + skeleton + " \u539F\u6837\u751F\u6210\uFF09\u3002" + filled + "\u3002\u4E0D\u8981\u91CD\u5199\u8FD9\u4EFD\u6587\u4EF6\uFF0C\u4E5F\u4E0D\u8981\u7167\u7740\u5B83\u53E6\u6572\u4E00\u4EFD\u2014\u2014\u5148\u539F\u6837\u8DD1\u7B2C\u4E00\u8F6E\u6BD4\u5BF9\uFF08\u7B2C\u4E94\u6B65\uFF09\uFF0C\u518D\u5728\u8FD9\u4EFD\u6587\u4EF6\u4E0A\u505A\u4E09\u4EF6\u4E8B\uFF1A\u6309\u300C" + brief2.conventions.components + "\u300D\u62C6\u7EC4\u4EF6\uFF08\u628A\u5BF9\u5E94\u7684\u90A3\u6BB5\u6A21\u677F\u539F\u6837\u642C\u8FDB\u7EC4\u4EF6\uFF0Cclass \u4E0E data-design \u4E0D\u52A8\uFF09\uFF1B\u91CD\u590D\u7684\u7ED3\u6784\u6539\u6210 v-for \u63A5\u6570\u636E\uFF08\u6BCF\u4E00\u9879\u4ECD\u5E26\u5404\u81EA\u7684 data-design\uFF09\uFF1B\u53EF\u70B9\u51FB\u7684\u5143\u7D20\u6362\u6210 button / a \u5E76\u8865\u4EA4\u4E92\u3002\u8DEF\u7531\u767B\u8BB0\uFF08\u5982 uni-app \u7684 pages.json\uFF09\u7167\u9879\u76EE\u7684\u505A\u6CD5\u8865\u4E0A\u3002" + source : "1. " + (input.page?.reason === "exists" ? input.page.path + " \u5DF2\u7ECF\u5B58\u5728\uFF0C\u5DE5\u4F5C\u5BA4\u6CA1\u6709\u8986\u76D6\u5B83\uFF1A\u662F\u4FEE\u6539\u5DF2\u6709\u9875\u9762\uFF0C\u5C31\u5BF9\u7167\u9875\u9762\u9AA8\u67B6\u6539\uFF1B\u8981\u6574\u9875\u91CD\u505A\uFF0C\u5148\u95EE\u7528\u6237\u80FD\u4E0D\u80FD\u8986\u76D6\uFF0C\u540C\u610F\u540E\u7528\u590D\u5236\u547D\u4EE4\u628A\u9AA8\u67B6\u6574\u4EFD\u62F7\u8FC7\u53BB\u3002" : input.page?.reason === "invalid" ? "\u7ED9\u7684\u9875\u9762\u8DEF\u5F84 " + input.page.path + " \u4E0D\u5728\u9879\u76EE\u91CC\u6216\u4E0D\u662F .vue \u6587\u4EF6\uFF0C\u5DE5\u4F5C\u5BA4\u6CA1\u6709\u5199\u9875\u9762\uFF1A\u7528\u590D\u5236\u547D\u4EE4\u628A\u9AA8\u67B6\u6574\u4EFD\u62F7\u6210\u9875\u9762\u6587\u4EF6\u3002" : "") + "\u8D77\u70B9\u662F\u9875\u9762\u9AA8\u67B6 " + skeleton + "\uFF08\u5DE5\u4F5C\u5BA4\u7167\u5E03\u5C40\u65B9\u6848\u751F\u6210\u7684 Vue \u6A21\u677F\uFF09\uFF1A" + filled + "\u3002\u628A\u5B83\u62F7\u6210\u9875\u9762\uFF0C\u6309\u300C" + brief2.conventions.components + "\u300D\u62C6\u5F00\u2014\u2014\u5148\u7528\u590D\u5236\u547D\u4EE4\u628A\u9AA8\u67B6\u6574\u4EFD\u62F7\u6210\u9875\u9762\u6587\u4EF6\u8DD1\u901A\u7B2C\u4E00\u8F6E\u6BD4\u5BF9\uFF0C\u518D\u5F80\u7EC4\u4EF6\u91CC\u642C\uFF0C\u4E0D\u8981\u7167\u7740\u91CD\u65B0\u6572\u4E00\u904D\u3002" + source,
-    "2. \u4FDD\u6301\u9AA8\u67B6\u7684\u6392\u5E03\u65B9\u5F0F\uFF1Aflex / grid / \u6587\u6863\u6D41\u7684\u5730\u65B9\u4E0D\u8981\u6539\u6210 absolute\uFF1B\u9AA8\u67B6\u91CC\u6CA1\u5199\u5BBD\u5EA6\u3001\u9AD8\u5EA6\u7684\u5143\u7D20\u4E0D\u8981\u8865\uFF08\u6587\u5B57\u4E0D\u5199\u5BBD\u9AD8\uFF0C\u968F\u5185\u5BB9\u7684\u5BB9\u5668\u4E0D\u5199\u9AD8\u5EA6\uFF09\u3002\u9AA8\u67B6\u91CC\u4ECD\u662F absolute \u7684\uFF0C\u662F\u88C5\u9970\u56FE\u5C42\u3001\u8D34\u8FB9\u7684\u60AC\u6D6E\u4EF6\u548C\u771F\u6B63\u53E0\u5728\u4E00\u8D77\u7684\u56FE\u5F62\uFF0C\u7167\u539F\u6837\u4FDD\u7559\u3002\u9875\u9762\u6700\u5916\u5C42\u5143\u7D20\u4E0A\u7684 overflow-hidden\uFF08\u88C1\u6389\u4F38\u51FA\u753B\u677F\u7684\u88C5\u9970\u56FE\u5C42\uFF0C\u53BB\u6389\u5B83\u9875\u9762\u4F1A\u6A2A\u5411\u6EDA\u52A8\uFF09\u4E0E font-family\uFF08\u7A3F\u9762\u7684\u5B57\u4F53\uFF0C\u91CC\u9762\u7684\u6587\u5B57\u9760\u7EE7\u627F\uFF09\u62C6\u7EC4\u4EF6\u65F6\u7559\u5728\u6700\u5916\u5C42\uFF1B\u5143\u7D20\u4E0A\u7684 flex-1\u3001rotate \u4E0E mix-blend \u4E5F\u7167\u539F\u6837\u4FDD\u7559\u3002" + (input.backdrops ? "\u6709 " + input.backdrops + " \u5904\u57AB\u5728\u5185\u5BB9\u4E0B\u9762\u7684\u88C5\u9970\u56FE\u5C42\uFF0C\u5DE5\u4F5C\u5BA4\u5DF2\u7ECF\u5404\u5408\u6210\u4E86\u4E00\u5F20\u56FE\uFF08\u5199\u5728\u5BB9\u5668\u7684 background \u91CC\uFF0C\u6216\u4E00\u5F20\u540D\u4E3A\u300C\u88C5\u9970\u5408\u6210\u56FE\u300D\u7684 img\uFF09\uFF1A\u7167\u539F\u6837\u4FDD\u7559\uFF0C\u4E0D\u8981\u62C6\u56DE\u4E00\u5C42\u5C42\u7684\u5B9A\u4F4D\u5143\u7D20\u3002" : "")
+    input.page?.written ? "1. \u9875\u9762\u5DF2\u7ECF\u7531\u5DE5\u4F5C\u5BA4\u5199\u597D\uFF1A" + input.page.path + "\uFF08\u7167\u9875\u9762\u9AA8\u67B6 " + skeleton + " \u539F\u6837\u751F\u6210\uFF09\u3002" + filled + "\u3002\u4E0D\u8981\u91CD\u5199\u8FD9\u4EFD\u6587\u4EF6\uFF0C\u4E5F\u4E0D\u8981\u7167\u7740\u5B83\u53E6\u6572\u4E00\u4EFD\u2014\u2014\u5148\u539F\u6837\u8DD1\u7B2C\u4E00\u8F6E\u6BD4\u5BF9\uFF08\u7B2C\u4E94\u6B65\uFF09\uFF0C\u518D\u5728\u8FD9\u4EFD\u6587\u4EF6\u4E0A" + (kind === "html" ? "\u7EE7\u7EED\uFF1A" : "\u505A\u4E09\u4EF6\u4E8B\uFF1A") + followUp + (input.page.styles ? "\u6837\u5F0F\u8868\u5728 " + input.page.styles + "\uFF08\u548C\u9875\u9762\u4E00\u8D77\u5199\u597D\u4E86\uFF09\u3002" : "") + source : "1. " + (input.page?.reason === "exists" ? input.page.path + " \u5DF2\u7ECF\u5B58\u5728\uFF0C\u5DE5\u4F5C\u5BA4\u6CA1\u6709\u8986\u76D6\u5B83\uFF1A\u662F\u4FEE\u6539\u5DF2\u6709\u9875\u9762\uFF0C\u5C31\u5BF9\u7167\u9875\u9762\u9AA8\u67B6\u6539\uFF1B\u8981\u6574\u9875\u91CD\u505A\uFF0C\u5148\u95EE\u7528\u6237\u80FD\u4E0D\u80FD\u8986\u76D6\uFF0C\u540C\u610F\u540E\u7528\u590D\u5236\u547D\u4EE4\u628A\u9AA8\u67B6\u6574\u4EFD\u62F7\u8FC7\u53BB\u3002" : input.page?.reason === "invalid" ? "\u7ED9\u7684\u9875\u9762\u8DEF\u5F84 " + input.page.path + " \u4E0D\u5728\u9879\u76EE\u91CC\u6216\u4E0D\u662F " + extension + " \u6587\u4EF6\uFF0C\u5DE5\u4F5C\u5BA4\u6CA1\u6709\u5199\u9875\u9762\uFF1A\u7528\u590D\u5236\u547D\u4EE4\u628A\u9AA8\u67B6\u6574\u4EFD\u62F7\u6210\u9875\u9762\u6587\u4EF6\u3002" : "") + "\u8D77\u70B9\u662F\u9875\u9762\u9AA8\u67B6 " + skeleton + "\uFF08\u5DE5\u4F5C\u5BA4\u7167\u5E03\u5C40\u65B9\u6848\u751F\u6210\u7684" + (stack ? " " + stack.label + " \u5199\u6CD5" : " Vue \u6A21\u677F") + "\uFF09\uFF1A" + filled + "\u3002" + (kind === "html" ? "\u628A\u5B83\u6574\u4EFD\u62F7\u6210\u9875\u9762\u6587\u4EF6\uFF08\u7528\u590D\u5236\u547D\u4EE4\uFF0C\u4E0D\u8981\u7167\u7740\u91CD\u65B0\u6572\u4E00\u904D\uFF09\uFF0C\u8DD1\u901A\u7B2C\u4E00\u8F6E\u6BD4\u5BF9\u540E\u518D\u8865\u4EA4\u4E92\u3002" : "\u628A\u5B83\u62F7\u6210\u9875\u9762\uFF0C\u6309\u300C" + brief2.conventions.components + "\u300D\u62C6\u5F00\u2014\u2014\u5148\u7528\u590D\u5236\u547D\u4EE4\u628A\u9AA8\u67B6\u6574\u4EFD\u62F7\u6210\u9875\u9762\u6587\u4EF6\u8DD1\u901A\u7B2C\u4E00\u8F6E\u6BD4\u5BF9\uFF0C\u518D\u5F80\u7EC4\u4EF6\u91CC\u642C\uFF0C\u4E0D\u8981\u7167\u7740\u91CD\u65B0\u6572\u4E00\u904D\u3002") + (stack?.id === "react-css" ? "\u6837\u5F0F\u8868 docs/design/layout-skeleton.module.css \u4E00\u8D77\u62F7\u5230\u9875\u9762\u65C1\u8FB9\uFF0C\u6539\u6210\u4E0E\u9875\u9762\u540C\u540D\uFF0C\u5E76\u628A\u9875\u9762\u91CC\u5F15\u5165\u5B83\u7684\u90A3\u4E00\u884C\u6539\u8FC7\u6765\u3002" : "") + source,
+    "2. \u4FDD\u6301\u9AA8\u67B6\u7684\u6392\u5E03\u65B9\u5F0F\uFF1Aflex / grid / \u6587\u6863\u6D41\u7684\u5730\u65B9\u4E0D\u8981\u6539\u6210 absolute\uFF1B\u9AA8\u67B6\u91CC\u6CA1\u5199\u5BBD\u5EA6\u3001\u9AD8\u5EA6\u7684\u5143\u7D20\u4E0D\u8981\u8865\uFF08\u6587\u5B57\u4E0D\u5199\u5BBD\u9AD8\uFF0C\u968F\u5185\u5BB9\u7684\u5BB9\u5668\u4E0D\u5199\u9AD8\u5EA6\uFF09\u3002\u9AA8\u67B6\u91CC\u4ECD\u662F absolute \u7684\uFF0C\u662F\u88C5\u9970\u56FE\u5C42\u3001\u8D34\u8FB9\u7684\u60AC\u6D6E\u4EF6\u548C\u771F\u6B63\u53E0\u5728\u4E00\u8D77\u7684\u56FE\u5F62\uFF0C\u7167\u539F\u6837\u4FDD\u7559\u3002\u9875\u9762\u6700\u5916\u5C42\u5143\u7D20\u4E0A\u7684 overflow-hidden\uFF08\u88C1\u6389\u4F38\u51FA\u753B\u677F\u7684\u88C5\u9970\u56FE\u5C42\uFF0C\u53BB\u6389\u5B83\u9875\u9762\u4F1A\u6A2A\u5411\u6EDA\u52A8\uFF09\u4E0E font-family\uFF08\u7A3F\u9762\u7684\u5B57\u4F53\uFF0C\u91CC\u9762\u7684\u6587\u5B57\u9760\u7EE7\u627F\uFF09\u62C6\u7EC4\u4EF6\u65F6\u7559\u5728\u6700\u5916\u5C42\uFF1B\u5143\u7D20\u4E0A\u7684 flex-1\u3001rotate \u4E0E mix-blend \u4E5F\u7167\u539F\u6837\u4FDD\u7559\u3002" + (input.backdrops ? "\u6709 " + input.backdrops + " \u5904\u57AB\u5728\u5185\u5BB9\u4E0B\u9762\u7684\u88C5\u9970\u56FE\u5C42\uFF0C\u5DE5\u4F5C\u5BA4\u5DF2\u7ECF\u5404\u5408\u6210\u4E86\u4E00\u5F20\u56FE\uFF08\u5199\u5728\u5BB9\u5668\u7684 background \u91CC\uFF0C\u6216\u4E00\u5F20\u540D\u4E3A\u300C\u88C5\u9970\u5408\u6210\u56FE\u300D\u7684 img\uFF09\uFF1A\u7167\u539F\u6837\u4FDD\u7559\uFF0C\u4E0D\u8981\u62C6\u56DE\u4E00\u5C42\u5C42\u7684\u5B9A\u4F4D\u5143\u7D20\u3002" : "") + (sheet ? "\u8FD9\u6B21\u6837\u5F0F\u5199\u5728\u6837\u5F0F\u8868\u91CC\uFF1A\u4E0A\u9762\u8BF4\u7684\u90A3\u4E9B\u5728\u9AA8\u67B6\u91CC\u662F\u89C4\u5219\u91CC\u7684 overflow: hidden\u3001font-family\u3001flex: 1\u3001transform \u4E0E mix-blend-mode\uFF0C\u540C\u6837\u4FDD\u7559\uFF1B\u7C7B\u540D\uFF08box / text / pic \u52A0\u5E8F\u53F7\uFF09\u53EF\u4EE5\u6362\u6210\u6709\u610F\u4E49\u7684\u540D\u5B57\uFF0C\u89C4\u5219\u5185\u5BB9\u4E0D\u52A8\u3002" + (kind === "html" ? "" : kind === "uniapp" ? "\u89C4\u5219\u5DF2\u7ECF\u81EA\u5E26 box-sizing\uFF1Bimage \u7EC4\u4EF6\u6CA1\u5199\u5BBD\u9AD8\u65F6\u662F 320\xD7240\uFF0C\u9AA8\u67B6\u91CC\u6BCF\u5F20\u56FE\u7684\u5BBD\u9AD8\u90FD\u5728\u5B83\u7684\u89C4\u5219\u91CC\uFF0C\u642C\u7EC4\u4EF6\u65F6\u522B\u6F0F\u3002" : "\u89C4\u5219\u5DF2\u7ECF\u81EA\u5E26 box-sizing \u4E0E\u6BB5\u843D\u5916\u8FB9\u8DDD\u7684\u91CD\u7F6E\uFF1B\u9879\u76EE\u91CC\u6CA1\u6709\u5168\u5C40\u91CD\u7F6E\u65F6\uFF0C\u7ED9 body \u52A0\u4E0A margin: 0\u3002") : "") + (kind === "html" && /视口宽度/.test(brief2.conventions.unit) ? "<head> \u91CC viewport \u90A3\u4E00\u884C\uFF08width \u7B49\u4E8E\u8BBE\u8BA1\u7A3F\u5BBD\u5EA6\uFF09\u4FDD\u7559\u2014\u2014\u624B\u673A\u4E0A\u9760\u5B83\u6574\u9875\u7B49\u6BD4\u7F29\u653E\u3002" : "")
   );
   else lines.push(
     "1. \u8FD9\u6B21\u6CA1\u6709\u9875\u9762\u9AA8\u67B6\uFF08\u6CA1\u8BFB\u5230\u6574\u4EFD\u8BBE\u8BA1\u6570\u636E\uFF09\uFF1A\u6309 docs/design/mastergo-manifest.json \u5404\u533A\u5757\u7684\u89C4\u683C\u8868\u5B9E\u73B0\uFF0C\u9ED8\u8BA4\u7528\u6587\u6863\u6D41\u4E0E flex / grid\uFF0C\u53EA\u6709\u88C5\u9970\u56FE\u5C42\u548C\u771F\u6B63\u91CD\u53E0\u7684\u5143\u7D20\u624D\u5B9A\u4F4D\uFF1B\u6587\u5B57\u4E0D\u5199\u5BBD\u9AD8\uFF0C\u968F\u5185\u5BB9\u7684\u5BB9\u5668\u4E0D\u5199\u9AD8\u5EA6\u3002",
     "2. \u4E0D\u8981\u628A .mastergo/export \u4E0B\u7684\u5BFC\u51FA HTML \u8F6C\u5199\u6210\u9875\u9762\u3002"
   );
   lines.push(
-    input.placed && input.hasSkeleton ? "3. \u5207\u56FE\u5DF2\u7ECF\u7531\u5DE5\u4F5C\u5BA4\u653E\u8FDB\u9879\u76EE\uFF1A" + input.placed.files + " \u4E2A\u6587\u4EF6\u5728 " + input.placed.dir + "/\uFF0C\u9AA8\u67B6\u91CC\u56FE\u7247\u7684 src \u4E0E\u80CC\u666F\u91CC\u7684 url(\u2026) \u5DF2\u7ECF\u662F\u80FD\u76F4\u63A5\u7528\u7684\u5730\u5740\uFF08" + input.placed.base + "/\u2026\uFF09\u3002\u4E0D\u7528\u518D\u590D\u5236\u7D20\u6750\u3001\u4E0D\u7528\u6539\u8DEF\u5F84\uFF0C\u4E5F\u4E0D\u8981\u6539\u6587\u4EF6\u540D\uFF08\u6BD4\u5BF9\u9760\u6587\u4EF6\u540D\u8BA4\u56FE\uFF09\u3002\u4E0D\u4ECE\u622A\u56FE\u91CC\u88C1\u56FE\uFF0C\u4E0D\u7528\u56FE\u6807\u5E93\u91CC\u76F8\u4F3C\u7684\u56FE\u6807\u66FF\u4EE3\u3002" + (input.placed.missing.length ? "\u6709 " + input.placed.missing.length + " \u4E2A\u6587\u4EF6\u5BFC\u51FA\u76EE\u5F55\u91CC\u6CA1\u6709\uFF08" + input.placed.missing.slice(0, 4).join("\u3001") + "\uFF09\uFF1A\u8FD9\u51E0\u5904\u6309\u5207\u56FE\u6E05\u5355\u300C\u8FD8\u7F3A\u7684\u56FE\u300D\u5904\u7406\u3002" : "") + (brief2.slices.pending.length ? "\u6E05\u5355\u300C\u8FD8\u7F3A\u7684\u56FE\u300D\u91CC\u7684 " + brief2.slices.pending.length + " \u9879\u6309\u7528\u6237\u786E\u8BA4\u7684\u505A\u6CD5\u5904\u7406\u3002" : "") : "3. \u5207\u56FE" + (brief2.slices.path ? "\u53EA\u7528 " + brief2.slices.path + " \u91CC\u5217\u7684\u6587\u4EF6" : "\u53EA\u7528\u9884\u8BFB\u5BFC\u51FA\u7684\u539F\u56FE") + "\uFF1A\u590D\u5236\u8FDB\u9879\u76EE\u7684\u7D20\u6750\u76EE\u5F55\uFF0C\u628A" + (skeleton ? "\u9AA8\u67B6\u91CC" : "") + "\u56FE\u7247\u7684 src\uFF08\u4EE5\u53CA\u80CC\u666F\u91CC\u7684 url(\u2026)\uFF09\u6362\u6210\u590D\u5236\u540E\u7684\u8DEF\u5F84\u3002\u4E0D\u4ECE\u622A\u56FE\u91CC\u88C1\u56FE\uFF0C\u4E0D\u7528\u56FE\u6807\u5E93\u91CC\u76F8\u4F3C\u7684\u56FE\u6807\u66FF\u4EE3\u3002" + (brief2.slices.pending.length ? "\u6E05\u5355\u300C\u8FD8\u7F3A\u7684\u56FE\u300D\u91CC\u7684 " + brief2.slices.pending.length + " \u9879\u6309\u7528\u6237\u786E\u8BA4\u7684\u505A\u6CD5\u5904\u7406\u3002" : ""),
-    "4. \u5199\u6CD5\uFF1A" + brief2.conventions.framework + "\uFF1B" + brief2.conventions.styles + "\u3002" + (brief2.conventions.rules ? "\u9075\u5B88\u9879\u76EE\u89C4\u5219 " + brief2.conventions.rules + "\u3002" : "") + "\u53EF\u70B9\u51FB\u7684\u5143\u7D20\u7528 button / a\uFF0C\u8865\u4E0A\u4EA4\u4E92\u4E0E\u65E0\u969C\u788D\u5C5E\u6027\uFF1Bdata-design \u539F\u6837\u4FDD\u7559\uFF0C\u6BD4\u5BF9\u9760\u5B83\u627E\u8282\u70B9\u3002" + (input.interactions ? "\u4EA4\u4E92\u6309 " + input.interactions + " \u5B9E\u73B0\u3002" : ""),
+    input.placed && input.hasSkeleton ? "3. \u5207\u56FE\u5DF2\u7ECF\u7531\u5DE5\u4F5C\u5BA4\u653E\u8FDB\u9879\u76EE\uFF1A" + input.placed.files + " \u4E2A\u6587\u4EF6\u5728 " + input.placed.dir + "/\uFF0C\u9AA8\u67B6\u91CC\u56FE\u7247\u7684 src \u4E0E\u80CC\u666F\u91CC\u7684 url(\u2026) \u5DF2\u7ECF\u662F\u80FD\u76F4\u63A5\u7528\u7684\u5730\u5740\uFF08" + input.placed.base + "/\u2026\uFF09\u3002\u4E0D\u7528\u518D\u590D\u5236\u7D20\u6750\u3001\u4E0D\u7528\u6539\u8DEF\u5F84\uFF0C\u4E5F\u4E0D\u8981\u6539\u6587\u4EF6\u540D\uFF08\u6BD4\u5BF9\u9760\u6587\u4EF6\u540D\u8BA4\u56FE\uFF09\u3002\u4E0D\u4ECE\u622A\u56FE\u91CC\u88C1\u56FE\uFF0C\u4E0D\u7528\u56FE\u6807\u5E93\u91CC\u76F8\u4F3C\u7684\u56FE\u6807\u66FF\u4EE3\u3002" + (input.placed.missing.length ? "\u6709 " + input.placed.missing.length + " \u4E2A\u6587\u4EF6\u5BFC\u51FA\u76EE\u5F55\u91CC\u6CA1\u6709\uFF08" + input.placed.missing.slice(0, 4).join("\u3001") + "\uFF09\uFF1A\u8FD9\u51E0\u5904\u6309\u5207\u56FE\u6E05\u5355\u300C\u8FD8\u7F3A\u7684\u56FE\u300D\u5904\u7406\u3002" : "") + (brief2.slices.pending.length ? "\u6E05\u5355\u300C\u8FD8\u7F3A\u7684\u56FE\u300D\u91CC\u7684 " + brief2.slices.pending.length + " \u9879\u6309\u7528\u6237\u786E\u8BA4\u7684\u505A\u6CD5\u5904\u7406\u3002" : "") + (input.placed.heavyBackgrounds?.length ? "\u6709 " + input.placed.heavyBackgrounds.length + " \u5F20\u5F53\u80CC\u666F\u7528\u7684\u56FE\u4E0D\u5C0F\u4E8E 40KB\uFF08" + input.placed.heavyBackgrounds.slice(0, 4).join("\u3001") + (input.placed.heavyBackgrounds.length > 4 ? " \u7B49" : "") + "\uFF09\uFF1A\u5C0F\u7A0B\u5E8F\u7AEF\u6837\u5F0F\u8868\u91CC\u7684\u672C\u5730\u80CC\u666F\u56FE\u53EA\u6709 40KB \u4EE5\u5185\u7684\u4F1A\u88AB uni-app \u8F6C\u6210 base64\uFF0C\u8FD9\u51E0\u5F20\u5728\u5C0F\u7A0B\u5E8F\u91CC\u663E\u793A\u4E0D\u51FA\u6765\u3002\u53EA\u53D1 H5 \u4E0D\u7528\u7BA1\uFF1B\u8981\u53D1\u5C0F\u7A0B\u5E8F\uFF0C\u5728\u62A5\u544A\u91CC\u544A\u8BC9\u7528\u6237\u8FD9\u51E0\u5F20\u8981\u653E\u5230\u670D\u52A1\u5668\u4E0A\u6539\u6210\u7F51\u7EDC\u5730\u5740\uFF08\u6216\u538B\u5230 40KB \u4EE5\u5185\uFF09\uFF0C\u4E0D\u8981\u81EA\u5DF1\u6362\u6210\u522B\u7684\u56FE\u6216\u5220\u6389\u80CC\u666F\u3002" : "") : "3. \u5207\u56FE" + (brief2.slices.path ? "\u53EA\u7528 " + brief2.slices.path + " \u91CC\u5217\u7684\u6587\u4EF6" : "\u53EA\u7528\u9884\u8BFB\u5BFC\u51FA\u7684\u539F\u56FE") + "\uFF1A\u590D\u5236\u8FDB\u9879\u76EE\u7684\u7D20\u6750\u76EE\u5F55\uFF0C\u628A" + (skeleton ? "\u9AA8\u67B6\u91CC" : "") + "\u56FE\u7247\u7684 src\uFF08\u4EE5\u53CA\u80CC\u666F\u91CC\u7684 url(\u2026)\uFF09\u6362\u6210\u590D\u5236\u540E\u7684\u8DEF\u5F84\u3002\u4E0D\u4ECE\u622A\u56FE\u91CC\u88C1\u56FE\uFF0C\u4E0D\u7528\u56FE\u6807\u5E93\u91CC\u76F8\u4F3C\u7684\u56FE\u6807\u66FF\u4EE3\u3002" + (brief2.slices.pending.length ? "\u6E05\u5355\u300C\u8FD8\u7F3A\u7684\u56FE\u300D\u91CC\u7684 " + brief2.slices.pending.length + " \u9879\u6309\u7528\u6237\u786E\u8BA4\u7684\u505A\u6CD5\u5904\u7406\u3002" : ""),
+    ...brief2.slices.external ? ["   \u8BBE\u8BA1\u7A3F\u5916\u7684\u5207\u56FE\uFF08\u7528\u6237\u6307\u5B9A\u7684\u5BF9\u5E94\u5173\u7CFB\uFF09\uFF1A" + (input.hasSkeleton && skeleton ? "\u9AA8\u67B6\u5DF2\u7ECF\u6309\u5B83\u5199\u597D\u2014\u2014" : "\u8FD9\u6B21\u6CA1\u6709\u9875\u9762\u9AA8\u67B6\uFF0C\u7167\u4E0B\u9762\u7684\u5BF9\u5E94\u5173\u7CFB\u624B\u5199\uFF08\u6574\u4E2A\u66FF\u6362\u7684\u5199\u4E00\u4E2A img\u3001\u5C3A\u5BF8\u6309\u8282\u70B9\u7684\u76D2\u5B50\uFF1B\u5F53\u80CC\u666F\u7684\u5199\u5BB9\u5668\u7684 background\uFF0C\u4E09\u6BB5\u5F0F\u7684\u4E0A\u4E0B\u4E24\u6BB5\u56FA\u5B9A\u9AD8\u5EA6\u3001\u4E2D\u95F4\u4E00\u6BB5\u94FA\u5728\u4E24\u6BB5\u4E4B\u95F4\uFF09\u2014\u2014") + "\u4FDD\u6301\u8FD9\u4E9B\u56FE\u548C\u5199\u6CD5\uFF1A\u4E0D\u8981\u6362\u56DE\u7A3F\u9762\u5BFC\u51FA\u7684\u7D20\u6750\uFF0C\u4E0D\u8981\u628A\u80CC\u666F\u5207\u56FE\u62C6\u56DE\u4E00\u5C42\u5C42\u7684\u56FE\u7247\uFF1B\u4E09\u6BB5\u5F0F\u80CC\u666F\u91CC calc(100% - \u2026) \u7684\u90A3\u4E00\u6BB5\u4E0D\u8981\u6539\u6210\u56FA\u5B9A\u9AD8\u5EA6\uFF08\u5B83\u8981\u968F\u5185\u5BB9\u62C9\u4F38\uFF09\u3002" + (brief2.slices.external.failed ? "\u6709 " + brief2.slices.external.failed + " \u6761\u6CA1\u7528\u4E0A\uFF08\u539F\u56E0\u5728\u4E0B\u9762\uFF09\uFF0C\u90A3\u51E0\u5904\u7167\u7A3F\u9762\u539F\u6765\u7684\u56FE\u5C42\u5B9E\u73B0\uFF0C\u4E0D\u8981\u81EA\u5DF1\u731C\u5BF9\u5E94\u5173\u7CFB\u3002" : ""), ...brief2.slices.external.lines.map((line) => "   " + line)] : [],
+    "4. \u5199\u6CD5\uFF1A" + brief2.conventions.framework + "\uFF1B" + brief2.conventions.styles + "\u3002" + (brief2.conventions.rules ? "\u9075\u5B88\u9879\u76EE\u89C4\u5219 " + brief2.conventions.rules + "\u3002" : "") + (kind === "uniapp" ? "\u53EF\u70B9\u51FB\u7684\u5143\u7D20\u7528 button \u7EC4\u4EF6\u6216\u5E26 @tap \u7684 view\uFF0C\u8865\u4E0A\u4EA4\u4E92" : "\u53EF\u70B9\u51FB\u7684\u5143\u7D20\u7528 button / a\uFF0C\u8865\u4E0A\u4EA4\u4E92\u4E0E\u65E0\u969C\u788D\u5C5E\u6027") + "\uFF1Bdata-design \u539F\u6837\u4FDD\u7559\uFF0C\u6BD4\u5BF9\u9760\u5B83\u627E\u8282\u70B9\u3002" + (input.interactions ? "\u4EA4\u4E92\u6309 " + input.interactions + " \u5B9E\u73B0\u3002" : ""),
     "5. \u5355\u4F4D\uFF1A" + brief2.conventions.unit + "\u3002" + (input.unit.unit === "rpx" && input.unit.projectReady === false ? "\u8FD9\u4E2A\u9879\u76EE\u8FD8\u6CA1\u6709 rpx \u7684\u8F6C\u6362\u914D\u7F6E\uFF1A\u5148\u6309\u8FD4\u56DE\u91CC unit.setup \u7684\u6B65\u9AA4\u63A5\u5165\uFF0C\u518D\u5199\u9875\u9762\u3002" : "") + "\u6240\u6709\u5C3A\u5BF8\u7528\u8FD9\u4E2A\u5355\u4F4D\uFF0C\u4E0D\u6DF7\u7528\uFF0C\u4E0D\u53E6\u505A\u6574\u9875\u7F29\u653E\uFF08\u4E0D\u6539\u6839\u5B57\u53F7\u3001\u4E0D\u7528 transform: scale\uFF09\u3002",
     '6. \u6587\u4EF6\u7528\u7F16\u8F91\u5DE5\u5177\u76F4\u63A5\u5199\uFF0C\u4E0D\u5199\u811A\u672C\u6279\u91CF\u751F\u6210\u6216\u6539\u5199\u6E90\u7801\u3002\u8FD8\u539F\u8FC7\u7A0B\u4E2D\u9047\u5230\u7684\u62A5\u9519\u2014\u2014\u6784\u5EFA\u5931\u8D25\u3001\u547D\u4EE4\u51FA\u9519\u3001\u9884\u89C8\u8D77\u4E0D\u6765\u3001\u7D20\u6750\u7F3A\u5931\u2014\u2014\u6BCF\u6B21\u90FD\u8C03\u7528 design_review(stage=note, note="\u2026") \u8BB0\u4E00\u7B14\uFF08\u5DE5\u4F5C\u5BA4\u81EA\u5DF1\u8FD9\u51E0\u6B65\u7684\u7ED3\u679C\u4F1A\u81EA\u52A8\u8BB0\u8FDB ' + JOURNAL_PATH + "\uFF09\u3002",
     "",
@@ -11700,10 +12292,10 @@ function restorePrompt(input) {
     "1. \u9875\u9762\u80FD\u9884\u89C8\u540E\u8C03\u7528 design_review(stage=compare)\uFF08\u9884\u89C8\u5730\u5740\u7528 url \u4F20\uFF1B\u4E0D\u9700\u8981\u5148\u767B\u8BB0\u8BA1\u5212\uFF09\u3002\u5199\u5B8C\u4E00\u4E2A\u533A\u5757\u5C31\u53EF\u4EE5\u5E26 blocks=[\u533A\u5757\u8282\u70B9ID] \u5148\u6BD4\u8FD9\u4E00\u5757\u3002",
     "2. \u8FD4\u56DE\u7684 differences \u6309\u5148\u540E\u6392\u597D\uFF0C\u6BCF\u6761\u5931\u8D25\u5E26 where\uFF08\u6587\u4EF6:\u884C\u53F7\uFF09\uFF1A\u7167\u5B83\u9010\u6761\u5B9A\u70B9\u4FEE\u6539\uFF0C\u6539\u5B8C\u7ACB\u5373\u518D\u6BD4\uFF0C\u4E0D\u8981\u505C\u4E0B\u6765\u7B49\u7528\u6237\u786E\u8BA4\u3002\u76EE\u6807\u662F\u5C3D\u91CF\u4E0E\u8BBE\u8BA1\u7A3F 1:1\u2014\u2014\u53EA\u8981\u6BD4\u4E0A\u4E00\u8F6E\u6709\u8FDB\u6B65\u5C31\u7EE7\u7EED\uFF0C\u5DE5\u4F5C\u5BA4\u5728\u8FDE\u7EED\u4E24\u8F6E\u6CA1\u6709\u8FDB\u5C55\u65F6\u624D\u4F1A\u53EB\u505C\u3002",
     "3. \u4FEE\u590D\u53EA\u52A8\u6E05\u5355\u70B9\u540D\u7684\u5143\u7D20\uFF0C\u4E0D\u6574\u6BB5\u91CD\u5199\u7EC4\u4EF6\u3001\u4E0D\u5220\u6E05\u5355\u6CA1\u70B9\u540D\u7684\u5143\u7D20\u3002\u9875\u9762\u6BD4\u4E4B\u524D\u6700\u597D\u7684\u4E00\u8F6E\u660E\u663E\u53D8\u5DEE\u65F6\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u628A\u6587\u4EF6\u6062\u590D\u6210\u6700\u597D\u90A3\u4E00\u8F6E\u7684\u7248\u672C\uFF08\u8FD4\u56DE\u91CC\u7684 history.restored\uFF09\uFF1A\u8FD9\u65F6\u5148\u91CD\u65B0 compare\uFF0C\u518D\u7EE7\u7EED\u3002",
-    "4. " + (input.imageInput === "supported" ? "\u6BCF\u8F6E\u770B\u4E00\u773C\u5E76\u6392\u5BF9\u7167\u56FE\uFF08page.sideImage\uFF1A\u5DE6\u8BBE\u8BA1\u7A3F\u3001\u4E2D\u9875\u9762\u3001\u53F3\u5DEE\u5F02\uFF09\uFF0C\u5148\u5904\u7406\u4E00\u773C\u80FD\u770B\u51FA\u6765\u7684\u95EE\u9898\u3002" : "\u4F60\u770B\u4E0D\u4E86\u56FE\uFF1A\u6309 page.regions \u4E0E page-pixel \u7ED9\u51FA\u7684\u533A\u57DF\u3001\u989C\u8272\u548C\u8282\u70B9\u5B9A\u4F4D\u89C6\u89C9\u5DEE\u5F02\u3002") + "\u4F1A\u8BDD\u5F00\u4E86\u8BC6\u56FE\u65F6\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u5728\u6BD4\u5BF9\u540E\u81EA\u5DF1\u628A\u5DEE\u5F02\u6700\u5927\u7684\u51E0\u5757\u4EA4\u7ED9\u770B\u56FE\u5DE5\u5177\uFF0C\u7ED3\u8BBA\u63A5\u5728\u5BF9\u5E94 page-pixel \u5DEE\u5F02\u7684\u8BF4\u660E\u91CC\uFF08\u300C\u770B\u56FE\u9A8C\u6536\uFF1A\u2026\u300D\uFF09\uFF1A\u90A3\u662F\u89C6\u89C9\u6A21\u578B\u7684\u5224\u65AD\uFF0C\u7528\u6765\u5B9A\u4F4D\uFF0C\u5148\u6539\u548C\u5B9E\u6D4B\u5BF9\u5F97\u4E0A\u7684\uFF1B\u4E0D\u7528\u4F60\u518D\u8C03\u770B\u56FE\u5DE5\u5177\u770B\u540C\u4E00\u5904\u3002\u6CA1\u505A\u65F6 page.visual.note \u5199\u4E86\u539F\u56E0\uFF0C\u7167\u5B83\u8BF4\u7684\u8F6C\u544A\u7528\u6237\u4E00\u6B21\u3002",
+    "4. " + (input.imageInput === "supported" ? "\u6BCF\u8F6E\u5148\u770B\u56FE\u518D\u6539\uFF1A\u5E76\u6392\u5BF9\u7167\u56FE\uFF08page.sideImage\uFF1A\u5DE6\u8BBE\u8BA1\u7A3F\u3001\u4E2D\u9875\u9762\u3001\u53F3\u5DEE\u5F02\uFF0C\u6574\u9875\u7F29\u5C0F\uFF09\u770B\u6574\u4F53\uFF0Cpage.visualTiles \u5217\u7684\u5BF9\u7167\u56FE\uFF08\u539F\u5C3A\u5BF8\uFF0C\u5DE6\u8BBE\u8BA1\u7A3F\u3001\u53F3\u9875\u9762\uFF1A\u5DEE\u5F02\u6700\u96C6\u4E2D\u7684\u51E0\u4E2A\u533A\u5757\u548C\u9875\u9762\u91CC\u4E0D\u4E00\u81F4\u50CF\u7D20\u6700\u5BC6\u7684\u51E0\u6BB5\uFF09\u770B\u7EC6\u8282\uFF0C\u5148\u5904\u7406\u4E00\u773C\u80FD\u770B\u51FA\u6765\u7684\u95EE\u9898\u3002" : "\u4F60\u770B\u4E0D\u4E86\u56FE\uFF1A\u6309 page.regions \u4E0E page-pixel \u7ED9\u51FA\u7684\u533A\u57DF\u3001\u989C\u8272\u548C\u8282\u70B9\u5B9A\u4F4D\u89C6\u89C9\u5DEE\u5F02\u3002") + "\u4F1A\u8BDD\u5F00\u4E86\u8BC6\u56FE\u65F6\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u5728\u6BD4\u5BF9\u540E\u81EA\u5DF1\u628A\u5DEE\u5F02\u6700\u5927\u7684\u51E0\u5757\u4EA4\u7ED9\u770B\u56FE\u5DE5\u5177\uFF08\u5927\u534A\u4E0D\u5BF9\u7684\u533A\u5757\uFF0C\u52A0\u4E0A\u6574\u9875\u91CC\u4E0D\u4E00\u81F4\u50CF\u7D20\u6700\u5BC6\u7684\u51E0\u6BB5\uFF09\uFF0C\u7ED3\u8BBA\u63A5\u5728\u5BF9\u5E94 page-pixel \u5DEE\u5F02\u7684\u8BF4\u660E\u91CC\uFF08\u300C\u770B\u56FE\u9A8C\u6536\uFF1A\u2026\u300D\uFF09\uFF0C\u6574\u6BB5\u7684\u7ED3\u8BBA\u5355\u5217\u6210 field \u4E3A visual \u7684\u4E00\u6761\uFF1A\u90A3\u662F\u89C6\u89C9\u6A21\u578B\u7684\u5224\u65AD\uFF0C\u7528\u6765\u5B9A\u4F4D\uFF0C\u5148\u6539\u548C\u5B9E\u6D4B\u5BF9\u5F97\u4E0A\u7684\uFF1B\u4E0D\u7528\u4F60\u518D\u8C03\u770B\u56FE\u5DE5\u5177\u770B\u540C\u4E00\u5904\u3002\u6CA1\u505A\u65F6 page.visual.note \u5199\u4E86\u539F\u56E0\uFF0C\u7167\u5B83\u8BF4\u7684\u8F6C\u544A\u7528\u6237\u4E00\u6B21\u3002",
     "5. \u6D41\u7A0B\u5230\u6BD4\u5BF9\u4E3A\u6B62\uFF1A\u6700\u540E\u4E00\u6B21 design_review(stage=compare) \u7684\u7ED3\u8BBA\u5C31\u662F\u4EA4\u4ED8\u4F9D\u636E\u3002\u4E0D\u9700\u8981\u8C03\u7528 plan / check / interact / verify\u2014\u2014\u90A3\u662F\u7528\u7EC4\u4EF6\u5E93\u8FD8\u539F\u65F6\u7684\u767B\u8BB0\u624B\u7EED\uFF0C\u8FD9\u6B21\u8FD8\u539F\u4E0D\u505A\uFF0C\u4E5F\u4E0D\u8981\u56E0\u4E3A\u6CA1\u505A\u5C31\u8BF4\u300C\u6CA1\u901A\u8FC7\u9A8C\u6536\u300D\u3002",
     "6. \u9884\u89C8\u7531\u5DE5\u4F5C\u5BA4\u8D1F\u8D23\uFF1Acompare \u65F6\u9884\u89C8\u6CA1\u8D77\u6765\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u81EA\u5DF1\u542F\u52A8\uFF1B\u9879\u76EE\u7684 dev \u811A\u672C\u5728\u5BBF\u4E3B\u91CC\u8D77\u4E0D\u6765\u65F6\uFF0C\u5B83\u4F1A\u81EA\u5DF1\u6784\u5EFA\u5E76\u7528\u6784\u5EFA\u4EA7\u7269\u8D77\u670D\u52A1\uFF0C\u6E90\u7801\u6539\u8FC7\u4F1A\u81EA\u52A8\u91CD\u65B0\u6784\u5EFA\u3002\u4E0D\u8981\u81EA\u5DF1\u5199\u547D\u4EE4\u8D77\u670D\u52A1\u3001\u6740\u8FDB\u7A0B\u6216\u6362\u7AEF\u53E3\uFF0C\u9664\u975E compare \u660E\u786E\u62A5\u4E86\u9884\u89C8\u542F\u52A8\u5931\u8D25\u3002",
-    "7. \u5DEE\u5F02\u91CC\u6807\u6210 hint \u7684\uFF08\u5B57\u4F53\u56DE\u843D\u9020\u6210\u7684\u6587\u5B57\u5BBD\u5EA6\u5DEE\u3001\u4F4D\u56FE\u5206\u8FA8\u7387\u4E0D\u591F\u3001\u5C0F\u9762\u79EF\u7684\u6297\u952F\u9F7F\uFF09\u4E0D\u7528\u6539\uFF0C\u4E5F\u4E0D\u7528\u9010\u6761\u89E3\u91CA\uFF1B\u53EA\u5904\u7406 level \u4E3A fail \u7684\u3002",
+    "7. \u5DEE\u5F02\u91CC\u6807\u6210 hint \u7684\uFF08\u5B57\u4F53\u56DE\u843D\u9020\u6210\u7684\u6587\u5B57\u5BBD\u5EA6\u5DEE\u3001\u4F4D\u56FE\u5206\u8FA8\u7387\u4E0D\u591F\u3001\u5C0F\u9762\u79EF\u7684\u6297\u952F\u9F7F\uFF09\u4E0D\u7528\u6539\uFF0C\u4E5F\u4E0D\u7528\u9010\u6761\u89E3\u91CA\uFF1B\u53EA\u5904\u7406 level \u4E3A fail \u7684\u3002field \u4E3A visual \u7684\u662F\u4F8B\u5916\uFF1A\u90A3\u662F\u770B\u56FE\u9A8C\u6536\u5728\u9875\u9762\u4E0A\u770B\u5230\u7684\u660E\u663E\u4E0D\u540C\uFF08\u5B9E\u6D4B\u6E05\u5355\u6CA1\u6709\u5355\u5217\uFF09\uFF0C\u627E\u5230\u5B83\u8BF4\u7684\u90A3\u4E2A\u5143\u7D20\u5BF9\u5E94\u7684\u4EE3\u7801\u786E\u8BA4\uFF0C\u5C5E\u5B9E\u5C31\u6539\u3002",
     "",
     "\u3010\u4EA4\u4ED8\u3011\u6BCF\u6B21\u8FD8\u539F\u5B8C\u90FD\u8981\u7ED9\u7528\u6237\u4E00\u5F20\u5BF9\u6BD4\u6548\u679C\u56FE\uFF1A\u6700\u540E\u4E00\u6B21 design_review(stage=compare) \u6216 check \u8FD4\u56DE\u7684\u5E76\u6392\u5BF9\u6BD4\u56FE\uFF08page.sideImage / fidelity.sideImage\uFF0C\u4E00\u822C\u662F docs/design/compare/page-side.png\uFF1A\u5DE6\u8BBE\u8BA1\u7A3F\u3001\u4E2D\u9875\u9762\u3001\u53F3\u5DEE\u5F02\uFF09\u3002\u62A5\u544A\u7684\u7B2C\u4E00\u6BB5\u5199\u6E05\u56DB\u4EF6\u4E8B\uFF1A\u5BF9\u6BD4\u56FE\u7684\u8DEF\u5F84\u3001\u505A\u6CA1\u505A\u6BD4\u5BF9\u3001\u6574\u9875\u76F8\u4F3C\u5EA6\u662F\u591A\u5C11\u3001\u8FD8\u5269\u591A\u5C11\u6761\u5DEE\u5F02\u53CA\u539F\u56E0\uFF1B\u5E76\u9644\u4E0A " + JOURNAL_PATH + " \u91CC\u8BB0\u5230\u7684\u62A5\u9519\u3002\u6CA1\u6709\u62FF\u5230\u5BF9\u6BD4\u56FE\u4E0D\u7B97\u5B8C\u6210\uFF1A\u5148\u628A\u9884\u89C8\u8DD1\u8D77\u6765\u91CD\u65B0 compare\uFF1B\u786E\u5B9E\u51FA\u4E0D\u4E86\u5C31\u628A\u8FD4\u56DE\u7684 warnings \u539F\u8BDD\u544A\u8BC9\u7528\u6237\uFF0C\u4E0D\u8981\u7528\u300C\u6784\u5EFA\u901A\u8FC7\u300D\u4E4B\u7C7B\u4EE3\u66FF\uFF0C\u4E5F\u4E0D\u8981\u8BF4 1:1\u3002"
   );
@@ -11712,8 +12304,9 @@ function restorePrompt(input) {
 
 // studios/design/src/skeletonAssets.ts
 init_define_STUDIO_PROJECT();
+init_skeletonStack();
 import { copyFile, mkdir as mkdir5, readFile as readFile3, stat as stat3, writeFile as writeFile4 } from "node:fs/promises";
-import { dirname as dirname2, join as join4, resolve as resolve3, sep as sep2 } from "node:path";
+import { dirname as dirname2, join as join4, relative as relative3, resolve as resolve3, sep as sep2 } from "node:path";
 var EXPORT_URL = /\/\.mastergo\/export\/[^"')\s]+?\.(?:png|jpe?g|webp|svg|gif|avif)(?=["')\s])/gi;
 var exists = async (path2) => {
   try {
@@ -11723,50 +12316,79 @@ var exists = async (path2) => {
     return false;
   }
 };
-function assetTarget(relative7) {
-  const parts2 = relative7.split("/").filter(Boolean), name3 = parts2.pop() ?? "";
+function assetTarget(relative8) {
+  const parts2 = relative8.split("/").filter(Boolean), name3 = parts2.pop() ?? "";
   return [...parts2.map((part) => part.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/-{2,}/g, "-").replace(/^-+|-+$/g, "") || "x"), name3].join("/");
 }
 async function staticHome(root, platform, slug2) {
   if (platform === "uniapp") return { dir: (await exists(join4(root, "src/pages.json")) ? "src/static" : "static") + "/design/" + slug2, base: "/static/design/" + slug2 };
   return { dir: "public/design/" + slug2, base: "/design/" + slug2 };
 }
-async function placeSkeletonAssets(root, platform, rootId, skeleton) {
-  let source;
-  try {
-    source = await readFile3(join4(root, skeleton), "utf8");
-  } catch {
-    return void 0;
+async function placeSkeletonAssets(root, platform, rootId, skeleton, styles, uniappCss = false) {
+  const files = [];
+  for (const path2 of [skeleton, ...styles ? [styles] : []]) {
+    try {
+      files.push({ path: path2, source: await readFile3(join4(root, path2), "utf8") });
+    } catch {
+      if (path2 === skeleton) return void 0;
+    }
   }
+  const source = files.map((file) => file.source).join("\n");
   const home = await staticHome(root, platform, rootId.replace(/[^A-Za-z0-9]+/g, "-"));
   const found = [...new Set(source.match(EXPORT_URL) ?? [])];
+  const heavyOf = async (paths) => {
+    const heavy = [];
+    if (uniappCss) for (const path2 of new Set(paths)) {
+      try {
+        if ((await stat3(join4(root, home.dir, path2))).size >= 40 * 1024) heavy.push(home.dir + "/" + path2);
+      } catch {
+      }
+    }
+    return heavy.length ? { heavyBackgrounds: heavy } : {};
+  };
   if (!found.length) {
-    const placed = new Set(source.match(new RegExp(home.base.replace(/[/.]/g, "\\$&") + `/[^"')\\s]+`, "g")) ?? []);
-    return placed.size ? { ...home, files: placed.size, missing: [] } : void 0;
+    const base = home.base.replace(/[/.]/g, "\\$&");
+    const placed = new Set(source.match(new RegExp(base + `/[^"')\\s]+`, "g")) ?? []);
+    return placed.size ? { ...home, files: placed.size, missing: [], ...await heavyOf([...source.matchAll(new RegExp("url\\(@" + base + "/([^)\\s]+)\\)", "g"))].map((match) => match[1])) } : void 0;
   }
   const targets = /* @__PURE__ */ new Map(), taken = /* @__PURE__ */ new Map(), missing = [];
-  for (const url of found) {
-    const relative7 = url.replace(/^\/\.mastergo\/export\//, "");
-    let target = assetTarget(relative7);
-    for (let index = 2; taken.has(target) && taken.get(target) !== relative7; index += 1) target = assetTarget(relative7).replace(/^([^/]+)/, "$1-" + index);
-    const from = join4(root, ".mastergo/export", relative7), to = join4(root, home.dir, target);
+  for (const url2 of found) {
+    const relative8 = url2.replace(/^\/\.mastergo\/export\//, "");
+    let target = assetTarget(relative8);
+    for (let index = 2; taken.has(target) && taken.get(target) !== relative8; index += 1) target = assetTarget(relative8).replace(/^([^/]+)/, "$1-" + index);
+    const from = join4(root, ".mastergo/export", relative8), to = join4(root, home.dir, target);
     if (!await exists(from)) {
-      missing.push(url.slice(1));
+      missing.push(url2.slice(1));
       continue;
     }
     await mkdir5(dirname2(to), { recursive: true });
     await copyFile(from, to);
-    taken.set(target, relative7);
-    targets.set(url, home.base + "/" + target);
+    taken.set(target, relative8);
+    targets.set(url2, home.base + "/" + target);
   }
   if (!targets.size) return { ...home, files: 0, missing };
-  await writeFile4(join4(root, skeleton), source.replace(EXPORT_URL, (url) => targets.get(url) ?? url));
-  return { ...home, files: targets.size, missing };
+  for (const file of files) {
+    const rewritten = file.source.replace(EXPORT_URL, (url2, offset) => {
+      const to = targets.get(url2);
+      return !to ? url2 : uniappCss && file.source.slice(Math.max(0, offset - 4), offset) === "url(" ? "@" + to : to;
+    });
+    if (rewritten !== file.source) await writeFile4(join4(root, file.path), rewritten);
+  }
+  const backgrounds = [...source.matchAll(/url\((\/\.mastergo\/export\/[^)\s]+)\)/g)].map((match) => targets.get(match[1])).filter((to) => !!to).map((to) => to.slice(home.base.length + 1));
+  return { ...home, files: targets.size, missing, ...await heavyOf(backgrounds) };
 }
-async function writeSkeletonPage(root, skeleton, page, title, rootId) {
+var PAGE_EXTENSION = { vue: /\.vue$/i, uniapp: /\.vue$/i, react: /\.[jt]sx$/i, html: /\.html?$/i };
+function componentName(path2) {
+  const parts2 = path2.split("/"), file = (parts2.pop() ?? "").replace(/\.[^.]+$/, "");
+  const source = /^(?:index|page|layout)$/i.test(file) ? [...parts2].reverse().find((part) => /^[A-Za-z]/.test(part) && !/^(?:src|app|pages|views|routes)$/i.test(part)) ?? "" : file;
+  const name3 = source.split(/[^A-Za-z0-9]+/).filter(Boolean).map((word) => word[0].toUpperCase() + word.slice(1)).join("");
+  return /^[A-Z][A-Za-z0-9]*$/.test(name3) ? name3 : COMPONENT_NAME;
+}
+async function writeSkeletonPage(root, skeleton, page, title, rootId, options = {}) {
+  const framework = options.stack?.framework ?? "vue";
   const path2 = page.trim().split("\\").join("/").replace(/^(?:\.\/)+/, "").replace(/^\/+/, "");
   const target = resolve3(root, path2);
-  if (!/\.vue$/i.test(path2) || !(target + sep2).startsWith(resolve3(root) + sep2) || /(?:^|\/)(?:node_modules|\.mastergo|\.git)\//.test(path2)) return { path: path2, written: false, reason: "invalid" };
+  if (!PAGE_EXTENSION[framework].test(path2) || !(target + sep2).startsWith(resolve3(root) + sep2) || /(?:^|\/)(?:node_modules|\.mastergo|\.git)\//.test(path2)) return { path: path2, written: false, reason: "invalid" };
   if (await exists(target)) return { path: path2, written: false, reason: "exists" };
   let source;
   try {
@@ -11774,16 +12396,44 @@ async function writeSkeletonPage(root, skeleton, page, title, rootId) {
   } catch {
     return { path: path2, written: false, reason: "no-skeleton" };
   }
-  const template = source.slice(Math.max(0, source.indexOf("<template>")));
-  const head = [
-    '<script setup lang="ts">',
-    "// " + title.replace(/\s+/g, " ").slice(0, 60) + "\uFF1A\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u6309\u8BBE\u8BA1\u7A3F\uFF08\u8282\u70B9 " + rootId + "\uFF09\u751F\u6210\u7684\u9875\u9762\u7ED3\u6784\uFF0C\u6392\u5E03\u3001\u5C3A\u5BF8\u3001\u6587\u5B57\u4E0E\u5207\u56FE\u5730\u5740\u90FD\u5DF2\u7ECF\u5199\u597D\u3002",
-    "// \u5728\u8FD9\u4EFD\u6587\u4EF6\u4E0A\u62C6\u7EC4\u4EF6\u3001\u63A5\u6570\u636E\u3001\u8865\u4EA4\u4E92\uFF1B\u4E0D\u8981\u91CD\u65B0\u6392\u7248\u3002data-design \u662F\u6BD4\u5BF9\u7528\u7684\u8282\u70B9\u6807\u8BB0\uFF0C\u4FDD\u7559\u3002",
-    "</script>",
-    ""
-  ].join("\n");
+  const about = title.replace(/\s+/g, " ").replace(/--/g, "\u2014").replace(/\*\//g, "* /").slice(0, 60) + "\uFF1A\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u6309\u8BBE\u8BA1\u7A3F\uFF08\u8282\u70B9 " + rootId + "\uFF09\u751F\u6210\u7684\u9875\u9762\u7ED3\u6784\uFF0C\u6392\u5E03\u3001\u5C3A\u5BF8\u3001\u6587\u5B57\u4E0E\u5207\u56FE\u5730\u5740\u90FD\u5DF2\u7ECF\u5199\u597D\u3002";
+  const keep = "\u5728\u8FD9\u4EFD\u6587\u4EF6\u4E0A\u62C6\u7EC4\u4EF6\u3001\u63A5\u6570\u636E\u3001\u8865\u4EA4\u4E92\uFF1B\u4E0D\u8981\u91CD\u65B0\u6392\u7248\u3002data-design \u662F\u6BD4\u5BF9\u7528\u7684\u8282\u70B9\u6807\u8BB0\uFF0C\u4FDD\u7559\u3002";
+  if (framework === "vue" || framework === "uniapp") {
+    const template = source.slice(Math.max(0, source.indexOf("<template>")));
+    const head = ['<script setup lang="ts">', "// " + about, "// " + keep, "</script>", ""].join("\n");
+    await mkdir5(dirname2(target), { recursive: true });
+    await writeFile4(target, head + "\n" + template);
+    return { path: path2, written: true };
+  }
+  if (framework === "react") {
+    let body3 = source.replace(/^(?:\/\/[^\n]*\n)+/, "").replace("export default function " + COMPONENT_NAME + "(", "export default function " + componentName(path2) + "(");
+    let styles;
+    if (options.styles) {
+      const sheet = path2.replace(/\.[jt]sx$/i, ".module.css");
+      if (await exists(resolve3(root, sheet))) return { path: sheet, written: false, reason: "exists" };
+      let css2;
+      try {
+        css2 = await readFile3(join4(root, options.styles), "utf8");
+      } catch {
+        return { path: path2, written: false, reason: "no-skeleton" };
+      }
+      await mkdir5(dirname2(target), { recursive: true });
+      await writeFile4(resolve3(root, sheet), "/* " + about + " */\n\n" + css2);
+      body3 = body3.replace("'" + STYLES_IMPORT + "'", "'./" + sheet.split("/").pop() + "'");
+      styles = sheet;
+    }
+    await mkdir5(dirname2(target), { recursive: true });
+    await writeFile4(target, "// " + about + "\n// " + keep + "\n" + (styles ? "// \u6837\u5F0F\u5728\u540C\u540D\u7684 .module.css \u91CC\uFF1A\u62C6\u7EC4\u4EF6\u65F6\u628A\u7528\u5230\u7684\u89C4\u5219\u4E00\u8D77\u642C\u8D70\u3002\n" : "") + body3);
+    return { path: path2, written: true, ...styles ? { styles } : {} };
+  }
+  const note = ["<!--", "  " + about, "  \u5728\u8FD9\u4EFD\u6587\u4EF6\u4E0A\u8865\u4EA4\u4E92\uFF08\u53EF\u70B9\u51FB\u7684\u5143\u7D20\u6362\u6210 button / a\uFF0C\u811A\u672C\u5199\u5728\u9875\u9762\u91CC\uFF09\uFF1B\u4E0D\u8981\u91CD\u65B0\u6392\u7248\u3002data-design \u662F\u6BD4\u5BF9\u7528\u7684\u8282\u70B9\u6807\u8BB0\uFF0C\u4FDD\u7559\u3002", ...source.includes("@tailwindcss/browser") ? ["  Tailwind \u7528\u7684\u662F\u6D4F\u89C8\u5668\u91CC\u5373\u65F6\u751F\u6210\u6837\u5F0F\u7684 Play CDN\uFF0C\u53EA\u9002\u5408\u5F00\u53D1\u4E0E\u9884\u89C8\uFF1B\u4E0A\u7EBF\u524D\u6362\u6210\u6784\u5EFA\u51FA\u6765\u7684\u6837\u5F0F\u8868\u3002"] : [], "-->"].join("\n");
+  let body2 = source.replace(/^(<!DOCTYPE html>\n)<!--[\s\S]*?-->\n/, (_match, doctype) => doctype + note + "\n");
+  if (options.assets) {
+    const folder = relative3(dirname2(target), resolve3(root, options.assets.dir)).split(sep2).join("/");
+    body2 = body2.split(options.assets.base + "/").join((folder || ".") + "/");
+  }
   await mkdir5(dirname2(target), { recursive: true });
-  await writeFile4(target, head + "\n" + template);
+  await writeFile4(target, body2);
   return { path: path2, written: true };
 }
 
@@ -12352,7 +13002,7 @@ function describeAction(action, defaultSelector) {
   }
 }
 async function runInteractions(input) {
-  const { root, url, width, height } = input;
+  const { root, url: url2, width, height } = input;
   const filled = input.specs.filter((spec) => !isPending(spec));
   if (!filled.length) throw new Error("docs/design/interactions.yaml \u91CC\u6CA1\u6709\u5DF2\u586B\u5199 trigger \u4E0E response \u7684\u6761\u76EE\uFF0C\u65E0\u6CD5\u6267\u884C\u4EA4\u4E92");
   const known = [...new Set(input.specs.flatMap((spec) => [spec.id, spec.node]).filter(Boolean))];
@@ -12387,7 +13037,7 @@ async function runInteractions(input) {
         continue;
       }
       try {
-        await driver.goto(url);
+        await driver.goto(url2);
         const candidates = [spec.node, spec.id].filter(Boolean).map(selectorFor);
         const probe = await driver.snapshot(candidates);
         const selector = candidates.find((candidate) => probe.elements[candidate]?.exists);
@@ -12444,7 +13094,7 @@ async function runInteractions(input) {
     try {
       const mobile = await input.open({ width: NARROW_WIDTH2, height: NARROW_HEIGHT });
       try {
-        await mobile.goto(url);
+        await mobile.goto(url2);
         narrow.screenshot = await shot(mobile, SCREENSHOT_DIR + "/narrow-" + NARROW_WIDTH2 + ".png", { fullPage: true });
         const size = narrow.screenshot && lastShot ? imageSize(lastShot, narrow.screenshot) : void 0;
         if (size) {
@@ -12467,9 +13117,9 @@ async function runInteractions(input) {
   const summary = { total: results.length, passed: results.filter((item) => item.status === "passed").length, failed: results.filter((item) => item.status === "failed").length, skipped: results.filter((item) => item.status === "skipped").length, unsupported: results.filter((item) => item.status === "unsupported").length };
   const ready2 = issues.length === 0;
   const next = ready2 ? "\u5168\u90E8\u4EA4\u4E92\u65AD\u8A00\u901A\u8FC7\uFF0C\u524D\u540E\u622A\u56FE\u5728 " + SCREENSHOT_DIR + "/\u3002\u8C03\u7528 design_review(stage=verify)\uFF0Cverify \u76F4\u63A5\u91C7\u7528\u672C\u62A5\u544A\u7684\u7ED3\u679C\u4E0E\u8BC1\u636E\uFF0C\u4E0D\u5FC5\u518D\u4F20 interactions \u4E0E visuals\u3002" : "\u6309 issues \u4FEE\u590D\u5B9E\u73B0\uFF08\u6216\u4FEE\u6B63 interactions.yaml \u91CC\u5199\u5F97\u4E0D\u53EF\u6267\u884C\u7684 trigger / response\uFF09\uFF0C\u518D\u8C03\u7528 design_review(stage=interact) \u91CD\u8DD1\uFF1B\u4E0D\u8981\u81EA\u5DF1\u542F\u52A8\u6D4F\u89C8\u5668\u3002";
-  const full = { stage: "interact", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), url, width, height, narrow, results, summary, issues, warnings };
+  const full = { stage: "interact", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), url: url2, width, height, narrow, results, summary, issues, warnings };
   await writeJsonAtomic(root, INTERACTION_REPORT_PATH, full);
-  return { stage: "interact", ready: ready2, url, width, height, results, narrow, summary, issues, warnings, report: INTERACTION_REPORT_PATH, next };
+  return { stage: "interact", ready: ready2, url: url2, width, height, results, narrow, summary, issues, warnings, report: INTERACTION_REPORT_PATH, next };
 }
 function inspect(input) {
   const elements = {};
@@ -12533,9 +13183,9 @@ function playwrightDriver(options) {
       });
     };
     return {
-      async goto(url) {
-        await page.goto(url, { waitUntil: "networkidle", timeout }).catch(async () => {
-          await page.goto(url, { waitUntil: "load", timeout });
+      async goto(url2) {
+        await page.goto(url2, { waitUntil: "networkidle", timeout }).catch(async () => {
+          await page.goto(url2, { waitUntil: "load", timeout });
         });
         await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }" }).catch(() => {
         });
@@ -12903,7 +13553,7 @@ async function digest(root, path2) {
   if (!info2.isFile() || info2.size === 0 || info2.size > 32e6) throw new Error("\u7D20\u6750\u6587\u4EF6\u4E3A\u7A7A\u6216\u8FC7\u5927\uFF1A" + path2);
   return createHash5("sha256").update(await readFile10(file)).digest("hex");
 }
-function markup(source) {
+function markup2(source) {
   const template = /<template(?:\s[^>]*)?>([\s\S]*)<\/template>/.exec(source)?.[1] ?? "";
   return template.replace(/<!--[\s\S]*?-->/g, "");
 }
@@ -13022,7 +13672,7 @@ function tagAttributes(template, tag, props) {
   return "";
 }
 async function reachablePreview(root, override, options) {
-  let url = resolvePreviewUrl({ override, checklist: await readOptional(root, "docs/design/implementation-checklist.md"), workspaceUrl: options.workspaceUrl, fallback: options.fallbackUrl });
+  let url2 = resolvePreviewUrl({ override, checklist: await readOptional(root, "docs/design/implementation-checklist.md"), workspaceUrl: options.workspaceUrl, fallback: options.fallbackUrl });
   const probe = async (target) => {
     try {
       const response = await fetch(target, { signal: AbortSignal.timeout(5e3), redirect: "manual" });
@@ -13034,29 +13684,29 @@ async function reachablePreview(root, override, options) {
   };
   if (options.builtUrl) {
     try {
-      const wanted = new URL(url), base = new URL(options.builtUrl);
+      const wanted = new URL(url2), base = new URL(options.builtUrl);
       const own = wanted.pathname.length > 1 ? base.origin + wanted.pathname + wanted.search : options.builtUrl;
       if (await probe(own)) return own;
     } catch (error) {
     }
   }
-  let reachable = await probe(url);
+  let reachable = await probe(url2);
   let failure = "";
   if (!reachable && options.startPreview) {
     const started = await options.startPreview();
     const origin = typeof started === "string" ? started : started?.url;
     if (origin) {
       try {
-        const wanted = new URL(url), base = new URL(origin);
-        url = wanted.pathname.length > 1 ? base.origin + wanted.pathname + wanted.search : origin;
+        const wanted = new URL(url2), base = new URL(origin);
+        url2 = wanted.pathname.length > 1 ? base.origin + wanted.pathname + wanted.search : origin;
       } catch (error) {
-        url = origin;
+        url2 = origin;
       }
-      reachable = await probe(url);
+      reachable = await probe(url2);
     } else if (started && typeof started !== "string") failure = started.failure ?? "";
   }
-  if (!reachable) throw new Error("\u9884\u89C8\u5730\u5740\u65E0\u6CD5\u8BBF\u95EE\uFF1A" + url + "\u3002" + (failure ? "\u5DE5\u4F5C\u5BA4\u7528\u9879\u76EE\u811A\u672C\u542F\u52A8\u9884\u89C8\u6CA1\u6709\u6210\u529F\uFF1A" + failure.slice(-600) + "\u3002Nuxt \u9879\u76EE\u5DE5\u4F5C\u5BA4\u4F1A\u81EA\u5DF1\u6784\u5EFA\u5E76\u7528\u4EA7\u7269\u8D77\u9884\u89C8\uFF0C\u8FD9\u91CC\u662F\u8FDE\u6784\u5EFA\u540E\u9884\u89C8\u4E5F\u6CA1\u6709\u8D77\u6765\uFF1A\u628A\u4E0A\u9762\u7684\u539F\u56E0\u544A\u8BC9\u7528\u6237\uFF0C\u6392\u9664\u540E\u91CD\u8BD5\uFF1B\u5B9E\u5728\u4E0D\u884C\u518D\u624B\u52A8\u6784\u5EFA\u5E76\u8D77\u670D\u52A1\uFF08build \u4E4B\u540E node .output/server/index.mjs\uFF09\uFF0C\u628A\u5B9E\u9645\u5730\u5740\u4F5C\u4E3A url \u4F20\u8FDB\u6765" : "\u8BF7\u542F\u52A8\u9879\u76EE\u81EA\u5DF1\u7684 dev \u811A\u672C\u540E\u518D\u8BD5"));
-  return url;
+  if (!reachable) throw new Error("\u9884\u89C8\u5730\u5740\u65E0\u6CD5\u8BBF\u95EE\uFF1A" + url2 + "\u3002" + (failure ? "\u5DE5\u4F5C\u5BA4\u7528\u9879\u76EE\u811A\u672C\u542F\u52A8\u9884\u89C8\u6CA1\u6709\u6210\u529F\uFF1A" + failure.slice(-600) + "\u3002Nuxt \u9879\u76EE\u5DE5\u4F5C\u5BA4\u4F1A\u81EA\u5DF1\u6784\u5EFA\u5E76\u7528\u4EA7\u7269\u8D77\u9884\u89C8\uFF0C\u8FD9\u91CC\u662F\u8FDE\u6784\u5EFA\u540E\u9884\u89C8\u4E5F\u6CA1\u6709\u8D77\u6765\uFF1A\u628A\u4E0A\u9762\u7684\u539F\u56E0\u544A\u8BC9\u7528\u6237\uFF0C\u6392\u9664\u540E\u91CD\u8BD5\uFF1B\u5B9E\u5728\u4E0D\u884C\u518D\u624B\u52A8\u6784\u5EFA\u5E76\u8D77\u670D\u52A1\uFF08build \u4E4B\u540E node .output/server/index.mjs\uFF09\uFF0C\u628A\u5B9E\u9645\u5730\u5740\u4F5C\u4E3A url \u4F20\u8FDB\u6765" : "\u8BF7\u542F\u52A8\u9879\u76EE\u81EA\u5DF1\u7684 dev \u811A\u672C\u540E\u518D\u8BD5"));
+  return url2;
 }
 async function readSpecs(root) {
   try {
@@ -13189,7 +13839,7 @@ var Reviews = class {
       else if (item.source === "reborn" && !required.includes(item.component)) issues.push(item.node + "\uFF1A" + label2 + "\u5E94\u4F7F\u7528 " + rule.component + "\uFF0C\u767B\u8BB0\u7684\u662F " + item.component);
       else if (item.source === "project" && item.evidence) {
         const source = await readOptional(root, localPath(item.evidence)).catch(() => null);
-        if (source !== null && !uses(markup(source), rule.component)) issues.push(item.node + "\uFF1A\u9879\u76EE\u7EC4\u4EF6 " + item.evidence + " \u6CA1\u6709\u4F7F\u7528\u6620\u5C04\u8981\u6C42\u7684 " + rule.component + "\uFF0C\u4E0D\u80FD\u4EE3\u66FF");
+        if (source !== null && !uses(markup2(source), rule.component)) issues.push(item.node + "\uFF1A\u9879\u76EE\u7EC4\u4EF6 " + item.evidence + " \u6CA1\u6709\u4F7F\u7528\u6620\u5C04\u8981\u6C42\u7684 " + rule.component + "\uFF0C\u4E0D\u80FD\u4EE3\u66FF");
       }
       for (const companion of rule.with ?? []) if (!registered.includes(companion)) issues.push(item.node + "\uFF1A\u547D\u4E2D\u6620\u5C04\u300C" + rule.pattern + "\u300D\u8FD8\u9700\u767B\u8BB0\u4F34\u968F\u7EC4\u4EF6 " + companion);
     }
@@ -13300,7 +13950,7 @@ var Reviews = class {
         continue;
       }
       if (!validUtf8(await readFile10(await inside(root, item.file)))) issues.push(item.file + "\uFF1A\u6587\u4EF6\u4E0D\u662F\u5408\u6CD5\u7684 UTF-8\uFF0C\u6784\u5EFA\u4F1A\u76F4\u63A5\u5931\u8D25\u3002\u591A\u534A\u662F\u7528\u811A\u672C\u6216\u547D\u4EE4\u884C\u91CD\u5B9A\u5411\uFF08PowerShell \u7684 Set-Content / Out-File / > \uFF09\u6539\u5199\u7684\uFF1A\u7528\u7F16\u8F91\u5DE5\u5177\u628A\u8FD9\u4E2A\u6587\u4EF6\u91CD\u65B0\u5199\u4E00\u904D\uFF0C\u4E0D\u8981\u518D\u7528\u811A\u672C\u6216\u547D\u4EE4\u884C\u6539\u6E90\u7801");
-      const template = markup(source);
+      const template = markup2(source);
       sources.push(source.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, ""));
       templates.set(item.file, template);
       originals.set(item.file, source);
@@ -13505,10 +14155,10 @@ var Reviews = class {
     if (issue) throw new Error(issue);
     if (!specs?.length) throw new Error("\u6CA1\u6709\u4EA4\u4E92\u89C4\u8303 docs/design/interactions.yaml\uFF0C\u6216\u5176\u4E2D\u6CA1\u6709\u6761\u76EE\uFF1B\u8BF7\u5148\u586B\u5199 trigger \u4E0E response");
     if (!specs.some((spec) => !isPending(spec))) throw new Error("docs/design/interactions.yaml \u5168\u90E8\u662F\u5F85\u8865\u6761\u76EE\uFF1A\u5148\u586B\u5199 trigger\uFF08\u70B9\u51FB / \u60AC\u505C / \u8F93\u5165\u300C\u6587\u5B57\u300D/ \u6309 Enter / \u6EDA\u52A8\uFF09\u4E0E response\uFF08\u51FA\u73B0 / \u6D88\u5931 / \u6587\u5B57 / aria \u5C5E\u6027 / \u8DF3\u8F6C\uFF09\uFF0C\u7A3F\u9762\u6CA1\u6709\u4EA4\u4E92\u7684\u5199\u300C\u65E0\u300D");
-    const url = await reachablePreview(root, input.url, options);
+    const url2 = await reachablePreview(root, input.url, options);
     const manifest = await readManifest(root, this.seals);
     const width = manifest?.root.width ?? 1920, height = Math.min(Math.max(manifest?.root.height ?? 1080, 720), 4e3);
-    const result = await runInteractions({ root, specs, url, width, height, open: options.open, signal: options.signal });
+    const result = await runInteractions({ root, specs, url: url2, width, height, open: options.open, signal: options.signal });
     if (!manifest?.root.width) result.warnings.unshift("\u9884\u8BFB\u6E05\u5355\u6CA1\u6709\u8BB0\u5F55\u753B\u5E03\u5BBD\u5EA6\uFF0C\u6309 1920 \u6267\u884C");
     this.interacts.set(owner, result);
     return result;
@@ -13535,9 +14185,9 @@ var Reviews = class {
     }
     await readManifest(root, this.seals);
     const manifest = await readManifestForCompare(root);
-    const url = await reachablePreview(root, input.url, options);
+    const url2 = await reachablePreview(root, input.url, options);
     if (counted) this.rounds.set(owner, round);
-    const result = await runCompare({ root, manifest, url, measurer: options.measurer, round, only: blocks, library: await this.plain(owner, root) ? "none" : "reborn", unit: this.unit?.(owner) });
+    const result = await runCompare({ root, manifest, url: url2, measurer: options.measurer, round, only: blocks, library: await this.plain(owner, root) ? "none" : "reborn", unit: this.unit?.(owner) });
     if (!blocks?.length && options.visual && result.page?.visualTiles?.length) {
       try {
         applyVisualAudit(result, await options.visual(result.page.visualTiles));
@@ -13735,6 +14385,8 @@ async function installComponents(root, ids, options) {
 
 // studios/design/src/index.ts
 init_reader();
+init_skeletonStack();
+init_externalSlices();
 init_anomalies();
 
 // studios/design/src/magicGeometry.ts
@@ -13769,11 +14421,11 @@ async function request(path2, input, timeoutMs, options = {}) {
   const origin = new URL((input.address ?? MAGIC_ORIGIN).trim());
   if (origin.protocol !== "https:" || origin.hostname !== "mastergo.com") throw new Error("\u8BBE\u8BA1\u6570\u636E\u53EA\u4ECE https://mastergo.com \u8BFB\u53D6");
   if (!input.token) throw new Error("\u6CA1\u6709\u586B\u5199 MasterGo \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C");
-  const url = new URL(path2, origin.origin);
+  const url2 = new URL(path2, origin.origin);
   if (!options.body) {
-    url.searchParams.set("fileId", input.fileId);
-    url.searchParams.set("layerId", input.layerId);
-    for (const [key, value] of Object.entries(options.params ?? {})) url.searchParams.set(key, String(value));
+    url2.searchParams.set("fileId", input.fileId);
+    url2.searchParams.set("layerId", input.layerId);
+    for (const [key, value] of Object.entries(options.params ?? {})) url2.searchParams.set(key, String(value));
   }
   const headers = { Accept: options.accept ?? "application/json", "X-MG-Client": "dsh-studio-design", "X-MG-UserAccessToken": input.token };
   if (options.body) headers["Content-Type"] = "application/json";
@@ -13782,7 +14434,7 @@ async function request(path2, input, timeoutMs, options = {}) {
     await waitForQuota(input);
     const timeout = AbortSignal.timeout(input.timeoutMs ?? timeoutMs);
     try {
-      const response = await (input.fetcher ?? fetch)(url, {
+      const response = await (input.fetcher ?? fetch)(url2, {
         ...options.body ? { method: "POST", body: JSON.stringify({ fileId: input.fileId, layerId: input.layerId, ...options.body }) } : {},
         headers,
         signal: input.signal ? AbortSignal.any([input.signal, timeout]) : timeout,
@@ -13930,17 +14582,17 @@ async function renderLayer(input, nodeId2, scale = 1) {
 }
 var MAX_IMAGE_BYTES = 32e6;
 async function downloadImage(address, options = {}) {
-  let url;
+  let url2;
   try {
-    url = new URL(address);
+    url2 = new URL(address);
   } catch (error) {
     throw new Error("\u539F\u56FE\u5730\u5740\u4E0D\u5408\u6CD5");
   }
-  if (url.protocol !== "https:" || !(url.hostname === "mastergo.com" || url.hostname.endsWith(".mastergo.com"))) throw new Error("\u539F\u56FE\u5730\u5740\u4E0D\u5728 mastergo.com \u4E0A\uFF1A" + url.hostname);
+  if (url2.protocol !== "https:" || !(url2.hostname === "mastergo.com" || url2.hostname.endsWith(".mastergo.com"))) throw new Error("\u539F\u56FE\u5730\u5740\u4E0D\u5728 mastergo.com \u4E0A\uFF1A" + url2.hostname);
   const timeout = AbortSignal.timeout(options.timeoutMs ?? 9e4);
   let response;
   try {
-    response = await (options.fetcher ?? fetch)(url, { signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout, redirect: "error" });
+    response = await (options.fetcher ?? fetch)(url2, { signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout, redirect: "error" });
   } catch (error) {
     options.signal?.throwIfAborted();
     throw new Error("\u539F\u56FE\u4E0B\u8F7D\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)));
@@ -13954,7 +14606,7 @@ async function downloadImage(address, options = {}) {
 // studios/design/src/magicCanvas.ts
 init_define_STUDIO_PROJECT();
 import { mkdir as mkdir12, writeFile as writeFile12 } from "node:fs/promises";
-import { dirname as dirname7, isAbsolute as isAbsolute5, join as join15, relative as relative5, resolve as resolve6, sep as sep4 } from "node:path";
+import { dirname as dirname7, isAbsolute as isAbsolute5, join as join15, relative as relative6, resolve as resolve6, sep as sep4 } from "node:path";
 
 // studios/design/src/magicExport.ts
 init_define_STUDIO_PROJECT();
@@ -13962,17 +14614,17 @@ init_designDsl();
 init_spec();
 var IDENTITY = [1, 0, 0, 1, 0, 0];
 var fmt = (value) => String(Math.round(value * 100) / 100);
-var px7 = (value) => fmt(value) + "px";
+var px8 = (value) => fmt(value) + "px";
 var number2 = (value) => {
   const parsed = typeof value === "number" ? value : parseFloat(String(value ?? ""));
   return Number.isFinite(parsed) ? parsed : void 0;
 };
 var escapeText = (text3) => text3.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-var escapeAttribute2 = (text3) => escapeText(text3).replace(/"/g, "&quot;");
+var escapeAttribute3 = (text3) => escapeText(text3).replace(/"/g, "&quot;");
 var isPath = (type) => type === "PATH";
 var isBasicShape = (type) => type.startsWith("SVG");
 var firstColor = (css2) => css2.match(/#[0-9a-f]{3,8}\b|rgba?\([^()]*\)/i)?.[0];
-var scaleLengths = (text3, scale) => scale === 1 ? text3 : text3.replace(/(-?\d*\.?\d+)px/g, (_match, value) => px7(Number(value) * scale));
+var scaleLengths = (text3, scale) => scale === 1 ? text3 : text3.replace(/(-?\d*\.?\d+)px/g, (_match, value) => px8(Number(value) * scale));
 var union = (a, b) => {
   if (!a || !b) return a ?? b;
   const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
@@ -14042,10 +14694,10 @@ function parseTransform(text3) {
   });
   return rest.trim() ? void 0 : matrix;
 }
-function geometryBox(markup2) {
+function geometryBox(markup3) {
   const stack = [IDENTITY];
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const tag of markup2.matchAll(/<(\/?)([a-zA-Z]+)\b((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g)) {
+  for (const tag of markup3.matchAll(/<(\/?)([a-zA-Z]+)\b((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g)) {
     const closing3 = tag[1] === "/", name3 = tag[2], attributes = tag[3] ?? "";
     if (closing3) {
       if (name3 === "g" && stack.length > 1) stack.pop();
@@ -14093,15 +14745,15 @@ function geometryBox(markup2) {
   }
   return Number.isFinite(minX) && maxX > minX && maxY > minY ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY } : void 0;
 }
-function prefixIds(markup2, prefix) {
-  if (!/\sid="/.test(markup2)) return markup2;
-  return markup2.replace(/(\s)id="([^"]+)"/g, '$1id="' + prefix + '$2"').replace(/url\(#([^)]+)\)/g, "url(#" + prefix + "$1)").replace(/((?:xlink:)?href)="#([^"]+)"/g, '$1="#' + prefix + '$2"');
+function prefixIds(markup3, prefix) {
+  if (!/\sid="/.test(markup3)) return markup3;
+  return markup3.replace(/(\s)id="([^"]+)"/g, '$1id="' + prefix + '$2"').replace(/url\(#([^)]+)\)/g, "url(#" + prefix + "$1)").replace(/((?:xlink:)?href)="#([^"]+)"/g, '$1="#' + prefix + '$2"');
 }
 function svgColor(name3, css2) {
   const color = normalizeColor(css2);
   const key = name3 === "flood" ? "flood-color" : name3 === "stop" ? "stop-color" : name3;
   const opacity = name3 === "flood" ? "flood-opacity" : name3 === "stop" ? "stop-opacity" : name3 + "-opacity";
-  if (!color) return key + '="' + escapeAttribute2(css2) + '"';
+  if (!color) return key + '="' + escapeAttribute3(css2) + '"';
   return key + '="' + color.slice(0, 7) + '"' + (color.length === 9 ? " " + opacity + '="' + fmt(parseInt(color.slice(7), 16) / 255) + '"' : "");
 }
 var VectorComposer = class {
@@ -14147,7 +14799,7 @@ var VectorComposer = class {
     } else if (node.type === "LAYER") piece = this.rect(node);
     if (!piece?.markup) return void 0;
     if (!top && (node.opacity !== void 0 && node.opacity < 0.995 || node.blendMode)) {
-      piece = { markup: "<g" + (node.opacity !== void 0 && node.opacity < 0.995 ? ' opacity="' + fmt(node.opacity) + '"' : "") + (node.blendMode ? ' style="mix-blend-mode: ' + escapeAttribute2(node.blendMode) + '"' : "") + ">" + piece.markup + "</g>", box: piece.box };
+      piece = { markup: "<g" + (node.opacity !== void 0 && node.opacity < 0.995 ? ' opacity="' + fmt(node.opacity) + '"' : "") + (node.blendMode ? ' style="mix-blend-mode: ' + escapeAttribute3(node.blendMode) + '"' : "") + ">" + piece.markup + "</g>", box: piece.box };
     }
     return piece;
   }
@@ -14172,31 +14824,31 @@ var VectorComposer = class {
   leaf(node, source) {
     const parsed = parseSvg(source);
     if (!parsed) return void 0;
-    let markup2 = prefixIds(parsed.inner, this.id("v") + "-");
-    markup2 = markup2.replace(/<path\b((?:[^>"']|"[^"]*"|'[^']*')*)>/g, (tag, attributes) => {
+    let markup3 = prefixIds(parsed.inner, this.id("v") + "-");
+    markup3 = markup3.replace(/<path\b((?:[^>"']|"[^"]*"|'[^']*')*)>/g, (tag, attributes) => {
       if (/\sfill-rule=/.test(attributes)) return tag;
       const data = /\sd="([^"]*)"/.exec(attributes)?.[1] ?? "";
       return (data.match(/M/gi)?.length ?? 0) > 1 ? '<path fill-rule="evenodd"' + attributes + ">" : tag;
     });
-    let box = geometryBox(markup2) ?? parsed.box;
+    let box = geometryBox(markup3) ?? parsed.box;
     if (!box) return void 0;
-    const strokeWidth = number2(node.strokeWidth), stroke = paint(this.styles, node.strokeColor).css;
-    if (isBasicShape(node.type) && strokeWidth && stroke && !/\sstroke="/.test(markup2)) {
+    const strokeWidth = number2(node.strokeWidth), stroke = paint2(this.styles, node.strokeColor).css;
+    if (isBasicShape(node.type) && strokeWidth && stroke && !/\sstroke="/.test(markup3)) {
       const color = /gradient\(/.test(stroke) ? firstColor(stroke) ?? "#000000" : stroke;
-      markup2 = markup2.replace(/<(path|ellipse|circle|rect|polygon|polyline)\b/g, "<$1 " + svgColor("stroke", color) + ' stroke-width="' + fmt(strokeWidth) + '"' + (node.strokeType && node.strokeType !== "solid" ? ' stroke-dasharray="' + fmt(strokeWidth * 2) + " " + fmt(strokeWidth * 2) + '"' : ""));
-      const fill = paint(this.styles, node.fill).css;
-      if (fill && !/gradient\(/.test(fill)) markup2 = markup2.replace(/\sfill="none"/g, " " + svgColor("fill", fill));
+      markup3 = markup3.replace(/<(path|ellipse|circle|rect|polygon|polyline)\b/g, "<$1 " + svgColor("stroke", color) + ' stroke-width="' + fmt(strokeWidth) + '"' + (node.strokeType && node.strokeType !== "solid" ? ' stroke-dasharray="' + fmt(strokeWidth * 2) + " " + fmt(strokeWidth * 2) + '"' : ""));
+      const fill = paint2(this.styles, node.fill).css;
+      if (fill && !/gradient\(/.test(fill)) markup3 = markup3.replace(/\sfill="none"/g, " " + svgColor("fill", fill));
       const grow = node.strokeAlign === "inside" ? 0 : strokeWidth / 2;
       box = { x: box.x - grow, y: box.y - grow, width: box.width + grow * 2, height: box.height + grow * 2 };
     }
     const effects = node.effect ? this.styles[node.effect]?.value : void 0;
     const shadows = Array.isArray(effects) ? parseShadows(effects.filter((item) => typeof item === "string").map((item) => item.replace(/^\s*box-shadow\s*:\s*/i, "").replace(/;\s*$/, "")).join(", ")) : void 0;
     const inset = (shadows ?? []).filter((layer) => layer.startsWith("inset "));
-    if (inset.length && /<path\b/.test(markup2)) {
+    if (inset.length && /<path\b/.test(markup3)) {
       const id = this.id("f");
-      markup2 = this.innerShadow(id, inset) + markup2.replace(/<path\b/, '<path filter="url(#' + id + ')"');
+      markup3 = this.innerShadow(id, inset) + markup3.replace(/<path\b/, '<path filter="url(#' + id + ')"');
     }
-    return { markup: markup2, box };
+    return { markup: markup3, box };
   }
   /** 内阴影滤镜：把形状的透明度反相、偏移、模糊，裁回形状以内，着色后叠在原图上。先写的层在最上面。 */
   innerShadow(id, layers) {
@@ -14212,11 +14864,11 @@ var VectorComposer = class {
   }
   /** 一组子节点：蒙版形状之后的同级节点被它裁切；蒙版标了「自己也显示」时把它画在最下面。 */
   group(children) {
-    let markup2 = "", box;
+    let markup3 = "", box;
     let active;
     const flush = () => {
       if (active?.inner) {
-        markup2 += '<g mask="url(#' + active.id + ')">' + active.inner + "</g>";
+        markup3 += '<g mask="url(#' + active.id + ')">' + active.inner + "</g>";
         box = union(box, active.innerBox);
       }
       active = void 0;
@@ -14227,9 +14879,9 @@ var VectorComposer = class {
         flush();
         if (!piece) continue;
         const id = this.id("m");
-        markup2 += '<mask id="' + id + '" style="mask-type: alpha">' + piece.markup.replace(/<filter[\s\S]*?<\/filter>/g, "").replace(/\sfilter="[^"]*"/g, "") + "</mask>";
+        markup3 += '<mask id="' + id + '" style="mask-type: alpha">' + piece.markup.replace(/<filter[\s\S]*?<\/filter>/g, "").replace(/\sfilter="[^"]*"/g, "") + "</mask>";
         if (child.maskVisible) {
-          markup2 += piece.markup;
+          markup3 += piece.markup;
           box = union(box, piece.box);
         }
         active = { id, box: piece.box, inner: "" };
@@ -14238,29 +14890,29 @@ var VectorComposer = class {
         active.inner += piece.markup;
         active.innerBox = union(active.innerBox, intersect2(piece.box, active.box));
       } else {
-        markup2 += piece.markup;
+        markup3 += piece.markup;
         box = union(box, piece.box);
       }
     }
     flush();
-    return { markup: markup2, box };
+    return { markup: markup3, box };
   }
   /** 矩形图层：填充、圆角与描边。 */
   rect(node) {
     const layout = node.layoutStyle ?? {}, scale = this.scale, width = (layout.width ?? 0) * scale, height = (layout.height ?? 0) * scale;
     if (!(width > 0 && height > 0)) return void 0;
-    const fill = this.fill(paint(this.styles, node.fill).css, { x: 0, y: 0, width, height });
-    const strokeWidth = (number2(node.strokeWidth) ?? 0) * scale, stroke = paint(this.styles, node.strokeColor).css;
+    const fill = this.fill(paint2(this.styles, node.fill).css, { x: 0, y: 0, width, height });
+    const strokeWidth = (number2(node.strokeWidth) ?? 0) * scale, stroke = paint2(this.styles, node.strokeColor).css;
     const radius = (number2(String(node.borderRadius ?? "").split(/\s+/)[0]) ?? 0) * scale;
     if (!fill.attribute && !(strokeWidth && stroke)) return void 0;
     const matrix = placementMatrix(node, scale);
     const shift = strokeWidth && stroke ? node.strokeAlign === "inside" ? strokeWidth / 2 : node.strokeAlign === "outside" ? -strokeWidth / 2 : 0 : 0;
     const strokeColor = stroke ? /gradient\(/.test(stroke) ? firstColor(stroke) ?? "#000000" : stroke : "";
-    let markup2 = fill.defs;
-    if (fill.attribute) markup2 += '<rect width="' + fmt(width) + '" height="' + fmt(height) + '"' + (radius ? ' rx="' + fmt(Math.min(radius, width / 2, height / 2)) + '"' : "") + " " + fill.attribute + ' transform="' + matrixText(matrix) + '"/>';
-    if (strokeWidth && stroke) markup2 += '<rect x="' + fmt(shift) + '" y="' + fmt(shift) + '" width="' + fmt(Math.max(0, width - shift * 2)) + '" height="' + fmt(Math.max(0, height - shift * 2)) + '"' + (radius ? ' rx="' + fmt(Math.max(0, Math.min(radius, width / 2, height / 2) - shift)) + '"' : "") + ' fill="none" ' + svgColor("stroke", strokeColor) + ' stroke-width="' + fmt(strokeWidth) + '"' + (node.strokeType && node.strokeType !== "solid" ? ' stroke-dasharray="' + fmt(strokeWidth * 2) + " " + fmt(strokeWidth * 2) + '"' : "") + ' transform="' + matrixText(matrix) + '"/>';
+    let markup3 = fill.defs;
+    if (fill.attribute) markup3 += '<rect width="' + fmt(width) + '" height="' + fmt(height) + '"' + (radius ? ' rx="' + fmt(Math.min(radius, width / 2, height / 2)) + '"' : "") + " " + fill.attribute + ' transform="' + matrixText(matrix) + '"/>';
+    if (strokeWidth && stroke) markup3 += '<rect x="' + fmt(shift) + '" y="' + fmt(shift) + '" width="' + fmt(Math.max(0, width - shift * 2)) + '" height="' + fmt(Math.max(0, height - shift * 2)) + '"' + (radius ? ' rx="' + fmt(Math.max(0, Math.min(radius, width / 2, height / 2) - shift)) + '"' : "") + ' fill="none" ' + svgColor("stroke", strokeColor) + ' stroke-width="' + fmt(strokeWidth) + '"' + (node.strokeType && node.strokeType !== "solid" ? ' stroke-dasharray="' + fmt(strokeWidth * 2) + " " + fmt(strokeWidth * 2) + '"' : "") + ' transform="' + matrixText(matrix) + '"/>';
     const grow = strokeWidth && stroke ? node.strokeAlign === "inside" ? 0 : node.strokeAlign === "outside" ? strokeWidth : strokeWidth / 2 : 0;
-    return { markup: markup2, box: mapBox({ x: -grow, y: -grow, width: width + grow * 2, height: height + grow * 2 }, matrix) };
+    return { markup: markup3, box: mapBox({ x: -grow, y: -grow, width: width + grow * 2, height: height + grow * 2 }, matrix) };
   }
   /** 填充写成 SVG：纯色直接写属性，线性渐变按 CSS 的角度换算成起止点。 */
   fill(css2, box) {
@@ -14363,7 +15015,7 @@ function prepareDocument(layerId, raw, vectors = { svgs: /* @__PURE__ */ new Map
 function documentDsl(document2, rootId) {
   const entry = document2.nodes.get(rootId);
   if (!entry) return void 0;
-  const convert = (node) => {
+  const convert2 = (node) => {
     const file = document2.vectors.get(node.id);
     if (file) return { type: "PATH", id: node.id, name: node.name, layoutStyle: { width: file.box.width, height: file.box.height, relativeX: file.box.x, relativeY: file.box.y }, ...node.opacity !== void 0 ? { opacity: node.opacity } : {}, ...node.blendMode ? { blendMode: node.blendMode } : {}, ...node.mask ? { mask: node.mask } : {}, ...node.maskVisible ? { maskVisible: true } : {}, path: [{}] };
     const scale = document2.scales.get(node.id) ?? 1;
@@ -14371,9 +15023,9 @@ function documentDsl(document2, rootId) {
     let scaled = scale === 1 || !layout ? node : { ...node, _scale: scale, layoutStyle: { ...layout, width: (layout.width ?? 0) * scale, height: (layout.height ?? 0) * scale, relativeX: (layout.relativeX ?? 0) * scale, relativeY: (layout.relativeY ?? 0) * scale }, ...node.borderRadius ? { borderRadius: scaleLengths(node.borderRadius, scale) } : {} };
     const clipped = maskedSize(node, document2.vectors, scale * instanceScale(node, document2.nodes));
     if (clipped && scaled.layoutStyle) scaled = { ...scaled, layoutStyle: { ...scaled.layoutStyle, width: clipped.width, height: clipped.height } };
-    return node.children?.length ? { ...scaled, children: node.children.map(convert) } : scaled;
+    return node.children?.length ? { ...scaled, children: node.children.map(convert2) } : scaled;
   };
-  return { styles: document2.styles, nodes: [convert(entry.node)] };
+  return { styles: document2.styles, nodes: [convert2(entry.node)] };
 }
 function shortHash(text3) {
   let hash = 2166136261;
@@ -14397,15 +15049,15 @@ var HtmlWriter = class {
   assets = /* @__PURE__ */ new Map();
   images = /* @__PURE__ */ new Map();
   paint(key) {
-    return paint(this.document.styles, key);
+    return paint2(this.document.styles, key);
   }
-  imageFile(node, url) {
-    const known = this.images.get(url);
+  imageFile(node, url2) {
+    const known = this.images.get(url2);
     if (known) return known;
-    const extension = /\.(png|jpe?g|webp|gif|avif)(?:$|[?#])/i.exec(url)?.[1]?.toLowerCase() ?? "png";
+    const extension = /\.(png|jpe?g|webp|gif|avif)(?:$|[?#])/i.exec(url2)?.[1]?.toLowerCase() ?? "png";
     const path2 = "asset/images/" + assetStem(node.name ?? "image", node.id) + "." + extension;
-    this.images.set(url, path2);
-    this.assets.set(path2, { path: path2, kind: "image", url });
+    this.images.set(url2, path2);
+    this.assets.set(path2, { path: path2, kind: "image", url: url2 });
     return path2;
   }
   vectorFile(node, file, folder = "icons") {
@@ -14415,7 +15067,7 @@ var HtmlWriter = class {
   }
   /** 位置：区块根是定位基准；自动布局的子项随文档流；其余相对父节点绝对定位，后面的兄弟在上层。 */
   position(mode, x, y, index) {
-    return mode === "root" ? ["position: relative"] : mode === "absolute" ? ["position: absolute", "left: " + px7(x), "top: " + px7(y), "z-index: " + index] : [];
+    return mode === "root" ? ["position: relative"] : mode === "absolute" ? ["position: absolute", "left: " + px8(x), "top: " + px8(y), "z-index: " + index] : [];
   }
   /** 各类节点共用的外观：不透明度、混合模式、旋转与翻转。 */
   look(node, transform = true) {
@@ -14428,7 +15080,7 @@ var HtmlWriter = class {
     if (!width || !color) return [];
     const solid = /gradient\(/.test(color) ? firstColor(color) ?? color : color;
     const offset = node.strokeAlign === "inside" ? -width : node.strokeAlign === "outside" ? 0 : -width / 2;
-    return ["outline: " + px7(width) + " " + (node.strokeType && node.strokeType !== "solid" ? "dashed" : "solid") + " " + solid, ...offset ? ["outline-offset: " + px7(offset)] : []];
+    return ["outline: " + px8(width) + " " + (node.strokeType && node.strokeType !== "solid" ? "dashed" : "solid") + " " + solid, ...offset ? ["outline-offset: " + px8(offset)] : []];
   }
   effects(node, scale) {
     const value = node.effect ? this.document.styles[node.effect]?.value : void 0;
@@ -14444,7 +15096,7 @@ var HtmlWriter = class {
     return { width: !(row ? grow : stretch), height: !(row ? stretch : grow), styles: [...stretch ? ["align-self: stretch"] : [], ...grow ? ["flex: 1 0 0"] : ["flex: none"]] };
   }
   open(tag, node, styles, extra = "") {
-    return "<" + tag + ' data-node-id="' + escapeAttribute2(node.id) + '" data-name="' + escapeAttribute2(node.name ?? node.type) + '"' + (styles.length ? ' style="' + escapeAttribute2(styles.join("; ")) + '"' : "") + extra;
+    return "<" + tag + ' data-node-id="' + escapeAttribute3(node.id) + '" data-name="' + escapeAttribute3(node.name ?? node.type) + '"' + (styles.length ? ' style="' + escapeAttribute3(styles.join("; ")) + '"' : "") + extra;
   }
   /** @param scale 节点所在坐标系的缩放：它自己的盒子与数值都乘这个比例。 */
   node(node, parent, index, mode, depth2, scale) {
@@ -14457,7 +15109,7 @@ var HtmlWriter = class {
     if (vector) {
       const path2 = this.vectorFile(node, vector);
       const margins = mode === "flow" ? [vector.box.y - y, x + width - vector.box.x - vector.box.width, y + height - vector.box.y - vector.box.height, vector.box.x - x] : [];
-      const styles2 = [...this.position(mode, vector.box.x, vector.box.y, index), "width: " + px7(vector.box.width), "height: " + px7(vector.box.height), ...margins.some((value) => Math.abs(value) > 0.25) ? ["margin: " + margins.map(px7).join(" ")] : [], ...flow.styles, ...this.look(node, false)];
+      const styles2 = [...this.position(mode, vector.box.x, vector.box.y, index), "width: " + px8(vector.box.width), "height: " + px8(vector.box.height), ...margins.some((value) => Math.abs(value) > 0.25) ? ["margin: " + margins.map(px8).join(" ")] : [], ...flow.styles, ...this.look(node, false)];
       return pad + this.open("img", node, styles2, ' src="./' + path2 + '" />');
     }
     if (node.type === "TEXT") return pad + this.text(node, mode, index, flow, scale);
@@ -14466,15 +15118,15 @@ var HtmlWriter = class {
     const radius = node.borderRadius ? scaleLengths(node.borderRadius, scale) : "";
     if (!children.length && filled.image && node.type !== "INSTANCE") {
       const path2 = this.imageFile(node, filled.image);
-      const styles2 = [...this.position(mode, x, y, index), "width: " + px7(width), "height: " + px7(height), "object-fit: cover", ...radius ? ["border-radius: " + radius] : [], ...this.stroke(node, scale), ...flow.styles, ...this.look(node)];
+      const styles2 = [...this.position(mode, x, y, index), "width: " + px8(width), "height: " + px8(height), "object-fit: cover", ...radius ? ["border-radius: " + radius] : [], ...this.stroke(node, scale), ...flow.styles, ...this.look(node)];
       return pad + this.open("img", node, styles2, ' src="./' + path2 + '" />');
     }
     const flex = node.flexContainerInfo;
     const row = flex?.flexDirection !== "column";
     const hugWidth = !!flex && (row ? flex.mainSizing : flex.crossSizing) === "auto", hugHeight = !!flex && (row ? flex.crossSizing : flex.mainSizing) === "auto";
     const styles = [];
-    if (!hugWidth && flow.width) styles.push("width: " + px7(width));
-    if (!hugHeight && flow.height) styles.push("height: " + px7(height));
+    if (!hugWidth && flow.width) styles.push("width: " + px8(width));
+    if (!hugHeight && flow.height) styles.push("height: " + px8(height));
     if (flex) {
       styles.push("display: " + (mode === "root" && hugWidth ? "inline-flex" : "flex"), "flex-direction: " + (row ? "row" : "column"), "justify-content: " + (flex.justifyContent ?? "flex-start"), "align-items: " + (flex.alignItems ?? "flex-start"));
       if (flex.flexWrap) styles.push("flex-wrap: " + flex.flexWrap);
@@ -14492,7 +15144,7 @@ var HtmlWriter = class {
     if (instance2 && !this.expand && node.id !== this.exportRoot) {
       const props = this.document.props.get(node.id);
       const name3 = node.componentInfo?.name ?? node.name ?? "";
-      return pad + this.open("ui-component", node, styles, ' name="' + escapeAttribute2(name3) + `" props='` + JSON.stringify(props ?? {}).replace(/&/g, "&amp;").replace(/'/g, "&#39;") + "'></ui-component>");
+      return pad + this.open("ui-component", node, styles, ' name="' + escapeAttribute3(name3) + `" props='` + JSON.stringify(props ?? {}).replace(/&/g, "&amp;").replace(/'/g, "&#39;") + "'></ui-component>");
     }
     const inner = scale * instanceScale(node, this.document.nodes);
     if (!parent && node.type === "FRAME" || inner !== scale) styles.push("overflow: hidden");
@@ -14524,14 +15176,14 @@ var HtmlWriter = class {
     let clip3;
     if (vector) {
       const path2 = this.vectorFile(mask, vector, mask.maskVisible ? "icons" : "shapes");
-      const size = px7(vector.box.width) + " " + px7(vector.box.height), place = px7(vector.box.x) + " " + px7(vector.box.y);
+      const size = px8(vector.box.width) + " " + px8(vector.box.height), place = px8(vector.box.x) + " " + px8(vector.box.y);
       clip3 = ["-webkit-mask-image: url(./" + path2 + ")", "mask-image: url(./" + path2 + ")", "-webkit-mask-size: " + size, "mask-size: " + size, "-webkit-mask-position: " + place, "mask-position: " + place, "-webkit-mask-repeat: no-repeat", "mask-repeat: no-repeat"];
     } else {
-      clip3 = ["clip-path: inset(" + [rect.y, boxWidth - rect.x - rect.width, boxHeight - rect.y - rect.height, rect.x].map(px7).join(" ") + (maskRadius ? " round " + maskRadius : "") + ")"];
+      clip3 = ["clip-path: inset(" + [rect.y, boxWidth - rect.x - rect.width, boxHeight - rect.y - rect.height, rect.x].map(px8).join(" ") + (maskRadius ? " round " + maskRadius : "") + ")"];
     }
     const pad = "  ".repeat(depth2 + 1);
     const inside3 = plain([...visible, ...children.slice(at + 1)], visible.length ? at : at + 1, depth2 + 2);
-    const wrapper = pad + '<div style="' + escapeAttribute2(["width: " + px7(boxWidth), "height: " + px7(boxHeight), ...clip3].join("; ")) + '">\n' + inside3.join("\n") + "\n" + pad + "</div>";
+    const wrapper = pad + '<div style="' + escapeAttribute3(["width: " + px8(boxWidth), "height: " + px8(boxHeight), ...clip3].join("; ")) + '">\n' + inside3.join("\n") + "\n" + pad + "</div>";
     return [...plain(children.slice(0, at), 0, depth2 + 1, true), wrapper];
   }
   /** 文字节点：单行文字宽度随内容；定宽文字写宽度并换行。各段样式不同时取最长的一段，逐段的取值在设计树文件里。 */
@@ -14546,13 +15198,13 @@ var HtmlWriter = class {
     const styles = [];
     if (gradient) styles.push("background-image: " + color, "background-clip: text", "-webkit-background-clip: text", "text-fill-color: transparent", "-webkit-text-fill-color: transparent");
     else if (color) styles.push("color: " + color);
-    if (font?.size) styles.push("font-size: " + px7(font.size * scale));
+    if (font?.size) styles.push("font-size: " + px8(font.size * scale));
     if (font?.family) styles.push("font-family: " + font.family);
     if (node.textAlign) styles.push("text-align: " + node.textAlign);
     if (number2(font?.weight)) styles.push("font-weight: " + number2(font?.weight));
-    const lineHeight = font?.lineHeight === void 0 || font.lineHeight === "auto" ? void 0 : /^[\d.]+$/.test(String(font.lineHeight)) ? px7(Number(font.lineHeight) * scale) : scaleLengths(String(font.lineHeight), scale);
+    const lineHeight = font?.lineHeight === void 0 || font.lineHeight === "auto" ? void 0 : /^[\d.]+$/.test(String(font.lineHeight)) ? px8(Number(font.lineHeight) * scale) : scaleLengths(String(font.lineHeight), scale);
     if (lineHeight) styles.push("line-height: " + lineHeight);
-    const spacing = font?.letterSpacing === void 0 || font.letterSpacing === "auto" ? void 0 : /%$/.test(String(font.letterSpacing)) ? fmt(parseFloat(String(font.letterSpacing)) / 100) + "em" : /^-?[\d.]+$/.test(String(font.letterSpacing)) ? px7(Number(font.letterSpacing) * scale) : scaleLengths(String(font.letterSpacing), scale);
+    const spacing = font?.letterSpacing === void 0 || font.letterSpacing === "auto" ? void 0 : /%$/.test(String(font.letterSpacing)) ? fmt(parseFloat(String(font.letterSpacing)) / 100) + "em" : /^-?[\d.]+$/.test(String(font.letterSpacing)) ? px8(Number(font.letterSpacing) * scale) : scaleLengths(String(font.letterSpacing), scale);
     if (spacing && spacing !== "0em" && spacing !== "0px") styles.push("letter-spacing: " + spacing);
     if (font?.decoration && font.decoration !== "none") styles.push("text-decoration: " + (/strike|through/i.test(font.decoration) ? "line-through" : "underline"));
     if (font?.case && font.case !== "none") styles.push("text-transform: " + (/upper/i.test(font.case) ? "uppercase" : /lower/i.test(font.case) ? "lowercase" : "capitalize"));
@@ -14560,13 +15212,13 @@ var HtmlWriter = class {
     if (strokeWidth && stroke) {
       const solid = /gradient\(/.test(stroke) ? firstColor(stroke) ?? stroke : stroke;
       if (gradient && node.strokeAlign !== "inside") {
-        const reach = px7(node.strokeAlign === "outside" ? strokeWidth : strokeWidth / 2);
+        const reach = px8(node.strokeAlign === "outside" ? strokeWidth : strokeWidth / 2);
         styles.push("filter: " + [[reach, "0"], ["-" + reach, "0"], ["0", reach], ["0", "-" + reach]].map(([dx, dy]) => "drop-shadow(" + dx + " " + dy + " 0 " + solid + ")").join(" "));
-      } else styles.push("-webkit-text-stroke: " + px7(node.strokeAlign === "outside" ? strokeWidth * 2 : strokeWidth) + " " + solid, "paint-order: stroke fill");
+      } else styles.push("-webkit-text-stroke: " + px8(node.strokeAlign === "outside" ? strokeWidth * 2 : strokeWidth) + " " + solid, "paint-order: stroke fill");
     }
     if (mode === "root") styles.push("display: inline-block");
     if (node.textMode === "single-line" || !node.textMode) styles.push("white-space: nowrap");
-    else if (flow.width) styles.push("width: " + px7((layout.width ?? 0) * scale));
+    else if (flow.width) styles.push("width: " + px8((layout.width ?? 0) * scale));
     styles.push(...this.position(mode, (layout.relativeX ?? 0) * scale, (layout.relativeY ?? 0) * scale, index), ...flow.styles.filter((style) => style !== "flex: none"), ...this.look(node));
     return this.open("span", node, styles, ">") + content.split(/\r?\n/).map(escapeText).join("<br />") + "</span>";
   }
@@ -14587,7 +15239,7 @@ function magicSource(request2) {
   return {
     dsl: (layerId) => fetchDesignDsl({ ...request2, layerId }),
     vectors: (layerId) => fetchVectorSvgs({ ...request2, layerId }),
-    image: (url) => downloadImage(url, { fetcher: request2.fetcher, signal: request2.signal }),
+    image: (url2) => downloadImage(url2, { fetcher: request2.fetcher, signal: request2.signal }),
     render: (layerId, nodeId2, scale) => renderLayer({ ...request2, layerId }, nodeId2, scale)
   };
 }
@@ -14703,7 +15355,7 @@ var MagicCanvas = class {
     const id = targetId(Array.isArray(args2.targetNodeIds) ? args2.targetNodeIds[0] : void 0);
     const project = typeof args2.projectDir === "string" ? args2.projectDir : "", outDir = typeof args2.outDir === "string" ? args2.outDir : "";
     if (!id || !project || !outDir) throw new Error("\u5BFC\u51FA\u7F3A\u5C11\u8282\u70B9\u6216\u8F93\u51FA\u76EE\u5F55");
-    const dir = resolve6(project, outDir), within2 = relative5(resolve6(project), dir);
+    const dir = resolve6(project, outDir), within2 = relative6(resolve6(project), dir);
     if (!within2 || within2 === ".." || within2.startsWith(".." + sep4) || isAbsolute5(within2)) throw new Error("\u5BFC\u51FA\u76EE\u5F55\u4E0D\u5728\u9879\u76EE\u76EE\u5F55\u5185");
     const loaded = await this.documentFor(id);
     const result = synthesize(loaded.document, id, { expand: true, standalone: true });
@@ -15450,14 +16102,14 @@ init_define_STUDIO_PROJECT();
 init_project();
 import { execFile } from "node:child_process";
 import { mkdir as mkdir13, mkdtemp, rename as rename5, rm as rm5, realpath as realpath2, stat as stat8 } from "node:fs/promises";
-import { join as join17, relative as relative6, isAbsolute as isAbsolute6, basename as basename2, dirname as dirname8 } from "node:path";
+import { join as join17, relative as relative7, isAbsolute as isAbsolute6, basename as basename2, dirname as dirname8 } from "node:path";
 import { promisify } from "node:util";
 var execute = promisify(execFile);
 async function locateSource(input, allowUnbuilt = false) {
   const root = await realpath2(input);
   const candidates = basename2(root) === "knowledge" ? [dirname8(root)] : [root, join17(root, "upstream/reborn"), join17(root, "packages/mcp")];
   for (const candidate of candidates) {
-    const difference = relative6(root, candidate);
+    const difference = relative7(root, candidate);
     if (basename2(root) !== "knowledge" && (difference.startsWith("..") || isAbsolute6(difference))) throw new Error("\u77E5\u8BC6\u5E93\u76EE\u5F55\u8D8A\u754C");
     let index;
     try {
@@ -15499,12 +16151,12 @@ async function validateSource(root, allowUnbuilt = false) {
   return true;
 }
 function repositoryUrl(value) {
-  const url = new URL(value);
-  if (url.protocol !== "https:" || url.hostname !== "github.com" || url.port || url.username || url.password || url.search || url.hash || !/^\/[\w.-]+\/[\w.-]+(?:\.git)?\/?$/.test(url.pathname)) throw new Error("\u8BF7\u586B\u5199 GitHub HTTPS \u4ED3\u5E93\u5730\u5740");
-  return "https://github.com" + url.pathname.replace(/\/$/, "").replace(/\.git$/, "") + ".git";
+  const url2 = new URL(value);
+  if (url2.protocol !== "https:" || url2.hostname !== "github.com" || url2.port || url2.username || url2.password || url2.search || url2.hash || !/^\/[\w.-]+\/[\w.-]+(?:\.git)?\/?$/.test(url2.pathname)) throw new Error("\u8BF7\u586B\u5199 GitHub HTTPS \u4ED3\u5E93\u5730\u5740");
+  return "https://github.com" + url2.pathname.replace(/\/$/, "").replace(/\.git$/, "") + ".git";
 }
 async function syncSource(base, repository, ref, signal) {
-  const url = repositoryUrl(repository);
+  const url2 = repositoryUrl(repository);
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(9e4)]);
   if (!/^[A-Za-z0-9][A-Za-z0-9._/-]{0,255}$/.test(ref) || ref.includes("..")) throw new Error("\u5206\u652F\u3001\u6807\u7B7E\u6216\u63D0\u4EA4\u683C\u5F0F\u65E0\u6548");
   await mkdir13(base, { recursive: true });
@@ -15513,7 +16165,7 @@ async function syncSource(base, repository, ref, signal) {
   await mkdir13(hooks);
   const git2 = async (args2, cwd = temporary) => execute("git", ["-c", "core.hooksPath=" + hooks, "-c", "core.symlinks=false", ...args2], { cwd, signal: deadline, timeout: 9e4, maxBuffer: 1e6, windowsHide: true, env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: join17(temporary, "no-global-config") } });
   try {
-    await git2(["clone", "--no-checkout", "--depth=1", "--", url, root]);
+    await git2(["clone", "--no-checkout", "--depth=1", "--", url2, root]);
     await git2(["fetch", "--depth=1", "origin", ref], root);
     await git2(["checkout", "--detach", "FETCH_HEAD"], root);
     const commit = (await git2(["rev-parse", "HEAD"], root)).stdout.trim();
@@ -15526,12 +16178,12 @@ async function syncSource(base, repository, ref, signal) {
       if (!(error instanceof Error && "code" in error && ["EEXIST", "ENOTEMPTY", "EPERM"].includes(String(error.code)))) throw error;
       await locateSource(target, true);
     }
-    return { ...source, root: join17(target, relative6(root, source.root)), commit };
+    return { ...source, root: join17(target, relative7(root, source.root)), commit };
   } catch (error) {
     if (signal.aborted) throw new Error("\u8D44\u6599\u83B7\u53D6\u5DF2\u53D6\u6D88");
     throw new Error("\u65E0\u6CD5\u83B7\u53D6\u6216\u9A8C\u8BC1 GitHub \u77E5\u8BC6\u5E93\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u3001Git \u548C\u5206\u652F\uFF1B\u5F53\u524D\u8D44\u6599\u4FDD\u6301\u539F\u7248\u672C", { cause: error });
   } finally {
-    const child = relative6(base, temporary);
+    const child = relative7(base, temporary);
     if (child && !child.startsWith("..") && !isAbsolute6(child)) await rm5(temporary, { recursive: true, force: true });
   }
 }
@@ -15593,19 +16245,19 @@ var Previews = class {
     const status = job.status;
     const log = [entry.error, entry.built?.log, execution?.observed.stdout.readFrom(0).text, execution?.observed.stderr.readFrom(0).text, status === "failed" ? "\u9884\u89C8\u542F\u52A8\u5931\u8D25\uFF1A" + (job.detail || "\u672A\u8FD4\u56DE\u9000\u51FA\u539F\u56E0\uFF0C\u8BF7\u68C0\u67E5 dsh Shell \u65E5\u5FD7") : ""].filter(Boolean).join("\n").replace(/\x1b\[[0-9;]*m/g, "").slice(-64e3);
     const state = status === "running" ? execution ? "running" : "starting" : ["completed", "failed", "killed", "stopping"].includes(status) ? status : "starting";
-    let url = "";
+    let url2 = "";
     if (execution?.status === "running" && (!entry.built || entry.built.at > 0)) {
       const found = entry.built?.url ?? log.match(/http:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):\d+(?:\/[^\s\u001b<>]*)?/g)?.at(-1);
       if (found) {
         try {
           const response = await fetch(found, { signal: AbortSignal.timeout(1200), redirect: "manual" });
           await response.body?.cancel();
-          if (response.status < 500) url = found;
+          if (response.status < 500) url2 = found;
         } catch (_notReady) {
         }
       }
     }
-    return { state: url ? "ready" : state, jobId: entry.jobId, command: entry.command, url, log };
+    return { state: url2 ? "ready" : state, jobId: entry.jobId, command: entry.command, url: url2, log };
   }
   /** 用户明确选择已有脚本后启动，同项目已有活动任务时只返回状态。 */
   async start(project, owner, script) {
@@ -17866,9 +18518,9 @@ async function Module2(moduleArg = {}) {
     }
     {
       if (ENVIRONMENT_IS_WORKER) {
-        readBinary = /* @__PURE__ */ __name((url) => {
+        readBinary = /* @__PURE__ */ __name((url2) => {
           var xhr = new XMLHttpRequest();
-          xhr.open("GET", url, false);
+          xhr.open("GET", url2, false);
           xhr.responseType = "arraybuffer";
           xhr.send(null);
           return new Uint8Array(
@@ -17877,11 +18529,11 @@ async function Module2(moduleArg = {}) {
           );
         }, "readBinary");
       }
-      readAsync = /* @__PURE__ */ __name(async (url) => {
-        if (isFileURI(url)) {
+      readAsync = /* @__PURE__ */ __name(async (url2) => {
+        if (isFileURI(url2)) {
           return new Promise((resolve9, reject) => {
             var xhr = new XMLHttpRequest();
-            xhr.open("GET", url, true);
+            xhr.open("GET", url2, true);
             xhr.responseType = "arraybuffer";
             xhr.onload = () => {
               if (xhr.status == 200 || xhr.status == 0 && xhr.response) {
@@ -17894,7 +18546,7 @@ async function Module2(moduleArg = {}) {
             xhr.send(null);
           });
         }
-        var response = await fetch(url, {
+        var response = await fetch(url2, {
           credentials: "same-origin"
         });
         if (response.ok) {
@@ -18520,11 +19172,11 @@ async function Module2(moduleArg = {}) {
   var dynCall = /* @__PURE__ */ __name((sig, ptr, args2 = [], promising = false) => {
     var func2 = getWasmTableEntry(ptr);
     var rtn = func2(...args2);
-    function convert(rtn2) {
+    function convert2(rtn2) {
       return rtn2;
     }
-    __name(convert, "convert");
-    return convert(rtn);
+    __name(convert2, "convert");
+    return convert2(rtn);
   }, "dynCall");
   var stackSave = /* @__PURE__ */ __name(() => _emscripten_stack_get_current(), "stackSave");
   var stackRestore = /* @__PURE__ */ __name((val) => __emscripten_stack_restore(val), "stackRestore");
@@ -18730,8 +19382,8 @@ async function Module2(moduleArg = {}) {
       }
     }
   }, "mergeLibSymbols");
-  var asyncLoad = /* @__PURE__ */ __name(async (url) => {
-    var arrayBuffer = await readAsync(url);
+  var asyncLoad = /* @__PURE__ */ __name(async (url2) => {
+    var arrayBuffer = await readAsync(url2);
     return new Uint8Array(arrayBuffer);
   }, "asyncLoad");
   function loadDynamicLibrary(libName2, flags2 = {
@@ -20350,7 +21002,7 @@ var nativeTags = new Set("a abbr address area article aside audio b base bdi bdo
 function languageOf(path2) {
   return languages[extname(path2).toLowerCase()];
 }
-function componentName(path2) {
+function componentName2(path2) {
   const stem = basename3(path2, extname(path2));
   const raw = stem.toLowerCase() === "index" ? basename3(dirname10(path2)) : stem;
   return pascal2(raw);
@@ -20487,10 +21139,10 @@ async function readAliases(root, path2, seen) {
   const config = await readJson(root, path2);
   if (!config) return result;
   const dir = posix.dirname(path2) === "." ? "" : posix.dirname(path2);
-  const relative7 = (item) => typeof item === "string" && item.startsWith(".");
+  const relative8 = (item) => typeof item === "string" && item.startsWith(".");
   const linked = [
-    ...(typeof config.extends === "string" ? [config.extends] : Array.isArray(config.extends) ? config.extends : []).filter(relative7).map((item) => item.endsWith(".json") ? item : item + ".json"),
-    ...(Array.isArray(config.references) ? config.references.map((item) => item && typeof item === "object" ? item.path : void 0) : []).filter(relative7).map((item) => item.endsWith(".json") ? item : item + "/tsconfig.json")
+    ...(typeof config.extends === "string" ? [config.extends] : Array.isArray(config.extends) ? config.extends : []).filter(relative8).map((item) => item.endsWith(".json") ? item : item + ".json"),
+    ...(Array.isArray(config.references) ? config.references.map((item) => item && typeof item === "object" ? item.path : void 0) : []).filter(relative8).map((item) => item.endsWith(".json") ? item : item + "/tsconfig.json")
   ];
   for (const link of linked) {
     const target = join20(dir, link);
@@ -21193,7 +21845,7 @@ function buildGraph(input) {
   const factsOf = new Map(facts.map((file) => [file.path, file]));
   for (const file of facts) {
     const isComponent = file.language === "vue";
-    nodes.push({ id: file.path, kind: isComponent ? "component" : "file", name: isComponent ? componentName(file.path) : file.path.slice(file.path.lastIndexOf("/") + 1), file: file.path, line: 1, endLine: file.lines, exported: true, ...file.component ? { component: file.component } : {} });
+    nodes.push({ id: file.path, kind: isComponent ? "component" : "file", name: isComponent ? componentName2(file.path) : file.path.slice(file.path.lastIndexOf("/") + 1), file: file.path, line: 1, endLine: file.lines, exported: true, ...file.component ? { component: file.component } : {} });
     nodeIds.add(file.path);
     const exported = /* @__PURE__ */ new Map();
     for (const symbol of file.symbols) {
@@ -21237,7 +21889,7 @@ function buildGraph(input) {
   for (const file of facts) {
     const segments = file.path.split("/");
     if (file.language === "vue") {
-      register(components, componentName(file.path), file.path);
+      register(components, componentName2(file.path), file.path);
       const anchor = segments.lastIndexOf("components");
       if (anchor >= 0) {
         const parts2 = segments.slice(anchor + 1).map((part) => pascal2(part.replace(/\.vue$/, ""))).filter((part) => part !== "Index");
@@ -21387,8 +22039,8 @@ async function detectRoutes(root, layout, configs) {
         const path2 = "/" + file.slice(pagesDir.length).replace(/\.\w+$/, "").split("/").map(segment).filter(Boolean).join("/");
         routes.push({ path: path2, file, kind: "page", source: "nuxt-pages" });
       } else if (file.startsWith(serverDir + "api/") || file.startsWith(serverDir + "routes/")) {
-        const relative7 = file.slice(serverDir.length).replace(/\.(ts|js|mjs|mts)$/, "");
-        const parts2 = relative7.split(".");
+        const relative8 = file.slice(serverDir.length).replace(/\.(ts|js|mjs|mts)$/, "");
+        const parts2 = relative8.split(".");
         const method = parts2.length > 1 && httpMethods.has(parts2[parts2.length - 1]) ? parts2.pop().toUpperCase() : void 0;
         const route = parts2.join(".").replace(/^routes\//, "").split("/").map(segment).filter(Boolean).join("/");
         routes.push({ path: "/" + route, file, kind: "api", source: "nuxt-server", ...method ? { method } : {} });
@@ -23083,6 +23735,7 @@ async function apply(ctx) {
   const seals = new ManifestSeals();
   const modes = /* @__PURE__ */ new WeakMap();
   const units = /* @__PURE__ */ new WeakMap();
+  const stacks = /* @__PURE__ */ new WeakMap();
   const briefed = /* @__PURE__ */ new WeakMap();
   const visualSeen = /* @__PURE__ */ new WeakMap();
   const visualDown = /* @__PURE__ */ new WeakMap();
@@ -23261,7 +23914,7 @@ async function apply(ctx) {
   ctx.effect(() => ctx.tools.register({
     name: "design_workspace",
     description: "\u51C6\u5907\u5F53\u524D\u4F1A\u8BDD\u7684\u8BBE\u8BA1\u4EFB\u52A1\uFF0C\u8BFB\u53D6\u5B9E\u9645\u5DE5\u4F5C\u533A\u3001\u7EC4\u4EF6\u6620\u5C04\u5E76\u8FD4\u56DE\u5B9E\u65BD\u6307\u5F15\u3002rules \u5F52\u7EB3\u9879\u76EE\u8BBE\u8BA1\u89C4\u5219\uFF0C\u65E0\u9700 MasterGo\uFF1Bread \u53EA\u8BFB\u9009\u533A\uFF1Bgenerate \u5B9E\u73B0\u7528\u6237\u9700\u6C42\uFF08task \u7F3A\u7701\u5373 generate\uFF0Crequest \u53EA\u7ED9 MasterGo \u94FE\u63A5\u4E5F\u53EF\uFF09\uFF1Boptimize \u91CD\u65B0\u901A\u8FC7 MCP \u8BFB\u53D6\u6307\u5B9A\u8282\u70B9\u5E76\u4F18\u5316\u5DF2\u6709\u5B9E\u73B0\uFF1Bsync \u4EC5\u7528\u4E8E\u660E\u786E\u6388\u6743\u7684\u753B\u5E03\u540C\u6B65\u3002\u81EA\u52A8\u51C6\u5907\u5F53\u524D\u4F1A\u8BDD\u7684 MasterGo\uFF1B\u8BF7\u6C42\u542B layer_id \u94FE\u63A5\u65F6\u7531\u5DE5\u4F5C\u5BA4\u6309\u533A\u5757\u9884\u8BFB\u8BBE\u8BA1\u7A3F\u3001\u5BFC\u51FA\u7D20\u6750\u5E76\u5199\u5165 docs/design/mastergo-manifest.json\uFF0C\u5E76\u628A\u7EC4\u4EF6\u5B9E\u4F8B\u4E0E\u8BC6\u522B\u51FA\u7684\u7ED3\u6784\uFF08\u4E0B\u5212\u7EBF\u8F93\u5165\u3001\u89D2\u6807\u3001\u4E92\u65A5\u9009\u62E9\u7EC4\u3001\u5C55\u5F00\u6536\u8D77\u5217\u8868\uFF09\u4EA4\u7ED9 Reborn \u77E5\u8BC6\u5E93\u5224\u5B9A\u7EC4\u4EF6\u4E0E\u53D6\u503C\uFF0C\u518D\u628A\u6E05\u5355\u4E0E\u5224\u5B9A\u4EA4\u7ED9\u6A21\u578B\uFF1B\u9884\u8BFB\u6761\u4EF6\u4E0D\u6EE1\u8DB3\u65F6\u8FD4\u56DE preRead.reason \u8BF4\u660E\u539F\u56E0\uFF1Brequest \u91CC\u53EF\u542B\u540C\u4E00\u6587\u4EF6\u7684\u591A\u6761\u753B\u677F\u94FE\u63A5\uFF0C\u7B2C\u4E00\u6761\u4E3A\u9ED8\u8BA4\u6001\uFF0C\u5176\u4F59\u4E3A\u72B6\u6001\u5E27\uFF0C\u5DEE\u5F02\u5199\u5165 manifest.stateDeltas\uFF0C\u4EA4\u4E92\u89C4\u8303\u540C\u6B65\u5230 docs/design/interactions.yaml\uFF1B\u5176\u4F59\u94FE\u63A5\u4E5F\u53EF\u4EE5\u53EA\u662F\u67D0\u4E2A\u7EC4\u4EF6\u7684\u53E6\u4E00\u4E2A\u53D8\u4F53\u6216\u4E00\u4E2A\u5F39\u5C42\uFF08\u53EF\u5199\u6210\u300C\u72B6\u6001 \u60AC\u505C\uFF1A<\u94FE\u63A5>\u300D\uFF09\uFF0C\u5DE5\u4F5C\u5BA4\u5224\u65AD\u5B83\u662F\u6574\u9875\u72B6\u6001\u3001\u67D0\u4E2A\u8282\u70B9\u7684\u53E6\u4E00\u4E2A\u72B6\u6001\u8FD8\u662F\u65B0\u589E\u5185\u5BB9\u518D\u6BD4\u8F83\u3002\u8FD4\u56DE\u7684\u9884\u8BFB\u6458\u8981\u91CC states \u662F\u7A3F\u9762\u5DF2\u7ECF\u7ED9\u51FA\u7684\u72B6\u6001\u6837\u5F0F\u8868\uFF08\u540C\u6B3E\u8282\u70B9\u4E4B\u95F4\u771F\u6B63\u4E0D\u540C\u7684\u6837\u5F0F\uFF09\u4E0E\u53EA\u51FA\u73B0\u4E00\u79CD\u72B6\u6001\u7684\u7EC4\u4EF6\u3002library \u51B3\u5B9A\u662F\u5426\u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF1Anone \u65F6\u4E0D\u5EFA\u6620\u5C04\u8868\u3001\u4E0D\u95EE\u77E5\u8BC6\u5E93\u3001\u4E0D\u5B89\u88C5\u7EC4\u4EF6\uFF0C\u8FD4\u56DE\u4E00\u5957\u539F\u751F\u5B9E\u73B0\u6307\u5F15\uFF1B\u4E0D\u4F20\u65F6\u6309\u9700\u6C42\u539F\u6587\u4E0E\u9879\u76EE\u8BBE\u7F6E\u51B3\u5B9A\u3002generate \u4E0E optimize \u5FC5\u987B\u6709\u57FA\u7840\u5355\u4F4D\uFF08rpx = \u79FB\u52A8\u7AEF\u7A3F\u3001\u968F\u5C4F\u5E55\u7B49\u6BD4\u7F29\u653E\uFF1Bpx = \u684C\u9762\u7A3F\u3001\u539F\u6837\u50CF\u7D20\uFF09\uFF1A\u7528\u6237\u5728\u9700\u6C42\u91CC\u5199\u4E86\uFF08\u300C\u5355\u4F4D rpx\u300D\u300C\u4F7F\u7528 px\u300D\uFF09\u5C31\u76F4\u63A5\u7528\uFF1B\u6CA1\u5199\u65F6\u672C\u5DE5\u5177\u8FD4\u56DE needs=unit \u4E0E\u4E00\u4E2A\u63D0\u95EE\uFF0C\u6B64\u65F6\u4E0D\u8BFB\u8BBE\u8BA1\u7A3F\uFF0C\u628A\u63D0\u95EE\u539F\u6837\u8F6C\u7ED9\u7528\u6237\uFF0C\u62FF\u5230\u56DE\u7B54\u540E\u5E26 unit \u91CD\u65B0\u8C03\u7528\u3002",
-    parameters: { type: "object", properties: { task: { type: "string", enum: ["rules", "read", "generate", "optimize", "sync"] }, request: { type: "string", maxLength: 8e3, description: "\u7528\u6237\u9700\u6C42\u539F\u6587\uFF1B\u53EF\u542B\u591A\u6761 MasterGo \u94FE\u63A5\uFF08\u7B2C\u4E00\u6761\u9ED8\u8BA4\u6001\uFF0C\u5176\u4F59\u72B6\u6001\u753B\u677F\uFF09\u4E0E\u300C\u4EA4\u4E92 <\u8282\u70B9>\uFF1A<\u89E6\u53D1> \u2192 <\u54CD\u5E94>\u300D\u884C" }, preRead: { type: "boolean", description: "\u662F\u5426\u7531\u5DE5\u4F5C\u5BA4\u9884\u8BFB\u8BBE\u8BA1\u7A3F\uFF0C\u9ED8\u8BA4 true\uFF1B\u4F20 false \u65F6\u6A21\u578B\u81EA\u884C\u6309\u533A\u5757\u8BFB\u53D6" }, confirm: { type: "boolean", description: "\u7528\u6237\u5DF2\u7ECF\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\uFF1Agenerate / optimize \u7B2C\u4E00\u6B21\u8C03\u7528\u4F1A\u8FD4\u56DE needs=confirm \u4E0E\u4E00\u9875\u8FD8\u539F\u65B9\u6848\uFF0C\u628A\u5B83\u539F\u6837\u7ED9\u7528\u6237\uFF0C\u7528\u6237\u786E\u8BA4\u540E\u5E26 confirm=true \u518D\u8C03\u7528\u4E00\u6B21\uFF08request \u4FDD\u6301\u539F\u6587\uFF09" }, adjustments: { type: "string", maxLength: 2e3, description: "\u7528\u6237\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\u65F6\u63D0\u7684\u8C03\u6574\uFF0C\u539F\u8BDD\uFF08\u5982\u300C\u6807\u9898\u7528\u6587\u5B57\u4E0D\u7528\u6574\u56FE\u300D\u300C\u5956\u54C1\u533A\u4E0D\u8981\u62C6\u7EC4\u4EF6\u300D\uFF09\uFF1B\u6CA1\u6709\u5C31\u4E0D\u4F20" }, page: { type: "string", maxLength: 300, description: "\u9875\u9762\u6587\u4EF6\u8DEF\u5F84\uFF0C\u76F8\u5BF9\u9879\u76EE\u6839\uFF08\u5982 app/pages/activity.vue\u3001src/pages/activity/index.vue\uFF09\u3002confirm=true \u65F6\u5E26\u4E0A\uFF1A\u5DE5\u4F5C\u5BA4\u4F1A\u628A\u9875\u9762\u9AA8\u67B6\u76F4\u63A5\u5199\u6210\u8FD9\u4E2A\u6587\u4EF6\uFF0C\u4F60\u4E0D\u7528\u81EA\u5DF1\u628A\u9AA8\u67B6\u6284\u6210\u9875\u9762\u3002\u8DEF\u5F84\u7531\u4F60\u6309\u9879\u76EE\u7684\u8DEF\u7531\u7EA6\u5B9A\u548C\u7528\u6237\u7684\u9700\u6C42\u5B9A\uFF0C\u4E0D\u7528\u95EE\u7528\u6237\uFF1B\u6587\u4EF6\u5DF2\u5B58\u5728\u65F6\u4E0D\u4F1A\u8986\u76D6" }, library: { type: "string", enum: ["reborn", "none"], description: "\u672C\u6B21\u4EFB\u52A1\u7684\u5B9E\u73B0\u65B9\u5F0F\uFF1Areborn \u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF0Cnone \u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\uFF08\u8BED\u4E49\u5316\u539F\u751F\u6807\u7B7E + Tailwind\uFF0C\u590D\u7528\u9879\u76EE\u5DF2\u6709\u7EC4\u4EF6\uFF09\u3002\u7528\u6237\u660E\u786E\u8BF4\u4E86\u624D\u4F20\uFF1B\u4E0D\u4F20\u65F6\u6309\u9700\u6C42\u539F\u6587\u91CC\u7684\u8BF4\u6CD5\u3001\u518D\u6309\u9879\u76EE\u8BBE\u7F6E\u51B3\u5B9A\uFF0C\u9ED8\u8BA4 reborn" }, unit: { type: "string", enum: ["rpx", "px"], description: "\u672C\u6B21\u8BBE\u8BA1\u7A3F\u7684\u57FA\u7840\u5355\u4F4D\u3002\u53EA\u5728\u672C\u5DE5\u5177\u4E0A\u4E00\u6B21\u8FD4\u56DE needs=unit\u3001\u5E76\u4E14\u7528\u6237\u5DF2\u7ECF\u56DE\u7B54\u4E4B\u540E\u624D\u4F20\uFF0C\u503C\u4E3A\u7528\u6237\u7684\u56DE\u7B54\uFF1B\u5176\u4F59\u60C5\u51B5\u4E0D\u8981\u4F20\u2014\u2014\u9700\u6C42\u539F\u6587\u91CC\u5199\u4E86\u5355\u4F4D\u65F6\u5DE5\u5177\u81EA\u5DF1\u4F1A\u8BFB\u5230\uFF0C\u6CA1\u5199\u65F6\u5DE5\u5177\u4F1A\u5148\u63D0\u95EE\uFF0C\u4E0D\u5F97\u66FF\u7528\u6237\u9009\u62E9" } }, required: ["request"], additionalProperties: false },
+    parameters: { type: "object", properties: { task: { type: "string", enum: ["rules", "read", "generate", "optimize", "sync"] }, request: { type: "string", maxLength: 8e3, description: "\u7528\u6237\u9700\u6C42\u539F\u6587\uFF1B\u53EF\u542B\u591A\u6761 MasterGo \u94FE\u63A5\uFF08\u7B2C\u4E00\u6761\u9ED8\u8BA4\u6001\uFF0C\u5176\u4F59\u72B6\u6001\u753B\u677F\uFF09\u4E0E\u300C\u4EA4\u4E92 <\u8282\u70B9>\uFF1A<\u89E6\u53D1> \u2192 <\u54CD\u5E94>\u300D\u884C\u3001\u300C\u5207\u56FE <\u7A3F\u9762\u8282\u70B9>[ \u80CC\u666F]\uFF1A<\u5207\u56FE\u56FE\u5C42\u7684\u94FE\u63A5 / \u8282\u70B9 ID / \u9879\u76EE\u91CC\u7684\u56FE\u7247\u8DEF\u5F84>\u300D\u884C\uFF08\u8BBE\u8BA1\u7A3F\u5916\u7684\u5207\u56FE\u5BF9\u5E94\u54EA\u4E2A\u8282\u70B9\uFF09" }, preRead: { type: "boolean", description: "\u662F\u5426\u7531\u5DE5\u4F5C\u5BA4\u9884\u8BFB\u8BBE\u8BA1\u7A3F\uFF0C\u9ED8\u8BA4 true\uFF1B\u4F20 false \u65F6\u6A21\u578B\u81EA\u884C\u6309\u533A\u5757\u8BFB\u53D6" }, confirm: { type: "boolean", description: "\u7528\u6237\u5DF2\u7ECF\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\uFF1Agenerate / optimize \u7B2C\u4E00\u6B21\u8C03\u7528\u4F1A\u8FD4\u56DE needs=confirm \u4E0E\u4E00\u9875\u8FD8\u539F\u65B9\u6848\uFF0C\u628A\u5B83\u539F\u6837\u7ED9\u7528\u6237\uFF0C\u7528\u6237\u786E\u8BA4\u540E\u5E26 confirm=true \u518D\u8C03\u7528\u4E00\u6B21\uFF08request \u4FDD\u6301\u539F\u6587\uFF09" }, adjustments: { type: "string", maxLength: 2e3, description: "\u7528\u6237\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\u65F6\u63D0\u7684\u8C03\u6574\uFF0C\u539F\u8BDD\uFF08\u5982\u300C\u6807\u9898\u7528\u6587\u5B57\u4E0D\u7528\u6574\u56FE\u300D\u300C\u5956\u54C1\u533A\u4E0D\u8981\u62C6\u7EC4\u4EF6\u300D\uFF09\uFF1B\u6CA1\u6709\u5C31\u4E0D\u4F20" }, page: { type: "string", maxLength: 300, description: "\u9875\u9762\u6587\u4EF6\u8DEF\u5F84\uFF0C\u76F8\u5BF9\u9879\u76EE\u6839\uFF08\u5982 app/pages/activity.vue\u3001src/pages/activity/index.vue\uFF1B\u6269\u5C55\u540D\u8DDF\u6280\u672F\u6808\u8D70\u2014\u2014Vue \u662F .vue\uFF0CReact \u662F .tsx\uFF0C\u5355\u9875 HTML \u662F .html\uFF09\u3002confirm=true \u65F6\u5E26\u4E0A\uFF1A\u5DE5\u4F5C\u5BA4\u4F1A\u628A\u9875\u9762\u9AA8\u67B6\u76F4\u63A5\u5199\u6210\u8FD9\u4E2A\u6587\u4EF6\uFF0C\u4F60\u4E0D\u7528\u81EA\u5DF1\u628A\u9AA8\u67B6\u6284\u6210\u9875\u9762\u3002\u8DEF\u5F84\u7531\u4F60\u6309\u9879\u76EE\u7684\u8DEF\u7531\u7EA6\u5B9A\u548C\u7528\u6237\u7684\u9700\u6C42\u5B9A\uFF0C\u4E0D\u7528\u95EE\u7528\u6237\uFF1B\u6587\u4EF6\u5DF2\u5B58\u5728\u65F6\u4E0D\u4F1A\u8986\u76D6" }, library: { type: "string", enum: ["reborn", "none"], description: "\u672C\u6B21\u4EFB\u52A1\u7684\u5B9E\u73B0\u65B9\u5F0F\uFF1Areborn \u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF0Cnone \u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\uFF08\u8BED\u4E49\u5316\u539F\u751F\u6807\u7B7E + Tailwind\uFF0C\u590D\u7528\u9879\u76EE\u5DF2\u6709\u7EC4\u4EF6\uFF09\u3002\u7528\u6237\u660E\u786E\u8BF4\u4E86\u624D\u4F20\uFF1B\u4E0D\u4F20\u65F6\u6309\u9700\u6C42\u539F\u6587\u91CC\u7684\u8BF4\u6CD5\u3001\u518D\u6309\u9879\u76EE\u8BBE\u7F6E\u51B3\u5B9A\uFF0C\u9ED8\u8BA4 reborn" }, stack: { type: "string", enum: [...stackIds], description: "\u672C\u6B21\u8FD8\u539F\u7684\u6280\u672F\u6808\uFF1Avue-tailwind / vue-css\uFF08Vue \u5355\u6587\u4EF6\u7EC4\u4EF6\uFF0C\u6837\u5F0F\u5199 Tailwind \u7C7B\u6216 <style scoped>\uFF09\u3001uniapp-css\uFF08uni-app \u9875\u9762\uFF1A\u6807\u7B7E\u662F view / text / image\uFF0C\u6837\u5F0F\u5199 <style scoped>\uFF09\u3001react-tailwind / react-css\uFF08React \u51FD\u6570\u7EC4\u4EF6\uFF0C\u6837\u5F0F\u5199 Tailwind \u7C7B\u6216 CSS Modules\uFF09\u3001html-tailwind / html-css\uFF08\u4E00\u4EFD\u72EC\u7ACB\u7684 HTML \u9875\u9762\uFF09\u3002\u7528\u6237\u70B9\u540D\u4E86\u624D\u4F20\uFF08\u5982\u770B\u8FC7\u8FD8\u539F\u65B9\u6848\u540E\u8BF4\u300C\u6280\u672F\u6808\u7528 React + Tailwind\u300D\uFF09\uFF1B\u4E0D\u4F20\u65F6\u6309\u9700\u6C42\u539F\u6587\u91CC\u7684\u8BF4\u6CD5\u3001\u518D\u6309\u9879\u76EE\u4F9D\u8D56\u51B3\u5B9A\u3002\u9009 uni-app\u3001React \u6216\u5355\u9875 HTML \u65F6\u4E0D\u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF1B\u5355\u9875 HTML \u7684\u5355\u4F4D\u56FA\u5B9A\u662F px" }, unit: { type: "string", enum: ["rpx", "px"], description: "\u672C\u6B21\u8BBE\u8BA1\u7A3F\u7684\u57FA\u7840\u5355\u4F4D\u3002\u53EA\u5728\u672C\u5DE5\u5177\u4E0A\u4E00\u6B21\u8FD4\u56DE needs=unit\u3001\u5E76\u4E14\u7528\u6237\u5DF2\u7ECF\u56DE\u7B54\u4E4B\u540E\u624D\u4F20\uFF0C\u503C\u4E3A\u7528\u6237\u7684\u56DE\u7B54\uFF1B\u5176\u4F59\u60C5\u51B5\u4E0D\u8981\u4F20\u2014\u2014\u9700\u6C42\u539F\u6587\u91CC\u5199\u4E86\u5355\u4F4D\u65F6\u5DE5\u5177\u81EA\u5DF1\u4F1A\u8BFB\u5230\uFF0C\u6CA1\u5199\u65F6\u5DE5\u5177\u4F1A\u5148\u63D0\u95EE\uFF0C\u4E0D\u5F97\u66FF\u7528\u6237\u9009\u62E9" } }, required: ["request"], additionalProperties: false },
     output: { schema: { type: "string" }, render: (_args, value) => [{ type: "text", text: String(value) }] },
     async execute(input, execution) {
       const args2 = object(input), task = args2.task === void 0 ? "generate" : text(args2.task, 32);
@@ -23277,7 +23930,12 @@ async function apply(ctx) {
         if (!agent2?.session.header.cwd) throw new Error("\u8BF7\u5148\u5728 dsh \u5DE5\u4F5C\u533A\u6253\u5F00\u9879\u76EE\u4F1A\u8BDD\uFF0C\u518D @\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4");
         const project2 = await inspectProject(agent2.session.header.cwd);
         const workspace2 = await store.workspace(project2.root);
-        const choice3 = resolveLibrary({ explicit: args2.library, request: bare, project: workspace2.library });
+        const libraryChoice = resolveLibrary({ explicit: args2.library, request: bare, project: workspace2.library });
+        const pickedStack = task === "generate" || task === "optimize" ? stackOf(args2.stack)?.id ?? requestedStack(bare) ?? stacks.get(agent2) : void 0;
+        if (pickedStack) stacks.set(agent2, pickedStack);
+        const libraryForced2 = libraryChoice.library !== "none" && (project2.platform === "uniapp" || (pickedStack ? stackOf(pickedStack).framework !== "vue" : /^(?:React|Next\.js)$/.test(project2.framework)));
+        const choice3 = libraryForced2 ? { library: "none", source: "argument" } : libraryChoice;
+        const stack2 = stackOf(pickedStack ?? (choice3.library === "none" ? defaultStack(project2) : LEGACY_STACK));
         const request3 = requestFor(choice3.library);
         modes.set(agent2, choice3.library);
         let unit2;
@@ -23288,6 +23946,10 @@ async function apply(ctx) {
             units.set(agent2, unit2);
             lastUnits.set(project2.root, unit2.unit);
           } else units.delete(agent2);
+          if (stack2.framework === "html") {
+            unit2 = { unit: "px", source: resolved?.source ?? "answer" };
+            units.set(agent2, unit2);
+          }
         } else units.delete(agent2);
         if (task === "generate" || task === "optimize") {
           reviews.reset(agent2);
@@ -23317,10 +23979,10 @@ async function apply(ctx) {
           const model = await llm.resolveModelInfo(selected.provider, selected.model, execution.signal);
           if (model.inputModalities) imageInput2 = model.inputModalities.includes("image") ? "supported" : "unsupported";
         }
-        return { agent: agent2, project: project2, workspace: workspace2, connection: connection2, canvas: canvas2, mismatch: mismatch2, imageInput: imageInput2, choice: choice3, request: request3, unit: unit2, magicDirect: magicDirect2 };
+        return { agent: agent2, project: project2, workspace: workspace2, connection: connection2, canvas: canvas2, mismatch: mismatch2, imageInput: imageInput2, choice: choice3, request: request3, unit: unit2, magicDirect: magicDirect2, stack: stack2, stackPicked: !!pickedStack, libraryForced: libraryForced2 };
       });
       if ("blocked" in prepared) return prepared.blocked;
-      const { agent, project, workspace, connection, canvas, mismatch, imageInput, choice: choice2, request: request2, magicDirect, unit } = prepared;
+      const { agent, project, workspace, connection, canvas, mismatch, imageInput, choice: choice2, request: request2, magicDirect, unit, stack, stackPicked, libraryForced } = prepared;
       let designWidth;
       let rawManifest;
       const plain = choice2.library === "none";
@@ -23341,13 +24003,21 @@ async function apply(ctx) {
           const sameUnit = !unit || !previous?.layoutPlan?.unit || previous.layoutPlan.unit.unit === unit.unit;
           const noReference = !confirming && !magicDirect && previous?.root?.screenshot?.status === "failed";
           if (previous && sameUnit && !noReference && await seals.verify(project.root, await readManifestText(project.root))) {
-            reused = true;
-            return previous;
+            if (!previous.layoutPlan?.skeleton || (previous.layoutPlan.stack ?? LEGACY_STACK) === stack.id) {
+              reused = true;
+              return previous;
+            }
+            const restacked = await restackSkeleton(project.root, previous, stack.id);
+            if (restacked) {
+              await seals.seal(project.root);
+              reused = true;
+              return restacked;
+            }
           }
           const fonts = declaredFontFamilies(Object.values(project.config).filter((value) => typeof value === "string"));
           if (magicDirect) {
             const magic = new MagicCanvas(magicSource({ fileId: source2.fileId, token: config.mastergoToken, signal }), signal);
-            const result2 = await preRead({ execute: magic.execute, signal }, { root: project.root, target: source2, readVariables: false, frames, request: request2, dsl: (rootId) => magic.dsl(rootId), declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request2), backdrops: await backdropsFor(project.root, signal), unit, magic: () => magic.summary() });
+            const result2 = await preRead({ execute: magic.execute, signal }, { root: project.root, target: source2, readVariables: false, frames, request: request2, dsl: (rootId) => magic.dsl(rootId), declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request2), externalSlices: requestedSlices(request2), backdrops: await backdropsFor(project.root, signal), unit, stack: stack.id, magic: () => magic.summary() });
             if (!result2.ok) {
               preReadIssue = result2.issue.replaceAll(config.mastergoToken, "[\u5DF2\u9690\u85CF]");
               return void 0;
@@ -23359,7 +24029,7 @@ async function apply(ctx) {
           const token2 = config.mastergoToken;
           const safeGeometry = token2 && source2.fileId ? (rootId) => fetchSectionGeometry({ fileId: source2.fileId, layerId: rootId, token: token2, signal }) : void 0;
           const safeDsl = token2 && source2.fileId ? (rootId) => fetchDesignDsl({ fileId: source2.fileId, layerId: rootId, token: token2, signal }) : void 0;
-          const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source2, readVariables: !mismatch, frames, request: request2, geometry: safeGeometry, dsl: safeDsl, declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request2), backdrops: await backdropsFor(project.root, signal), unit });
+          const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source2, readVariables: !mismatch, frames, request: request2, geometry: safeGeometry, dsl: safeDsl, declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request2), externalSlices: requestedSlices(request2), backdrops: await backdropsFor(project.root, signal), unit, stack: stack.id });
           if (!result.ok) {
             preReadIssue = result.issue;
             return void 0;
@@ -23430,7 +24100,7 @@ async function apply(ctx) {
           if (await readOptional(project.root, "docs/design-rules.md")) rules = "docs/design-rules.md";
         } catch (error) {
         }
-        brief2 = restoreBrief({ manifest: rawManifest, project, unit: { unit: unitPlan.unit, factor: unitPlan.factor, designWidth: unitPlan.designWidth, proposed: proposedUnit }, plain, rules });
+        brief2 = restoreBrief({ manifest: rawManifest, project, unit: { unit: unitPlan.unit, factor: unitPlan.factor, designWidth: unitPlan.designWidth, proposed: proposedUnit }, plain, rules, ...plain || stackPicked ? { stack, ...plain ? { stackChoices: stackChoices(project) } : {} } : {} });
         const key = rawManifest.source.nodeId || rawManifest.root.nodeId;
         if (args2.confirm !== true || briefed.get(agent) !== key && briefed.get(agent) !== rawManifest.root.nodeId) {
           briefed.set(agent, key);
@@ -23444,7 +24114,7 @@ async function apply(ctx) {
             target,
             brief: { layout: brief2.layout, slices: brief2.slices, conventions: brief2.conventions },
             question: brief2.markdown,
-            instructions: (stale ? "\u3010\u5148\u91CD\u542F DSH\u3011" + stale + "\n\n" : "") + "\u8BBE\u8BA1\u7A3F\u5DF2\u8BFB\u5B8C\uFF0C\u4F46\u8FD8\u6CA1\u6709\u5F00\u59CB\u8FD8\u539F\u3002\u628A question \u91CC\u7684\u300C\u8FD8\u539F\u65B9\u6848\u300D\u539F\u6837\u53D1\u7ED9\u7528\u6237\uFF08\u4E0D\u8981\u6539\u5199\u3001\u4E0D\u8981\u7701\u7565\uFF0C\u4E5F\u4E0D\u8981\u66FF\u7528\u6237\u505A\u51B3\u5B9A\uFF09\uFF0C\u7B49\u7528\u6237\u56DE\u590D\u3002\u7528\u6237\u786E\u8BA4\u540E\u91CD\u65B0\u8C03\u7528 design_workspace\uFF1Arequest \u4FDD\u6301\u7528\u6237\u539F\u6765\u7684\u9700\u6C42\u539F\u6587\uFF0Cconfirm \u4F20 true\uFF1B\u7528\u6237\u6539\u4E86\u5355\u4F4D\u5C31\u5E26\u4E0A unit\uFF0C\u63D0\u4E86\u522B\u7684\u8C03\u6574\u5C31\u628A\u539F\u8BDD\u653E\u8FDB adjustments" + (plain && rawManifest.layoutPlan?.skeleton ? "\uFF1B\u540C\u65F6\u5E26\u4E0A page\u2014\u2014\u8FD9\u5F20\u9875\u9762\u7684\u6587\u4EF6\u8DEF\u5F84\uFF08\u76F8\u5BF9\u9879\u76EE\u6839\uFF0C\u6309\u9879\u76EE\u7684\u8DEF\u7531\u7EA6\u5B9A\u548C\u7528\u6237\u7684\u9700\u6C42\u5B9A\uFF0C\u4E0D\u7528\u95EE\u7528\u6237\uFF09\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u628A\u9875\u9762\u9AA8\u67B6\u76F4\u63A5\u5199\u6210\u8FD9\u4E2A\u6587\u4EF6" : "") + "\u3002\u5728\u6B64\u4E4B\u524D\u4E0D\u8981\u5199\u9875\u9762\u3001\u4E0D\u8981\u590D\u5236\u7D20\u6750\u3001\u4E0D\u8981\u8BFB\u5BFC\u51FA\u7684 HTML\u3002"
+            instructions: (stale ? "\u3010\u5148\u91CD\u542F DSH\u3011" + stale + "\n\n" : "") + "\u8BBE\u8BA1\u7A3F\u5DF2\u8BFB\u5B8C\uFF0C\u4F46\u8FD8\u6CA1\u6709\u5F00\u59CB\u8FD8\u539F\u3002\u628A question \u91CC\u7684\u300C\u8FD8\u539F\u65B9\u6848\u300D\u539F\u6837\u53D1\u7ED9\u7528\u6237\uFF08\u4E0D\u8981\u6539\u5199\u3001\u4E0D\u8981\u7701\u7565\uFF0C\u4E5F\u4E0D\u8981\u66FF\u7528\u6237\u505A\u51B3\u5B9A\uFF09\uFF0C\u7B49\u7528\u6237\u56DE\u590D\u3002\u7528\u6237\u786E\u8BA4\u540E\u91CD\u65B0\u8C03\u7528 design_workspace\uFF1Arequest \u4FDD\u6301\u7528\u6237\u539F\u6765\u7684\u9700\u6C42\u539F\u6587\uFF0Cconfirm \u4F20 true\uFF1B\u7528\u6237\u6539\u4E86\u5355\u4F4D\u5C31\u5E26\u4E0A unit\uFF0C\u6539\u4E86\u6280\u672F\u6808\u5C31\u5E26\u4E0A stack\uFF08" + stackIds.join(" / ") + "\uFF09\uFF0C\u63D0\u4E86\u522B\u7684\u8C03\u6574\u5C31\u628A\u539F\u8BDD\u653E\u8FDB adjustments\u3002\u7528\u6237\u56DE\u590D\u7684\u662F\u8BBE\u8BA1\u7A3F\u5916\u7684\u5207\u56FE\u5BF9\u5E94\u5173\u7CFB\uFF08\u300C\u5207\u56FE <\u7A3F\u9762\u8282\u70B9>\uFF1A<\u6765\u6E90>\u300D\u8FD9\u6837\u7684\u884C\uFF0C\u6216\u7528\u81EA\u5DF1\u7684\u8BDD\u8BF4\u54EA\u5F20\u5207\u56FE\u5BF9\u5E94\u54EA\u4E00\u5757\uFF09\u65F6\uFF0C\u8FD9\u4E0D\u662F\u786E\u8BA4\uFF1A\u628A\u5B83\u6574\u7406\u6210\u4E00\u884C\u4E00\u6761\u7684\u300C\u5207\u56FE \u2026\u300D\u63A5\u5728 request \u540E\u9762\u91CD\u65B0\u8C03\u7528\uFF08\u4E0D\u5E26 confirm\uFF09\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u53D6\u56FE\u3001\u91CD\u6392\u9AA8\u67B6\u5E76\u7ED9\u51FA\u65B0\u7684\u65B9\u6848" + (plain && rawManifest.layoutPlan?.skeleton ? "\uFF1B\u540C\u65F6\u5E26\u4E0A page\u2014\u2014\u8FD9\u5F20\u9875\u9762\u7684\u6587\u4EF6\u8DEF\u5F84\uFF08\u76F8\u5BF9\u9879\u76EE\u6839\uFF0C\u6269\u5C55\u540D " + stack.extension + "\uFF0C\u6309\u9879\u76EE\u7684\u8DEF\u7531\u7EA6\u5B9A\u548C\u7528\u6237\u7684\u9700\u6C42\u5B9A\uFF0C\u4E0D\u7528\u95EE\u7528\u6237\uFF1B\u7528\u6237\u8FD9\u6B21\u6362\u4E86\u6280\u672F\u6808\u65F6\u6269\u5C55\u540D\u8DDF\u7740\u6362\uFF09\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u628A\u9875\u9762\u9AA8\u67B6\u76F4\u63A5\u5199\u6210\u8FD9\u4E2A\u6587\u4EF6" : "") + "\u3002\u5728\u6B64\u4E4B\u524D\u4E0D\u8981\u5199\u9875\u9762\u3001\u4E0D\u8981\u590D\u5236\u7D20\u6750\u3001\u4E0D\u8981\u8BFB\u5BFC\u51FA\u7684 HTML\u3002"
           });
         }
         const pagePath = typeof args2.page === "string" ? args2.page.trim() : "";
@@ -23457,13 +24127,13 @@ async function apply(ctx) {
             ...stale ? { restartRequired: stale } : {},
             root: project.root,
             target,
-            instructions: "\u7528\u6237\u5DF2\u7ECF\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\uFF0C\u8FD8\u5DEE\u4E00\u9879\u7531\u4F60\u6765\u5B9A\u3001\u4E0D\u7528\u95EE\u7528\u6237\uFF1A\u8FD9\u5F20\u9875\u9762\u7684\u6587\u4EF6\u8DEF\u5F84\u3002\u6309\u9879\u76EE\u7684\u8DEF\u7531\u7EA6\u5B9A\u548C\u7528\u6237\u7684\u9700\u6C42\u51B3\u5B9A\uFF08\u5982 app/pages/activity.vue\u3001src/pages/activity/index.vue\uFF09\uFF0C\u7136\u540E\u518D\u8C03\u7528\u4E00\u6B21 design_workspace\uFF1Arequest\u3001confirm=true \u4EE5\u53CA unit\u3001adjustments \u4E0E\u521A\u624D\u76F8\u540C\uFF0C\u53E6\u5916\u5E26\u4E0A page\uFF08\u76F8\u5BF9\u9879\u76EE\u6839\u7684 .vue \u8DEF\u5F84\uFF09\u3002\u5DE5\u4F5C\u5BA4\u4F1A\u628A\u9875\u9762\u9AA8\u67B6\u76F4\u63A5\u5199\u6210\u8FD9\u4E2A\u6587\u4EF6\uFF1B\u5728\u6B64\u4E4B\u524D\u4E0D\u8981\u81EA\u5DF1\u5199\u9875\u9762\u3002"
+            instructions: "\u7528\u6237\u5DF2\u7ECF\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\uFF0C\u8FD8\u5DEE\u4E00\u9879\u7531\u4F60\u6765\u5B9A\u3001\u4E0D\u7528\u95EE\u7528\u6237\uFF1A\u8FD9\u5F20\u9875\u9762\u7684\u6587\u4EF6\u8DEF\u5F84\u3002\u6309\u9879\u76EE\u7684\u8DEF\u7531\u7EA6\u5B9A\u548C\u7528\u6237\u7684\u9700\u6C42\u51B3\u5B9A\uFF08\u5982 " + (stack.framework === "uniapp" ? "pages/activity/index.vue\u3001src/pages/activity/index.vue" : stack.framework === "react" ? "src/pages/Activity.tsx\u3001app/activity/page.tsx" : stack.framework === "html" ? "public/activity.html\u3001activity.html" : "app/pages/activity.vue\u3001src/pages/activity/index.vue") + "\uFF09\uFF0C\u7136\u540E\u518D\u8C03\u7528\u4E00\u6B21 design_workspace\uFF1Arequest\u3001confirm=true \u4EE5\u53CA unit\u3001stack\u3001adjustments \u4E0E\u521A\u624D\u76F8\u540C\uFF0C\u53E6\u5916\u5E26\u4E0A page\uFF08\u76F8\u5BF9\u9879\u76EE\u6839\u7684 " + stack.extension + " \u8DEF\u5F84\uFF09\u3002\u5DE5\u4F5C\u5BA4\u4F1A\u628A\u9875\u9762\u9AA8\u67B6\u76F4\u63A5\u5199\u6210\u8FD9\u4E2A\u6587\u4EF6\uFF1B\u5728\u6B64\u4E4B\u524D\u4E0D\u8981\u81EA\u5DF1\u5199\u9875\u9762\u3002"
           });
         }
         briefed.delete(agent);
         if (plain && rawManifest.layoutPlan?.skeleton) {
           try {
-            placed = await placeSkeletonAssets(project.root, project.platform, rawManifest.root.nodeId, rawManifest.layoutPlan.skeleton);
+            placed = await placeSkeletonAssets(project.root, project.platform, rawManifest.root.nodeId, rawManifest.layoutPlan.skeleton, rawManifest.layoutPlan.skeletonStyles, stackOf(rawManifest.layoutPlan.stack ?? LEGACY_STACK)?.framework === "uniapp");
             if (placed) await appendJournal(project.root, placed.missing.length ? "error" : "step", "\u5207\u56FE\u5DF2\u653E\u8FDB\u9879\u76EE", placed.files + " \u4E2A\u6587\u4EF6 \u2192 " + placed.dir + "\uFF0C\u9AA8\u67B6\u91CC\u7684\u56FE\u7247\u5730\u5740\u5DF2\u6539\u6210 " + placed.base + "/\u2026" + (placed.missing.length ? "\uFF1B\u5BFC\u51FA\u76EE\u5F55\u91CC\u6CA1\u6709\u7684 " + placed.missing.length + " \u4E2A\uFF1A" + placed.missing.slice(0, 5).join("\u3001") : ""));
           } catch (error) {
             if (execution.signal.aborted) throw error;
@@ -23472,8 +24142,8 @@ async function apply(ctx) {
         }
         if (fromSkeleton && pagePath) {
           try {
-            written = await writeSkeletonPage(project.root, rawManifest.layoutPlan.skeleton, pagePath, rawManifest.root.name, rawManifest.root.nodeId);
-            await appendJournal(project.root, written.written ? "step" : "error", written.written ? "\u9875\u9762\u5DF2\u7531\u5DE5\u4F5C\u5BA4\u5199\u51FA" : "\u9875\u9762\u6CA1\u6709\u5199\u51FA", written.path + (written.written ? "\uFF08\u7167\u9875\u9762\u9AA8\u67B6\u539F\u6837\u751F\u6210\uFF09" : written.reason === "exists" ? "\uFF1A\u6587\u4EF6\u5DF2\u7ECF\u5B58\u5728\uFF0C\u6CA1\u6709\u8986\u76D6" : written.reason === "invalid" ? "\uFF1A\u8DEF\u5F84\u4E0D\u5728\u9879\u76EE\u91CC\u6216\u4E0D\u662F .vue \u6587\u4EF6" : "\uFF1A\u8BFB\u4E0D\u5230\u9875\u9762\u9AA8\u67B6"));
+            written = await writeSkeletonPage(project.root, rawManifest.layoutPlan.skeleton, pagePath, rawManifest.root.name, rawManifest.root.nodeId, { stack: stackOf(rawManifest.layoutPlan.stack ?? LEGACY_STACK), styles: rawManifest.layoutPlan.skeletonStyles, ...placed ? { assets: placed } : {} });
+            await appendJournal(project.root, written.written ? "step" : "error", written.written ? "\u9875\u9762\u5DF2\u7531\u5DE5\u4F5C\u5BA4\u5199\u51FA" : "\u9875\u9762\u6CA1\u6709\u5199\u51FA", written.path + (written.written ? "\uFF08\u7167\u9875\u9762\u9AA8\u67B6\u539F\u6837\u751F\u6210" + (written.styles ? "\uFF0C\u6837\u5F0F\u8868 " + written.styles : "") + "\uFF09" : written.reason === "exists" ? "\uFF1A\u6587\u4EF6\u5DF2\u7ECF\u5B58\u5728\uFF0C\u6CA1\u6709\u8986\u76D6" : written.reason === "invalid" ? "\uFF1A\u8DEF\u5F84\u4E0D\u5728\u9879\u76EE\u91CC\u6216\u4E0D\u662F " + stack.extension + " \u6587\u4EF6" : "\uFF1A\u8BFB\u4E0D\u5230\u9875\u9762\u9AA8\u67B6"));
           } catch (error) {
             if (execution.signal.aborted) throw error;
             await appendJournal(project.root, "error", "\u9875\u9762\u6CA1\u6709\u5199\u51FA", error instanceof Error ? error.message : String(error));
@@ -23481,10 +24151,11 @@ async function apply(ctx) {
         }
         await appendJournal(project.root, "step", "\u7528\u6237\u5DF2\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\uFF0C\u8FDB\u5165\u7B2C\u56DB\u6B65 \xB7 \u8FD8\u539F", "\u5355\u4F4D " + unitPlan.unit + (typeof args2.adjustments === "string" && args2.adjustments.trim() ? "\uFF1B\u8C03\u6574\uFF1A" + args2.adjustments.trim() : ""));
       }
-      const legacyInstructions = () => designPrompt(project, workspace, request2, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice2.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan, reader: magicDirect && manifest ? "magic" : void 0 }) + installNote + unreadNote + transpiledNote + (mismatch ? "\n\n\u753B\u5E03\u63D0\u793A\uFF1A" + mismatch : "");
+      const uniappNote = stack.framework === "uniapp" ? "\n\n\u8FD9\u662F uni-app \u9879\u76EE\uFF0C\u6309 uni-app \u7684\u5199\u6CD5\u5B9E\u73B0\uFF1A\u5BB9\u5668\u7528 view\u3001\u6587\u5B57\u7528 text\u3001\u56FE\u7247\u7528 image\uFF08\u4E0D\u5199 div / span / img\uFF09\uFF0C\u6837\u5F0F\u5199\u5728 <style scoped> \u91CC\uFF0C\u4E0D\u4F7F\u7528 Tailwind \u7C7B\u4E0E Reborn \u7EC4\u4EF6\uFF1B\u53EF\u70B9\u51FB\u7684\u5143\u7D20\u7528 button \u7EC4\u4EF6\u6216\u5E26 @tap \u7684 view\uFF0C\u9875\u9762\u5728 pages.json \u91CC\u767B\u8BB0\u3002" : "";
+      const legacyInstructions = () => designPrompt(project, workspace, request2, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice2.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan, reader: magicDirect && manifest ? "magic" : void 0 }) + uniappNote + installNote + unreadNote + transpiledNote + (mismatch ? "\n\n\u753B\u5E03\u63D0\u793A\uFF1A" + mismatch : "");
       const compact = !!brief2 && plain;
       const instructions = compact ? restorePrompt({ request: request2, rootId: rawManifest.root.nodeId, brief: brief2, unit: { unit: unitPlan.unit, designWidth: unitPlan.designWidth, factor: unitPlan.factor, projectReady: unitPlan.projectReady }, adjustments: typeof args2.adjustments === "string" && args2.adjustments.trim() ? args2.adjustments.trim().slice(0, 2e3) : void 0, interactions: interactions ? "docs/design/interactions.yaml" : void 0, imageInput, hasSkeleton: !!rawManifest.layoutPlan?.skeleton, placed, page: written, backdrops: rawManifest.layoutPlan?.backdrops?.length }) + transpiledNote + (mismatch ? "\n\n\u753B\u5E03\u63D0\u793A\uFF1A" + mismatch : "") : legacyInstructions();
-      const delivered = compact && rawManifest ? { root: rawManifest.root, source: rawManifest.source, blocks: rawManifest.blocks.length, layoutPlan: rawManifest.layoutPlan && { path: rawManifest.layoutPlan.path, preview: rawManifest.layoutPlan.preview, skeleton: rawManifest.layoutPlan.skeleton, skeletonPreview: rawManifest.layoutPlan.skeletonPreview, skeletonCensus: rawManifest.layoutPlan.skeletonCensus, unit: rawManifest.layoutPlan.unit }, slices: rawManifest.slices, pageReference: rawManifest.root.screenshot, journal: JOURNAL_PATH } : manifest;
+      const delivered = compact && rawManifest ? { root: rawManifest.root, source: rawManifest.source, blocks: rawManifest.blocks.length, layoutPlan: rawManifest.layoutPlan && { path: rawManifest.layoutPlan.path, preview: rawManifest.layoutPlan.preview, skeleton: rawManifest.layoutPlan.skeleton, stack: rawManifest.layoutPlan.stack, skeletonStyles: rawManifest.layoutPlan.skeletonStyles, skeletonPreview: rawManifest.layoutPlan.skeletonPreview, skeletonCensus: rawManifest.layoutPlan.skeletonCensus, unit: rawManifest.layoutPlan.unit }, slices: rawManifest.slices, pageReference: rawManifest.root.screenshot, journal: JOURNAL_PATH } : manifest;
       execution.signal.throwIfAborted();
       return JSON.stringify({
         ready: true,
@@ -23495,7 +24166,9 @@ async function apply(ctx) {
         target,
         canvas,
         canvasMismatch: mismatch || void 0,
-        library: { value: choice2.library, source: choice2.source, note: plain ? "\u672C\u6B21\u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\uFF1A\u6309\u539F\u751F\u8BED\u4E49\u6807\u7B7E\u4E0E Tailwind \u5B9E\u73B0\uFF0C\u4E0D\u8C03\u7528 Reborn MCP\uFF0C\u4E0D\u5B89\u88C5\u7EC4\u4EF6\u3002" + (choice2.source === "project" ? "" : "\u60F3\u8BA9\u672C\u9879\u76EE\u4E00\u76F4\u5982\u6B64\uFF0C\u5728\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u9762\u677F\u7B2C 2 \u6B65\u300C\u7EC4\u4EF6\u77E5\u8BC6\u5E93\u300D\u628A\u7EC4\u4EF6\u5E93\u8BBE\u4E3A\u300C\u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\u300D\u3002") : void 0 },
+        library: { value: choice2.library, source: choice2.source, note: plain ? "\u672C\u6B21\u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\uFF1A\u6309" + (stack.framework === "uniapp" ? " uni-app \u7684\u5185\u7F6E\u7EC4\u4EF6\uFF08view / text / image\uFF09\u4E0E" : "\u539F\u751F\u8BED\u4E49\u6807\u7B7E\u4E0E") + (stack.styles === "tailwind" ? " Tailwind " : "\u6837\u5F0F\u8868") + "\u5B9E\u73B0\uFF0C\u4E0D\u8C03\u7528 Reborn MCP\uFF0C\u4E0D\u5B89\u88C5\u7EC4\u4EF6\u3002" + (libraryForced ? project.platform === "uniapp" ? "Reborn \u662F Web \u7AEF\u7684 Vue \u7EC4\u4EF6\u5E93\uFF0Cuni-app \u9879\u76EE\u7528\u4E0D\u4E86\u5B83\u3002" : "Reborn \u662F Web \u7AEF\u7684 Vue \u7EC4\u4EF6\u5E93\uFF0C\u8FD9\u6B21\u7684\u6280\u672F\u6808\u662F " + stack.label + "\uFF0C\u6240\u4EE5\u4E0D\u7528\u5B83\u3002" : choice2.source === "project" ? "" : "\u60F3\u8BA9\u672C\u9879\u76EE\u4E00\u76F4\u5982\u6B64\uFF0C\u5728\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u9762\u677F\u7B2C 2 \u6B65\u300C\u7EC4\u4EF6\u77E5\u8BC6\u5E93\u300D\u628A\u7EC4\u4EF6\u5E93\u8BBE\u4E3A\u300C\u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\u300D\u3002") : void 0 },
+        // stack 说明本次按哪个技术栈写：chosen 是用户点名的（参数或需求原文），default 是按项目依赖给的。
+        stack: task === "generate" || task === "optimize" ? { value: stack.id, label: stack.label, source: stackPicked ? "chosen" : "default" } : void 0,
         // unit 说明本次所有尺寸用什么单位写、稿面 1px 折合多少；rpx 而项目还没有转换配置时附上接入步骤。
         unit: unitPlan ? { value: unitPlan.unit, source: unitPlan.source, designWidth: unitPlan.designWidth, factor: unitPlan.factor, ...unitPlan.unit === "rpx" ? { projectReady: unitPlan.projectReady, ...unitPlan.projectReady ? {} : { setup: rpxSetup() } } : {} } : void 0,
         preRead: manifest ? { done: true } : { done: false, reason: preReadBlocked || (wantsPreRead ? "" : "\u672C\u6B21\u4EFB\u52A1\u4E0D\u9884\u8BFB") },
@@ -23675,8 +24348,8 @@ async function apply(ctx) {
         result = await runTest("project", async () => {
           if (!selected) throw new Error("\u8FD8\u6CA1\u6709\u6253\u5F00\u9879\u76EE\u4F1A\u8BDD\uFF1A\u5728 dsh \u5DE6\u4FA7\u5DE5\u4F5C\u533A\u6253\u5F00\u9879\u76EE\u540E\u518D\u6D4B\u8BD5");
           const project = await inspectProject(selected.root);
-          if (project.platform !== "web" || project.framework === "\u672A\u77E5") throw new Error(project.name + "\uFF1A\u53EA\u652F\u6301 Vue / Nuxt Web \u9879\u76EE\uFF08\u8BC6\u522B\u4E3A " + project.framework + "\uFF09");
-          return project.name + " \xB7 " + project.framework + " \xB7 " + project.packageManager + " \xB7 " + project.components.length + " \u4E2A\u5DF2\u6709\u7EC4\u4EF6";
+          if (project.framework === "\u672A\u77E5") throw new Error(project.name + "\uFF1A\u53EA\u652F\u6301 Vue / Nuxt / React \u4E0E uni-app \u9879\u76EE\uFF08\u8BC6\u522B\u4E3A " + project.framework + "\uFF09");
+          return project.name + " \xB7 " + (project.platform === "uniapp" ? "uni-app" : project.framework) + " \xB7 " + project.packageManager + " \xB7 " + project.components.length + " \u4E2A\u5DF2\u6709\u7EC4\u4EF6";
         });
       }
       tests.set(target, result);

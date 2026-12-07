@@ -41,7 +41,7 @@ export async function inspectProject(input: string): Promise<Project> {
   const pkg = object(JSON.parse(content))
   const dependencies = { ...strings(pkg.dependencies), ...strings(pkg.devDependencies) }
   const platform = '@dcloudio/uni-app' in dependencies ? 'uniapp' : 'web'
-  const framework = 'nuxt' in dependencies ? 'Nuxt' : 'vue' in dependencies ? 'Vue' : '未知'
+  const framework = 'nuxt' in dependencies ? 'Nuxt' : 'vue' in dependencies ? 'Vue' : 'next' in dependencies ? 'Next.js' : 'react' in dependencies ? 'React' : '未知'
   const configFiles: string[] = [], warnings: string[] = []
   const config: Record<string, unknown> = {}
   for (const name of ['components.json', 'shadcn-docs.json', 'tsconfig.json', 'jsconfig.json', 'nuxt.config.ts', 'vite.config.ts', 'tailwind.config.ts', 'tailwind.config.js', 'src/style.css', 'src/assets/main.css', 'app/assets/theme/base.css']) {
@@ -51,12 +51,12 @@ export async function inspectProject(input: string): Promise<Project> {
     if (name === 'components.json' || name === 'shadcn-docs.json') config[name] = object(JSON.parse(value))
     else config[name] = value
   }
-  if (platform === 'uniapp') warnings.push('首版仅生成 Vue Web；UniApp 的组件与 rpx 规则需要单独适配')
-  if (framework === '未知') warnings.push('未检测到 Vue 或 Nuxt，请确认项目目录')
+  if (platform === 'uniapp') warnings.push('uni-app 项目：不使用 Reborn 组件库，默认按「uni-app + CSS」还原（view / text / image）；装了 Tailwind 的按 Vue + Tailwind')
+  if (framework === '未知') warnings.push('未检测到 Vue、Nuxt 或 React，请确认项目目录')
   if (!configFiles.includes('components.json')) warnings.push('没有 components.json，生成时先确认组件目录、别名与主题，禁止盲目初始化覆盖项目')
   const reborn = config['components.json'] ? object(config['components.json']) : {}
   const componentRoot = typeof reborn.componentsDir === 'string' ? reborn.componentsDir : framework === 'Nuxt' ? 'app/components' : 'src/components'
-  const components: string[] = []
+  const components: string[] = [], react = framework === 'React' || framework === 'Next.js'
   async function scan(dir: string, depth: number): Promise<void> {
     let path: string
     try { path = await inside(root, dir) }
@@ -66,7 +66,7 @@ export async function inspectProject(input: string): Promise<Project> {
       if (components.length >= 500) { warnings.push('组件摘要最多列出 500 项，请在生成时继续查找目标组件'); return }
       if (item.isSymbolicLink()) continue
       const child = dir + '/' + item.name
-      if (item.isFile() && item.name.endsWith('.vue')) components.push(child)
+      if (item.isFile() && (react ? /\.[jt]sx$/ : /\.vue$/).test(item.name)) components.push(child)
       else if (item.isDirectory() && depth < 3 && !item.name.startsWith('.')) await scan(child, depth + 1)
     }
   }

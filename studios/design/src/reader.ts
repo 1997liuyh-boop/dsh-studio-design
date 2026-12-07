@@ -18,6 +18,11 @@ import { layoutCensus } from './layoutPlan.ts'
 import { layoutOutline, layoutWireframe } from './layoutDocument.ts'
 import { buildSkeleton, skeletonCensus, skeletonHtml, skeletonVue, type SkeletonElement } from './layoutSkeleton.ts'
 import { applyBackdrops, backdropGroups, type BackdropCapture, type BackdropGroup, type BackdropShot } from './skeletonBackdrop.ts'
+import { applyExternalBackgrounds, requestedSlices, sliceKeys, slicePlacement, type SliceRequest } from './externalSlices.ts'
+import { LEGACY_STACK, renderSkeleton, stackOf, type Stack, type StackId } from './skeletonStack.ts'
+
+/** 取图时比较两个路径是不是同一个文件。 */
+const pathResolve = (path: string) => resolve(path).toLowerCase()
 import { SLICES_PATH, sliceList, sliceMarkdown } from './brief.ts'
 import { aliasTree, sourceFromExport, sourceFromTree, type Alias } from './naming.ts'
 import { assembleTree, detectSignals, type DesignSignal } from './signals.ts'
@@ -155,6 +160,8 @@ export interface Manifest {
   anomalies?: Anomaly[]
   /** 节点整图：CSS 表达不了或不值得用 div 拼的节点，由工作室按节点导出的整张图。 */
   wholeImages?: WholeImage[]
+  /** 设计稿之外的切图：用户在需求里指定「哪张切图对应稿面的哪个节点」，一条一项。整张替换的同时记在 wholeImages 里。 */
+  externalSlices?: ExternalSlice[]
   /** 第二条数据通道（MasterGo 的节点数据接口）的使用情况：有它时位置以它为准。detail 为 dsl 表示读到了整份设计数据，sections 表示只读到区块坐标。 */
   geometry?: { source: 'magic'; status: 'ok' | 'unavailable'; nodes?: number; note?: string; detail?: 'dsl' | 'sections' }
   /** 语义别名：区块、数据异常与整图涉及的节点里，图层名是自动生成的那些。完整的别名在精简设计树文件里。 */
@@ -162,7 +169,7 @@ export interface Manifest {
   /** 精简设计树文件：从整份设计数据整理出的节点树（矢量子树已折叠、同组件实例只展开一份），实现时查结构与取值用。 */
   designTree?: { path: string; nodes: number }
   /** 布局方案与线框预览；census 是各类容器的数量（flex = 稿面的自动布局，stack / row / grid = 推断出的流式排布，overlay = 整体叠放）。 */
-  layoutPlan?: { path: string; preview: string; census: { flex: number; stack: number; row: number; grid: number; overlay: number }; /** 页面骨架（Vue 模板）与它的预览；skeletonCensus 是骨架里的元素数、定位的元素数、写了宽度 / 高度的非图片元素数。 */ skeleton?: string; skeletonPreview?: string; skeletonCensus?: { elements: number; absolute: number; fixedWidth: number; fixedHeight: number; text: number }; /** 合成的装饰背景图：每张图顶替了哪些设计节点（这些节点在页面上没有自己的元素）。 */ backdrops?: { image: string; nodes: string[] }[]; /** 布局概要：页面根与它的一级区块怎么排（不含装饰图层），给用户确认用。 */ outline?: string[]; /** 骨架里的尺寸用的单位；proposed 表示是工作室按设计稿宽度建议的，还没经用户确认。 */ unit?: { unit: string; factor: number; proposed?: true } }
+  layoutPlan?: { path: string; preview: string; census: { flex: number; stack: number; row: number; grid: number; overlay: number }; /** 页面骨架（Vue 模板）与它的预览；skeletonCensus 是骨架里的元素数、定位的元素数、写了宽度 / 高度的非图片元素数。 */ skeleton?: string; /** 骨架是按哪个技术栈写的（旧清单没有：Vue + Tailwind）；skeletonStyles 是另放一个文件的样式表（React + CSS Modules）；skeletonTree 是骨架的元素树，换技术栈时从它重写、不用重读设计稿。 */ stack?: StackId; skeletonStyles?: string; skeletonTree?: string; skeletonPreview?: string; skeletonCensus?: { elements: number; absolute: number; fixedWidth: number; fixedHeight: number; text: number }; /** 合成的装饰背景图：每张图顶替了哪些设计节点（这些节点在页面上没有自己的元素）。 */ backdrops?: { image: string; nodes: string[] }[]; /** 布局概要：页面根与它的一级区块怎么排（不含装饰图层），给用户确认用。 */ outline?: string[]; /** 骨架里的尺寸用的单位；proposed 表示是工作室按设计稿宽度建议的，还没经用户确认。 */ unit?: { unit: string; factor: number; proposed?: true } }
   /** 切图清单：哪些节点直接用图。 */
   slices?: { path: string; total: number; pending: number }
   /**
@@ -185,6 +192,11 @@ export const LAYOUT_PLAN_PATH = 'docs/design/layout-plan.md'
 export const LAYOUT_PREVIEW_PATH = 'docs/design/layout-plan.html'
 /** 页面骨架：照布局方案写好排布、间距、尺寸策略与文字内容的 Vue 模板，实现从它开始。 */
 export const LAYOUT_SKELETON_PATH = 'docs/design/layout-skeleton.vue'
+/** 骨架的元素树：与技术栈无关的那一份。换技术栈时从它重写骨架，不用重读设计稿。 */
+export const LAYOUT_SKELETON_TREE_PATH = 'docs/design/layout-skeleton.json'
+/** 各技术栈的骨架文件：同一个文件名，扩展名跟着技术栈走；React + CSS Modules 另有一份样式表。 */
+export const skeletonPathFor = (stack: Stack) => LAYOUT_SKELETON_PATH.replace(/\.vue$/, stack.extension)
+export const LAYOUT_SKELETON_STYLES_PATH = 'docs/design/layout-skeleton.module.css'
 /** 骨架的浏览器预览（行内样式、px）：以项目根目录为站点根打开。 */
 export const LAYOUT_SKELETON_PREVIEW_PATH = 'docs/design/layout-skeleton.html'
 /** 整页参考图按原尺寸截的像素上限；超过它按半尺寸截，再大就不截。 */
@@ -213,6 +225,36 @@ export interface WholeImage {
    */
   bleed?: { left: number; top: number; right: number; bottom: number }
   status: 'ok' | 'failed' | 'skipped'
+  note?: string
+  /** 这张图不是从节点截的，而是用户指定的设计稿之外的切图。 */
+  external?: true
+}
+
+/** 用户指定的一条外部切图：稿面的哪个节点用哪张（或哪三张）图，是整张替换还是当背景。 */
+export interface ExternalSlice {
+  /** 需求里这一条归一后的写法：判断下次的需求点的是不是同一批。 */
+  request: string
+  /** 需求里写的稿面节点（图层名、节点 ID 或别名）。 */
+  target: string
+  /** 找到的稿面节点；没找到时就是需求里写的那个名字。 */
+  nodeId: string
+  name?: string
+  alias?: string
+  /** replace = 整个节点换成这张图；background = 当容器的背景，内容照常排。 */
+  mode: 'replace' | 'background'
+  /** 三段式背景的方向：y = 上中下，x = 左中右。 */
+  axis?: 'x' | 'y'
+  /** 稿面节点的盒子尺寸（px）。 */
+  width?: number
+  height?: number
+  /** 各张图：来源原文、落盘路径与像素尺寸；scale 是画布截图的倍数（项目里的文件没有）。 */
+  images: { source: string; path?: string; pixelWidth?: number; pixelHeight?: number; scale?: number }[]
+  /** 当背景用时，骨架里不再画的垫底图层（一层一个名字），以及它们与子孙的节点 ID。 */
+  layers?: string[]
+  dropped?: string[]
+  /** 页面骨架已经用上了这条：整张替换的是一个 img，背景的写在容器的 background 里。 */
+  applied?: boolean
+  status: 'ok' | 'failed'
   note?: string
 }
 
@@ -327,6 +369,8 @@ export interface StateDelta {
 export const MANIFEST_PATH = 'docs/design/mastergo-manifest.json'
 export const CHECKLIST_PATH = 'docs/design/implementation-checklist.md'
 export const EXPORT_DIR = '.mastergo/export'
+/** 外部切图放在导出目录的这个子目录里：确认方案后和别的切图一起复制进项目。 */
+export const SLICE_DIR = EXPORT_DIR + '/slices'
 
 const voidTags = new Set(['img', 'br', 'hr', 'input', 'meta', 'link', 'source'])
 /** 这些元素内的文本不是设计文案。 */
@@ -808,6 +852,10 @@ export interface PreReadInput {
   declaredFonts?: readonly string[]
   /** 用户在需求里点名要整体出图的节点（节点 ID 或图层名）：无论工作室自己怎么判断，都按节点导出整图。 */
   wholeImageNodes?: readonly string[]
+  /** 骨架按哪个技术栈写；不给时是 Vue + Tailwind。单页 HTML 不经过构建，单位固定用 px。 */
+  stack?: StackId
+  /** 需求里的「切图 <稿面节点>：<来源>」：设计稿之外的切图各自对应哪个节点（requestedSlices 解析）。 */
+  externalSlices?: readonly SliceRequest[]
   /**
    * 读取方式是 Magic：host.execute 是虚拟画布（magicCanvas.ts），导出结构由设计数据合成。给出它时预读按合成结构对待
    * ——不做位置与蒙版的交叉校验，原图不算裁切或缩略图——并在结束时调用它取这次读取的概况写进清单。
@@ -1014,6 +1062,11 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
   for (const record of records) { const alias = aliasMap.get(record.nodeId); if (alias) record.alias = alias.alias }
   for (const anomaly of anomalies) { const alias = aliasMap.get(anomaly.nodeId); if (alias) anomaly.alias = alias.alias }
   const wholeImages = await captureWholeImages(reader, host, input, records, anomalies, trees, rootNode, remainingBudget, aliasMap)
+  // 设计稿之外的切图：用户指定了对应关系的，取图落盘。整张替换的走节点整图这条通道（骨架、切图清单、比对都认它），
+  // 同一个节点原来建议的整图让位；当背景用的等骨架排出来之后改写容器的背景。
+  const external = input.externalSlices?.length ? await captureExternalSlices(reader, host, input, records, trees, rootNode, design, remainingBudget, aliasMap) : { slices: [], whole: [] }
+  const externalSlices = external.slices
+  for (const whole of external.whole) { const at = wholeImages.findIndex(item => item.nodeId === whole.nodeId); if (at >= 0) wholeImages.splice(at, 1, whole); else wholeImages.unshift(whole) }
   // 页面骨架画不出来的节点补一张整图：先按现有素材试排一遍骨架，缩放过的实例与没有导出文件的图形会被点出来，
   // 对它们各截一张节点整图（实例内部的节点画布不接受单独截图，留在清单里说明）。
   if (design) {
@@ -1060,6 +1113,20 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
       // 导出时已经压平（裁切、旋转过）的位图：骨架按外接矩形摆，不再旋转。
       const flattenedOf = turnedBitmaps(records.flatMap(record => record.assets), design.nodes, !!input.magic)
       let page = buildSkeleton(design.root, { assets: assetOf, whole: wholeOf, bleed: bleedOf, flattened: flattenedOf, names })
+      // 外部切图当背景：容器原来的背景与垫底的装饰图层由这张图代替。排在合成装饰背景之前——被代替的图层不用再合成。
+      const backgrounds = externalSlices.filter(slice => slice.status === 'ok' && slice.mode === 'background')
+      if (backgrounds.length) {
+        const applied = applyExternalBackgrounds(page, backgrounds.map(slice => ({ nodeId: slice.nodeId, images: slice.images.map(image => ({ path: image.path!, pixelWidth: image.pixelWidth, pixelHeight: image.pixelHeight })), axis: slice.axis, box: { width: slice.width ?? 0, height: slice.height ?? 0 } })))
+        page = applied.page
+        for (const slice of backgrounds) {
+          const outcome = applied.results.get(slice.nodeId)
+          if (outcome?.status === 'ok') { slice.layers = outcome.layers; slice.dropped = outcome.nodes; continue }
+          slice.status = 'failed'
+          slice.note = outcome?.status === 'leaf' ? '这个节点在页面骨架里是一张图或一段文字，没有内容可以留在背景上面：去掉「背景」二字，整张替换'
+            : outcome?.status === 'size' ? '三段式背景要知道每张图的像素尺寸，这几张读不出来（SVG 等格式没有）：换成 PNG'
+            : '页面骨架里没有这个节点（它在一张整图里面，或已经并进了父容器的背景）：改指它外面那层容器'
+        }
+      }
       // 垫底的装饰图层合成背景图：同一个容器下面叠着的几层装饰并成一张图、写成容器的背景，不再逐层定位。
       // 要浏览器来合成（宿主给）；没有浏览器、预算不够或合成失败时骨架保持原样。
       let backdrops: { image: string; nodes: string[] }[] | undefined
@@ -1071,11 +1138,20 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
       }
       // 单位：任务里定了就用它；没定时按设计稿宽度给个建议（不超过 800 宽的是移动端稿，用 rpx），等用户在还原方案里确认。
       const narrow = design.root.box.width > 0 && design.root.box.width <= 800
-      const unitName = input.unit?.unit ?? (narrow ? 'rpx' : 'px')
-      const factor = input.unit?.factor ?? (unitName === 'rpx' && design.root.box.width > 0 ? Math.round(750 / design.root.box.width * 10000) / 10000 : 1)
-      await writeFile(join(input.root, LAYOUT_SKELETON_PATH), skeletonVue(page, value => Math.round(value * factor * 100) / 100 + unitName))
-      await writeFile(join(input.root, LAYOUT_SKELETON_PREVIEW_PATH), skeletonHtml(page))
-      layoutPlanFile = { ...layoutPlanFile, skeleton: LAYOUT_SKELETON_PATH, skeletonPreview: LAYOUT_SKELETON_PREVIEW_PATH, skeletonCensus: skeletonCensus(page), ...(backdrops?.length ? { backdrops } : {}), unit: { unit: unitName, factor, ...(input.unit ? {} : { proposed: true as const }) } }
+      // 单页 HTML 没有构建这一步，rpx 没人替它换算：固定用 px（移动端稿靠视口宽度等比缩放）。
+      const stack = stackOf(input.stack) ?? stackOf(LEGACY_STACK)!, standalone = stack.framework === 'html'
+      const unitName = standalone ? 'px' : input.unit?.unit ?? (narrow ? 'rpx' : 'px')
+      const factor = standalone ? 1 : input.unit?.factor ?? (unitName === 'rpx' && design.root.box.width > 0 ? Math.round(750 / design.root.box.width * 10000) / 10000 : 1)
+      await writeFile(join(input.root, LAYOUT_SKELETON_TREE_PATH), JSON.stringify({ schemaVersion: 1, title: design.root.name, width: design.root.box.width, page }))
+      const skeletonFiles = await writeSkeletonFiles(input.root, page, stack, { unit: unitName, factor }, { title: design.root.name, width: design.root.box.width })
+      const previewHtml = skeletonHtml(page)
+      await writeFile(join(input.root, LAYOUT_SKELETON_PREVIEW_PATH), previewHtml)
+      // 骨架到底用没用上每一条外部切图：照最后写出来的页面认，不靠推断。
+      for (const slice of externalSlices) if (slice.status === 'ok') {
+        slice.applied = slice.images.every(image => !!image.path && previewHtml.includes('/' + image.path))
+        if (!slice.applied && !slice.note) slice.note = '页面骨架没有用上这张图：这个节点在另一张整图里面，或不在骨架里'
+      }
+      layoutPlanFile = { ...layoutPlanFile, ...skeletonFiles, stack: stack.id, skeletonTree: LAYOUT_SKELETON_TREE_PATH, skeletonPreview: LAYOUT_SKELETON_PREVIEW_PATH, skeletonCensus: skeletonCensus(page), ...(backdrops?.length ? { backdrops } : {}), unit: { unit: unitName, factor, ...(input.unit || standalone ? {} : { proposed: true as const }) } }
     } catch (error) { if (host.signal.aborted) throw error }
   }
   // 整页参考图放在最后截：它是最重的一次画布请求，万一超时也不耽误前面的读取。
@@ -1090,6 +1166,7 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     ...(frames ? { frames: frames.records, stateDeltas: frames.deltas } : {}),
     signals,
     anomalies, wholeImages,
+    ...(externalSlices.length ? { externalSlices } : {}),
     ...(geometryState ? { geometry: geometryState } : {}),
     ...(Object.keys(aliases).length ? { aliases } : {}),
     ...(designTreeFile ? { designTree: designTreeFile } : {}),
@@ -1244,6 +1321,133 @@ async function captureWholeImages(reader: CanvasReader, host: ReaderHost, input:
     }
   }
   return result
+}
+
+/**
+ * 设计稿之外的切图：按需求里写的对应关系取图。来源是画布里的切图图层时按 2 倍截一张，是项目里的文件时原样复制；
+ * 都放进导出目录的 slices 子目录，文件名带稿面节点的 ID（比对靠文件名认图）。
+ * 稿面节点依次按节点 ID、图层名、语义别名找；「页面」指整张设计稿。找不到、取不到的记下原因，不猜。
+ */
+async function captureExternalSlices(reader: CanvasReader, host: ReaderHost, input: PreReadInput, records: readonly BlockRecord[], trees: ReadonlyMap<string, DesignNode>, rootNode: DesignNode, design: { root: DesignTreeNode; nodes: ReadonlyMap<string, DesignTreeNode> } | undefined, remaining: () => number, aliases: ReadonlyMap<string, Alias>): Promise<{ slices: ExternalSlice[]; whole: WholeImage[] }> {
+  const slices: ExternalSlice[] = [], whole: WholeImage[] = []
+  const locate = (id: string): DesignNode | undefined => { for (const tree of trees.values()) { const found = findNode(tree, id); if (found) return found }; return findNode(rootNode, id) }
+  interface Target { id: string; name?: string; width?: number; height?: number; same: number }
+  const fromExport = (node: DesignNode | undefined, same = 1): Target | undefined => node?.id ? { id: node.id, name: node.name, width: node.width, height: node.height, same } : undefined
+  const fromTree = (node: DesignTreeNode | undefined, same = 1): Target | undefined => node ? { id: node.id, name: node.name, width: node.box.width, height: node.box.height, same } : undefined
+  const resolve = (name: string): Target | undefined => {
+    if (/^(?:页面|整页|整个页面|整張頁面|根节点|page|root)$/i.test(name)) return design ? fromTree(design.root) : fromExport(rootNode)
+    const byId = design?.nodes.get(name)
+    if (byId) return fromTree(byId)
+    if (locate(name)) return fromExport(locate(name))
+    // 图层名：同名的取第一个，并记下有几个——还原方案里会提醒改写节点 ID。
+    if (design) { const named = [...design.nodes.values()].filter(node => node.name === name && !node.id.includes('/')); if (named.length) return fromTree(named[0], named.length) }
+    const byName = (node: DesignNode): DesignNode | undefined => node.id && node.name === name ? node : node.children.map(byName).find(Boolean)
+    const exported = byName(rootNode) ?? [...trees.values()].map(byName).find(Boolean)
+    if (exported) return fromExport(exported)
+    const aliased = [...aliases].find(([, alias]) => alias.alias === name)?.[0]
+    return aliased ? fromTree(design?.nodes.get(aliased)) ?? fromExport(locate(aliased)) : undefined
+  }
+  // 整张替换之后，这个节点里面的导出素材不必再单独使用。
+  const covered = (id: string): string[] => {
+    const ids = new Set<string>()
+    const walkTree = (node: DesignTreeNode) => { ids.add(node.id); node.children?.forEach(walkTree) }
+    const walkExport = (node: DesignNode) => { if (node.id) ids.add(node.id); node.children.forEach(walkExport) }
+    const tree = design?.nodes.get(id), exported = locate(id)
+    if (tree) walkTree(tree)
+    if (exported) walkExport(exported)
+    return [...new Set(records.flatMap(record => record.assets.filter(asset => ids.has(record.nodeId) || (asset.usedBy !== undefined && ids.has(asset.usedBy))).map(asset => asset.path)))]
+  }
+  for (const request of input.externalSlices ?? []) {
+    const entry: ExternalSlice = { request: request.key, target: request.target, nodeId: request.target, mode: request.mode, ...(request.axis ? { axis: request.axis } : {}), images: request.sources.map(source => ({ source: source.text })), status: 'failed' }
+    slices.push(entry)
+    if (request.problem) { entry.note = request.problem; continue }
+    const target = resolve(request.target)
+    if (!target) { entry.note = '稿面里找不到「' + request.target + '」：核对图层名，或改写节点 ID（在 MasterGo 里右键图层复制链接，链接里 layer_id 后面的就是）'; continue }
+    entry.nodeId = target.id
+    if (target.name) entry.name = target.name
+    if (target.width) entry.width = target.width
+    if (target.height) entry.height = target.height
+    const alias = aliases.get(target.id)?.alias
+    if (alias) entry.alias = alias
+    if (slices.some(other => other !== entry && other.nodeId === target.id)) { entry.note = '这个节点已经指定过一条切图：一个节点只留一条'; continue }
+    let failure = ''
+    for (const [order, source] of request.sources.entries()) {
+      const image = entry.images[order]!
+      const stem = SLICE_DIR + '/' + target.id.replace(/[^A-Za-z0-9]+/g, '-') + (request.mode === 'background' ? '-bg' : '-slice') + (request.sources.length > 1 ? '-' + (order + 1) : '')
+      try {
+        let from: string
+        if (source.kind === 'file') {
+          try { from = await inside(input.root, source.path!) } catch (error) { throw new Error(error instanceof Error && 'code' in error && error.code === 'ENOENT' ? '项目里没有这个文件（路径相对项目根目录）' : '文件不在项目目录里') }
+          const info = await stat(from)
+          if (!info.isFile() || info.size === 0) throw new Error('不是一张图片文件')
+          if (info.size > 30_000_000) throw new Error('文件超过 30MB')
+        } else {
+          if (source.nodeId!.includes('/')) throw new Error('实例内部的图层画布不接受单独出图：改指它所在的实例，或画板外面那张切图图层')
+          if (remaining() < 30_000) throw new Error('预读预算不足，这张没有取：说「重新读取」再取一次')
+          const shots = parseScreenshotResult(await reader.call('get_screenshot', { targetNodeId: routedNode(source.nodeId!, { ...input.target, ...(source.fileId ? { fileId: source.fileId, pageId: source.pageId ?? (source.fileId === input.target.fileId ? input.target.pageId : '') } : {}) }), scale: 2 }, 90_000))
+          if (!shots[0] || !isAbsolute(shots[0]) || !/\.(?:png|jpe?g|webp)$/i.test(shots[0])) throw new Error('画布没有返回这个图层的截图')
+          from = shots[0]
+          image.scale = 2
+        }
+        const extension = from.slice(from.lastIndexOf('.')).toLowerCase(), path = stem + extension, to = join(input.root, path)
+        await mkdir(join(input.root, SLICE_DIR), { recursive: true })
+        if (pathResolve(from) !== pathResolve(to)) await copyFile(from, to)
+        const size = extension === '.svg' ? undefined : imageSize(await readFile(to), path)
+        image.path = path
+        if (size) { image.pixelWidth = size.width; image.pixelHeight = size.height }
+      } catch (error) {
+        if (host.signal.aborted) throw error
+        failure = '「' + source.text.slice(0, 80) + '」没取到：' + (error instanceof Error ? error.message : String(error)).slice(0, 160) + (source.kind === 'node' ? '。也可以把这张切图导出成文件放进项目，来源改写成文件路径' : '')
+        break
+      }
+    }
+    if (failure) { entry.note = failure; continue }
+    entry.status = 'ok'
+    const notes: string[] = []
+    if (target.same > 1) notes.push('稿面里叫「' + request.target + '」的图层有 ' + target.same + ' 个，取了第一个（' + target.id + '）；不是它的话改写节点 ID')
+    if (request.mode === 'replace') {
+      const image = entry.images[0]!, box = { width: target.width ?? 0, height: target.height ?? 0 }
+      const placement = image.pixelWidth && image.pixelHeight && box.width > 0 && box.height > 0 ? slicePlacement({ width: image.pixelWidth, height: image.pixelHeight }, box, image.scale) : undefined
+      if (placement && !placement.fit) notes.push('切图 ' + placement.width + '×' + placement.height + ' 和节点 ' + box.width + '×' + box.height + ' 不一样大：按切图自己的尺寸居中摆在节点的位置上')
+      const covers = covered(target.id)
+      whole.push({ nodeId: target.id, name: target.name, reason: 'recommended', image: image.path, pixelWidth: image.pixelWidth, pixelHeight: image.pixelHeight, ...(box.width > 0 ? { width: box.width } : {}), ...(box.height > 0 ? { height: box.height } : {}), ...(covers.length ? { covers } : {}), ...(placement?.bleed ? { bleed: placement.bleed } : {}), status: 'ok', note: '用户指定的外部切图：' + image.source.slice(0, 120), external: true })
+    } else if (request.sources.length === 1 && entry.images[0]!.pixelWidth && entry.images[0]!.pixelHeight && target.width && target.height) {
+      // 整张铺满的背景：图和容器的宽高比差得多时会被拉变形，提醒一句。
+      const ratio = (entry.images[0]!.pixelWidth! / entry.images[0]!.pixelHeight!) / (target.width / target.height)
+      if (ratio > 1.06 || ratio < 0.94) notes.push('切图的宽高比和容器（' + target.width + '×' + target.height + '）不一样，铺满会被拉伸：内容高度会变的容器建议给上、中、下三张')
+    }
+    if (notes.length) entry.note = notes.join('；')
+  }
+  return { slices, whole }
+}
+
+/** 把骨架按技术栈写进 docs/design：返回骨架文件（与另放的样式表）的路径。别的技术栈留下的骨架文件删掉，免得实现时拿错。 */
+async function writeSkeletonFiles(root: string, page: SkeletonElement, stack: Stack, unit: { unit: string; factor: number }, meta: { title?: string; width?: number }): Promise<{ skeleton: string; skeletonStyles?: string }> {
+  const rendered = renderSkeleton(page, stack, value => Math.round(value * unit.factor * 100) / 100 + unit.unit, meta), path = skeletonPathFor(stack)
+  await mkdir(join(root, 'docs/design'), { recursive: true })
+  for (const stale of ['.vue', '.tsx', '.html'].map(extension => LAYOUT_SKELETON_PATH.replace(/\.vue$/, extension)).concat(LAYOUT_SKELETON_STYLES_PATH)) if (stale !== path && !(rendered.styles !== undefined && stale === LAYOUT_SKELETON_STYLES_PATH)) await rm(join(root, stale), { force: true })
+  await writeFile(join(root, path), rendered.main)
+  if (rendered.styles !== undefined) await writeFile(join(root, LAYOUT_SKELETON_STYLES_PATH), rendered.styles)
+  return { skeleton: path, ...(rendered.styles !== undefined ? { skeletonStyles: LAYOUT_SKELETON_STYLES_PATH } : {}) }
+}
+
+/**
+ * 换技术栈：从落盘的元素树把骨架重写成另一种写法，清单里的骨架路径与技术栈跟着改。不读设计稿，也不动切图。
+ * 做不了时返回 undefined（旧清单没有元素树、单位换不过来）——调用方重新预读。
+ * 单页 HTML 只能用 px：清单里的单位是 rpx 时换不了，同样交给重新预读。
+ */
+export async function restackSkeleton(root: string, manifest: Manifest, stackId: StackId): Promise<Manifest | undefined> {
+  const plan = manifest.layoutPlan, stack = stackOf(stackId)
+  if (!plan?.skeletonTree || !plan.unit || !stack) return undefined
+  if (stack.framework === 'html' && plan.unit.unit !== 'px') return undefined
+  let tree: { page?: SkeletonElement; title?: string; width?: number }
+  try { tree = JSON.parse(await readFile(await inside(root, plan.skeletonTree), 'utf8')) as typeof tree } catch (error) { return undefined }
+  if (!tree.page || typeof tree.page.tag !== 'string' || !Array.isArray(tree.page.decls)) return undefined
+  const files = await writeSkeletonFiles(root, tree.page, stack, { unit: plan.unit.unit, factor: plan.unit.factor }, { title: tree.title, width: tree.width })
+  const { skeletonStyles, ...rest } = plan
+  const next: Manifest = { ...manifest, layoutPlan: { ...rest, ...files, stack: stack.id } }
+  await writeJsonAtomic(root, MANIFEST_PATH, next)
+  return next
 }
 
 /** 合成的装饰背景图放在导出目录的这个子目录里：确认方案后和别的切图一起复制进项目。 */
@@ -1547,6 +1751,8 @@ export async function reusableManifest(root: string, nodeId: string | undefined,
   try {
     const value = JSON.parse(content) as Manifest
     if (value.schemaVersion !== 1 || value.source?.nodeId !== nodeId || !Array.isArray(value.blocks)) return null
+    // 需求里指定的外部切图和清单里记的不是同一批（新加了、改了或去掉了）：重新读取，取图并重排骨架。确认方案的那次调用不带需求原文，沿用。
+    if (request && sliceKeys(requestedSlices(request).map(item => item.key)) !== sliceKeys((value.externalSlices ?? []).map(item => item.request))) return null
     // 换了读取方式（本机画布 ↔ Magic）就重新读取：两种方式的导出结构与素材不是一回事。
     if ((value.magic ? 'magic' : 'canvas') !== reader) return null
     // 没有结构信号字段的是旧版预读写出的清单：重新预读一次，结构判定才有依据。
@@ -1598,6 +1804,7 @@ export function manifestSummary(manifest: Manifest, reused = false, mapping?: ob
     // 数据异常与节点整图：实现前逐条看；covers 太长，留在 manifest 文件里。
     ...(manifest.anomalies?.length ? { anomalies: manifest.anomalies.map(({ covers, nodes, ...anomaly }) => ({ ...anomaly, ...(nodes ? { nodeCount: nodes.length } : {}) })) } : {}),
     ...(manifest.wholeImages?.length ? { wholeImages: manifest.wholeImages.map(({ covers, ...image }) => ({ ...image, covers: covers?.length ?? 0 })) } : {}),
+    ...(manifest.externalSlices?.length ? { externalSlices: manifest.externalSlices.map(({ dropped, request, ...slice }) => ({ ...slice, dropped: dropped?.length ?? 0 })) } : {}),
     // 语义别名、精简设计树与整页参考图。
     ...(manifest.designTree ? { designTree: manifest.designTree } : {}),
     ...(manifest.layoutPlan ? { layoutPlan: manifest.layoutPlan } : {}),

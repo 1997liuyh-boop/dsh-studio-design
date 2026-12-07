@@ -21,7 +21,14 @@ export const VISUAL_CALL_MS = 45_000
 export const VISUAL_TILE_MAX_HEIGHT = 1400
 
 /** 一张待看的对照图：对应哪个区块、图片在项目里的位置、这个区块里不一致像素的比例。 */
-export interface VisualTile { nodeId: string; name: string; image: string; ratio: number }
+export interface VisualTile {
+  nodeId: string; name: string; image: string; ratio: number
+  /** 这张图不是某个区块，而是整页里不一致像素最密的一段（通栏）：结论单列，不接在区块的像素差异后面。 */
+  band?: true
+}
+/** 整页横段的高度（页面像素）与入选门槛：这一段里（已选区块之外）不一致的像素不低于 8%。 */
+export const VISUAL_BAND_ROWS = 1000
+export const VISUAL_BAND_MIN_RATIO = 0.08
 
 export const VISUAL_KINDS = ['missing', 'extra', 'image', 'text', 'color', 'position', 'size', 'clipped', 'other'] as const
 export type VisualKind = typeof VISUAL_KINDS[number]
@@ -66,6 +73,39 @@ export function pickVisualRegions<T extends Box & { ratio: number }>(regions: re
     chosen.push(region)
   }
   return chosen
+}
+
+/** 整页里的一段：从第 y 行起 rows 行，mismatched 是其中（已选区块之外）不一致的像素数。 */
+export interface HotBand { y: number; rows: number; mismatched: number; ratio: number }
+
+/**
+ * 整页里不一致像素最密的几段（通栏、各 rows 行高）。
+ * 按区块的不一致比例挑，会漏掉「大区块里只错了一处」：首屏一千多像素高，大标题错位只占它一成多，到不了四分之一。
+ * 人看整页时最先看到的恰恰是这种地方，所以再按像素量挑几段，和区块互补。
+ * @param taken 已经选中的区块（差异图坐标）：它们里面的像素不重复计。
+ */
+export function hotBands(mask: Uint8Array, width: number, height: number, rows: number, max: number, taken: readonly Box[] = [], minRatio = VISUAL_BAND_MIN_RATIO): HotBand[] {
+  const size = Math.min(rows, height)
+  if (size <= 0 || width <= 0 || max <= 0) return []
+  const perRow = new Float64Array(height)
+  for (let y = 0; y < height; y += 1) {
+    const spans = taken.filter(box => y >= box.y && y < box.y + box.height)
+    let sum = 0
+    for (let x = 0; x < width; x += 1) if (mask[y * width + x] && !spans.some(box => x >= box.x && x < box.x + box.width)) sum += 1
+    perRow[y] = sum
+  }
+  const bands: HotBand[] = []
+  while (bands.length < max) {
+    let current = 0
+    for (let row = 0; row < size; row += 1) current += perRow[row]!
+    let best = current, offset = 0
+    for (let row = size; row < height; row += 1) { current += perRow[row]! - perRow[row - size]!; if (current > best) { best = current; offset = row - size + 1 } }
+    if (best < minRatio * width * size) break
+    bands.push({ y: offset, rows: size, mismatched: best, ratio: Math.round(best / (width * size) * 1000) / 1000 })
+    // 选过的行清零：下一段只看别处
+    for (let row = offset; row < offset + size; row += 1) perRow[row] = 0
+  }
+  return bands
 }
 
 /**

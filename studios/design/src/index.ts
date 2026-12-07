@@ -23,7 +23,9 @@ import { ManifestSeals } from './manifestSeal.ts'
 import { locatePlaywright, playwrightMeasurer } from './measure.ts'
 import { playwrightDriver } from './interact.ts'
 import { installComponents, locateRegistry, type InstallReport } from './install.ts'
-import { MANIFEST_PATH, manifestSummary, preRead, requestedWholeImages, reusableManifest, type Manifest } from './reader.ts'
+import { MANIFEST_PATH, manifestSummary, preRead, requestedWholeImages, restackSkeleton, reusableManifest, type Manifest } from './reader.ts'
+import { LEGACY_STACK, defaultStack, requestedStack, stackChoices, stackIds, stackOf, type Stack, type StackId } from './skeletonStack.ts'
+import { requestedSlices } from './externalSlices.ts'
 import { declaredFontFamilies } from './anomalies.ts'
 import { fetchDesignDsl, fetchSectionGeometry } from './magicGeometry.ts'
 import { MagicCanvas, magicSource } from './magicCanvas.ts'
@@ -62,6 +64,8 @@ export async function apply(ctx: Host): Promise<void> {
   const modes = new WeakMap<object, ComponentLibrary>()
   /** 每个会话本次任务的基础单位；check 与 compare 按它核对。 */
   const units = new WeakMap<object, UnitPlan>()
+  /** 每个会话选定的技术栈（工具参数或需求里写的）：确认方案的那次调用没再带时沿用。 */
+  const stacks = new WeakMap<object, StackId>()
   /** 刚向用户问过单位的会话：只有这时工具参数里的 unit 才算用户的回答。 */
   /** 已经给出还原方案、等用户确认的会话：值是方案对应的根节点，确认调用要对得上。 */
   const briefed = new WeakMap<object, string>()
@@ -207,7 +211,7 @@ export async function apply(ctx: Host): Promise<void> {
     text: workspaceInstructions }), '设计工作室：工作区调用指引')
   ctx.effect(() => ctx.tools.register({
     name: 'design_workspace', description: '准备当前会话的设计任务，读取实际工作区、组件映射并返回实施指引。rules 归纳项目设计规则，无需 MasterGo；read 只读选区；generate 实现用户需求（task 缺省即 generate，request 只给 MasterGo 链接也可）；optimize 重新通过 MCP 读取指定节点并优化已有实现；sync 仅用于明确授权的画布同步。自动准备当前会话的 MasterGo；请求含 layer_id 链接时由工作室按区块预读设计稿、导出素材并写入 docs/design/mastergo-manifest.json，并把组件实例与识别出的结构（下划线输入、角标、互斥选择组、展开收起列表）交给 Reborn 知识库判定组件与取值，再把清单与判定交给模型；预读条件不满足时返回 preRead.reason 说明原因；request 里可含同一文件的多条画板链接，第一条为默认态，其余为状态帧，差异写入 manifest.stateDeltas，交互规范同步到 docs/design/interactions.yaml；其余链接也可以只是某个组件的另一个变体或一个弹层（可写成「状态 悬停：<链接>」），工作室判断它是整页状态、某个节点的另一个状态还是新增内容再比较。返回的预读摘要里 states 是稿面已经给出的状态样式表（同款节点之间真正不同的样式）与只出现一种状态的组件。library 决定是否使用 Reborn 组件库：none 时不建映射表、不问知识库、不安装组件，返回一套原生实现指引；不传时按需求原文与项目设置决定。generate 与 optimize 必须有基础单位（rpx = 移动端稿、随屏幕等比缩放；px = 桌面稿、原样像素）：用户在需求里写了（「单位 rpx」「使用 px」）就直接用；没写时本工具返回 needs=unit 与一个提问，此时不读设计稿，把提问原样转给用户，拿到回答后带 unit 重新调用。',
-    parameters: { type: 'object', properties: { task: { type: 'string', enum: ['rules', 'read', 'generate', 'optimize', 'sync'] }, request: { type: 'string', maxLength: 8000, description: '用户需求原文；可含多条 MasterGo 链接（第一条默认态，其余状态画板）与「交互 <节点>：<触发> → <响应>」行' }, preRead: { type: 'boolean', description: '是否由工作室预读设计稿，默认 true；传 false 时模型自行按区块读取' }, confirm: { type: 'boolean', description: '用户已经确认还原方案：generate / optimize 第一次调用会返回 needs=confirm 与一页还原方案，把它原样给用户，用户确认后带 confirm=true 再调用一次（request 保持原文）' }, adjustments: { type: 'string', maxLength: 2000, description: '用户确认还原方案时提的调整，原话（如「标题用文字不用整图」「奖品区不要拆组件」）；没有就不传' }, page: { type: 'string', maxLength: 300, description: '页面文件路径，相对项目根（如 app/pages/activity.vue、src/pages/activity/index.vue）。confirm=true 时带上：工作室会把页面骨架直接写成这个文件，你不用自己把骨架抄成页面。路径由你按项目的路由约定和用户的需求定，不用问用户；文件已存在时不会覆盖' }, library: { type: 'string', enum: ['reborn', 'none'], description: '本次任务的实现方式：reborn 使用 Reborn 组件库，none 不使用组件库（语义化原生标签 + Tailwind，复用项目已有组件）。用户明确说了才传；不传时按需求原文里的说法、再按项目设置决定，默认 reborn' }, unit: { type: 'string', enum: ['rpx', 'px'], description: '本次设计稿的基础单位。只在本工具上一次返回 needs=unit、并且用户已经回答之后才传，值为用户的回答；其余情况不要传——需求原文里写了单位时工具自己会读到，没写时工具会先提问，不得替用户选择' } }, required: ['request'], additionalProperties: false },
+    parameters: { type: 'object', properties: { task: { type: 'string', enum: ['rules', 'read', 'generate', 'optimize', 'sync'] }, request: { type: 'string', maxLength: 8000, description: '用户需求原文；可含多条 MasterGo 链接（第一条默认态，其余状态画板）与「交互 <节点>：<触发> → <响应>」行、「切图 <稿面节点>[ 背景]：<切图图层的链接 / 节点 ID / 项目里的图片路径>」行（设计稿外的切图对应哪个节点）' }, preRead: { type: 'boolean', description: '是否由工作室预读设计稿，默认 true；传 false 时模型自行按区块读取' }, confirm: { type: 'boolean', description: '用户已经确认还原方案：generate / optimize 第一次调用会返回 needs=confirm 与一页还原方案，把它原样给用户，用户确认后带 confirm=true 再调用一次（request 保持原文）' }, adjustments: { type: 'string', maxLength: 2000, description: '用户确认还原方案时提的调整，原话（如「标题用文字不用整图」「奖品区不要拆组件」）；没有就不传' }, page: { type: 'string', maxLength: 300, description: '页面文件路径，相对项目根（如 app/pages/activity.vue、src/pages/activity/index.vue；扩展名跟技术栈走——Vue 是 .vue，React 是 .tsx，单页 HTML 是 .html）。confirm=true 时带上：工作室会把页面骨架直接写成这个文件，你不用自己把骨架抄成页面。路径由你按项目的路由约定和用户的需求定，不用问用户；文件已存在时不会覆盖' }, library: { type: 'string', enum: ['reborn', 'none'], description: '本次任务的实现方式：reborn 使用 Reborn 组件库，none 不使用组件库（语义化原生标签 + Tailwind，复用项目已有组件）。用户明确说了才传；不传时按需求原文里的说法、再按项目设置决定，默认 reborn' }, stack: { type: 'string', enum: [...stackIds], description: '本次还原的技术栈：vue-tailwind / vue-css（Vue 单文件组件，样式写 Tailwind 类或 <style scoped>）、uniapp-css（uni-app 页面：标签是 view / text / image，样式写 <style scoped>）、react-tailwind / react-css（React 函数组件，样式写 Tailwind 类或 CSS Modules）、html-tailwind / html-css（一份独立的 HTML 页面）。用户点名了才传（如看过还原方案后说「技术栈用 React + Tailwind」）；不传时按需求原文里的说法、再按项目依赖决定。选 uni-app、React 或单页 HTML 时不使用 Reborn 组件库；单页 HTML 的单位固定是 px' }, unit: { type: 'string', enum: ['rpx', 'px'], description: '本次设计稿的基础单位。只在本工具上一次返回 needs=unit、并且用户已经回答之后才传，值为用户的回答；其余情况不要传——需求原文里写了单位时工具自己会读到，没写时工具会先提问，不得替用户选择' } }, required: ['request'], additionalProperties: false },
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] },
     async execute(input, execution) {
       const args = object(input), task = args.task === undefined ? 'generate' : text(args.task, 32)
@@ -221,7 +225,7 @@ export async function apply(ctx: Host): Promise<void> {
       const requestFor = (library: ComponentLibrary) => !linkOnly ? bare : (library === 'none'
         ? '按链接节点 1:1 还原为页面：不使用组件库，优先复用项目已有组件，其余用语义化原生标签与 Tailwind 实现，素材用导出原图，完成后在设计稿基准宽度截图核对。链接：'
         : '按链接节点 1:1 还原为页面：优先复用项目组件与 Reborn 组件，素材用导出原图，完成后在设计稿基准宽度截图核对。链接：') + bare
-      type Prepared = { blocked: string } | { agent: DesignAgent; project: Project; workspace: Workspace; connection: Connections | undefined; canvas: Awaited<ReturnType<typeof mastergoCanvas>> | undefined; mismatch: string; imageInput: 'supported' | 'unsupported' | 'unknown'; choice: LibraryChoice; request: string; unit?: UnitPlan; magicDirect: boolean }
+      type Prepared = { blocked: string } | { agent: DesignAgent; project: Project; workspace: Workspace; connection: Connections | undefined; canvas: Awaited<ReturnType<typeof mastergoCanvas>> | undefined; mismatch: string; imageInput: 'supported' | 'unsupported' | 'unknown'; choice: LibraryChoice; request: string; unit?: UnitPlan; magicDirect: boolean; stack: Stack; stackPicked: boolean; libraryForced: boolean }
       const prepared = await enqueue<Prepared>(async () => {
         execution.signal.throwIfAborted()
         const agent = execution.agent
@@ -229,7 +233,15 @@ export async function apply(ctx: Host): Promise<void> {
         const project = await inspectProject(agent.session.header.cwd)
         const workspace = await store.workspace(project.root)
         // 组件库模式：工具参数 → 需求原文（「不使用组件库」「使用 Reborn 组件库」）→ 项目设置 → 默认使用 Reborn。
-        const choice = resolveLibrary({ explicit: args.library, request: bare, project: workspace.library })
+        const libraryChoice = resolveLibrary({ explicit: args.library, request: bare, project: workspace.library })
+        // 技术栈：工具参数 → 需求原文 → 这个会话上次选的 → 按项目依赖给默认值。
+        const pickedStack = task === 'generate' || task === 'optimize' ? stackOf(args.stack)?.id ?? requestedStack(bare) ?? stacks.get(agent) : undefined
+        if (pickedStack) stacks.set(agent, pickedStack)
+        // Reborn 是 Web 端的 Vue 组件库：选了 uni-app / React / 单页 HTML，或项目本身是 uni-app、React 时，这次不使用组件库。
+        const libraryForced = libraryChoice.library !== 'none' && (project.platform === 'uniapp' || (pickedStack ? stackOf(pickedStack)!.framework !== 'vue' : /^(?:React|Next\.js)$/.test(project.framework)))
+        const choice: LibraryChoice = libraryForced ? { library: 'none', source: 'argument' } : libraryChoice
+        // 用组件库还原、又没点名技术栈时保持原来的写法（Vue + Tailwind）；不使用组件库时看项目装了什么。
+        const stack = stackOf(pickedStack ?? (choice.library === 'none' ? defaultStack(project) : LEGACY_STACK))!
         const request = requestFor(choice.library)
         modes.set(agent, choice.library)
         // 基础单位：生成与优化任务必须由用户给出。需求里没写就先问，问完再读稿——在连接 MasterGo 与预读之前返回，不占画布请求。
@@ -239,6 +251,8 @@ export async function apply(ctx: Host): Promise<void> {
           const resolved = resolveUnit({ explicit: args.unit, request: bare, asked: true })
           if (resolved) { unit = { ...resolved, ...(resolved.unit === 'rpx' ? { projectReady: projectConvertsRpx(project.config, project.dependencies) } : {}) }; units.set(agent, unit); lastUnits.set(project.root, unit.unit) }
           else units.delete(agent)
+          // 单页 HTML 不经过构建，没有人替它换算 rpx：单位固定是 px，不用再问。
+          if (stack.framework === 'html') { unit = { unit: 'px', source: resolved?.source ?? 'answer' }; units.set(agent, unit) }
         } else units.delete(agent)
         if (task === 'generate' || task === 'optimize') { reviews.reset(agent); reviews.allow(agent, customAllowances(request)) }
         const connection = task === 'rules' ? undefined : scoped.get(agent)
@@ -273,10 +287,10 @@ export async function apply(ctx: Host): Promise<void> {
           const model = await llm.resolveModelInfo(selected.provider, selected.model, execution.signal)
           if (model.inputModalities) imageInput = model.inputModalities.includes('image') ? 'supported' : 'unsupported'
         }
-        return { agent, project, workspace, connection, canvas, mismatch, imageInput, choice, request, unit, magicDirect }
+        return { agent, project, workspace, connection, canvas, mismatch, imageInput, choice, request, unit, magicDirect, stack, stackPicked: !!pickedStack, libraryForced }
       })
       if ('blocked' in prepared) return prepared.blocked
-      const { agent, project, workspace, connection, canvas, mismatch, imageInput, choice, request, magicDirect, unit } = prepared
+      const { agent, project, workspace, connection, canvas, mismatch, imageInput, choice, request, magicDirect, unit, stack, stackPicked, libraryForced } = prepared
       /** 设计稿根节点宽度：预读后才知道，用来算单位换算系数。 */
       let designWidth: number | undefined
       /** 预读写出的完整清单：还原方案从它整理。 */
@@ -313,12 +327,17 @@ export async function apply(ctx: Host): Promise<void> {
           const sameUnit = !unit || !previous?.layoutPlan?.unit || previous.layoutPlan.unit.unit === unit.unit
           // 上次没截到整页参考图（没有它就出不了整页对比图）：不是在确认方案的话就重新读一遍，再截一次。
           const noReference = !confirming && !magicDirect && previous?.root?.screenshot?.status === 'failed'
-          if (previous && sameUnit && !noReference && await seals.verify(project.root, await readManifestText(project.root))) { reused = true; return previous }
+          if (previous && sameUnit && !noReference && await seals.verify(project.root, await readManifestText(project.root))) {
+            // 骨架是按某个技术栈写的：这次换了，就从落盘的元素树重写一遍，不重读设计稿；元素树不在（旧清单）或单位换不过来时才重新预读。
+            if (!previous.layoutPlan?.skeleton || (previous.layoutPlan.stack ?? LEGACY_STACK) === stack.id) { reused = true; return previous }
+            const restacked = await restackSkeleton(project.root, previous, stack.id)
+            if (restacked) { await seals.seal(project.root); reused = true; return restacked }
+          }
           const fonts = declaredFontFamilies(Object.values(project.config).filter((value): value is string => typeof value === 'string'))
           if (magicDirect) {
             // 虚拟画布：结构、矢量图与原图都直接来自 MasterGo 的设计数据接口，预读流程照常走。
             const magic = new MagicCanvas(magicSource({ fileId: source.fileId, token: config.mastergoToken!, signal }), signal)
-            const result = await preRead({ execute: magic.execute, signal }, { root: project.root, target: source, readVariables: false, frames, request, dsl: rootId => magic.dsl(rootId), declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request), backdrops: await backdropsFor(project.root, signal), unit, magic: () => magic.summary() })
+            const result = await preRead({ execute: magic.execute, signal }, { root: project.root, target: source, readVariables: false, frames, request, dsl: rootId => magic.dsl(rootId), declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request), externalSlices: requestedSlices(request), backdrops: await backdropsFor(project.root, signal), unit, stack: stack.id, magic: () => magic.summary() })
             if (!result.ok) { preReadIssue = result.issue.replaceAll(config.mastergoToken!, '[已隐藏]'); return undefined }
             await seals.seal(project.root)
             return result.manifest
@@ -331,7 +350,7 @@ export async function apply(ctx: Host): Promise<void> {
           const safeGeometry = token && source.fileId ? (rootId: string) => fetchSectionGeometry({ fileId: source.fileId, layerId: rootId, token, signal }) : undefined
           // 整份设计数据：同一个令牌、同一个站点，多一次请求（一张活动页约十几秒）。读到了就不再单独请求区块坐标；读不到退回区块坐标。
           const safeDsl = token && source.fileId ? (rootId: string) => fetchDesignDsl({ fileId: source.fileId, layerId: rootId, token, signal }) : undefined
-          const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source, readVariables: !mismatch, frames, request, geometry: safeGeometry, dsl: safeDsl, declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request), backdrops: await backdropsFor(project.root, signal), unit })
+          const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source, readVariables: !mismatch, frames, request, geometry: safeGeometry, dsl: safeDsl, declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request), externalSlices: requestedSlices(request), backdrops: await backdropsFor(project.root, signal), unit, stack: stack.id })
           if (!result.ok) { preReadIssue = result.issue; return undefined }
           await seals.seal(project.root)
           return result.manifest
@@ -396,50 +415,54 @@ export async function apply(ctx: Host): Promise<void> {
       if ((task === 'generate' || task === 'optimize') && rawManifest && unitPlan && !preReadIssue) {
         let rules: string | undefined
         try { if (await readOptional(project.root, 'docs/design-rules.md')) rules = 'docs/design-rules.md' } catch (error) { /* 没有规则文件 */ }
-        brief = restoreBrief({ manifest: rawManifest, project, unit: { unit: unitPlan.unit, factor: unitPlan.factor, designWidth: unitPlan.designWidth, proposed: proposedUnit }, plain, rules })
+        brief = restoreBrief({ manifest: rawManifest, project, unit: { unit: unitPlan.unit, factor: unitPlan.factor, designWidth: unitPlan.designWidth, proposed: proposedUnit }, plain, rules, ...(plain || stackPicked ? { stack, ...(plain ? { stackChoices: stackChoices(project) } : {}) } : {}) })
         const key = rawManifest.source.nodeId || rawManifest.root.nodeId
         if (args.confirm !== true || (briefed.get(agent) !== key && briefed.get(agent) !== rawManifest.root.nodeId)) {
           briefed.set(agent, key)
           await appendJournal(project.root, 'step', '第一至三步 · 还原方案已给出，等用户确认', '节点 ' + rawManifest.root.nodeId + '「' + rawManifest.root.name + '」，' + (reused ? '沿用上次预读' : '已预读 ' + rawManifest.blocks.length + ' 个区块') + '；单位 ' + unitPlan.unit + (proposedUnit ? '（建议）' : '') + '；切图 ' + (brief.slices.whole + brief.slices.bitmap + brief.slices.vector) + ' 张，还缺 ' + brief.slices.pending.length + ' 张')
           return JSON.stringify({ ready: false, needs: 'confirm', studioVersion: runningVersion, ...(stale ? { restartRequired: stale } : {}), root: project.root, target, brief: { layout: brief.layout, slices: brief.slices, conventions: brief.conventions }, question: brief.markdown,
-            instructions: (stale ? '【先重启 DSH】' + stale + '\n\n' : '') + '设计稿已读完，但还没有开始还原。把 question 里的「还原方案」原样发给用户（不要改写、不要省略，也不要替用户做决定），等用户回复。用户确认后重新调用 design_workspace：request 保持用户原来的需求原文，confirm 传 true；用户改了单位就带上 unit，提了别的调整就把原话放进 adjustments' + (plain && rawManifest.layoutPlan?.skeleton ? '；同时带上 page——这张页面的文件路径（相对项目根，按项目的路由约定和用户的需求定，不用问用户），工作室会把页面骨架直接写成这个文件' : '') + '。在此之前不要写页面、不要复制素材、不要读导出的 HTML。' })
+            instructions: (stale ? '【先重启 DSH】' + stale + '\n\n' : '') + '设计稿已读完，但还没有开始还原。把 question 里的「还原方案」原样发给用户（不要改写、不要省略，也不要替用户做决定），等用户回复。用户确认后重新调用 design_workspace：request 保持用户原来的需求原文，confirm 传 true；用户改了单位就带上 unit，改了技术栈就带上 stack（' + stackIds.join(' / ') + '），提了别的调整就把原话放进 adjustments。用户回复的是设计稿外的切图对应关系（「切图 <稿面节点>：<来源>」这样的行，或用自己的话说哪张切图对应哪一块）时，这不是确认：把它整理成一行一条的「切图 …」接在 request 后面重新调用（不带 confirm），工作室会取图、重排骨架并给出新的方案' + (plain && rawManifest.layoutPlan?.skeleton ? '；同时带上 page——这张页面的文件路径（相对项目根，扩展名 ' + stack.extension + '，按项目的路由约定和用户的需求定，不用问用户；用户这次换了技术栈时扩展名跟着换），工作室会把页面骨架直接写成这个文件' : '') + '。在此之前不要写页面、不要复制素材、不要读导出的 HTML。' })
         }
         // 新做页面时页面文件由工作室写：没给路径就先要路径（由模型定，不用问用户），不退回「让模型自己把骨架抄成页面」。
         const pagePath = typeof args.page === 'string' ? args.page.trim() : ''
         const fromSkeleton = plain && !!rawManifest.layoutPlan?.skeleton
         if (fromSkeleton && task === 'generate' && !pagePath) {
           return JSON.stringify({ ready: false, needs: 'page', studioVersion: runningVersion, ...(stale ? { restartRequired: stale } : {}), root: project.root, target,
-            instructions: '用户已经确认还原方案，还差一项由你来定、不用问用户：这张页面的文件路径。按项目的路由约定和用户的需求决定（如 app/pages/activity.vue、src/pages/activity/index.vue），然后再调用一次 design_workspace：request、confirm=true 以及 unit、adjustments 与刚才相同，另外带上 page（相对项目根的 .vue 路径）。工作室会把页面骨架直接写成这个文件；在此之前不要自己写页面。' })
+            instructions: '用户已经确认还原方案，还差一项由你来定、不用问用户：这张页面的文件路径。按项目的路由约定和用户的需求决定（如 ' + (stack.framework === 'uniapp' ? 'pages/activity/index.vue、src/pages/activity/index.vue' : stack.framework === 'react' ? 'src/pages/Activity.tsx、app/activity/page.tsx' : stack.framework === 'html' ? 'public/activity.html、activity.html' : 'app/pages/activity.vue、src/pages/activity/index.vue') + '），然后再调用一次 design_workspace：request、confirm=true 以及 unit、stack、adjustments 与刚才相同，另外带上 page（相对项目根的 ' + stack.extension + ' 路径）。工作室会把页面骨架直接写成这个文件；在此之前不要自己写页面。' })
         }
         briefed.delete(agent)
         // 切图放进项目、骨架里的地址改成能直接用的：这一步没有需要判断的地方，不留给模型逐张去做。
         if (plain && rawManifest.layoutPlan?.skeleton) {
           try {
-            placed = await placeSkeletonAssets(project.root, project.platform, rawManifest.root.nodeId, rawManifest.layoutPlan.skeleton)
+            placed = await placeSkeletonAssets(project.root, project.platform, rawManifest.root.nodeId, rawManifest.layoutPlan.skeleton, rawManifest.layoutPlan.skeletonStyles, stackOf(rawManifest.layoutPlan.stack ?? LEGACY_STACK)?.framework === 'uniapp')
             if (placed) await appendJournal(project.root, placed.missing.length ? 'error' : 'step', '切图已放进项目', placed.files + ' 个文件 → ' + placed.dir + '，骨架里的图片地址已改成 ' + placed.base + '/…' + (placed.missing.length ? '；导出目录里没有的 ' + placed.missing.length + ' 个：' + placed.missing.slice(0, 5).join('、') : ''))
           } catch (error) { if (execution.signal.aborted) throw error; await appendJournal(project.root, 'error', '切图没能放进项目', error instanceof Error ? error.message : String(error)) }
         }
         // 页面骨架直接写成页面文件：模型接手时页面已经在那里，不再有「照着骨架重新敲一遍」这一步。
         if (fromSkeleton && pagePath) {
           try {
-            written = await writeSkeletonPage(project.root, rawManifest.layoutPlan!.skeleton!, pagePath, rawManifest.root.name, rawManifest.root.nodeId)
-            await appendJournal(project.root, written.written ? 'step' : 'error', written.written ? '页面已由工作室写出' : '页面没有写出', written.path + (written.written ? '（照页面骨架原样生成）' : written.reason === 'exists' ? '：文件已经存在，没有覆盖' : written.reason === 'invalid' ? '：路径不在项目里或不是 .vue 文件' : '：读不到页面骨架'))
+            written = await writeSkeletonPage(project.root, rawManifest.layoutPlan!.skeleton!, pagePath, rawManifest.root.name, rawManifest.root.nodeId, { stack: stackOf(rawManifest.layoutPlan!.stack ?? LEGACY_STACK), styles: rawManifest.layoutPlan!.skeletonStyles, ...(placed ? { assets: placed } : {}) })
+            await appendJournal(project.root, written.written ? 'step' : 'error', written.written ? '页面已由工作室写出' : '页面没有写出', written.path + (written.written ? '（照页面骨架原样生成' + (written.styles ? '，样式表 ' + written.styles : '') + '）' : written.reason === 'exists' ? '：文件已经存在，没有覆盖' : written.reason === 'invalid' ? '：路径不在项目里或不是 ' + stack.extension + ' 文件' : '：读不到页面骨架'))
           } catch (error) { if (execution.signal.aborted) throw error; await appendJournal(project.root, 'error', '页面没有写出', error instanceof Error ? error.message : String(error)) }
         }
         await appendJournal(project.root, 'step', '用户已确认还原方案，进入第四步 · 还原', '单位 ' + unitPlan.unit + (typeof args.adjustments === 'string' && args.adjustments.trim() ? '；调整：' + args.adjustments.trim() : ''))
       }
-      const legacyInstructions = () => designPrompt(project, workspace, request, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan, reader: magicDirect && manifest ? 'magic' : undefined }) + installNote + unreadNote + transpiledNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
+      // uni-app 项目走到旧说明（预读没成、还没有还原方案）时，补一句写法：旧说明是按 Web 页面写的。
+      const uniappNote = stack.framework === 'uniapp' ? '\n\n这是 uni-app 项目，按 uni-app 的写法实现：容器用 view、文字用 text、图片用 image（不写 div / span / img），样式写在 <style scoped> 里，不使用 Tailwind 类与 Reborn 组件；可点击的元素用 button 组件或带 @tap 的 view，页面在 pages.json 里登记。' : ''
+      const legacyInstructions = () => designPrompt(project, workspace, request, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan, reader: magicDirect && manifest ? 'magic' : undefined }) + uniappNote + installNote + unreadNote + transpiledNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
       // 还原说明：不使用组件库、且方案已确认时，只交付一页——骨架是唯一的结构来源，规格表与导出 HTML 不再点名。
       const compact = !!brief && plain
       const instructions = compact
         ? restorePrompt({ request, rootId: rawManifest!.root.nodeId, brief: brief!, unit: { unit: unitPlan!.unit, designWidth: unitPlan!.designWidth, factor: unitPlan!.factor, projectReady: unitPlan!.projectReady }, adjustments: typeof args.adjustments === 'string' && args.adjustments.trim() ? args.adjustments.trim().slice(0, 2000) : undefined, interactions: interactions ? 'docs/design/interactions.yaml' : undefined, imageInput, hasSkeleton: !!rawManifest!.layoutPlan?.skeleton, placed, page: written, backdrops: rawManifest!.layoutPlan?.backdrops?.length }) + transpiledNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
         : legacyInstructions()
       // 摘要同样精简：只留指路的几项（布局方案、骨架、切图清单、整页参考图），区块规格、数据异常的细节留在清单文件里给比对用。
-      const delivered = compact && rawManifest ? { root: rawManifest.root, source: rawManifest.source, blocks: rawManifest.blocks.length, layoutPlan: rawManifest.layoutPlan && { path: rawManifest.layoutPlan.path, preview: rawManifest.layoutPlan.preview, skeleton: rawManifest.layoutPlan.skeleton, skeletonPreview: rawManifest.layoutPlan.skeletonPreview, skeletonCensus: rawManifest.layoutPlan.skeletonCensus, unit: rawManifest.layoutPlan.unit }, slices: rawManifest.slices, pageReference: rawManifest.root.screenshot, journal: JOURNAL_PATH } : manifest
+      const delivered = compact && rawManifest ? { root: rawManifest.root, source: rawManifest.source, blocks: rawManifest.blocks.length, layoutPlan: rawManifest.layoutPlan && { path: rawManifest.layoutPlan.path, preview: rawManifest.layoutPlan.preview, skeleton: rawManifest.layoutPlan.skeleton, stack: rawManifest.layoutPlan.stack, skeletonStyles: rawManifest.layoutPlan.skeletonStyles, skeletonPreview: rawManifest.layoutPlan.skeletonPreview, skeletonCensus: rawManifest.layoutPlan.skeletonCensus, unit: rawManifest.layoutPlan.unit }, slices: rawManifest.slices, pageReference: rawManifest.root.screenshot, journal: JOURNAL_PATH } : manifest
       execution.signal.throwIfAborted()
       // library 说明本次按哪种方式实现以及这个结论从哪来（参数、需求原文、项目设置或默认），模型据此向用户交代。
       return JSON.stringify({ ready: true, studioVersion: runningVersion, ...(stale ? { restartRequired: stale } : {}), sessionId: agent.session.id, root: project.root, target, canvas, canvasMismatch: mismatch || undefined,
-        library: { value: choice.library, source: choice.source, note: plain ? '本次不使用组件库：按原生语义标签与 Tailwind 实现，不调用 Reborn MCP，不安装组件。' + (choice.source === 'project' ? '' : '想让本项目一直如此，在设计工作室面板第 2 步「组件知识库」把组件库设为「不使用组件库」。') : undefined },
+        library: { value: choice.library, source: choice.source, note: plain ? '本次不使用组件库：按' + (stack.framework === 'uniapp' ? ' uni-app 的内置组件（view / text / image）与' : '原生语义标签与') + (stack.styles === 'tailwind' ? ' Tailwind ' : '样式表') + '实现，不调用 Reborn MCP，不安装组件。' + (libraryForced ? project.platform === 'uniapp' ? 'Reborn 是 Web 端的 Vue 组件库，uni-app 项目用不了它。' : 'Reborn 是 Web 端的 Vue 组件库，这次的技术栈是 ' + stack.label + '，所以不用它。' : choice.source === 'project' ? '' : '想让本项目一直如此，在设计工作室面板第 2 步「组件知识库」把组件库设为「不使用组件库」。') : undefined },
+        // stack 说明本次按哪个技术栈写：chosen 是用户点名的（参数或需求原文），default 是按项目依赖给的。
+        stack: task === 'generate' || task === 'optimize' ? { value: stack.id, label: stack.label, source: stackPicked ? 'chosen' : 'default' } : undefined,
         // unit 说明本次所有尺寸用什么单位写、稿面 1px 折合多少；rpx 而项目还没有转换配置时附上接入步骤。
         unit: unitPlan ? { value: unitPlan.unit, source: unitPlan.source, designWidth: unitPlan.designWidth, factor: unitPlan.factor, ...(unitPlan.unit === 'rpx' ? { projectReady: unitPlan.projectReady, ...(unitPlan.projectReady ? {} : { setup: rpxSetup() }) } : {}) } : undefined,
         preRead: manifest ? { done: true } : { done: false, reason: preReadBlocked || (wantsPreRead ? '' : '本次任务不预读') },
@@ -605,8 +628,8 @@ export async function apply(ctx: Host): Promise<void> {
         result = await runTest('project', async () => {
           if (!selected) throw new Error('还没有打开项目会话：在 dsh 左侧工作区打开项目后再测试')
           const project = await inspectProject(selected.root)
-          if (project.platform !== 'web' || project.framework === '未知') throw new Error(project.name + '：只支持 Vue / Nuxt Web 项目（识别为 ' + project.framework + '）')
-          return project.name + ' · ' + project.framework + ' · ' + project.packageManager + ' · ' + project.components.length + ' 个已有组件'
+          if (project.framework === '未知') throw new Error(project.name + '：只支持 Vue / Nuxt / React 与 uni-app 项目（识别为 ' + project.framework + '）')
+          return project.name + ' · ' + (project.platform === 'uniapp' ? 'uni-app' : project.framework) + ' · ' + project.packageManager + ' · ' + project.components.length + ' 个已有组件'
         })
       }
       tests.set(target, result)

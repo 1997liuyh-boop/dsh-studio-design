@@ -13,7 +13,7 @@ import { normalizeColor, parseGradient, parseShadows, pxValue, type NodeSpec } f
 import type { ComponentLibrary } from './library.ts'
 import { collapseOffsets, compareLayout, pageSkeleton, type PlacedBlock } from './layout.ts'
 import { diffRegions, nodesIn, sideBySide } from './regions.ts'
-import { VISUAL_TILE_MAX_HEIGHT, densestRows, describeVisualFindings, pairImage, pickVisualRegions, type VisualAudit, type VisualTile } from './visualAudit.ts'
+import { VISUAL_BAND_ROWS, VISUAL_MAX_TILES, VISUAL_TILE_MAX_HEIGHT, densestRows, describeVisualFindings, hotBands, pairImage, pickVisualRegions, type VisualAudit, type VisualTile } from './visualAudit.ts'
 import { readFile as readBinary } from 'node:fs/promises'
 import { designRoot, parseNodeTree } from './reader.ts'
 import { NARROW_WIDTH, type UnitPlan } from './unit.ts'
@@ -640,7 +640,8 @@ export function applyVisualAudit(result: CompareResult, audit: VisualAudit): voi
     const text = tile.findings.length
       ? '看图验收（视觉模型对照 ' + tile.image + ' 左右两半的判断，用来定位，不是实测）：' + describeVisualFindings(tile.findings)
       : '看图验收：视觉模型对照 ' + tile.image + ' 的左右两半没有看出明显不同，这一块的像素差多半来自字体渲染或细小偏移，排在其他差异后面处理'
-    const target = result.differences.find(item => item.field === 'page-pixel' && item.node === tile.nodeId)
+    // 整页横段不是某个区块：结论单列成一条，不接在那个区块的像素差异后面（那一条说的是另一张图）。
+    const target = tile.band ? undefined : result.differences.find(item => item.field === 'page-pixel' && item.node === tile.nodeId)
     if (target) target.actual += '。' + text
     else if (tile.findings.length) result.differences.push({ block: tile.nodeId, node: tile.nodeId, name: tile.name, field: 'visual', expected: '与设计稿看起来一致', actual: text, level: 'hint', weight: 0 })
   }
@@ -830,7 +831,8 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
   let skeletonIds: Set<string> | undefined
   try { const skeleton = manifest.layoutPlan?.skeleton ? await readOptional(root, manifest.layoutPlan.skeleton, 4_000_000) : null; if (skeleton) skeletonIds = new Set([...skeleton.matchAll(/data-design="([^"]+)"/g)].map(match => match[1]!)) } catch (error) { /* 读不到骨架就照旧判定 */ }
   // 预读把几层垫底的装饰合成了一张图（写进容器背景，或一张定位的 img）：这些图层在页面上没有各自的元素是对的。
-  const mergedIds = new Set((manifest.layoutPlan?.backdrops ?? []).flatMap(item => item.nodes))
+  // 用户指定的外部切图当了容器的背景：被它代替的垫底图层同样不该有各自的元素。
+  const mergedIds = new Set([...(manifest.layoutPlan?.backdrops ?? []).flatMap(item => item.nodes), ...(manifest.externalSlices ?? []).filter(slice => slice.status === 'ok').flatMap(slice => slice.dropped ?? [])])
   for (const block of candidates) {
     const report: BlockReport = { nodeId: block.nodeId, name: block.name, status: 'ok', specNodes: block.spec?.length ?? 0, measured: 0, unmeasured: [], failures: 0, hints: 0 }
     blocks.push(report)
@@ -1009,15 +1011,25 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
       // 看图验收用的对照图：差异最集中的几个区域，各裁成「左设计稿、右页面」一张图，原尺寸不缩。
       // 只在有画布原图时做——兜底参考页的字体与特效本来就和画布不一样，拿去给视觉模型看只会得到一堆不存在的问题。
       if (reference && !input.only) {
-        const tiles: VisualTile[] = [], pad = 8
-        for (const region of pickVisualRegions(regions)) {
-          const left = Math.max(0, Math.floor(region.x * factor) - pad), top = Math.max(0, Math.floor(region.y * factor) - pad)
-          const right = Math.min(diff.width, Math.ceil((region.x + region.width) * factor) + pad), bottom = Math.min(diff.height, Math.ceil((region.y + region.height) * factor) + pad)
-          if (right - left < 24 || bottom - top < 24) continue
+        const tiles: VisualTile[] = [], pad = 8, taken: Rect[] = []
+        const rects = pickVisualRegions(regions).map(region => ({ region, left: Math.max(0, Math.floor(region.x * factor) - pad), top: Math.max(0, Math.floor(region.y * factor) - pad), right: Math.min(diff.width, Math.ceil((region.x + region.width) * factor) + pad), bottom: Math.min(diff.height, Math.ceil((region.y + region.height) * factor) + pad) })).filter(item => item.right - item.left >= 24 && item.bottom - item.top >= 24)
+        // 整页横段：先粗算一遍，有够格的就给它留一个名额，区块最多占其余的。
+        const bandRows = Math.min(diff.height, VISUAL_BAND_ROWS, VISUAL_TILE_MAX_HEIGHT)
+        const reserve = hotBands(diff.mask, diff.width, diff.height, bandRows, 1, rects.map(item => ({ x: item.left, y: item.top, width: item.right - item.left, height: item.bottom - item.top }))).length
+        for (const { region, left, top, right, bottom } of rects.slice(0, VISUAL_MAX_TILES - reserve)) {
           const rows = Math.min(bottom - top, VISUAL_TILE_MAX_HEIGHT), from = top + densestRows(diff.mask, diff.width, left, top, right - left, bottom - top, rows)
           const image = COMPARE_DIR + '/visual-' + region.nodeId.replace(/[^A-Za-z0-9]+/g, '-') + '.png'
           await writeFile(join(root, image), encodePng(pairImage(cropImage(reference2, left, from, right - left, rows), cropImage(actual, left, from, right - left, rows))))
           tiles.push({ nodeId: region.nodeId, name: region.name, image, ratio: region.ratio })
+          taken.push({ x: left, y: top, width: right - left, height: bottom - top })
+        }
+        // 整页里不一致像素最密的横段（已选区块之外）：大区块里只错一处的地方靠它被看到。名字带上这一段里占地最大的区块，便于回到代码。
+        for (const [order, band] of hotBands(diff.mask, diff.width, diff.height, bandRows, VISUAL_MAX_TILES - tiles.length, taken).entries()) {
+          const share = (box: Rect) => Math.max(0, Math.min(diff.width, (box.x + box.width) * factor) - Math.max(0, box.x * factor)) * Math.max(0, Math.min(band.y + band.rows, (box.y + box.height) * factor) - Math.max(band.y, box.y * factor))
+          const owner = boxes.map(item => ({ item, area: share(item.box) })).filter(entry => entry.area > 0).sort((a, b) => b.area - a.area)[0]?.item
+          const image = COMPARE_DIR + '/visual-band-' + (order + 1) + '.png'
+          await writeFile(join(root, image), encodePng(pairImage(cropImage(reference2, 0, band.y, diff.width, band.rows), cropImage(actual, 0, band.y, diff.width, band.rows))))
+          tiles.push({ nodeId: owner?.nodeId ?? 'page', name: '页面第 ' + Math.round(band.y / factor) + '–' + Math.round((band.y + band.rows) / factor) + 'px 这一段' + (owner ? '（' + owner.name + ' 一带）' : ''), image, ratio: band.ratio, band: true })
         }
         if (tiles.length) pageCompare.visualTiles = tiles
       }

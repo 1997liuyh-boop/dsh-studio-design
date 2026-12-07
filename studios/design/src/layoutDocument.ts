@@ -72,7 +72,10 @@ export const flexOf = (node: DesignTreeNode) => {
   if (!align && children.length) {
     const start = (child: DesignTreeNode) => direction === 'column' ? child.box.x - node.box.x : child.box.y - node.box.y
     const size = (target: DesignTreeNode) => direction === 'column' ? target.box.width : target.box.height
-    if (children.some(child => start(child) > 1.5)) {
+    // 「没贴着起始边」要从内边距里面算：容器左右各留 16、子项撑满中间时，它到两边的距离当然相等，那是内边距，不是居中。
+    const sides = (padding ?? '').trim().split(/\s+/).filter(Boolean).map(part => parseFloat(part) || 0)
+    const inset = sides.length ? (direction === 'column' ? sides[3] ?? sides[1] ?? sides[0]! : sides[0]!) : 0
+    if (children.some(child => start(child) - inset > 1.5)) {
       if (children.every(child => Math.abs(start(child) + size(child) / 2 - size(node) / 2) <= 1.5)) align = 'center'
       else if (children.every(child => Math.abs(start(child) + size(child) - size(node)) <= 1.5)) align = 'flex-end'
     }

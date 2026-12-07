@@ -95,9 +95,9 @@ export function toUnit(px: number, plan: UnitPlan): string {
   return value + plan.unit
 }
 
-/** 项目配置文件里是否已经出现 rpx 的转换（构建插件或自写的 PostCSS / Vite 处理）。只看文本，不执行项目代码。 */
+/** 项目配置文件里是否已经出现 rpx 的转换（构建插件或自写的 PostCSS / Vite 处理）。只看文本，不执行项目代码。uni-app 原生支持 rpx，不用配置。 */
 export function projectConvertsRpx(config: Readonly<Record<string, unknown>>, dependencies: Readonly<Record<string, string>>): boolean {
-  if (Object.keys(dependencies).some(name => /rpx/i.test(name))) return true
+  if (Object.keys(dependencies).some(name => name === '@dcloudio/uni-app' || /rpx/i.test(name))) return true
   return Object.entries(config).some(([name, value]) => /(?:nuxt|vite|postcss)\.config\./.test(name) && typeof value === 'string' && /rpx/i.test(value))
 }
 

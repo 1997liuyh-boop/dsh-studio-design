@@ -208,7 +208,10 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
     if (broken) decls.push(['white-space', 'pre-line'])
     else if (!multiline) decls.push(['white-space', 'nowrap'])
     if (node.textAlign === 'center' || node.textAlign === 'right') decls.push(['text-align', node.textAlign])
-    else if (options.centred && multiline) decls.push(['text-align', 'center'])
+    // 设计数据没标对齐方式时才按父容器的居中去推断；稿面标了左对齐的多行文字，盒子居中、行内仍然靠左。
+    else if (options.centred && multiline && !node.textLeft) decls.push(['text-align', 'center'])
+    // 它撑满居中的列时自己声明拉伸：不然浏览器里字体窄一点、排成了一行，盒子就缩成内容宽度被居中。
+    else if (options.centred && multiline && fills && !ellipsis && !placement.some(([property]) => property === 'align-self' || property === 'position')) decls.push(['align-self', 'stretch'])
     const uniform = (node.runs ?? []).every(other => other.size === run?.size && other.weight === run?.weight && other.color === run?.color && other.family === run?.family)
     const result = element(node, multiline || ellipsis || (boxed && node.textAlign) ? 'p' : 'span', decls)
     if (uniform || !node.runs?.length) result.text = node.text ?? ''

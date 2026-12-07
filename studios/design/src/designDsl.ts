@@ -56,8 +56,10 @@ export interface DesignTreeNode {
   /** 祖先带旋转或翻转：盒子按未变换的局部坐标累加得到，只是近似。 */
   approximate?: true
   text?: string
-  /** 文字的水平对齐：left / center / right / justify。 */
+  /** 文字的水平对齐：center / right / justify；左对齐不写（稿面明确标了左对齐的记在 textLeft）。 */
   textAlign?: string
+  /** 稿面明确标了左对齐：父容器把它居中摆放时，行内的文字仍然靠左，不能推断成居中。 */
+  textLeft?: true
   /** 文字盒子的尺寸模式：auto-width = 宽度随文字（单行）；auto-height = 定宽、高度随行数；其余是定宽定高。 */
   textMode?: string
   runs?: TextRun[]
@@ -191,6 +193,7 @@ export function designTree(raw: RawDsl): { root: DesignTreeNode; nodes: Map<stri
       })
       result.text = result.runs.map(run => run.text).join('')
       if (node.textAlign && node.textAlign !== 'left') result.textAlign = node.textAlign
+      else if (node.textAlign === 'left') result.textLeft = true
       if (node.textMode) result.textMode = node.textMode
     }
     nodes.set(node.id, result)
