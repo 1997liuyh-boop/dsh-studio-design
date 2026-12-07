@@ -68,6 +68,28 @@ const rightOf = (node: DesignTreeNode) => node.box.x + node.box.width
 /** 全相等时收成一个数。 */
 const uniform = (values: number[]): number | number[] => values.length > 0 && values.every(value => Math.abs(value - values[0]!) <= TOLERANCE) ? values[0]! : values
 
+/** 一个盒子（设计稿像素）。 */
+export interface EdgeFrame { x: number; y: number; width: number; height: number }
+
+/**
+ * 定位元素该按哪两条边写：明显贴着容器右边（下边）的按 right（bottom），其余按 left / top。
+ * 开发摆悬浮按钮、角上的装饰就是这么写的——元素跟着它贴的那条边走，容器比稿面宽一点、高一点时不会离开那条边；
+ * 一律写 left / top 的话，贴右的按钮是「距左 640」，伸出页面右边的装饰是「距左 534」，读不出它贴的是哪边。
+ * 只在更靠那一边、离那条边不超过容器这个方向尺寸的 15%、自己又不占容器大半时才换。
+ * 骨架、合成出来的背景图、布局方案的文字说明都用这一条，三处写出来的是同一组边。
+ * @param box 元素的盒子。
+ * @param frame 容器的盒子；宽（高）给 0 表示这个方向的尺寸信不过，这个方向不换。
+ * @returns 四个偏移量与两个方向各按哪条边写；不到半像素的偏移（稿面坐标的小数尾巴）归 0。
+ */
+export function edgeAnchor(box: EdgeFrame, frame: EdgeFrame): { left: number; top: number; right: number; bottom: number; byRight: boolean; byBottom: boolean } {
+  const tidy = (value: number) => Math.abs(value) < 0.5 ? 0 : value
+  const left = box.x - frame.x, top = box.y - frame.y
+  const right = frame.x + frame.width - box.x - box.width, bottom = frame.y + frame.height - box.y - box.height
+  const byRight = frame.width > 0 && right < left - 1.5 && right <= frame.width * 0.15 && box.width <= frame.width * 0.6
+  const byBottom = frame.height > 0 && bottom < top - 1.5 && bottom <= frame.height * 0.15 && box.height <= frame.height * 0.6
+  return { left: tidy(left), top: tidy(top), right: tidy(right), bottom: tidy(bottom), byRight, byBottom }
+}
+
 /**
  * 节点实际占到的底边。普通的组不裁切内容，设计数据里它的盒子有时比里面的图层矮一截：
  * 这时以里面内容的底边为准，否则它下面的内容算出来的间距会多出一大段。画板、实例与蒙版组以自己的盒子为准。
@@ -116,6 +138,32 @@ export function inferLayout(node: DesignTreeNode): LayoutHint | undefined {
     if (!main) continue
     pinned.push(...band.filter(item => item !== main))
     bands[order] = [main]
+  }
+  // 贴着容器左右边的小悬浮件（侧边的「活动规则」「我的奖品」按钮）：它不是自上而下排的内容，是浮在页面边上的。
+  // 把它排进文档流，它就成了「距左 640 的一项」，后面跟着几百像素的空白；钉住，交给定位去贴边。
+  // 只认单独占一带的：宽不到容器的两成、不是一段文字、贴着（或伸出）左右边；上下相邻的内容里没有和它贴同一条边的。
+  {
+    const edge = Math.min(node.box.width * 0.02, 12)
+    const side = (item: DesignTreeNode): 'left' | 'right' | undefined => item.kind === 'text' || item.box.width > node.box.width * 0.2 || item.box.height > node.box.width * 0.4 ? undefined
+      : rightOf(node) - rightOf(item) <= edge ? 'right' : item.box.x - node.box.x <= edge ? 'left' : undefined
+    const hugging = bands.map(band => band.length === 1 ? side(band[0]!) : undefined)
+    const solid = bands.filter((_band, order) => !hugging[order]).length
+    // 相邻的内容和它贴同一条边（卡片里顶格的小标签，下面的标题也顶格）：那是一列左对齐的内容，不是悬浮件。通栏的内容两边都贴，不算。
+    const shares = (order: number, edgeSide: 'left' | 'right') => [order - 1, order + 1].some(other => {
+      for (let at = other; at >= 0 && at < bands.length; at += other < order ? -1 : 1) {
+        if (hugging[at]) continue
+        const left = Math.min(...bands[at]!.map(item => item.box.x)), right = Math.max(...bands[at]!.map(rightOf))
+        if (right - left >= node.box.width * 0.96) return false
+        return edgeSide === 'left' ? left - node.box.x <= edge : rightOf(node) - right <= edge
+      }
+      return false
+    })
+    if (solid >= 1 && node.box.width >= 600) for (let order = bands.length - 1; order >= 0; order--) {
+      const edgeSide = hugging[order]
+      if (!edgeSide || shares(order, edgeSide)) continue
+      pinned.push(bands[order]![0]!)
+      bands.splice(order, 1); hugging.splice(order, 1)
+    }
   }
   // 舞台：通栏位图上面、完全落在位图范围里的开头几带，位置跟着画面走。
   const backdrops = layers.filter(layer => layer.kind === 'image' && layer.box.width >= node.box.width * 0.9)

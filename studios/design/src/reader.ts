@@ -1267,6 +1267,8 @@ async function mergeBackdrops(root: string, page: SkeletonElement, width: number
   await mkdir(join(root, BACKDROP_DIR), { recursive: true })
   const shots = new Map<string, BackdropShot>(), stored = new Map<string, string>()
   for (const { image, ...shot } of captures) {
+    // 单张图垫底的组没有合成文件：只带回它画出来的范围，用图层自己的文件。
+    if (!image) { shots.set(shot.key, shot); continue }
     const digest = createHash('sha256').update(image).digest('hex')
     let path = stored.get(digest)
     if (!path) {

@@ -12,7 +12,7 @@
  */
 import type { DesignTreeNode } from './designDsl.ts'
 import { boxLoose, boxOvertall, boxOverwide, flexChildren, flexFloating, flexOf, planOf, settle, textual } from './layoutDocument.ts'
-import { distorted, gridOfFlex, visibleBox, type LayoutHint, type LayoutPile, type LayoutRow } from './layoutPlan.ts'
+import { distorted, edgeAnchor, gridOfFlex, visibleBox, type EdgeFrame, type LayoutHint, type LayoutPile, type LayoutRow } from './layoutPlan.ts'
 
 /** 一条样式声明；长度一律是设计稿像素（带 px）。 */
 type Decl = [property: string, value: string]
@@ -49,6 +49,7 @@ export interface SkeletonContext {
 const round1 = (value: number) => Math.round(value * 10) / 10
 const px = (value: number) => round1(value) + 'px'
 const NEAR = 1.5
+type Frame = EdgeFrame
 const near = (a: number, b: number) => Math.abs(a - b) <= NEAR
 const lengthOf = (value: unknown): number | undefined => { const parsed = typeof value === 'number' ? value : parseFloat(String(value ?? '')); return Number.isFinite(parsed) ? parsed : undefined }
 
@@ -117,13 +118,20 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
   const familyUse = new Map<string, number>()
   for (const node of byId.values()) for (const run of node.kind === 'text' ? node.runs ?? [] : []) if (run.family) familyUse.set(run.family, (familyUse.get(run.family) ?? 0) + Math.max(1, run.text.length))
   const baseFamily = [...familyUse].sort((a, b) => b[1] - a[1])[0]?.[0]
-  const at = (node: DesignTreeNode, originX: number, originY: number): Decl[] => [['position', 'absolute'], ['left', px(node.box.x - originX)], ['top', px(node.box.y - originY)]]
+  /**
+   * 定位元素的位置：贴着容器右边（下边）的写 right（bottom），其余写 left / top，判定见 edgeAnchor。
+   * frame 的宽（高）给 0 表示这个方向的尺寸信不过，不换边。
+   */
+  const at = (node: DesignTreeNode, frame: Frame): Decl[] => {
+    const edge = edgeAnchor(node.box, frame)
+    return [['position', 'absolute'], edge.byRight ? ['right', px(edge.right)] : ['left', px(edge.left)], edge.byBottom ? ['bottom', px(edge.bottom)] : ['top', px(edge.top)]]
+  }
   const labelOf = (node: DesignTreeNode) => context.names?.get(node.id) ?? node.name
   const element = (node: DesignTreeNode, tag: string, decls: Decl[], children: SkeletonElement[] = []): SkeletonElement => ({ tag, id: node.id, name: labelOf(node), decls, ...(node.kind === 'image' || node.kind === 'vector' ? { graphic: true as const } : {}), children })
   // 整图带着盒子外的特效：盒子照旧占位（位置、尺寸都是节点的），图片绝对定位在里面、向四边伸出去，不挤周围的内容。
   const bled = (node: DesignTreeNode, path: string, placement: Decl[], bleed: { left: number; top: number; right: number; bottom: number }): SkeletonElement => {
     const positioned = placement.some(([property, value]) => property === 'position' && value === 'absolute')
-    const frame: Decl[] = [...placement.filter(([property, value]) => !(property === 'flex' && value === '1')), ...(positioned ? [] : [['position', 'relative'] as Decl]), ['width', px(node.box.width)], ['height', px(node.box.height)], ...(placement.some(([property]) => property === 'flex') ? [] : [['flex', 'none'] as Decl])]
+    const frame: Decl[] = [...placement.filter(([property, value]) => !(property === 'flex' && value === '1')), ...(positioned ? [] : [['position', 'relative'] as Decl]), ['width', px(node.box.width)], ['height', px(node.box.height)], ...(positioned || placement.some(([property]) => property === 'flex') ? [] : [['flex', 'none'] as Decl])]
     const image: SkeletonElement = { tag: 'img', decls: [['position', 'absolute'], ['left', px(-bleed.left)], ['top', px(-bleed.top)], ['width', px(node.box.width + bleed.left + bleed.right)], ['height', px(node.box.height + bleed.top + bleed.bottom)], ['max-width', 'none']], attrs: { src: '/' + path.replace(/^\/+/, ''), alt: '' }, children: [] }
     return element(node, 'div', frame, [image])
   }
@@ -133,6 +141,21 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
     ...(turnedByCss(node) ? [['transform', 'rotate(' + node.rotate + 'deg)'] as Decl] : [])]), attrs: { src: '/' + path.replace(/^\/+/, ''), alt: '' } })
   /** 带旋转的位图，文件是没转过的原图：由 CSS 来转。矢量文件、节点整图与压平过的位图里已经画好了变换。 */
   const turnedByCss = (node: DesignTreeNode) => !!node.rotate && node.kind === 'image' && !context.whole.has(node.id) && !context.flattened?.has(node.id)
+
+  /**
+   * 缩放过的图形实例：外框是缩放之后的尺寸，里面的图层却还是组件原来的坐标——整组贴着外框的左上角、和外框同一个长宽比，只是大（或小）了一圈。
+   * 页眉里 127×31 的品牌标，页脚放大到 196×49 再用一次，设计数据里它的子层仍是 127×31：照子层的盒子摆，标就缩在外框的左上角，宽高和外框对不上。
+   * @returns 里面内容的范围（组件原来的尺寸）与外框相对它的缩放倍数；不是这种情况时返回 undefined。
+   */
+  const scaledGraphic = (node: DesignTreeNode): { x: number; y: number; width: number; height: number; byWidth: number; byHeight: number } | undefined => {
+    if (node.kind !== 'instance' || node.flex || node.rotate || !node.children?.length || textual(node)) return undefined
+    const left = Math.min(...node.children.map(child => child.box.x)), top = Math.min(...node.children.map(child => child.box.y))
+    const width = Math.max(...node.children.map(child => child.box.x + child.box.width)) - left, height = Math.max(...node.children.map(child => child.box.y + child.box.height)) - top
+    if (width <= 0 || height <= 0 || !near(left, node.box.x) || !near(top, node.box.y)) return undefined
+    const byWidth = node.box.width / width, byHeight = node.box.height / height
+    if (Math.abs(byWidth - byHeight) > Math.max(byWidth, byHeight) * 0.05 || (byWidth > 0.92 && byWidth < 1.08)) return undefined
+    return { x: left, y: top, width, height, byWidth, byHeight }
+  }
 
   /** 文字：不写宽高。多行且没有撑满父容器时才限制宽度；单行不折行。 */
   const textElement = (node: DesignTreeNode, placement: Decl[], options: { innerWidth?: number; centred?: boolean; loose?: boolean; stretch?: boolean }): SkeletonElement => {
@@ -194,14 +217,16 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
   }
 
   /** 铺满容器的图层写成容器自己的背景：色块取底色，图形与位图写成背景图。 */
-  const backgroundDecls = (ids: readonly string[] | undefined, originX = 0, originY = 0): Decl[] => {
+  const backgroundDecls = (ids: readonly string[] | undefined, originX = 0, originY = 0, size?: { width: number; height: number }): Decl[] => {
     const images: string[] = [], decls: Decl[] = []
     // stack：从上到下的各层（图与底色都在里面）；有背景图时底色也要按图层顺序叠进去，不能只留图。
     const stack: string[] = []
     let colour: string | undefined
     for (const id of ids ?? []) {
       const layer = byId.get(id)!, path = context.whole.get(id) ?? context.assets.get(id)
-      const spot = px(layer.box.x - originX) + ' ' + px(layer.box.y - originY) + ' / ' + px(layer.box.width) + ' ' + px(layer.box.height) + ' no-repeat'
+      // 正好铺满容器的一层：位置写 0、尺寸写 100%——容器多大它多大，不留下只在稿面尺寸下成立的像素数。
+      const covering = !!size && near(layer.box.x, originX) && near(layer.box.y, originY) && near(layer.box.width, size.width) && near(layer.box.height, size.height)
+      const spot = covering ? '0px 0px / 100% 100% no-repeat' : px(layer.box.x - originX) + ' ' + px(layer.box.y - originY) + ' / ' + px(layer.box.width) + ' ' + px(layer.box.height) + ' no-repeat'
       // 背景图按图层自己的位置与尺寸铺：它常比容器高一截（主视觉图）或内缩几个像素，拉满会变形。
       if (path) { images.unshift('url(/' + path.replace(/^\/+/, '') + ') ' + spot); stack.unshift(images[0]!) }
       else {
@@ -248,8 +273,8 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
     const backgrounds = all.filter(child => covers(child) && plain(child)), under = all.filter(child => !backgrounds.includes(child) && (covers(child) || (child.opacity !== undefined && child.opacity < 0.6)))
     const items = all.filter(child => !backgrounds.includes(child) && !under.includes(child))
     const absolute = placement.some(([property, value]) => property === 'position' && value === 'absolute')
-    const layers = under.map(child => build(child, [...at(child, node.box.x, node.box.y), ['z-index', '-1']]))
-    const shell: Decl[] = [...placement, ...(layers.length ? [...(absolute ? [] : [['position', 'relative'] as Decl]), ['isolation', 'isolate'] as Decl] : []), ...base, ...backgroundDecls(backgrounds.map(child => child.id), node.box.x, node.box.y)]
+    const layers = under.map(child => build(child, [...at(child, node.box), ['z-index', '-1']]))
+    const shell: Decl[] = [...placement, ...(layers.length ? [...(absolute ? [] : [['position', 'relative'] as Decl]), ['isolation', 'isolate'] as Decl] : []), ...base, ...backgroundDecls(backgrounds.map(child => child.id), node.box.x, node.box.y, node.box)]
     const width: Decl[] = fillsParent ? [] : [['width', px(node.box.width)]], height: Decl = ['height', px(node.box.height)]
     if (!items.length) return element(node, 'div', [...shell, ...width, height], layers)
     const left = Math.min(...items.map(child => child.box.x)) - node.box.x, top = Math.min(...items.map(child => child.box.y)) - node.box.y
@@ -315,7 +340,7 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
     const dx = natural.x - node.box.x, dy = natural.y - node.box.y
     const shift = (value: string, by: number) => /^-?[\d.]+px$/.test(value) ? px(parseFloat(value) + by) : value
     let moved: Decl[]
-    if (placement.some(([property, value]) => property === 'position' && value === 'absolute')) moved = placement.map(([property, value]): Decl => property === 'left' || property === 'right' ? [property, shift(value, dx)] : property === 'top' || property === 'bottom' ? [property, shift(value, dy)] : [property, value])
+    if (placement.some(([property, value]) => property === 'position' && value === 'absolute')) moved = placement.map(([property, value]): Decl => property === 'left' ? [property, shift(value, dx)] : property === 'right' ? [property, shift(value, node.box.x + node.box.width - natural.x - natural.width)] : property === 'top' ? [property, shift(value, dy)] : property === 'bottom' ? [property, shift(value, node.box.y + node.box.height - natural.y - natural.height)] : [property, value])
     else {
       const margins = new Map<string, number>([['margin-left', dx], ['margin-right', dx], ['margin-top', dy], ['margin-bottom', dy]])
       moved = placement.map(([property, value]): Decl => { const by = margins.get(property); if (by === undefined) return [property, value]; margins.delete(property); return [property, shift(value, by)] })
@@ -339,13 +364,26 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       // 宽或高不足 1 像素的线（分隔线）：导出的图形文件尺寸是 0，浏览器画不出来；按路径的颜色画成 1 像素的色条。
       if (node.kind === 'vector' && node.ink && (node.box.width < 1 || node.box.height < 1)) { const thick = Math.max(1, node.stroke?.width ?? 1); return element(node, 'div', [...placement, ['width', px(Math.max(thick, node.box.width))], ['height', px(Math.max(thick, node.box.height))], ['background', node.ink]]) }
       if (asset && !masked) return picture(node, asset, placement)
+      const scaled = scaledGraphic(node)
+      if (scaled) {
+        // 里面只有一张图（导出的图形文件是按缩放后的尺寸出的）：这张图就是整个实例，按外框摆。
+        const only = node.children!.length === 1 && !node.children![0]!.children?.length && !node.children![0]!.rotate ? node.children![0]! : undefined, file = only ? context.assets.get(only.id) : undefined
+        if (file) return picture(node, file, placement)
+        // 不止一层：里面照组件原来的尺寸排，整体缩放到外框。实例里面的节点画布不给单独截图，等不来整图。
+        // 里面的元素不带节点 ID：它们量出来是缩放后的尺寸，设计数据里却还是组件原来的盒子，带着 ID 会被比对逐个判成尺寸不对。
+        const unnamed = (item: SkeletonElement): SkeletonElement => { const { id: _id, ...rest } = item; return { ...rest, children: item.children.map(unnamed) } }
+        const clip = masking(node), natural: Frame = scaled
+        const inner: SkeletonElement = { tag: 'div', name: '按组件原尺寸排、整体缩放', decls: [['position', 'absolute'], ['left', '0px'], ['top', '0px'], ['width', px(scaled.width)], ['height', px(scaled.height)], ...clip.decls, ['transform', 'scale(' + Math.round(scaled.byWidth * 1000) / 1000 + ', ' + Math.round(scaled.byHeight * 1000) / 1000 + ')'], ['transform-origin', '0 0']],
+          children: node.children!.filter(child => child !== clip.mask).map(child => unnamed(build(child, at(child, natural)))) }
+        return element(node, 'div', [...placement, ...(absolute ? [] : [['position', 'relative'] as Decl]), ['width', px(node.box.width)], ['height', px(node.box.height)], ...(placement.some(([property]) => property === 'flex') || absolute ? [] : [['flex', 'none'] as Decl]), ...paint(node).filter(([property]) => property === 'opacity' || property === 'mix-blend-mode')], [inner])
+      }
       const box: Decl[] = [...placement, ['width', px(node.box.width)], ['height', px(node.box.height)]]
       // 没有整图的图形组：能用普通布局排的（居中、一行、一列）就那样排；子层互相重叠时才按各层位置叠起来。
       if (node.children?.length && !distorted(node)) { const laid = graphics(node, [...placement, ...self(!!options.fill)], [...paint(node).filter(([property]) => !masking(node).decls.some(([other]) => other === property)), ...masking(node).decls], !!options.fill, tall); if (laid) return laid }
       if (node.children?.length && distorted(node)) context.undrawn?.(node, 'scaled')
-      if (node.children?.length) { const clip = masking(node); return element(node, 'div', [...box, ...(absolute ? [] : [['position', 'relative'] as Decl]), ...clip.decls, ...paint(node).filter(([property]) => property === 'transform'),
+      if (node.children?.length) { const clip = masking(node); return element(node, 'div', [...box, ...(absolute ? [] : [['position', 'relative'] as Decl]), ...clip.decls, ...paint(node).filter(([property]) => property === 'transform' || property === 'opacity' || property === 'mix-blend-mode'),
         // 缩放过的实例还没拿到整图时，里面是原始大小的内容，比外框大好几倍：先裁在外框里，免得盖住旁边的内容。
-        ...(distorted(node) && !clip.decls.some(([property]) => property === 'overflow') ? [['overflow', 'hidden'] as Decl] : [])], node.children.filter(child => child !== clip.mask).map(child => build(child, at(child, node.box.x, node.box.y)))) }
+        ...(distorted(node) && !clip.decls.some(([property]) => property === 'overflow') ? [['overflow', 'hidden'] as Decl] : [])], node.children.filter(child => child !== clip.mask).map(child => build(child, at(child, node.box)))) }
       // 没有导出文件、CSS 也画不出来的图形（不是色块或正圆）：只剩一个空盒子，记下来等整图。
       if (node.kind === 'vector' && !asset && !node.fill && node.box.width >= 8 && node.box.height >= 8) context.undrawn?.(node, 'no-file')
       return element(node, 'div', [...box, ...paint(node)])
@@ -366,6 +404,8 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       const selfAlign: Decl[] = hugWidth && !absolute && !options.inRow && !placement.some(([property]) => property === 'align-self') ? [['align-self', options.centred ? 'center' : 'flex-start']] : []
       const decls: Decl[] = [...placement, ...selfAlign, ...self(fillsParent), ...(hugWidth ? [] : width), ...(!column && flex.crossFixed && !tall ? [['height', px(node.box.height)] as Decl] : []), ...look]
       const floating = [...flexFloating(node)], grid = gridOfFlex(node)
+      // 盒子对不上自动布局、或高度是旧数据的容器：它的右边、下边在哪说不准，悬浮件只按 left / top 摆。
+      const trusted: Frame = boxLoose(node) ? { ...node.box, width: 0, height: 0 } : tall ? { ...node.box, height: 0 } : node.box
       if (floating.length && !absolute) decls.push(['position', 'relative'])
       // 把容器整个盖住的悬浮件是垫底的装饰：压到内容下面，容器自成一层，免得它钻到页面背景后面去。
       const behind = (child: DesignTreeNode) => child.box.x <= node.box.x + NEAR && child.box.y <= node.box.y + NEAR && child.box.x + child.box.width >= node.box.x + node.box.width - NEAR && child.box.y + child.box.height >= node.box.y + node.box.height - NEAR
@@ -397,7 +437,7 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       const grows = (child: DesignTreeNode) => !column && !!child.grow && !scrolls && packed && (flex.mainFixed || fillsParent)
       return element(node, 'div', decls, [
         ...flowing.map((child, order) => build(child, [...(grows(child) ? [['flex', '1'] as Decl, ['min-width', '0'] as Decl] : child.kind === 'text' || (textual(child) && !scrolls) ? [] : [['flex', 'none'] as Decl]), ...(overlap && order ? [[column ? 'margin-top' : 'margin-left', px(gapValue!)] as Decl] : [])], { innerWidth: column ? inner : undefined, inRow: !column, centred: column && flex.align === 'center', stretch: column && !!flex.align && flex.align !== 'stretch', loose: boxLoose(node), ...(grows(child) ? { fill: true } : {}) })),
-        ...floating.map(child => build(child, [...at(child, node.box.x, node.box.y), ...(behind(child) ? [['z-index', '-1'] as Decl] : [])])),
+        ...floating.map(child => build(child, [...at(child, trusted), ...(behind(child) ? [['z-index', '-1'] as Decl] : [])])),
       ])
     }
     if (plan.mode === 'overlay' || !plan.hint) {
@@ -406,8 +446,8 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       { const laid = graphics(node, [...placement, ...self(fillsParent)], look, fillsParent, tall); if (laid) return laid }
       // 内缩的色块不当背景：照自己的位置叠在里面。
       const behind = hint?.backgrounds?.filter(id => id !== clip.mask?.id && spread(byId.get(id)!, node.box))
-      return element(node, 'div', [...placement, ...(absolute ? [] : [['position', 'relative'] as Decl]), ['width', px(node.box.width)], ['height', px(node.box.height)], ...look, ...backgroundDecls(behind, node.box.x, node.box.y)],
-        (node.children ?? []).filter(child => child !== clip.mask && !behind?.includes(child.id)).map(child => build(child, at(child, node.box.x, node.box.y))))
+      return element(node, 'div', [...placement, ...(absolute ? [] : [['position', 'relative'] as Decl]), ['width', px(node.box.width)], ['height', px(node.box.height)], ...look, ...backgroundDecls(behind, node.box.x, node.box.y, node.box)],
+        (node.children ?? []).filter(child => child !== clip.mask && !behind?.includes(child.id)).map(child => build(child, at(child, node.box))))
     }
     // 推断出的流式容器：纵向 flex。左右留白一致时写成容器的内边距，子项不写宽度。
     const box = visibleBox(node)
@@ -418,14 +458,14 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
     const hint: LayoutHint = { ...plan.hint, backgrounds: unmasked(plan.hint.backgrounds)?.filter(plain), layers: [...(unmasked(plan.hint.backgrounds)?.filter(id => !plain(id)) ?? []), ...(unmasked(plan.hint.layers) ?? [])] }
     const children: SkeletonElement[] = []
     // 图层要压在内容下面：定位元素默认画在普通内容上面，所以容器自成层叠上下文（isolation），图层用负的层级。
-    const beneath = (id: string): SkeletonElement => build(byId.get(id)!, [...at(byId.get(id)!, node.box.x, node.box.y), ['z-index', '-1']])
+    const beneath = (id: string, frame: Frame = box): SkeletonElement => build(byId.get(id)!, [...at(byId.get(id)!, frame), ['z-index', '-1']])
     for (const id of hint.layers ?? []) children.push(beneath(id))
     if (hint.stage) {
       const stage = hint.stage
-      children.push({ tag: 'div', name: '主视觉', decls: [['position', 'relative'], ...(stage.layers?.length ? [['isolation', 'isolate'] as Decl] : []), ['display', 'flex'], ['flex-direction', 'column'], ['height', px(stage.height)], ...(stage.bottom ? [['padding-bottom', px(stage.bottom)] as Decl] : []), ...backgroundDecls(stage.backgrounds, node.box.x, node.box.y)], children: [
-        ...(stage.layers ?? []).map(beneath),
+      children.push({ tag: 'div', name: '主视觉', decls: [['position', 'relative'], ...(stage.layers?.length ? [['isolation', 'isolate'] as Decl] : []), ['display', 'flex'], ['flex-direction', 'column'], ['height', px(stage.height)], ...(stage.bottom ? [['padding-bottom', px(stage.bottom)] as Decl] : []), ...backgroundDecls(stage.backgrounds, node.box.x, node.box.y, { width: node.box.width, height: stage.height })], children: [
+        ...(stage.layers ?? []).map(id => beneath(id, { ...node.box, height: stage.height })),
         ...flow(node, stage.flow, stage.gap, stage.align === 'center', node.box.width, stage.push).children,
-        ...stage.items.map(id => { const child = byId.get(id)!, right = node.box.x + node.box.width - child.box.x - child.box.width; return build(child, right <= child.box.x - node.box.x ? [['position', 'absolute'], ['right', px(right)], ['top', px(child.box.y - node.box.y)]] : at(child, node.box.x, node.box.y)) }),
+        ...stage.items.map(id => { const child = byId.get(id)!, right = node.box.x + node.box.width - child.box.x - child.box.width; return build(child, right <= child.box.x - node.box.x ? [['position', 'absolute'], ['right', px(right)], ['top', px(child.box.y - node.box.y)]] : at(child, { ...node.box, height: stage.height })) }),
       ] })
     }
     const decls: Decl[] = [...placement, ...self(fillsParent), ...((hint.layers?.length || hint.pinned?.length) && !absolute ? [['position', 'relative'] as Decl] : []), ...(hint.layers?.length ? [['isolation', 'isolate'] as Decl] : []), ...width, ['display', 'flex'], ['flex-direction', 'column']]
@@ -437,10 +477,14 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       decls.push(...laid.decls)
       children.push(...laid.children)
     }
-    for (const id of hint.pinned ?? []) children.push(build(byId.get(id)!, at(byId.get(id)!, node.box.x, node.box.y)))
+    for (const id of hint.pinned ?? []) children.push(build(byId.get(id)!, at(byId.get(id)!, box)))
     if (hint.bottom) decls.push(['padding-bottom', px(hint.bottom)])
-    return element(node, 'div', [...decls, ...look, ...backgroundDecls(hint.backgrounds, node.box.x, node.box.y)], children)
+    return element(node, 'div', [...decls, ...look, ...backgroundDecls(hint.backgrounds, node.box.x, node.box.y, box)], children)
   }
+
+  /** 宽度由父容器决定也不走样的容器：不是文字、不是整体一幅图，稿面上它的宽度是定下来的（自动布局里「随内容」的宽度要留给内容）。 */
+  const stretchable = (child: DesignTreeNode) => child.kind !== 'text' && !context.whole.has(child.id) && planOf(child).mode !== 'leaf' && !child.rotate
+    && (!child.flex || (child.flex.flexDirection === 'column' ? child.flex.crossSizing === 'fixed' : child.flex.mainSizing === 'fixed'))
 
   /**
    * 自上而下的一列内容。返回要写在容器上的声明（内边距、间距）与各项。
@@ -463,8 +507,14 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       const top: Decl[] = push === order ? [['margin-top', 'auto']] : order === 0 ? (gap < 0 ? [['margin-top', px(gap)]] : []) : uniformGap || near(gap, 0) ? [] : [['margin-top', px(gap)]]
       if (typeof item === 'string') {
         const child = byId.get(item)!, fills = padded || near(child.box.width, width)
-        const side: Decl[] = fills ? [] : centred ? [['align-self', 'center']] : near(child.box.x, node.box.x) ? [['align-self', 'flex-start']] : [['margin-left', px(child.box.x - node.box.x)], ['align-self', 'flex-start']]
-        children.push(build(child, [...top, ...side], { innerWidth: inner, fill: fills && child.kind !== 'text', centred }))
+        const before = child.box.x - node.box.x, after = node.box.x + width - child.box.x - child.box.width
+        // 两侧留白相同：这一项是居中的。占了容器大半、宽度又是定下来的容器，写成两侧外边距并撑满中间——
+        // 「距左 21、宽 707」读不出它是居中的，容器宽度一变它就偏到一边；随内容宽度的（胶囊、按钮）与图片用居中对齐。
+        const middle = !fills && !centred && before > NEAR && near(before, after)
+        const spans = middle && stretchable(child) && child.box.width >= width * 0.6
+        const side: Decl[] = fills ? [] : spans ? [['margin-left', px(before)], ['margin-right', px(after)]] : centred || middle ? [['align-self', 'center']] : near(child.box.x, node.box.x) ? [['align-self', 'flex-start']]
+          : near(after, 0) ? [['align-self', 'flex-end']] : [['margin-left', px(before)], ['align-self', 'flex-start']]
+        children.push(build(child, [...top, ...side], { innerWidth: inner, fill: (fills || spans) && child.kind !== 'text', centred }))
         continue
       }
       if ('row' in item) { children.push(row(node, item, top, width)); continue }
@@ -492,7 +542,7 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
   /** 互相重叠的一组：定高盒子里定位。 */
   const pile = (container: DesignTreeNode, item: LayoutPile, top: Decl[]): SkeletonElement => {
     const nodes = item.overlay.map(id => byId.get(id)!), pileTop = Math.min(...nodes.map(child => child.box.y))
-    return { tag: 'div', name: '叠放组', decls: [...top, ['position', 'relative'], ['height', px(item.height)]], children: nodes.map(child => build(child, at(child, container.box.x, pileTop))) }
+    return { tag: 'div', name: '叠放组', decls: [...top, ['position', 'relative'], ['height', px(item.height)]], children: nodes.map(child => build(child, at(child, { x: container.box.x, y: pileTop, width: visibleBox(container).width, height: item.height }))) }
   }
 
   const page = build(root, [['margin-left', 'auto'], ['margin-right', 'auto']])
@@ -528,6 +578,7 @@ const keywords: Record<string, Record<string, string>> = {
   'flex-wrap': { wrap: 'flex-wrap' },
   flex: { none: 'shrink-0', '1': 'flex-1' },
   'min-width': { '0': 'min-w-0' },
+  width: { '100%': 'w-full' }, height: { '100%': 'h-full' },
   overflow: { hidden: 'overflow-hidden' },
   'overflow-x': { auto: 'overflow-x-auto' },
   isolation: { isolate: 'isolate' },

@@ -1,17 +1,6357 @@
 import {createRequire as __createRequire} from 'node:module';import {fileURLToPath as __fileURLToPath} from 'node:url';import {dirname as __pathDirname} from 'node:path';const require=__createRequire(import.meta.url);const __filename=__fileURLToPath(import.meta.url);const __dirname=__pathDirname(__filename);
 var __defProp = Object.defineProperty;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __esm = (fn, res, err2) => function __init() {
+  if (err2) throw err2[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e) {
+    throw err2 = [e], e;
+  }
+};
 var __export = (target, all) => {
   for (var name3 in all)
     __defProp(target, name3, { get: all[name3], enumerable: true });
 };
 
 // <define:STUDIO_PROJECT>
-var define_STUDIO_PROJECT_default = { schemaVersion: 1, id: "design", name: "\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4", icon: "\u2726", description: "MasterGo \u8BBE\u8BA1\u7A3F \xB7 Reborn \u7EC4\u4EF6 \xB7 \u9879\u76EE\u4EE3\u7801\u56FE\u8C31\u4E0E\u8FED\u4EE3\u65B9\u6848", order: 17, entry: "/studio-projects/design", capabilities: ["project-inspection", "component-mapping", "mastergo-mcp", "reborn-mcp", "dsh-session", "code-graph", "iteration-plan"], compatibility: { host: "0.2.1-rc.2", runtime: "^0.5.0", worktable: "^0.6.0" }, tasks: [{ id: "generate", label: "\u5B9E\u73B0\u8BBE\u8BA1\u7A3F", description: "\u8BFB\u53D6\u6307\u5B9A\u8282\u70B9\u6216\u5F53\u524D\u9009\u533A\u5E76\u5B9E\u73B0\u9875\u9762", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u5B9E\u73B0\u8BBE\u8BA1\u7A3F\u3011\u8C03\u7528 design_workspace\uFF08task=generate\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u63D0\u793A\u8BCD\u6267\u884C\u3002\u901A\u8FC7 MCP \u8BFB\u53D6\u6307\u5B9A\u8282\u70B9\u6216\u5F53\u524D\u9009\u533A\u5E76\u5B9E\u73B0\u9875\u9762\uFF0C\u4F7F\u7528\u539F\u59CB\u7D20\u6750\u4E0E\u8BED\u4E49\u5339\u914D\u7684\u7EC4\u4EF6\u3002" }, { id: "read", label: "\u67E5\u770B\u5F53\u524D\u9009\u533A", description: "\u53EA\u8BFB\u8282\u70B9\u7D20\u6750\u3001\u7EC4\u4EF6\u53D8\u4F53\u4E0E\u4EA4\u4E92\uFF0C\u4E0D\u6539\u4EE3\u7801", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u67E5\u770B\u5F53\u524D\u9009\u533A\u3011\u8C03\u7528 design_workspace\uFF08task=read\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u63D0\u793A\u8BCD\u6267\u884C\u3002\u901A\u8FC7 MCP \u8BFB\u53D6\u6307\u5B9A\u8282\u70B9\u6216\u5F53\u524D\u9009\u533A\uFF0C\u8BF4\u660E\u771F\u5B9E\u7D20\u6750\u3001\u7EC4\u4EF6\u53D8\u4F53\u4E0E\u4EA4\u4E92\uFF0C\u6682\u4E0D\u4FEE\u6539\u4EE3\u7801\u3002" }, { id: "rules", label: "\u751F\u6210\u8BBE\u8BA1\u89C4\u5219", description: "\u6309\u5F53\u524D\u9879\u76EE\u5F52\u7EB3\u8BBE\u8BA1\u89C4\u5219\uFF0C\u65E0\u9700 MasterGo", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u751F\u6210\u8BBE\u8BA1\u89C4\u5219\u3011\u8C03\u7528 design_workspace\uFF08task=rules\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u63D0\u793A\u8BCD\u6267\u884C\u3002\u6839\u636E\u5F53\u524D\u9879\u76EE\u751F\u6210\u6216\u66F4\u65B0\u8BBE\u8BA1\u89C4\u5219\uFF0C\u4FDD\u7559\u5DF2\u6709\u7EA6\u675F\u5E76\u6807\u6CE8\u6587\u4EF6\u4F9D\u636E\u3002" }, { id: "optimize", label: "\u4F18\u5316\u5BF9\u5E94\u8282\u70B9", description: "\u91CD\u65B0\u8BFB\u53D6\u8282\u70B9\u5E76\u6838\u5BF9\u3001\u4FEE\u6B63\u5DF2\u6709\u5B9E\u73B0", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u4F18\u5316\u5BF9\u5E94\u8282\u70B9\u3011\u8C03\u7528 design_workspace\uFF08task=optimize\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u63D0\u793A\u8BCD\u6267\u884C\u3002\u4F18\u5316\u6307\u5B9A\u8282\u70B9\u6216\u5F53\u524D\u9009\u533A\uFF1A\u5148\u901A\u8FC7 MCP \u91CD\u65B0\u8BFB\u53D6\u8282\u70B9\u539F\u59CB\u7D20\u6750\u3001\u7EC4\u4EF6\u53D8\u4F53\u4E0E\u5E03\u5C40\uFF0C\u6838\u5BF9\u5DF2\u6709\u5B9E\u73B0\uFF0C\u4FEE\u6B63\u56FE\u6807\u3001\u7EC4\u4EF6\u53CA\u4EA4\u4E92\uFF0C\u5E76\u5B9E\u9645\u6D4B\u8BD5\u548C\u622A\u56FE\u5BF9\u7167\u3002" }, { id: "graph", label: "\u5EFA\u7ACB\u77E5\u8BC6\u56FE\u8C31", description: "\u89E3\u6790\u9879\u76EE\u4EE3\u7801\uFF0C\u751F\u6210\u7B26\u53F7\u4E0E\u4F9D\u8D56\u5173\u7CFB\u56FE\u8C31", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u5EFA\u7ACB\u77E5\u8BC6\u56FE\u8C31\u3011\u8C03\u7528 eng_workspace\uFF08task=graph\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u6D41\u7A0B\u6267\u884C\u3002\u4E3A\u5F53\u524D\u9879\u76EE\u5EFA\u7ACB\u6216\u5237\u65B0\u4EE3\u7801\u77E5\u8BC6\u56FE\u8C31\uFF0C\u5E76\u8BF4\u660E\u56FE\u8C31\u6982\u51B5\u3002" }, { id: "analyze", label: "\u5206\u6790\u9700\u6C42\u6587\u6863", description: "\u8BFB\u9700\u6C42\uFF0C\u4EA7\u51FA\u529F\u80FD\u70B9\u3001\u6B65\u9AA4\u3001\u5F71\u54CD\u8303\u56F4\u4E0E\u63A5\u53E3\u8BBE\u8BA1", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u5206\u6790\u9700\u6C42\u6587\u6863\u3011\u8C03\u7528 eng_workspace\uFF08task=analyze\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u6D41\u7A0B\u6267\u884C\u3002\u8BFB\u53D6\u4E0B\u9762\u7ED9\u51FA\u7684\u9700\u6C42\u6587\u6863\u6216\u9700\u6C42\u63CF\u8FF0\uFF0C\u4EA7\u51FA\u8FED\u4EE3\u65B9\u6848\uFF1A\u529F\u80FD\u70B9\u3001\u8FED\u4EE3\u6B65\u9AA4\u3001\u5F71\u54CD\u8303\u56F4\u3001\u53C2\u6570\u4E0E\u65B9\u6CD5\u8BBE\u8BA1\u3002" }, { id: "impact", label: "\u5F71\u54CD\u5206\u6790", description: "\u67E5\u770B\u6539\u52A8\u67D0\u4E2A\u7B26\u53F7\u6216\u5F53\u524D\u6539\u52A8\u4F1A\u6CE2\u53CA\u54EA\u91CC", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u5F71\u54CD\u5206\u6790\u3011\u8C03\u7528 eng_workspace\uFF08task=impact\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u6D41\u7A0B\u6267\u884C\u3002\u5206\u6790\u4E0B\u9762\u6307\u5B9A\u7684\u7B26\u53F7\u3001\u6587\u4EF6\u6216\u5F53\u524D\u6539\u52A8\u4F1A\u5F71\u54CD\u54EA\u4E9B\u5730\u65B9\u3002" }, { id: "implement", label: "\u6309\u65B9\u6848\u5B9E\u73B0", description: "\u6309\u8FED\u4EE3\u65B9\u6848\u9010\u6B65\u5B9E\u73B0\u5E76\u6838\u5BF9", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u6309\u65B9\u6848\u5B9E\u73B0\u3011\u8C03\u7528 eng_workspace\uFF08task=implement\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u6D41\u7A0B\u6267\u884C\u3002\u6309 docs/iterations \u4E0B\u7684\u8FED\u4EE3\u65B9\u6848\u9010\u6B65\u5B9E\u73B0\u5E76\u9A8C\u8BC1\u3002" }, { id: "review", label: "\u8BC4\u5BA1\u6539\u52A8", description: "\u5BF9\u7167\u9700\u6C42\u4E0E\u56FE\u8C31\u8BC4\u5BA1\u6539\u52A8", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u8BC4\u5BA1\u6539\u52A8\u3011\u8C03\u7528 eng_workspace\uFF08task=review\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u6D41\u7A0B\u6267\u884C\u3002\u8BC4\u5BA1\u5F53\u524D\u5DE5\u4F5C\u533A\u6216\u6307\u5B9A\u5206\u652F\u7684\u4EE3\u7801\u6539\u52A8\u3002" }] };
+var define_STUDIO_PROJECT_default;
+var init_define_STUDIO_PROJECT = __esm({
+  "<define:STUDIO_PROJECT>"() {
+    define_STUDIO_PROJECT_default = { schemaVersion: 1, id: "design", name: "\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4", icon: "\u2726", description: "MasterGo \u8BBE\u8BA1\u7A3F \xB7 Reborn \u7EC4\u4EF6 \xB7 \u9879\u76EE\u4EE3\u7801\u56FE\u8C31\u4E0E\u8FED\u4EE3\u65B9\u6848", order: 17, entry: "/studio-projects/design", capabilities: ["project-inspection", "component-mapping", "mastergo-mcp", "reborn-mcp", "dsh-session", "code-graph", "iteration-plan"], compatibility: { host: "0.2.1-rc.2", runtime: "^0.5.0", worktable: "^0.6.0" }, tasks: [{ id: "generate", label: "\u5B9E\u73B0\u8BBE\u8BA1\u7A3F", description: "\u8BFB\u53D6\u6307\u5B9A\u8282\u70B9\u6216\u5F53\u524D\u9009\u533A\u5E76\u5B9E\u73B0\u9875\u9762", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u5B9E\u73B0\u8BBE\u8BA1\u7A3F\u3011\u8C03\u7528 design_workspace\uFF08task=generate\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u63D0\u793A\u8BCD\u6267\u884C\u3002\u901A\u8FC7 MCP \u8BFB\u53D6\u6307\u5B9A\u8282\u70B9\u6216\u5F53\u524D\u9009\u533A\u5E76\u5B9E\u73B0\u9875\u9762\uFF0C\u4F7F\u7528\u539F\u59CB\u7D20\u6750\u4E0E\u8BED\u4E49\u5339\u914D\u7684\u7EC4\u4EF6\u3002" }, { id: "read", label: "\u67E5\u770B\u5F53\u524D\u9009\u533A", description: "\u53EA\u8BFB\u8282\u70B9\u7D20\u6750\u3001\u7EC4\u4EF6\u53D8\u4F53\u4E0E\u4EA4\u4E92\uFF0C\u4E0D\u6539\u4EE3\u7801", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u67E5\u770B\u5F53\u524D\u9009\u533A\u3011\u8C03\u7528 design_workspace\uFF08task=read\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u63D0\u793A\u8BCD\u6267\u884C\u3002\u901A\u8FC7 MCP \u8BFB\u53D6\u6307\u5B9A\u8282\u70B9\u6216\u5F53\u524D\u9009\u533A\uFF0C\u8BF4\u660E\u771F\u5B9E\u7D20\u6750\u3001\u7EC4\u4EF6\u53D8\u4F53\u4E0E\u4EA4\u4E92\uFF0C\u6682\u4E0D\u4FEE\u6539\u4EE3\u7801\u3002" }, { id: "rules", label: "\u751F\u6210\u8BBE\u8BA1\u89C4\u5219", description: "\u6309\u5F53\u524D\u9879\u76EE\u5F52\u7EB3\u8BBE\u8BA1\u89C4\u5219\uFF0C\u65E0\u9700 MasterGo", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u751F\u6210\u8BBE\u8BA1\u89C4\u5219\u3011\u8C03\u7528 design_workspace\uFF08task=rules\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u63D0\u793A\u8BCD\u6267\u884C\u3002\u6839\u636E\u5F53\u524D\u9879\u76EE\u751F\u6210\u6216\u66F4\u65B0\u8BBE\u8BA1\u89C4\u5219\uFF0C\u4FDD\u7559\u5DF2\u6709\u7EA6\u675F\u5E76\u6807\u6CE8\u6587\u4EF6\u4F9D\u636E\u3002" }, { id: "optimize", label: "\u4F18\u5316\u5BF9\u5E94\u8282\u70B9", description: "\u91CD\u65B0\u8BFB\u53D6\u8282\u70B9\u5E76\u6838\u5BF9\u3001\u4FEE\u6B63\u5DF2\u6709\u5B9E\u73B0", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u4F18\u5316\u5BF9\u5E94\u8282\u70B9\u3011\u8C03\u7528 design_workspace\uFF08task=optimize\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u63D0\u793A\u8BCD\u6267\u884C\u3002\u4F18\u5316\u6307\u5B9A\u8282\u70B9\u6216\u5F53\u524D\u9009\u533A\uFF1A\u5148\u901A\u8FC7 MCP \u91CD\u65B0\u8BFB\u53D6\u8282\u70B9\u539F\u59CB\u7D20\u6750\u3001\u7EC4\u4EF6\u53D8\u4F53\u4E0E\u5E03\u5C40\uFF0C\u6838\u5BF9\u5DF2\u6709\u5B9E\u73B0\uFF0C\u4FEE\u6B63\u56FE\u6807\u3001\u7EC4\u4EF6\u53CA\u4EA4\u4E92\uFF0C\u5E76\u5B9E\u9645\u6D4B\u8BD5\u548C\u622A\u56FE\u5BF9\u7167\u3002" }, { id: "graph", label: "\u5EFA\u7ACB\u77E5\u8BC6\u56FE\u8C31", description: "\u89E3\u6790\u9879\u76EE\u4EE3\u7801\uFF0C\u751F\u6210\u7B26\u53F7\u4E0E\u4F9D\u8D56\u5173\u7CFB\u56FE\u8C31", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u5EFA\u7ACB\u77E5\u8BC6\u56FE\u8C31\u3011\u8C03\u7528 eng_workspace\uFF08task=graph\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u6D41\u7A0B\u6267\u884C\u3002\u4E3A\u5F53\u524D\u9879\u76EE\u5EFA\u7ACB\u6216\u5237\u65B0\u4EE3\u7801\u77E5\u8BC6\u56FE\u8C31\uFF0C\u5E76\u8BF4\u660E\u56FE\u8C31\u6982\u51B5\u3002" }, { id: "analyze", label: "\u5206\u6790\u9700\u6C42\u6587\u6863", description: "\u8BFB\u9700\u6C42\uFF0C\u4EA7\u51FA\u529F\u80FD\u70B9\u3001\u6B65\u9AA4\u3001\u5F71\u54CD\u8303\u56F4\u4E0E\u63A5\u53E3\u8BBE\u8BA1", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u5206\u6790\u9700\u6C42\u6587\u6863\u3011\u8C03\u7528 eng_workspace\uFF08task=analyze\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u6D41\u7A0B\u6267\u884C\u3002\u8BFB\u53D6\u4E0B\u9762\u7ED9\u51FA\u7684\u9700\u6C42\u6587\u6863\u6216\u9700\u6C42\u63CF\u8FF0\uFF0C\u4EA7\u51FA\u8FED\u4EE3\u65B9\u6848\uFF1A\u529F\u80FD\u70B9\u3001\u8FED\u4EE3\u6B65\u9AA4\u3001\u5F71\u54CD\u8303\u56F4\u3001\u53C2\u6570\u4E0E\u65B9\u6CD5\u8BBE\u8BA1\u3002" }, { id: "impact", label: "\u5F71\u54CD\u5206\u6790", description: "\u67E5\u770B\u6539\u52A8\u67D0\u4E2A\u7B26\u53F7\u6216\u5F53\u524D\u6539\u52A8\u4F1A\u6CE2\u53CA\u54EA\u91CC", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u5F71\u54CD\u5206\u6790\u3011\u8C03\u7528 eng_workspace\uFF08task=impact\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u6D41\u7A0B\u6267\u884C\u3002\u5206\u6790\u4E0B\u9762\u6307\u5B9A\u7684\u7B26\u53F7\u3001\u6587\u4EF6\u6216\u5F53\u524D\u6539\u52A8\u4F1A\u5F71\u54CD\u54EA\u4E9B\u5730\u65B9\u3002" }, { id: "implement", label: "\u6309\u65B9\u6848\u5B9E\u73B0", description: "\u6309\u8FED\u4EE3\u65B9\u6848\u9010\u6B65\u5B9E\u73B0\u5E76\u6838\u5BF9", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u6309\u65B9\u6848\u5B9E\u73B0\u3011\u8C03\u7528 eng_workspace\uFF08task=implement\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u6D41\u7A0B\u6267\u884C\u3002\u6309 docs/iterations \u4E0B\u7684\u8FED\u4EE3\u65B9\u6848\u9010\u6B65\u5B9E\u73B0\u5E76\u9A8C\u8BC1\u3002" }, { id: "review", label: "\u8BC4\u5BA1\u6539\u52A8", description: "\u5BF9\u7167\u9700\u6C42\u4E0E\u56FE\u8C31\u8BC4\u5BA1\u6539\u52A8", text: "\u3010\u4EFB\u52A1\u7C7B\u578B\uFF1A\u8BC4\u5BA1\u6539\u52A8\u3011\u8C03\u7528 eng_workspace\uFF08task=review\uFF09\uFF0C\u6309\u8FD4\u56DE\u7684\u5185\u7F6E\u6D41\u7A0B\u6267\u884C\u3002\u8BC4\u5BA1\u5F53\u524D\u5DE5\u4F5C\u533A\u6216\u6307\u5B9A\u5206\u652F\u7684\u4EE3\u7801\u6539\u52A8\u3002" }] };
+  }
+});
+
+// studios/design/src/project.ts
+import { readFile, realpath, stat, readdir } from "node:fs/promises";
+import { resolve, relative, isAbsolute, sep } from "node:path";
+function object(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("\u9700\u8981 JSON \u5BF9\u8C61");
+  return value;
+}
+function text(value, max = 4096) {
+  if (typeof value !== "string" || value.length > max || value.includes("\0")) throw new Error("\u6587\u5B57\u53C2\u6570\u65E0\u6548");
+  return value;
+}
+async function inside(root, path2) {
+  const resolved = await realpath(resolve(root, path2));
+  const difference = relative(root, resolved);
+  if (difference === ".." || difference.startsWith(".." + sep) || isAbsolute(difference)) throw new Error("\u6587\u4EF6\u8D85\u51FA\u9879\u76EE\u76EE\u5F55");
+  return resolved;
+}
+async function readOptional(root, path2, limit = 512e3) {
+  let file;
+  try {
+    file = await inside(root, path2);
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return null;
+    throw error;
+  }
+  if ((await stat(file)).size > limit) throw new Error("\u6587\u4EF6\u8FC7\u5927\uFF1A" + path2);
+  return readFile(file, "utf8");
+}
+function strings(value) {
+  if (value === void 0) return {};
+  return Object.fromEntries(Object.entries(object(value)).filter((entry) => typeof entry[1] === "string"));
+}
+async function inspectProject(input) {
+  if (!isAbsolute(input)) throw new Error("\u8BF7\u9009\u62E9\u9879\u76EE\u7684\u7EDD\u5BF9\u76EE\u5F55");
+  const root = await realpath(input);
+  const content = await readOptional(root, "package.json");
+  if (!content) throw new Error("\u76EE\u5F55\u4E0B\u6CA1\u6709 package.json");
+  const pkg = object(JSON.parse(content));
+  const dependencies = { ...strings(pkg.dependencies), ...strings(pkg.devDependencies) };
+  const platform = "@dcloudio/uni-app" in dependencies ? "uniapp" : "web";
+  const framework = "nuxt" in dependencies ? "Nuxt" : "vue" in dependencies ? "Vue" : "\u672A\u77E5";
+  const configFiles = [], warnings = [];
+  const config = {};
+  for (const name3 of ["components.json", "shadcn-docs.json", "tsconfig.json", "jsconfig.json", "nuxt.config.ts", "vite.config.ts", "tailwind.config.ts", "tailwind.config.js", "src/style.css", "src/assets/main.css", "app/assets/theme/base.css"]) {
+    const value = await readOptional(root, name3);
+    if (value === null) continue;
+    configFiles.push(name3);
+    if (name3 === "components.json" || name3 === "shadcn-docs.json") config[name3] = object(JSON.parse(value));
+    else config[name3] = value;
+  }
+  if (platform === "uniapp") warnings.push("\u9996\u7248\u4EC5\u751F\u6210 Vue Web\uFF1BUniApp \u7684\u7EC4\u4EF6\u4E0E rpx \u89C4\u5219\u9700\u8981\u5355\u72EC\u9002\u914D");
+  if (framework === "\u672A\u77E5") warnings.push("\u672A\u68C0\u6D4B\u5230 Vue \u6216 Nuxt\uFF0C\u8BF7\u786E\u8BA4\u9879\u76EE\u76EE\u5F55");
+  if (!configFiles.includes("components.json")) warnings.push("\u6CA1\u6709 components.json\uFF0C\u751F\u6210\u65F6\u5148\u786E\u8BA4\u7EC4\u4EF6\u76EE\u5F55\u3001\u522B\u540D\u4E0E\u4E3B\u9898\uFF0C\u7981\u6B62\u76F2\u76EE\u521D\u59CB\u5316\u8986\u76D6\u9879\u76EE");
+  const reborn = config["components.json"] ? object(config["components.json"]) : {};
+  const componentRoot = typeof reborn.componentsDir === "string" ? reborn.componentsDir : framework === "Nuxt" ? "app/components" : "src/components";
+  const components = [];
+  async function scan(dir, depth2) {
+    let path2;
+    try {
+      path2 = await inside(root, dir);
+    } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "ENOENT") return;
+      throw error;
+    }
+    const files = await readdir(path2, { withFileTypes: true });
+    for (const item of files) {
+      if (components.length >= 500) {
+        warnings.push("\u7EC4\u4EF6\u6458\u8981\u6700\u591A\u5217\u51FA 500 \u9879\uFF0C\u8BF7\u5728\u751F\u6210\u65F6\u7EE7\u7EED\u67E5\u627E\u76EE\u6807\u7EC4\u4EF6");
+        return;
+      }
+      if (item.isSymbolicLink()) continue;
+      const child = dir + "/" + item.name;
+      if (item.isFile() && item.name.endsWith(".vue")) components.push(child);
+      else if (item.isDirectory() && depth2 < 3 && !item.name.startsWith(".")) await scan(child, depth2 + 1);
+    }
+  }
+  await scan(componentRoot, 0);
+  return { root, name: typeof pkg.name === "string" ? pkg.name : root, framework, platform, packageManager: typeof pkg.packageManager === "string" ? pkg.packageManager : await readOptional(root, "pnpm-lock.yaml", 2e7) !== null ? "pnpm" : "npm", dependencies, scripts: strings(pkg.scripts), config, configFiles, components, warnings };
+}
+async function catalog(root) {
+  const value = object(JSON.parse(await readFile(resolve(root, "index.json"), "utf8")));
+  if (!Array.isArray(value.components) || value.components.length > 2e3) throw new Error("Reborn \u7D22\u5F15\u65E0\u6548");
+  return value.components.map((item) => {
+    const entry = object(item);
+    return { id: text(entry.id, 128), title: text(entry.title ?? entry.id, 256), description: text(entry.description ?? "", 2e3), platforms: Array.isArray(entry.platforms) ? entry.platforms.map((item2) => text(item2, 32)) : [] };
+  });
+}
+var init_project = __esm({
+  "studios/design/src/project.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+  }
+});
+
+// studios/design/src/unit.ts
+function unitValue(value) {
+  if (value === void 0 || value === null || value === "") return void 0;
+  const text3 = String(value).trim().toLowerCase();
+  if (text3 !== "rpx" && text3 !== "px") throw new Error("\u57FA\u7840\u5355\u4F4D\u53EA\u80FD\u662F rpx \u6216 px");
+  return text3;
+}
+function requestedUnit(request2) {
+  const found = /* @__PURE__ */ new Set();
+  for (const pattern of statements) for (const match of request2.matchAll(pattern)) found.add(match[1].toLowerCase());
+  return found.size === 1 ? [...found][0] : void 0;
+}
+function resolveUnit(options) {
+  const requested = requestedUnit(options.request ?? "");
+  if (requested) return { unit: requested, source: "request" };
+  const explicit = unitValue(options.explicit);
+  if (explicit && options.asked) return { unit: explicit, source: "answer" };
+  return void 0;
+}
+function unitQuestion(last) {
+  const options = [...unitOptions].sort((a, b) => Number(b.value === last) - Number(a.value === last));
+  return {
+    question: "\u672C\u6B21\u8BBE\u8BA1\u7A3F\u4F7F\u7528\u54EA\u79CD\u57FA\u7840\u5355\u4F4D\uFF1F",
+    options,
+    instructions: "\u8FD8\u6CA1\u6709\u5F00\u59CB\u8BFB\u53D6\u8BBE\u8BA1\u7A3F\u3002\u672C\u6B21\u4EFB\u52A1\u7F3A\u5C11\u57FA\u7840\u5355\u4F4D\uFF1A\u628A question \u548C options \u539F\u6837\u95EE\u7528\u6237\uFF08rpx = \u79FB\u52A8\u7AEF\u7A3F\u3001\u968F\u5C4F\u5E55\u7B49\u6BD4\u7F29\u653E\uFF1Bpx = \u684C\u9762\u7A3F\u3001\u539F\u6837\u50CF\u7D20\uFF09\uFF0C\u4E0D\u8981\u81EA\u5DF1\u66FF\u7528\u6237\u9009\uFF0C\u4E5F\u4E0D\u8981\u6839\u636E\u8BBE\u8BA1\u7A3F\u5BBD\u5EA6\u3001\u9879\u76EE\u7C7B\u578B\u6216\u4E0A\u6B21\u7684\u9009\u62E9\u63A8\u65AD\u3002\u7528\u6237\u56DE\u7B54\u540E\u91CD\u65B0\u8C03\u7528 design_workspace\uFF1Arequest \u4FDD\u6301\u7528\u6237\u539F\u6765\u7684\u9700\u6C42\u539F\u6587\uFF0Cunit \u4F20\u7528\u6237\u9009\u7684\u503C\u3002\u5728\u6B64\u4E4B\u524D\u4E0D\u8981\u8BFB\u53D6 MasterGo\u3001\u4E0D\u8981\u4FEE\u6539\u4EFB\u4F55\u6587\u4EF6\u3002"
+  };
+}
+function withDesignWidth(plan, designWidth) {
+  if (!designWidth) return plan;
+  return { ...plan, designWidth, factor: plan.unit === "rpx" ? Math.round(RPX_BASE / designWidth * 1e4) / 1e4 : 1 };
+}
+function toUnit(px8, plan) {
+  const value = Math.round(px8 * (plan.factor ?? 1) * 100) / 100;
+  return value + plan.unit;
+}
+function projectConvertsRpx(config, dependencies) {
+  if (Object.keys(dependencies).some((name3) => /rpx/i.test(name3))) return true;
+  return Object.entries(config).some(([name3, value]) => /(?:nuxt|vite|postcss)\.config\./.test(name3) && typeof value === "string" && /rpx/i.test(value));
+}
+function rpxSetup(maxWidth = RPX_BASE) {
+  const code2 = [
+    "/**",
+    " * \u628A\u6837\u5F0F\u91CC\u7684 rpx \u6362\u6210\u968F\u89C6\u53E3\u7F29\u653E\u7684\u957F\u5EA6\uFF1A750rpx \u7B49\u4E8E\u89C6\u53E3\u5BBD\u5EA6\uFF0C\u684C\u9762\u7AEF\u6700\u591A\u653E\u5927\u5230 " + maxWidth + "px\u3002",
+    " * \u5199\u6CD5\uFF1ANrpx \u2192 calc(N * var(--rpx))\uFF1B--rpx \u5728 :root \u4E0A\u5B9A\u4E49\uFF0C\u4E00\u5904\u5373\u53EF\u6539\u4E0A\u9650\u3002",
+    " */",
+    "const rpx = () => ({",
+    "  postcssPlugin: 'design-rpx',",
+    "  Declaration(decl) {",
+    "    if (decl.value.includes('rpx')) decl.value = decl.value.replace(/(-?\\d*\\.?\\d+)rpx\\b/g, (_, n) => (Number(n) === 0 ? '0' : 'calc(' + n + ' * var(--rpx))'))",
+    "  },",
+    "})",
+    "rpx.postcss = true",
+    "export default rpx"
+  ].join("\n");
+  return {
+    file: "postcss/rpx.mjs",
+    code: code2,
+    register: "nuxt.config.ts\uFF1Apostcss: { plugins: { [fileURLToPath(new URL('./postcss/rpx.mjs', import.meta.url))]: {} } }\uFF1B\u7EAF Vite \u9879\u76EE\uFF1Avite.config.ts \u7684 css.postcss.plugins \u91CC\u52A0 rpx()\u3002\u5168\u5C40\u6837\u5F0F\u5165\u53E3\u52A0\u4E00\u884C :root { --rpx: calc(min(100vw, " + maxWidth + "px) / " + RPX_BASE + ") }",
+    note: "\u63A5\u5165\u540E\u5148\u786E\u8BA4\u751F\u6548\uFF1A\u5728\u6D4F\u89C8\u5668\u91CC\u91CF\u9875\u9762\u6839\u5143\u7D20\uFF08w-[750rpx]\uFF09\u7684\u5BBD\u5EA6\uFF0C375 \u5BBD\u7684\u89C6\u53E3\u4E0B\u5E94\u4E3A 375px\u3002design_review(stage=compare) \u4F1A\u505A\u540C\u6837\u7684\u6838\u5BF9\uFF0C\u6CA1\u751F\u6548\u65F6\u76F4\u63A5\u62A5\u300Crpx \u6CA1\u6709\u88AB\u8F6C\u6362\u300D\u3002"
+  };
+}
+function unitIssues(file, source, plan) {
+  if (plan.unit !== "rpx") return [];
+  const issues = [];
+  const code2 = source.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const pixels = /* @__PURE__ */ new Map();
+  const note = (value) => {
+    if (!/^(?:0|0?\.\d+|1)px$/.test(value.replace(/^-/, ""))) pixels.set(value, (pixels.get(value) ?? 0) + 1);
+  };
+  for (const [, body2] of code2.matchAll(/\[([^\]\n]*\d(?:px)[^\]\n]*)\]/g)) for (const [value] of body2.matchAll(/-?\d*\.?\d+px\b/g)) note(value);
+  for (const [, , body2] of code2.matchAll(/\bstyle=(["'])([^"']*)\1/g)) for (const [value] of body2.matchAll(/-?\d*\.?\d+px\b/g)) note(value);
+  for (const [, body2] of code2.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) for (const [value] of body2.matchAll(/-?\d*\.?\d+px\b/g)) note(value);
+  if (pixels.size) {
+    const list3 = [...pixels].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([value, count]) => value + (count > 1 ? "\xD7" + count : "")).join("\u3001");
+    issues.push(file + "\uFF1A\u672C\u6B21\u57FA\u7840\u5355\u4F4D\u662F rpx\uFF0C\u5374\u5199\u4E86 " + [...pixels.values()].reduce((sum, count) => sum + count, 0) + " \u5904\u56FA\u5B9A\u50CF\u7D20\uFF08" + list3 + (pixels.size > 8 ? " \u7B49" : "") + "\uFF09\uFF1B\u6309\u6362\u7B97\u7CFB\u6570\u6539\u6210 rpx\uFF0C\u53EA\u6709 0 \u4E0E 1px \u7684\u7EC6\u7EBF\u53EF\u4EE5\u4FDD\u7559");
+  }
+  const others = [...code2.matchAll(/\[[^\]\n]*?(-?\d*\.?\d+(?:rem|vw))[^\]\n]*\]/g)].map((match) => match[1]);
+  for (const [, body2] of code2.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) for (const [value] of body2.matchAll(/-?\d*\.?\d+(?:rem|vw)\b/g)) others.push(value);
+  if (others.length > 3) issues.push(file + "\uFF1A\u672C\u6B21\u57FA\u7840\u5355\u4F4D\u662F rpx\uFF0C\u5374\u6709 " + others.length + " \u5904\u7528 rem / vw \u5199\u5C3A\u5BF8\uFF08\u5982 " + [...new Set(others)].slice(0, 4).join("\u3001") + "\uFF09\uFF1B\u7EDF\u4E00\u6539\u6210 rpx\uFF0C\u4E0D\u8981\u53E6\u8D77\u4E00\u5957\u7F29\u653E");
+  if (/font-size\s*:\s*(?:min|max|clamp|calc)\([^)]*vw|htmlAttrs\s*:\s*\{[^}]*font-size/.test(code2)) issues.push(file + "\uFF1A\u7528\u6839\u5B57\u53F7\uFF08html \u7684 font-size \u968F\u89C6\u53E3\u53D8\u5316\uFF09\u505A\u6574\u9875\u7F29\u653E\uFF1B\u672C\u6B21\u57FA\u7840\u5355\u4F4D\u662F rpx\uFF0C\u53BB\u6389\u6839\u5B57\u53F7\u8BBE\u7F6E\uFF0C\u5C3A\u5BF8\u76F4\u63A5\u5199 rpx");
+  if (/\bscale\(\s*(?:calc|var)\(|transform\s*:\s*scale\([^)]*(?:vw|innerWidth)/.test(code2)) issues.push(file + "\uFF1A\u7528 transform: scale \u505A\u6574\u9875\u7F29\u653E\uFF1B\u672C\u6B21\u57FA\u7840\u5355\u4F4D\u662F rpx\uFF0C\u5C3A\u5BF8\u76F4\u63A5\u5199 rpx");
+  let fixedImages = 0;
+  for (const [, attrs] of code2.matchAll(/<img\b([^>]*)>/g)) {
+    if (!/\s(?:width|height)=["']?\d/.test(attrs)) continue;
+    const sized = /\bclass="[^"]*\b(?:w|h|size|min-w|max-w)-(?:\[|full|auto|screen|\d)/.test(attrs) || /\bstyle="[^"]*\b(?:width|height)\s*:/.test(attrs) || /\s:(?:class|style)=/.test(attrs) || /\bclass="/.test(attrs) && /<style\b/.test(code2);
+    if (!sized) fixedImages += 1;
+  }
+  if (fixedImages) issues.push(file + "\uFF1A" + fixedImages + " \u5F20\u56FE\u7247\u53EA\u5199\u4E86 width / height \u5C5E\u6027\u3001\u6CA1\u6709\u5728 class \u6216\u6837\u5F0F\u91CC\u5199\u5C3A\u5BF8\uFF1B\u5C5E\u6027\u662F\u56FA\u5B9A\u50CF\u7D20\uFF0C\u4E0D\u968F\u5C4F\u5E55\u7F29\u653E\uFF0C\u6539\u6210 w-[\u2026rpx] h-[\u2026rpx]\uFF08\u5C5E\u6027\u53EF\u4EE5\u4FDD\u7559\uFF0C\u7528\u6765\u5360\u4F4D\uFF09");
+  return issues;
+}
+var RPX_BASE, NARROW_WIDTH, unitOptions, token, statements;
+var init_unit = __esm({
+  "studios/design/src/unit.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    RPX_BASE = 750;
+    NARROW_WIDTH = 375;
+    unitOptions = [
+      { value: "rpx", label: "rpx", description: "\u79FB\u52A8\u7AEF\u7A3F\uFF1A\u8BBE\u8BA1\u7A3F\u5BBD\u5EA6\u8BB0\u4E3A 750rpx\uFF0C\u9875\u9762\u968F\u5C4F\u5E55\u5BBD\u5EA6\u7B49\u6BD4\u7F29\u653E" },
+      { value: "px", label: "px", description: "\u684C\u9762\u7A3F\uFF1A\u6309\u7A3F\u9762\u50CF\u7D20\u539F\u6837\u5B9E\u73B0\uFF0C\u4E0D\u968F\u5C4F\u5E55\u7F29\u653E" }
+    ];
+    token = "(?<![A-Za-z0-9])(rpx|px)(?![A-Za-z0-9])";
+    statements = [
+      new RegExp("(?:\u5355\u4F4D|\u55AE\u4F4D|unit)\\s*(?:[:\uFF1A=]|\u4E3A|\u70BA|\u662F|\u7528|\u4F7F\u7528|\u91C7\u7528|\u63A1\u7528)?\\s*" + token, "gi"),
+      new RegExp("(?:\u4F7F\u7528|\u91C7\u7528|\u63A1\u7528|\u6539\u7528|\u7528|\u6309)\\s*" + token + "(?!\\s*[*\xD7xX]\\s*\\d)", "gi"),
+      new RegExp(token + "\\s*(?:\u5355\u4F4D|\u55AE\u4F4D|\u4E3A\u5355\u4F4D|\u70BA\u55AE\u4F4D|\u4F5C\u5355\u4F4D|\u65B9\u6848|\u9002\u914D|\u9069\u914D)", "gi")
+    ];
+  }
+});
+
+// studios/design/src/brief.ts
+function sliceList(manifest) {
+  const alias = (id, fallback) => manifest.aliases?.[id]?.alias ?? fallback;
+  const rows2 = [], pending = [], covered = /* @__PURE__ */ new Set();
+  for (const whole of manifest.wholeImages ?? []) {
+    if (whole.status === "ok" && whole.image) {
+      rows2.push({ nodeId: whole.nodeId, name: alias(whole.nodeId, whole.name ?? whole.nodeId), kind: "whole", file: whole.image, size: whole.width && whole.height ? Math.round(whole.width) + "\xD7" + Math.round(whole.height) : "", why: whole.reason === "recommended" ? "\u8499\u7248\u6216\u5408\u6210\u6548\u679C\uFF0CCSS \u8FD8\u539F\u4E0D\u51FA\u6765" : "\u4E13\u7528\u5B57\u4F53\u7684\u6807\u9898\u3001\u56FE\u5F62\u4E0E\u6587\u5B57\u7684\u7EC4\u5408" });
+      for (const path2 of whole.covers ?? []) covered.add(path2);
+    } else if (whole.reason === "recommended") pending.push({ nodeId: whole.nodeId, name: alias(whole.nodeId, whole.name ?? whole.nodeId), reason: whole.note ?? "\u6574\u56FE\u6CA1\u6709\u5BFC\u51FA\u6210\u529F" });
+  }
+  const seen = /* @__PURE__ */ new Set();
+  for (const block of manifest.blocks) for (const asset of block.assets) {
+    if (!asset.usedBy || covered.has(asset.path) || seen.has(asset.usedBy) || !["image", "icon", "shape"].includes(asset.kind)) continue;
+    seen.add(asset.usedBy);
+    const file = asset.fullImage ?? asset.path;
+    rows2.push({ nodeId: asset.usedBy, name: alias(asset.usedBy, file.split("/").pop() ?? asset.usedBy), kind: asset.kind === "image" ? "bitmap" : "vector", file, size: asset.width && asset.height ? Math.round(asset.width) + "\xD7" + Math.round(asset.height) : "", why: asset.kind === "image" ? "\u7A3F\u9762\u91CC\u662F\u56FE\u7247" : "\u7A3F\u9762\u91CC\u662F\u56FE\u5F62" });
+  }
+  const fonts = [...new Set((manifest.anomalies ?? []).filter((anomaly) => anomaly.kind === "custom-font" && anomaly.nodeId === manifest.root.nodeId).map((anomaly) => anomaly.name ?? "").filter(Boolean))];
+  return { rows: rows2, pending, fonts };
+}
+function sliceMarkdown(list3) {
+  const label2 = { whole: "\u8282\u70B9\u6574\u56FE", bitmap: "\u4F4D\u56FE", vector: "\u56FE\u5F62" };
+  return [
+    "# \u5207\u56FE\u6E05\u5355",
+    "",
+    "\u8FD8\u539F\u65F6\u54EA\u4E9B\u8282\u70B9\u76F4\u63A5\u7528\u56FE\u3002\u56FE\u7247\u590D\u5236\u8FDB\u9879\u76EE\u7684\u7D20\u6750\u76EE\u5F55\u540E\u5F15\u7528\uFF1B\u6E05\u5355\u4E4B\u5916\u7684\u5185\u5BB9\u7528\u6807\u7B7E\u4E0E\u6837\u5F0F\u5B9E\u73B0\uFF0C\u4E0D\u8981\u81EA\u5DF1\u4ECE\u622A\u56FE\u91CC\u88C1\u3002",
+    "",
+    "| \u8282\u70B9 | \u540D\u79F0 | \u7C7B\u578B | \u5C3A\u5BF8 | \u6587\u4EF6 | \u539F\u56E0 |",
+    "| --- | --- | --- | --- | --- | --- |",
+    ...list3.rows.map((row) => "| " + [row.nodeId, row.name.replace(/\|/g, "/"), label2[row.kind], row.size, "`" + row.file + "`", row.why].join(" | ") + " |"),
+    ...list3.pending.length ? ["", "## \u8FD8\u7F3A\u7684\u56FE", "", ...list3.pending.map((item) => "- " + item.name + "\uFF08" + item.nodeId + "\uFF09\uFF1A" + item.reason)] : [],
+    ...list3.fonts.length ? ["", "## \u5B57\u4F53", "", "\u7A3F\u9762\u7528\u5230\u3001\u9879\u76EE\u91CC\u6CA1\u6709\u7684\u5B57\u4F53\uFF1A" + list3.fonts.join("\u3001") + "\u3002\u7528\u8FD9\u4E9B\u5B57\u4F53\u7684\u56FA\u5B9A\u6807\u9898\u5DF2\u6309\u6574\u56FE\u5904\u7406\uFF1B\u4F1A\u968F\u6570\u636E\u53D8\u5316\u7684\u6587\u5B57\u4FDD\u7559\u4E3A\u6587\u5B57\uFF0C\u5B57\u4F53\u56DE\u843D\u3002"] : [],
+    ""
+  ].join("\n");
+}
+function restoreBrief(input) {
+  const { manifest } = input, plan = manifest.layoutPlan, list3 = sliceList(manifest);
+  const count = (kind) => list3.rows.filter((row) => row.kind === kind).length;
+  const tailwind = Object.keys(input.project.dependencies ?? {}).some((name3) => name3 === "tailwindcss" || name3.startsWith("@tailwindcss/") || name3 === "@nuxtjs/tailwindcss");
+  const blocks = (plan?.outline ?? []).filter((line) => /^ {2}- 〔流式/.test(line)).length;
+  const conventions = {
+    framework: input.project.framework + ' \u5355\u6587\u4EF6\u7EC4\u4EF6\uFF08<script setup lang="ts">\uFF09',
+    components: "\u4E00\u4E2A\u9875\u9762\u6587\u4EF6" + (blocks > 1 ? "\uFF0C\u6309\u5E03\u5C40\u65B9\u6848\u7684 " + blocks + " \u4E2A\u4E00\u7EA7\u533A\u5757\u5404\u62C6\u4E00\u4E2A\u7EC4\u4EF6" : "") + "\uFF1B\u7EC4\u4EF6\u653E\u8FDB\u9879\u76EE\u73B0\u6709\u7684\u7EC4\u4EF6\u76EE\u5F55",
+    styles: (tailwind ? "\u6837\u5F0F\u5199 Tailwind \u7C7B\uFF08\u4EFB\u610F\u503C\u91CC\u76F4\u63A5\u5199\u672C\u6B21\u7684\u5355\u4F4D\uFF09" : "\u6837\u5F0F\u5199\u5728 <style scoped> \u91CC") + "\uFF0C\u4E0D\u5199\u884C\u5185 style\uFF1B\u6392\u5E03\u7528 flex / grid / \u6587\u6863\u6D41\uFF0C\u53EA\u6709\u88C5\u9970\u56FE\u5C42\u3001\u60AC\u6D6E\u4EF6\u4E0E\u771F\u6B63\u91CD\u53E0\u7684\u5143\u7D20\u624D\u5B9A\u4F4D\uFF1B\u6587\u5B57\u4E0D\u5199\u5BBD\u9AD8\uFF0C\u968F\u5185\u5BB9\u7684\u5BB9\u5668\u4E0D\u5199\u9AD8\u5EA6" + (input.plain ? "" : "\uFF1B\u6709\u5BF9\u5E94 Reborn \u7EC4\u4EF6\u7684\u63A7\u4EF6\u7528\u7EC4\u4EF6"),
+    unit: input.unit.unit === "rpx" ? "rpx\uFF08\u79FB\u52A8\u7AEF\u7A3F\uFF0C\u968F\u5C4F\u5E55\u5BBD\u5EA6\u7B49\u6BD4\u7F29\u653E" + (input.unit.designWidth ? "\uFF1B\u8BBE\u8BA1\u7A3F\u5BBD " + input.unit.designWidth + "px" + (input.unit.factor && input.unit.factor !== 1 ? "\uFF0C\u7A3F\u9762 1px = " + input.unit.factor + "rpx" : "") : "") + "\uFF09" : "px\uFF08\u6309\u7A3F\u9762\u50CF\u7D20\u539F\u6837\u5199\uFF0C\u4E0D\u505A\u6574\u9875\u7F29\u653E\uFF09",
+    unitProposed: input.unit.proposed,
+    ...input.rules ? { rules: input.rules } : {}
+  };
+  const lines = ["## \u8FD8\u539F\u65B9\u6848\uFF08\u8BF7\u786E\u8BA4\uFF09", "", "### \u4E00\u3001\u5E03\u5C40"];
+  if (plan?.outline?.length) {
+    lines.push("", ...plan.outline.map((line) => line.replace(/^ {2}/, "")), "", "\u5B8C\u6574\u65B9\u6848 `" + plan.path + "`\uFF0C\u7EBF\u6846\u9884\u89C8 `" + plan.preview + "`" + (plan.skeleton ? "\uFF0C\u9875\u9762\u9AA8\u67B6 `" + plan.skeleton + "`" : "") + "\u3002");
+    if (plan.skeletonCensus) lines.push("\u9AA8\u67B6\u91CC\u5171 " + plan.skeletonCensus.elements + " \u4E2A\u5143\u7D20\uFF0C\u5176\u4E2D " + plan.skeletonCensus.absolute + " \u4E2A\u5B9A\u4F4D\uFF08\u88C5\u9970\u56FE\u5C42\u3001\u60AC\u6D6E\u4EF6\u3001\u53E0\u653E\u7684\u56FE\u5F62\uFF09\uFF0C" + plan.skeletonCensus.fixedHeight + " \u4E2A\u975E\u56FE\u7247\u5143\u7D20\u5199\u4E86\u9AD8\u5EA6\u3002");
+  } else lines.push("", "\u8FD9\u6B21\u6CA1\u6709\u8BFB\u5230\u6574\u4EFD\u8BBE\u8BA1\u6570\u636E\uFF08\u9700\u8981\u5728\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u8BBE\u7F6E\u91CC\u586B MasterGo \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\uFF09\uFF0C\u6240\u4EE5\u6CA1\u6709\u5E03\u5C40\u65B9\u6848\u4E0E\u9875\u9762\u9AA8\u67B6\uFF1A\u6392\u5E03\u7531\u5B9E\u73B0\u65F6\u6309\u89C4\u683C\u8868\u81EA\u884C\u5224\u65AD\uFF0C\u9ED8\u8BA4\u7528\u6587\u6863\u6D41\u3002");
+  lines.push("", "### \u4E8C\u3001\u5207\u56FE", "", "\u76F4\u63A5\u7528\u56FE\u7684\u8282\u70B9\u5171 " + list3.rows.length + " \u4E2A\uFF1A\u8282\u70B9\u6574\u56FE " + count("whole") + "\u3001\u4F4D\u56FE " + count("bitmap") + "\u3001\u56FE\u5F62 " + count("vector") + (manifest.slices?.path ? "\uFF0C\u6E05\u5355\u5728 `" + manifest.slices.path + "`\u3002" : "\u3002"));
+  if (list3.pending.length) lines.push("\u8FD8\u7F3A " + list3.pending.length + " \u5F20\uFF1A" + list3.pending.slice(0, 6).map((item) => item.name + "\uFF08" + item.nodeId + "\uFF09").join("\u3001") + (list3.pending.length > 6 ? " \u7B49" : "") + "\u2014\u2014\u9700\u8981\u8865\u56FE\uFF0C\u6216\u8BF4\u660E\u7528 CSS \u8FD1\u4F3C\u3002");
+  if (list3.fonts.length) lines.push("\u7A3F\u9762\u5B57\u4F53 " + list3.fonts.join("\u3001") + " \u9879\u76EE\u91CC\u6CA1\u6709\uFF1A\u56FA\u5B9A\u6807\u9898\u6309\u6574\u56FE\u5904\u7406\uFF0C\u5176\u4F59\u6587\u5B57\u5B57\u4F53\u56DE\u843D\u3002");
+  if (plan?.skeleton && input.plain) lines.push("\u786E\u8BA4\u540E\u5DE5\u4F5C\u5BA4\u4F1A\u628A\u7528\u5230\u7684\u5207\u56FE\u590D\u5236\u8FDB\u9879\u76EE\u7684\u9759\u6001\u8D44\u6E90\u76EE\u5F55\uFF08" + ("@dcloudio/uni-app" in input.project.dependencies ? "static" : "public") + "/design/" + manifest.root.nodeId.replace(/[^A-Za-z0-9]+/g, "-") + "/\uFF09\uFF0C\u5E76\u628A\u9AA8\u67B6\u91CC\u7684\u56FE\u7247\u5730\u5740\u6539\u597D\u3002");
+  lines.push("\u8BBE\u8BA1\u7A3F\u4E4B\u5916\u53E6\u6709\u5207\u56FE\u65F6\uFF0C\u8BF7\u628A\u5207\u56FE\u6240\u5728\u56FE\u5C42\u7684\u94FE\u63A5\u6216\u6587\u4EF6\u544A\u8BC9\u6211\uFF0C\u5E76\u8BF4\u660E\u5404\u81EA\u5BF9\u5E94\u54EA\u4E00\u5757\u3002");
+  lines.push("", "### \u4E09\u3001\u6846\u67B6\u4E0E\u5199\u6CD5", "", "- \u6846\u67B6\uFF1A" + conventions.framework, "- \u7EC4\u4EF6\uFF1A" + conventions.components, "- \u6837\u5F0F\uFF1A" + conventions.styles, "- \u5355\u4F4D\uFF1A" + conventions.unit + (conventions.unitProposed ? "\u2014\u2014\u8FD9\u662F\u6309\u8BBE\u8BA1\u7A3F\u5BBD\u5EA6\u7ED9\u7684\u5EFA\u8BAE\uFF0C\u8BF7\u786E\u8BA4\u6216\u6539\u6210 " + (input.unit.unit === "rpx" ? "px" : "rpx") : ""));
+  if (conventions.rules) lines.push("- \u9879\u76EE\u89C4\u5219\uFF1A\u9075\u5B88 `" + conventions.rules + "`");
+  lines.push("", "\u4EE5\u4E0A\u6CA1\u6709\u95EE\u9898\u8BF7\u56DE\u590D\u300C\u786E\u8BA4\u300D\uFF1B\u8981\u8C03\u6574\u54EA\u4E00\u9879\u76F4\u63A5\u8BF4\uFF08\u4F8B\u5982\u300C\u5355\u4F4D\u7528 px\u300D\u300C\u5956\u54C1\u533A\u4E0D\u8981\u62C6\u7EC4\u4EF6\u300D\u300C\u6807\u9898\u7528\u6587\u5B57\u4E0D\u7528\u6574\u56FE\u300D\uFF09\u3002");
+  return {
+    layout: { ...plan ? { plan: plan.path, preview: plan.preview, skeleton: plan.skeleton, census: plan.census } : {}, outline: plan?.outline ?? [] },
+    slices: { ...manifest.slices?.path ? { path: manifest.slices.path } : {}, whole: count("whole"), bitmap: count("bitmap"), vector: count("vector"), pending: list3.pending, fonts: list3.fonts },
+    conventions,
+    markdown: lines.join("\n")
+  };
+}
+var SLICES_PATH;
+var init_brief = __esm({
+  "studios/design/src/brief.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    SLICES_PATH = "docs/design/slices.md";
+  }
+});
+
+// studios/design/src/measure.ts
+import { readdir as readdir2, stat as stat4 } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { dirname as dirname3, join as join5 } from "node:path";
+import { pathToFileURL } from "node:url";
+async function exists2(path2) {
+  try {
+    return (await stat4(path2)).isFile();
+  } catch (error) {
+    return false;
+  }
+}
+function newest(names) {
+  const parse = (name3) => {
+    const version = /@(\d+)\.(\d+)\.(\d+)(-[^_]+)?/.exec(name3);
+    return version ? { pre: version[4] ? 1 : 0, parts: [Number(version[1]), Number(version[2]), Number(version[3])] } : void 0;
+  };
+  return names.filter(parse).sort((a, b) => {
+    const x = parse(a), y = parse(b);
+    if (x.pre !== y.pre) return x.pre - y.pre;
+    for (let i2 = 0; i2 < 3; i2 += 1) if (x.parts[i2] !== y.parts[i2]) return y.parts[i2] - x.parts[i2];
+    return 0;
+  })[0];
+}
+async function locatePlaywright(options) {
+  if (options.explicit) return await exists2(options.explicit) ? options.explicit : void 0;
+  const roots = [...new Set(options.roots.filter(Boolean))];
+  for (const root of roots) {
+    const require2 = createRequire(join5(root, "noop.js"));
+    for (const name3 of ["playwright", "playwright-core"]) {
+      try {
+        const entry = require2.resolve(name3);
+        if (await exists2(entry)) return entry;
+      } catch (error) {
+      }
+    }
+  }
+  for (const root of roots) {
+    let dir = root;
+    for (let depth2 = 0; depth2 < 8; depth2 += 1) {
+      for (const name3 of ["playwright", "playwright-core"]) {
+        const direct = join5(dir, "node_modules", name3, "index.js");
+        if (await exists2(direct)) return direct;
+        const store = join5(dir, "node_modules", ".pnpm");
+        let entries = [];
+        try {
+          entries = (await readdir2(store)).filter((entry) => entry.startsWith(name3 + "@"));
+        } catch (error) {
+          entries = [];
+        }
+        const best = newest(entries);
+        if (best) {
+          const entry = join5(store, best, "node_modules", name3, "index.js");
+          if (await exists2(entry)) return entry;
+        }
+      }
+      const parent = dirname3(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+  }
+  return void 0;
+}
+async function loadChromium(module2) {
+  const loaded = await import(pathToFileURL(module2).href);
+  const chromium = loaded.chromium ?? loaded.default?.chromium;
+  if (!chromium) throw new Error("Playwright \u6A21\u5757\u6CA1\u6709 chromium \u5165\u53E3\uFF1A" + module2);
+  return chromium;
+}
+function collect(input) {
+  const out2 = {};
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const context2 = canvas.getContext("2d", { willReadFrequently: true });
+  const converted = /* @__PURE__ */ new Map();
+  const fonts = /* @__PURE__ */ new Map();
+  const convert = {
+    /**
+     * 字体是不是真的可用：只看样式里写没写不够，没安装的字体浏览器会悄悄回落，文字宽度就变了。
+     * 拿它配两种兜底字体各量一次，和单用兜底字体量出来的一样宽，就是没有这个字体。
+     */
+    fontMissing(families) {
+      const first = (families.split(",")[0] ?? "").trim().replace(/^["']|["']$/g, "");
+      if (!context2 || !first || /^(?:serif|sans-serif|monospace|system-ui|ui-sans-serif|ui-serif|ui-monospace|cursive|fantasy|inherit|initial|-apple-system|blinkmacsystemfont)$/i.test(first)) return false;
+      const known = fonts.get(first);
+      if (known !== void 0) return known;
+      const sample = "mmmmmmmmlli \u6C38\u6771\u570B 0123456789";
+      const widths = ["monospace", "serif"].map((base) => {
+        context2.font = '72px "' + first + '", ' + base;
+        const own = context2.measureText(sample).width;
+        context2.font = "72px " + base;
+        return own === context2.measureText(sample).width;
+      });
+      const missing = widths.every(Boolean);
+      fonts.set(first, missing);
+      return missing;
+    },
+    rgb(value) {
+      if (!context2 || !value || /^(?:rgba?\(|#)/.test(value)) return value;
+      const known = converted.get(value);
+      if (known !== void 0) return known;
+      const sentinel = "#010203";
+      context2.fillStyle = sentinel;
+      context2.fillStyle = value;
+      let result = value;
+      if (context2.fillStyle !== sentinel) {
+        context2.clearRect(0, 0, 1, 1);
+        context2.fillRect(0, 0, 1, 1);
+        const data = context2.getImageData(0, 0, 1, 1).data;
+        result = data[3] === 255 ? "rgb(" + data[0] + ", " + data[1] + ", " + data[2] + ")" : "rgba(" + data[0] + ", " + data[1] + ", " + data[2] + ", " + Math.round(data[3] / 255 * 1e3) / 1e3 + ")";
+      }
+      converted.set(value, result);
+      return result;
+    },
+    /** 阴影、渐变里嵌着的颜色函数逐个换算。 */
+    colors(value) {
+      return value.replace(/(?:oklch|oklab|lch|lab|hsla?|hwb|color|color-mix)\((?:[^()]|\([^()]*\))*\)/g, (match) => convert.rgb(match));
+    },
+    /** 元素没被带 overflow 的祖先裁掉的面积占比（0–1）：文字换行后被胶囊裁掉一行、定位偏出容器都会小于 1。 */
+    visible(element, rect) {
+      const area2 = rect.width * rect.height;
+      if (!area2) return 0;
+      let left = rect.left, top = rect.top, right = rect.right, bottom = rect.bottom;
+      for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (style.overflowX === "visible" && style.overflowY === "visible") continue;
+        const box = parent.getBoundingClientRect();
+        if (style.overflowX !== "visible") {
+          left = Math.max(left, box.left);
+          right = Math.min(right, box.right);
+        }
+        if (style.overflowY !== "visible") {
+          top = Math.max(top, box.top);
+          bottom = Math.min(bottom, box.bottom);
+        }
+      }
+      return Math.max(0, right - left) * Math.max(0, bottom - top) / area2;
+    }
+  };
+  for (const id of input.ids) {
+    const element = document.querySelector("[" + input.attribute + '="' + CSS.escape(id) + '"]');
+    if (!(element instanceof HTMLElement || element instanceof SVGElement)) continue;
+    const rect = element.getBoundingClientRect(), style = getComputedStyle(element);
+    const own = element instanceof HTMLElement ? element.innerText : element.textContent ?? "";
+    out2[id] = {
+      rect: { x: rect.left + window.scrollX, y: rect.top + window.scrollY, width: rect.width, height: rect.height },
+      scrollWidth: element.scrollWidth,
+      scrollHeight: element.scrollHeight,
+      // 直接带文字的元素：样式里的首选字体本机没有时记一笔。
+      ...[...element.childNodes].some((child) => child.nodeType === 3 && !!child.textContent?.trim()) && convert.fontMissing(style.fontFamily) ? { fontMissing: true } : {},
+      // 可见性：被隐藏（hidden 属性、display: none、visibility: hidden），或被祖先裁掉一部分。
+      ...style.display === "none" || style.visibility === "hidden" || element.closest("[hidden]") ? { hidden: true } : {},
+      visibleRatio: Math.round(convert.visible(element, rect) * 100) / 100,
+      // RebornImage 的 data-design 落在根 div 上，真正的图片是它的直接子 img：一并取原图尺寸与 object-fit。
+      ...(() => {
+        const image = element instanceof HTMLImageElement ? element : element.querySelector(":scope > img");
+        if (!(image instanceof HTMLImageElement)) return {};
+        const own2 = image.getBoundingClientRect();
+        return { image: { src: image.currentSrc || image.src, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight, objectFit: getComputedStyle(image).objectFit, width: own2.width, height: own2.height } };
+      })(),
+      ...element.tagName !== "IMG" && element.querySelector(":scope > img.peer") ? { rebornImage: true } : {},
+      // 整个元素就是一张图：它自己是 img，或只包着一个 img、没有别的内容。用节点整图实现的节点，里面的子节点在页面上本来就不存在。
+      ...element.tagName === "IMG" || element.childElementCount === 1 && element.firstElementChild instanceof HTMLImageElement && !(element.textContent ?? "").trim() ? { wholeImage: true } : {},
+      text: own.replace(/\s+/g, " ").trim().slice(0, 200),
+      // 定位基准：最近的已定位祖先上的节点标记（没有标记记空串）。
+      ...element instanceof HTMLElement && element.offsetParent ? { offsetParent: element.offsetParent.getAttribute(input.attribute) ?? "" } : {},
+      styles: {
+        fontSize: style.fontSize,
+        lineHeight: style.lineHeight,
+        fontWeight: style.fontWeight,
+        fontFamily: style.fontFamily,
+        color: convert.rgb(style.color),
+        backgroundColor: convert.rgb(style.backgroundColor),
+        radius: [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius],
+        borderWidth: style.borderTopWidth,
+        borderStyle: style.borderTopStyle,
+        borderColor: convert.rgb(style.borderTopColor),
+        padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
+        opacity: style.opacity,
+        boxShadow: convert.colors(style.boxShadow),
+        backgroundImage: convert.colors(style.backgroundImage),
+        textOverflow: style.textOverflow,
+        whiteSpace: style.whiteSpace,
+        lineClamp: style.webkitLineClamp || "none",
+        textStrokeWidth: style.webkitTextStrokeWidth || "0px",
+        textStrokeColor: convert.rgb(style.webkitTextStrokeColor || ""),
+        filter: style.filter,
+        display: style.display,
+        position: style.position,
+        flexDirection: style.flexDirection,
+        rowGap: style.rowGap,
+        columnGap: style.columnGap
+      }
+    };
+  }
+  return out2;
+}
+async function scrollThrough() {
+  const step = Math.max(400, window.innerHeight);
+  for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+    window.scrollTo(0, y);
+    await new Promise((resolve9) => setTimeout(resolve9, 60));
+  }
+  window.scrollTo(0, 0);
+  await document.fonts?.ready;
+}
+function resetScroll() {
+  for (const element of document.querySelectorAll("*")) if (element.scrollTop || element.scrollLeft) {
+    element.scrollTop = 0;
+    element.scrollLeft = 0;
+  }
+  window.scrollTo(0, 0);
+}
+function contentWidth() {
+  return Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth ?? 0);
+}
+function playwrightMeasurer(options) {
+  const timeout = options.timeoutMs ?? 6e4;
+  return async (job) => {
+    const chromium = await loadChromium(options.module);
+    const browser = await chromium.launch({ headless: true });
+    const abort2 = () => {
+      void browser.close();
+    };
+    options.signal?.addEventListener("abort", abort2, { once: true });
+    const warnings = [];
+    try {
+      const context2 = await browser.newContext({ viewport: { width: job.width, height: job.height }, deviceScaleFactor: 1, reducedMotion: "reduce", locale: "zh-CN" });
+      const page = await context2.newPage();
+      page.setDefaultTimeout(timeout);
+      await page.goto(job.url, { waitUntil: "networkidle" });
+      await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }" });
+      await page.evaluate(scrollThrough);
+      await page.waitForTimeout(300);
+      const design = await context2.newPage();
+      design.setDefaultTimeout(timeout);
+      const blocks = [];
+      const measured = /* @__PURE__ */ new Map();
+      for (const block of job.blocks) {
+        options.signal?.throwIfAborted();
+        measured.set(block.nodeId, await page.evaluate(collect, { attribute: "data-design", ids: block.ids }));
+      }
+      let pageShot;
+      if (job.pageShot) {
+        try {
+          options.signal?.throwIfAborted();
+          await page.evaluate(resetScroll);
+          const root = (await page.evaluate(collect, { attribute: "data-design", ids: [job.pageShot.rootId] }))[job.pageShot.rootId];
+          pageShot = { image: await page.screenshot({ type: "png", fullPage: true, animations: "disabled", caret: "hide", scale: "css", timeout }), ...root ? { root: root.rect } : {} };
+          if (job.pageShot.referenceHtml) {
+            try {
+              await design.setViewportSize({ width: job.width, height: job.height });
+              await design.goto(pathToFileURL(job.pageShot.referenceHtml).href, { waitUntil: "load" });
+              await design.evaluate(scrollThrough);
+              await design.evaluate(resetScroll);
+              const frame = await design.evaluate((id) => {
+                const element = [...document.querySelectorAll("[data-design]")].find((item) => item.getAttribute("data-design") === id);
+                if (!element) return void 0;
+                const rect = element.getBoundingClientRect();
+                return { x: rect.left + window.scrollX, y: rect.top + window.scrollY, width: rect.width, height: rect.height };
+              }, job.pageShot.rootId);
+              const clip3 = frame && frame.width >= 1 && frame.height >= 1 ? { x: Math.max(0, Math.round(frame.x)), y: Math.max(0, Math.round(frame.y)), width: Math.round(frame.width), height: Math.round(frame.height) } : void 0;
+              pageShot.reference = await design.screenshot({ type: "png", fullPage: true, ...clip3 ? { clip: clip3 } : {}, animations: "disabled", caret: "hide", scale: "css", timeout });
+            } catch (error) {
+              warnings.push("\u515C\u5E95\u53C2\u8003\u9875\u622A\u56FE\u5931\u8D25\uFF0C\u8FD9\u6B21\u6CA1\u6709\u5E76\u6392\u5BF9\u6BD4\u56FE\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 200));
+            }
+          }
+        } catch (error) {
+          warnings.push("\u6574\u9875\u622A\u56FE\u5931\u8D25\uFF0C\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u6CA1\u6709\u505A\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 200));
+        }
+      }
+      for (const block of job.blocks) {
+        options.signal?.throwIfAborted();
+        const nodes = measured.get(block.nodeId);
+        let screenshot;
+        if (nodes[block.nodeId] && !nodes[block.nodeId].hidden && nodes[block.nodeId].rect.width > 0 && nodes[block.nodeId].rect.height > 0) {
+          try {
+            screenshot = await page.locator('[data-design="' + block.nodeId.replace(/"/g, '\\"') + '"]').first().screenshot({ type: "png", animations: "disabled", scale: "css", caret: "hide", timeout });
+          } catch (error) {
+            warnings.push(block.nodeId + "\uFF1A\u533A\u5757\u622A\u56FE\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)));
+          }
+        }
+        let designNodes;
+        if (block.exportHtml) {
+          try {
+            await design.setViewportSize({ width: Math.max(1, block.width ?? job.width), height: job.height });
+            await design.goto(pathToFileURL(block.exportHtml).href, { waitUntil: "load" });
+            await design.addStyleTag({ content: "img { display: block; }" });
+            await design.evaluate(scrollThrough);
+            designNodes = await design.evaluate(collect, { attribute: "data-node-id", ids: block.ids });
+          } catch (error) {
+            warnings.push(block.nodeId + "\uFF1A\u5BFC\u51FA HTML \u6E32\u67D3\u5931\u8D25\uFF0C\u4F4D\u7F6E\u53EA\u6309\u89C4\u683C\u8868\u6BD4\u5BF9\uFF1A" + (error instanceof Error ? error.message : String(error)));
+          }
+        }
+        blocks.push({ nodeId: block.nodeId, nodes, design: designNodes, screenshot });
+      }
+      let layout;
+      if (job.page) {
+        try {
+          options.signal?.throwIfAborted();
+          const rendered = {};
+          for (const block of blocks) {
+            const rect = block.design?.[block.nodeId]?.rect;
+            if (rect) rendered[block.nodeId] = { width: rect.width, height: rect.height };
+          }
+          await design.setViewportSize({ width: job.width, height: job.height });
+          await design.setContent(job.page.build(rendered), { waitUntil: "load" });
+          await page.evaluate(resetScroll);
+          layout = { design: await design.evaluate(collect, { attribute: "data-node-id", ids: job.page.ids }), root: (await page.evaluate(collect, { attribute: "data-design", ids: [job.page.rootId] }))[job.page.rootId] };
+        } catch (error) {
+          warnings.push("\u6574\u9875\u4F4D\u7F6E\u6CA1\u6709\u6BD4\u5BF9\uFF1A\u9AA8\u67B6\u9875\u6E32\u67D3\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)));
+        }
+      }
+      let narrow;
+      if (job.narrow) {
+        try {
+          options.signal?.throwIfAborted();
+          await page.setViewportSize({ width: job.narrow.width, height: job.height });
+          await page.evaluate(scrollThrough);
+          await page.evaluate(resetScroll);
+          await page.waitForTimeout(300);
+          narrow = { width: job.narrow.width, nodes: await page.evaluate(collect, { attribute: "data-design", ids: job.narrow.ids }), documentWidth: await page.evaluate(contentWidth) };
+        } catch (error) {
+          warnings.push("\u5C0F\u5C4F\u590D\u6D4B\u6CA1\u6709\u5B8C\u6210\uFF1A" + (error instanceof Error ? error.message : String(error)));
+        }
+      }
+      return { blocks, warnings, ...layout ? { page: layout } : {}, ...narrow ? { narrow } : {}, ...pageShot ? { pageShot } : {} };
+    } finally {
+      options.signal?.removeEventListener("abort", abort2);
+      await browser.close().catch(() => {
+      });
+    }
+  };
+}
+var init_measure = __esm({
+  "studios/design/src/measure.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+  }
+});
+
+// studios/design/src/layoutPlan.ts
+function edgeAnchor(box, frame) {
+  const tidy = (value) => Math.abs(value) < 0.5 ? 0 : value;
+  const left = box.x - frame.x, top = box.y - frame.y;
+  const right = frame.x + frame.width - box.x - box.width, bottom = frame.y + frame.height - box.y - box.height;
+  const byRight = frame.width > 0 && right < left - 1.5 && right <= frame.width * 0.15 && box.width <= frame.width * 0.6;
+  const byBottom = frame.height > 0 && bottom < top - 1.5 && bottom <= frame.height * 0.15 && box.height <= frame.height * 0.6;
+  return { left: tidy(left), top: tidy(top), right: tidy(right), bottom: tidy(bottom), byRight, byBottom };
+}
+function visibleBox(node) {
+  if (node.kind !== "group" || !node.children?.length || node.children.some((child) => child.mask !== void 0)) return node.box;
+  const bottom = Math.max(bottomOf(node), ...node.children.map((child) => {
+    const box = visibleBox(child);
+    return box.y + box.height;
+  }));
+  return bottom > bottomOf(node) ? { ...node.box, height: round1(bottom - node.box.y) } : node.box;
+}
+function distorted(node) {
+  if (node.kind === "group" || node.flex || !node.children?.length) return false;
+  return node.children.filter(textual).some((child) => rightOf(child) > rightOf(node) + node.box.width * 0.25 || bottomOf(child) > bottomOf(node) + node.box.height * 0.25);
+}
+function inferLayout(node) {
+  if (!containers.has(node.kind) || node.flex || !node.children || node.children.length < 2 || distorted(node)) return void 0;
+  const content = node.children.filter(textual).map((child) => {
+    const box = visibleBox(child);
+    return box === child.box ? child : { ...child, box };
+  }), layers = node.children.filter((child) => !textual(child));
+  if (!content.length) return void 0;
+  const sorted = [...content].sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+  const bands = [];
+  let bandTop = 0, bandBottom = -Infinity;
+  for (const item of sorted) {
+    const slack = Math.max(TOLERANCE, Math.min(item.box.height, bandBottom - bandTop) * 0.1);
+    if (bands.length && item.box.y < bandBottom - slack) {
+      bands[bands.length - 1].push(item);
+      bandBottom = Math.max(bandBottom, bottomOf(item));
+    } else {
+      bands.push([item]);
+      bandTop = item.box.y;
+      bandBottom = bottomOf(item);
+    }
+  }
+  const pinned = [];
+  for (const [order, band] of bands.entries()) {
+    if (band.length < 2 || rowOf(band, node)) continue;
+    const left = Math.min(...band.map((item) => item.box.x)), right = Math.max(...band.map(rightOf)), bandTop2 = Math.min(...band.map((item) => item.box.y)), bottom = Math.max(...band.map(bottomOf));
+    const main = band.find((item) => item.box.width * item.box.height >= (right - left) * (bottom - bandTop2) * 0.6);
+    if (!main) continue;
+    pinned.push(...band.filter((item) => item !== main));
+    bands[order] = [main];
+  }
+  {
+    const edge = Math.min(node.box.width * 0.02, 12);
+    const side = (item) => item.kind === "text" || item.box.width > node.box.width * 0.2 || item.box.height > node.box.width * 0.4 ? void 0 : rightOf(node) - rightOf(item) <= edge ? "right" : item.box.x - node.box.x <= edge ? "left" : void 0;
+    const hugging = bands.map((band) => band.length === 1 ? side(band[0]) : void 0);
+    const solid = bands.filter((_band, order) => !hugging[order]).length;
+    const shares = (order, edgeSide) => [order - 1, order + 1].some((other) => {
+      for (let at = other; at >= 0 && at < bands.length; at += other < order ? -1 : 1) {
+        if (hugging[at]) continue;
+        const left = Math.min(...bands[at].map((item) => item.box.x)), right = Math.max(...bands[at].map(rightOf));
+        if (right - left >= node.box.width * 0.96) return false;
+        return edgeSide === "left" ? left - node.box.x <= edge : rightOf(node) - right <= edge;
+      }
+      return false;
+    });
+    if (solid >= 1 && node.box.width >= 600) for (let order = bands.length - 1; order >= 0; order--) {
+      const edgeSide = hugging[order];
+      if (!edgeSide || shares(order, edgeSide)) continue;
+      pinned.push(bands[order][0]);
+      bands.splice(order, 1);
+      hugging.splice(order, 1);
+    }
+  }
+  const backdrops = layers.filter((layer) => layer.kind === "image" && layer.box.width >= node.box.width * 0.9);
+  const backdropBottom = backdrops.length ? Math.max(...backdrops.map(bottomOf)) : -Infinity;
+  let staged = 0;
+  while (staged < bands.length && Math.max(...bands[staged].map(bottomOf)) <= backdropBottom + TOLERANCE) staged += 1;
+  if (staged) {
+    const covered = bands.slice(0, staged).reduce((sum, band) => sum + Math.max(...band.map(bottomOf)) - Math.min(...band.map((item) => item.box.y)), 0);
+    if (covered >= (Math.min(backdropBottom, Math.max(bottomOf(node), ...content.map(bottomOf))) - node.box.y) * 0.5) staged = 0;
+  }
+  const stageItems = bands.slice(0, staged).flat(), flowing = bands.slice(staged);
+  const pinnedIds = pinned.map((item) => item.id), extras = { ...pinnedIds.length ? { pinned: pinnedIds } : {} };
+  const fills = (layer, x, y, width, height) => Math.abs(layer.box.x - x) <= width * 0.04 && layer.box.width >= width * 0.92 && layer.box.width <= width * 1.08 && layer.box.y <= y + height * 0.04 && bottomOf(layer) >= y + height * 0.92;
+  const ownBox = visibleBox(node);
+  const spans = (layer, x, y, width, height) => layer.box.x >= x - width * 0.04 && rightOf(layer) <= x + width * 1.04 && layer.box.y >= y - height * 0.04 && bottomOf(layer) <= y + height * 1.04 && layer.box.width >= width * 0.8 && layer.box.height >= height * 0.6;
+  const backgroundIds = layers.filter((layer) => fills(layer, ownBox.x, ownBox.y, ownBox.width, ownBox.height) || spans(layer, ownBox.x, ownBox.y, ownBox.width, ownBox.height)).map((layer) => layer.id);
+  let layerIds = layers.map((layer) => layer.id).filter((id) => !backgroundIds.includes(id));
+  const dressed = (mode) => ({ mode, ...backgroundIds.length ? { backgrounds: backgroundIds } : {}, ...layerIds.length ? { layers: layerIds } : {} });
+  const hint = { mode: "overlay" };
+  if (!flowing.length) {
+    if (bands.length !== 1 || bands[0].length < 2 || !rowOf(bands[0], node)) return dressed("overlay");
+  }
+  const top = node.box.y, flowTop = staged && flowing.length ? flowing[0][0].box.y : top;
+  if (staged && flowing.length) {
+    const height = round1(flowTop - top), inStage = layers.filter((layer) => !backgroundIds.includes(layer.id) && layer.box.y + layer.box.height / 2 < flowTop);
+    const stageBackgrounds = inStage.filter((layer) => fills(layer, node.box.x, top, node.box.width, height)).map((layer) => layer.id), stageLayers = inStage.map((layer) => layer.id).filter((id) => !stageBackgrounds.includes(id));
+    const stageBands = bands.slice(0, staged), floats = [];
+    const hugging = (item) => item.box.width <= node.box.width * 0.2 && (rightOf(item) >= rightOf(node) - node.box.width * 0.02 || item.box.x <= node.box.x + node.box.width * 0.02);
+    const kept = stageBands.map((band) => band.filter((item) => {
+      const mates = band.filter((other) => other !== item);
+      const floating = hugging(item) && (!mates.length || item.box.height >= Math.max(...mates.map((other) => other.box.height)) * 1.5);
+      if (floating) floats.push(item);
+      return !floating;
+    })).filter((band) => band.length);
+    const arranged = arrange(kept, node, top);
+    const largest = arranged.gap.length ? arranged.gap.indexOf(Math.max(...arranged.gap)) : -1;
+    hint.stage = {
+      height,
+      items: floats.map((item) => item.id),
+      ...arranged.flow.length ? { flow: arranged.flow, gap: arranged.gap, ...arranged.align ? { align: arranged.align } : arranged.left !== void 0 ? { left: arranged.left } : {}, bottom: round1(Math.max(0, flowTop - arranged.end)), ...largest >= 0 && arranged.gap[largest] >= height * 0.3 ? { push: largest } : {} } : {},
+      ...stageBackgrounds.length ? { backgrounds: stageBackgrounds } : {},
+      ...stageLayers.length ? { layers: stageLayers } : {}
+    };
+    layerIds = layerIds.filter((id) => !inStage.some((layer) => layer.id === id));
+  }
+  const rows2 = (flowing.length ? flowing : bands).map((band) => band.length === 1 ? band[0] : rowOf(band, node) ?? pileOf(band));
+  if (!hint.stage && rows2.every((item) => "overlay" in item)) return dressed("overlay");
+  const used = flowing.length ? flowing : bands;
+  const gaps = [];
+  let previousBottom = staged && flowing.length ? flowTop : top;
+  for (const band of used) {
+    gaps.push(round1(Math.min(...band.map((item) => item.box.y)) - previousBottom));
+    previousBottom = Math.max(...band.map(bottomOf));
+  }
+  hint.flow = rows2.map((item) => "id" in item ? item.id : item);
+  hint.gap = gaps;
+  const singles = rows2.filter((item) => "id" in item);
+  const centre = node.box.x + node.box.width / 2;
+  if (singles.length && singles.every((item) => Math.abs(item.box.x + item.box.width / 2 - centre) <= TOLERANCE)) hint.align = "center";
+  else if (singles.length) hint.left = uniform(singles.map((item) => round1(item.box.x - node.box.x)));
+  const masked = node.children.some((child) => child.mask !== void 0);
+  const extentBottom = Math.max(bottomOf(node), ...(node.kind === "group" && !masked ? node.children : []).map((child) => {
+    const box = visibleBox(child);
+    return box.y + box.height;
+  }));
+  hint.bottom = round1(Math.max(0, extentBottom - previousBottom));
+  if (backgroundIds.length) hint.backgrounds = backgroundIds;
+  if (layerIds.length) hint.layers = layerIds;
+  Object.assign(hint, extras);
+  const grid = gridOf(used);
+  if (grid) {
+    hint.mode = "grid";
+    hint.columns = grid.columns;
+    hint.columnGap = grid.columnGap;
+    hint.rowGap = grid.rowGap;
+    hint.flow = used.flat().map((item) => item.id);
+    hint.gap = [gaps[0]];
+    hint.left = round1(used[0][0].box.x - node.box.x);
+  } else hint.mode = rows2.length === 1 && "row" in rows2[0] ? "row" : "stack";
+  return hint;
+}
+function arrange(bands, container, start2) {
+  const rows2 = bands.map((band) => band.length === 1 ? band[0] : rowOf(band, container) ?? pileOf(band));
+  const gap = [];
+  let end = start2;
+  for (const band of bands) {
+    gap.push(round1(Math.min(...band.map((item) => item.box.y)) - end));
+    end = Math.max(...band.map(bottomOf));
+  }
+  const singles = rows2.filter((item) => "id" in item), centre = container.box.x + container.box.width / 2;
+  const centred = singles.length > 0 && singles.every((item) => Math.abs(item.box.x + item.box.width / 2 - centre) <= TOLERANCE);
+  return { flow: rows2.map((item) => "id" in item ? item.id : item), gap, ...centred ? { align: "center" } : singles.length ? { left: uniform(singles.map((item) => round1(item.box.x - container.box.x))) } : {}, end };
+}
+function gridOfFlex(node) {
+  const direction = (target) => target.flex ? target.flex.flexDirection === "column" ? "column" : "row" : void 0;
+  const rows2 = [...node.children ?? []].sort((a, b) => a.box.y - b.box.y);
+  if (direction(node) !== "column" || rows2.length < 2 || rows2.some((row) => direction(row) !== "row" || (row.children?.length ?? 0) < 2 || row.children.length !== rows2[0].children.length)) return void 0;
+  const cells = rows2.map((row) => [...row.children].sort((a, b) => a.box.x - b.box.x)), first = cells[0];
+  for (const row of cells) for (const [column, cell3] of row.entries()) if (Math.abs(cell3.box.x - first[column].box.x) > TOLERANCE || Math.abs(cell3.box.width - first[column].box.width) > TOLERANCE) return void 0;
+  return { columns: first.length, columnGap: round1(first[1].box.x - rightOf(first[0])), rowGap: round1(rows2[1].box.y - bottomOf(rows2[0])), items: cells.flat().map((cell3) => cell3.id) };
+}
+function rowOf(band, container) {
+  const ordered = [...band].sort((a, b) => a.box.x - b.box.x);
+  const gaps = [];
+  for (let index = 1; index < ordered.length; index++) {
+    const gap = ordered[index].box.x - rightOf(ordered[index - 1]);
+    if (gap < -TOLERANCE) return void 0;
+    gaps.push(round1(gap));
+  }
+  return { row: ordered.map((item) => item.id), gap: uniform(gaps), left: round1(ordered[0].box.x - container.box.x) };
+}
+function pileOf(band) {
+  return { overlay: band.map((item) => item.id), height: round1(Math.max(...band.map(bottomOf)) - Math.min(...band.map((item) => item.box.y))) };
+}
+function gridOf(bands) {
+  if (bands.length < 2 || bands[0].length < 2 || bands.some((band) => band.length !== bands[0].length)) return void 0;
+  const ordered = bands.map((band) => [...band].sort((a, b) => a.box.x - b.box.x));
+  const first = ordered[0];
+  for (const row of ordered) for (let column = 0; column < row.length; column++) if (Math.abs(row[column].box.x - first[column].box.x) > TOLERANCE) return void 0;
+  const columnGap = first[1].box.x - rightOf(first[0]);
+  if (columnGap < -TOLERANCE) return void 0;
+  const rowGap = Math.min(...ordered[1].map((item) => item.box.y)) - Math.max(...first.map(bottomOf));
+  return { columns: first.length, columnGap: round1(columnGap), rowGap: round1(rowGap) };
+}
+function floatingInFlex(children, boxOf, container) {
+  const floating = /* @__PURE__ */ new Set(), kept = [];
+  if (children.length < 2) return floating;
+  const backdrop = (box) => !!container && box.x <= container.x + 2 && box.y <= container.y + 2 && box.x + box.width >= container.x + container.width - 2 && box.y + box.height >= container.y + container.height - 2 && (box.x < container.x - 2 || box.y < container.y - 2);
+  for (const child of [...children].sort((a, b) => {
+    const p = boxOf(a), q = boxOf(b);
+    return (q ? q.width * q.height : 0) - (p ? p.width * p.height : 0);
+  })) {
+    const box = boxOf(child);
+    if (!box || box.width <= 0 || box.height <= 0) continue;
+    if (backdrop(box)) {
+      floating.add(child);
+      continue;
+    }
+    const covered = kept.some((other) => Math.max(0, Math.min(box.x + box.width, other.x + other.width) - Math.max(box.x, other.x)) * Math.max(0, Math.min(box.y + box.height, other.y + other.height) - Math.max(box.y, other.y)) >= box.width * box.height * 0.3);
+    const touches = kept.some((other) => Math.min(box.x + box.width, other.x + other.width) - Math.max(box.x, other.x) > 0 && Math.min(box.y + box.height, other.y + other.height) - Math.max(box.y, other.y) > 0);
+    const astride = !!container && touches && (box.x < container.x - 2 && box.width < container.width || box.y < container.y - 2 && box.height < container.height);
+    if (covered || astride) floating.add(child);
+    else kept.push(box);
+  }
+  return floating;
+}
+function flowGroups(root) {
+  const groups = [];
+  const visit = (node) => {
+    const name3 = node.alias ?? node.name ?? node.id;
+    if (node.flex && node.children?.length) {
+      const floating = floatingInFlex(node.children, (child) => child.box && child.box.length >= 4 ? { x: child.box[0], y: child.box[1], width: child.box[2], height: child.box[3] } : void 0, node.box && node.box.length >= 4 ? { x: 0, y: 0, width: node.box[2], height: node.box[3] } : void 0);
+      const ids = node.children.filter((child) => !floating.has(child)).map((child) => child.id);
+      if (ids.length) groups.push({ parent: node.id, name: name3, ids, certain: true });
+    } else if (node.layout && node.layout.mode !== "overlay") {
+      const ids = [...node.layout.stage?.flow ?? [], ...node.layout.flow ?? []].flatMap((item) => typeof item === "string" ? [item] : "row" in item ? item.row : []);
+      if (ids.length >= 2) groups.push({ parent: node.id, name: name3, ids, certain: false });
+    }
+    for (const child of node.children ?? []) visit(child);
+  };
+  visit(root);
+  return groups;
+}
+function layoutCensus(root) {
+  const census = { flex: 0, stack: 0, row: 0, grid: 0, overlay: 0 };
+  const visit = (node) => {
+    if (node.flex) census.flex += 1;
+    else {
+      const hint = inferLayout(node);
+      if (hint) census[hint.mode] += 1;
+    }
+    for (const child of node.children ?? []) visit(child);
+  };
+  visit(root);
+  return census;
+}
+var TOLERANCE, containers, round1, textual, bottomOf, rightOf, uniform;
+var init_layoutPlan = __esm({
+  "studios/design/src/layoutPlan.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    TOLERANCE = 1.5;
+    containers = /* @__PURE__ */ new Set(["frame", "group", "instance", "component"]);
+    round1 = (value) => Math.round(value * 10) / 10;
+    textual = (node) => node.kind === "text" || (node.children ?? []).some(textual);
+    bottomOf = (node) => node.box.y + node.box.height;
+    rightOf = (node) => node.box.x + node.box.width;
+    uniform = (values) => values.length > 0 && values.every((value) => Math.abs(value - values[0]) <= TOLERANCE) ? values[0] : values;
+  }
+});
+
+// studios/design/src/spec.ts
+function lengthValue(value, basis) {
+  if (!value) return void 0;
+  const text3 = value.trim();
+  const inner = /^calc\((.*)\)$/.exec(text3)?.[1] ?? text3;
+  let total = 0;
+  for (const term of inner.replace(/\s*([+-])\s+/g, " $1").trim().split(/\s+/)) {
+    const match = /^([+-]?)([+-]?[\d.]+)(px|%)?$/.exec(term);
+    if (!match) return void 0;
+    let amount = Number(match[2]);
+    if (!Number.isFinite(amount)) return void 0;
+    if (match[3] === "%") {
+      if (basis === void 0) return void 0;
+      amount = amount * basis / 100;
+    }
+    total += match[1] === "-" ? -amount : amount;
+  }
+  return total;
+}
+function styleProperty(style, name3) {
+  const match = new RegExp("(?:^|;)\\s*" + name3 + "\\s*:\\s*([^;]*)").exec(style);
+  const value = match?.[1]?.trim();
+  return value ? value : void 0;
+}
+function normalizeColor(value) {
+  if (!value) return void 0;
+  const input = value.trim().toLowerCase();
+  if (namedColors[input]) return namedColors[input];
+  const hex = /^#([0-9a-f]{3,8})$/.exec(input)?.[1];
+  if (hex) {
+    if (hex.length === 3 || hex.length === 4) return normalizeColor("#" + [...hex].map((char) => char + char).join(""));
+    if (hex.length === 6) return "#" + hex;
+    if (hex.length === 8) return hex.endsWith("ff") ? "#" + hex.slice(0, 6) : "#" + hex;
+    return void 0;
+  }
+  const fn = /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*(?:[,/]\s*([\d.]+%?))?\s*\)$/.exec(input);
+  if (!fn) return void 0;
+  const channel = (text3) => Math.max(0, Math.min(255, Math.round(Number(text3)))).toString(16).padStart(2, "0");
+  const alpha = fn[4] === void 0 ? 1 : fn[4].endsWith("%") ? Number(fn[4].slice(0, -1)) / 100 : Number(fn[4]);
+  const rgb = "#" + channel(fn[1]) + channel(fn[2]) + channel(fn[3]);
+  const aa = Math.max(0, Math.min(255, Math.round(alpha * 255)));
+  return aa === 255 ? rgb : rgb + aa.toString(16).padStart(2, "0");
+}
+function pxValue(value) {
+  if (!value) return void 0;
+  const match = /^(-?[\d.]+)(?:px)?$/.exec(value.trim());
+  return match ? Number(match[1]) : void 0;
+}
+function parseRadius(value) {
+  if (!value) return void 0;
+  const parts2 = value.trim().split("/")[0].split(/\s+/).map(pxValue);
+  if (parts2.length === 0 || parts2.length > 4 || parts2.some((part) => part === void 0)) return void 0;
+  const [a, b = a, c = a, d = b] = parts2;
+  return [a, b, c, d];
+}
+function parseWeight(value) {
+  if (!value) return void 0;
+  const text3 = value.trim().toLowerCase();
+  if (text3 === "normal") return 400;
+  if (text3 === "bold") return 700;
+  const number3 = Number(text3);
+  return Number.isFinite(number3) ? number3 : void 0;
+}
+function paddingOf(style) {
+  const shorthand = styleProperty(style, "padding")?.split(/\s+/).map(pxValue);
+  const [a = 0, b = a, c = a, d = b] = shorthand && shorthand.every((value) => value !== void 0) ? shorthand : [];
+  const side = (name3, fallback) => pxValue(styleProperty(style, "padding-" + name3)) ?? fallback;
+  const padding = [side("top", a), side("right", b), side("bottom", c), side("left", d)];
+  return padding.some((value) => value !== 0) ? padding : void 0;
+}
+function splitTopLevel(value) {
+  const parts2 = [];
+  let depth2 = 0, start2 = 0;
+  for (let i2 = 0; i2 < value.length; i2 += 1) {
+    const char = value[i2];
+    if (char === "(") depth2 += 1;
+    else if (char === ")") depth2 = Math.max(0, depth2 - 1);
+    else if (char === "," && depth2 === 0) {
+      parts2.push(value.slice(start2, i2).trim());
+      start2 = i2 + 1;
+    }
+  }
+  parts2.push(value.slice(start2).trim());
+  return parts2.filter(Boolean);
+}
+function parseShadows(value) {
+  if (!value || /^\s*none\s*$/i.test(value)) return void 0;
+  const layers = [];
+  for (const layer of splitTopLevel(value)) {
+    const color = normalizeColor(colorToken.exec(layer)?.[0]);
+    const rest = layer.replace(colorToken, " ");
+    const lengths = [...rest.matchAll(/(-?[\d.]+)(?:px)?(?=\s|$)/g)].map((match) => Math.round(Number(match[1]) * 10) / 10);
+    if (lengths.length < 2 || lengths.some((number3) => !Number.isFinite(number3))) return void 0;
+    const [x, y, blur = 0, spread = 0] = lengths;
+    if (color?.length === 9 && color.endsWith("00") || x === 0 && y === 0 && blur === 0 && spread === 0) continue;
+    layers.push((/\binset\b/i.test(rest) ? "inset " : "") + [x, y, blur, spread].join(" ") + (color ? " " + color : ""));
+  }
+  return layers.length ? layers : void 0;
+}
+function parseGradient(value) {
+  if (!value) return void 0;
+  const match = /(?:repeating-)?(linear|radial)-gradient\(/i.exec(value);
+  if (!match) return void 0;
+  let depth2 = 1, end = match.index + match[0].length;
+  while (end < value.length && depth2 > 0) {
+    if (value[end] === "(") depth2 += 1;
+    else if (value[end] === ")") depth2 -= 1;
+    end += 1;
+  }
+  const parts2 = splitTopLevel(value.slice(match.index + match[0].length, end - 1));
+  const stops = [];
+  let direction;
+  for (const [index, part] of parts2.entries()) {
+    const color = normalizeColor(colorToken.exec(part)?.[0]);
+    if (color) stops.push(color);
+    else if (index === 0) direction = part.replace(/\s+in\s+[\w-]+(?:\s+[\w-]+\s+hue)?/i, "").trim() || void 0;
+  }
+  if (stops.length < 2) return void 0;
+  return { kind: match[1].toLowerCase(), ...direction ? { direction } : {}, stops };
+}
+function nodeSpec(node, isRoot = false, parent) {
+  if (!node.id) return void 0;
+  const style = node.style ?? "";
+  const spec = { id: node.id, name: node.name, tag: node.tag };
+  if (node.text) spec.text = node.text.slice(0, 120);
+  spec.width = node.width ?? pxValue(styleProperty(style, "width"));
+  spec.height = node.height ?? pxValue(styleProperty(style, "height"));
+  spec.left = node.left ?? pxValue(styleProperty(style, "left"));
+  spec.top = node.top ?? pxValue(styleProperty(style, "top"));
+  spec.fontSize = pxValue(styleProperty(style, "font-size"));
+  const fontSize = spec.fontSize;
+  const lineHeight = styleProperty(style, "line-height");
+  spec.lineHeight = pxValue(lineHeight) ?? (lineHeight && fontSize && /^[\d.]+$/.test(lineHeight) ? Number(lineHeight) * fontSize : void 0);
+  spec.fontWeight = parseWeight(styleProperty(style, "font-weight"));
+  spec.fontFamily = styleProperty(style, "font-family")?.replace(/["']/g, "");
+  spec.color = normalizeColor(styleProperty(style, "color"));
+  spec.background = normalizeColor(styleProperty(style, "background-color") ?? styleProperty(style, "background"));
+  spec.radius = parseRadius(styleProperty(style, "border-radius"));
+  const shorthand = styleProperty(style, "border");
+  const borderStyle = styleProperty(style, "border-style") ?? /\b(solid|dashed|dotted|double|none)\b/.exec(shorthand ?? "")?.[1];
+  if (borderStyle && borderStyle !== "none") {
+    const width = pxValue(styleProperty(style, "border-width")) ?? pxValue(/(-?[\d.]+)px/.exec(shorthand ?? "")?.[0]);
+    const color = normalizeColor(styleProperty(style, "border-color")) ?? normalizeColor(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/i.exec(shorthand ?? "")?.[0]);
+    if (width !== void 0) spec.border = color ? { width, color } : { width };
+  }
+  const flex = /^(?:inline-)?flex$/.test(styleProperty(style, "display") ?? "");
+  const flexValue = styleProperty(style, "flex");
+  const fills = (axis) => axis === "width" ? styleProperty(style, "align-self") === "stretch" || /^1(?:\s|$)/.test(flexValue ?? "") : /^1(?:\s|$)/.test(flexValue ?? "");
+  const sizing = (axis) => pxValue(styleProperty(style, axis)) !== void 0 ? "fixed" : fills(axis) ? "fill" : flex || spec.text ? "hug" : void 0;
+  if (flex || spec.text) {
+    const width = sizing("width"), height = sizing("height");
+    if (width || height) spec.sizing = { ...width ? { width } : {}, ...height ? { height } : {} };
+  }
+  if (flex) spec.padding = paddingOf(style);
+  if (!spec.padding) delete spec.padding;
+  if (flex) {
+    const gap = pxValue(styleProperty(style, "gap")?.split(/\s+/)[0]) ?? pxValue(styleProperty(style, "column-gap")) ?? pxValue(styleProperty(style, "row-gap"));
+    if (gap) spec.gap = gap;
+  }
+  if (node.tag === "img" && node.src && rasterFile.test(node.src)) spec.bitmap = "img";
+  else if (/url\(/.test(styleProperty(style, "background") ?? styleProperty(style, "background-image") ?? "") && rasterFile.test(style)) spec.bitmap = "background";
+  const opacity = Number(styleProperty(style, "opacity"));
+  if (styleProperty(style, "opacity") !== void 0 && Number.isFinite(opacity) && opacity < 1) spec.opacity = Math.round(opacity * 100) / 100;
+  spec.shadow = parseShadows(styleProperty(style, "box-shadow"));
+  spec.gradient = parseGradient(styleProperty(style, "background") ?? styleProperty(style, "background-image"));
+  const clamp2 = Number(styleProperty(style, "-webkit-line-clamp"));
+  if (Number.isInteger(clamp2) && clamp2 > 0) spec.truncate = clamp2;
+  else if (styleProperty(style, "text-overflow") === "ellipsis" && styleProperty(style, "white-space") === "nowrap") spec.truncate = 1;
+  if (styleProperty(style, "position") === "absolute") {
+    spec.absolute = true;
+    const raw = { left: styleProperty(style, "left"), top: styleProperty(style, "top"), right: styleProperty(style, "right"), bottom: styleProperty(style, "bottom") };
+    const tenth = (value) => value === void 0 ? void 0 : Math.round(value * 10) / 10;
+    const fromFar = (far, basis, size) => {
+      const value = lengthValue(far, basis);
+      return value === void 0 || basis === void 0 || size === void 0 ? void 0 : basis - value - size;
+    };
+    if (spec.left === void 0) spec.left = tenth(lengthValue(raw.left, parent?.width) ?? fromFar(raw.right, parent?.width, spec.width));
+    if (spec.top === void 0) spec.top = tenth(lengthValue(raw.top, parent?.height) ?? fromFar(raw.bottom, parent?.height, spec.height));
+    const written = Object.entries(raw).filter(([, value]) => value !== void 0);
+    if (written.some(([side, value]) => side === "right" || side === "bottom" || !/^-?[\d.]+px$/.test(value))) spec.anchor = written.map(([side, value]) => side + ": " + value).join("; ");
+    const z = Number(styleProperty(style, "z-index"));
+    if (styleProperty(style, "z-index") !== void 0 && Number.isInteger(z)) spec.z = z;
+  }
+  const rotate = /rotate\((-?[\d.]+)deg\)/.exec(styleProperty(style, "transform") ?? "")?.[1];
+  if (rotate !== void 0 && Number(rotate) !== 0) spec.rotate = Number(rotate);
+  const positioned = spec.left !== void 0 || spec.top !== void 0 || spec.absolute;
+  const keep = isRoot || spec.text || spec.background || spec.border || spec.radius || node.tag === "img" || positioned || spec.padding || spec.gap || spec.bitmap || spec.opacity !== void 0 || spec.shadow || spec.gradient;
+  if (!keep) return void 0;
+  if (!spec.text) {
+    delete spec.fontSize;
+    delete spec.lineHeight;
+    delete spec.fontWeight;
+    delete spec.fontFamily;
+    delete spec.color;
+    delete spec.truncate;
+  }
+  if (spec.sizing?.width === "hug") delete spec.width;
+  if (spec.sizing?.height === "hug") delete spec.height;
+  for (const key of Object.keys(spec)) if (spec[key] === void 0) delete spec[key];
+  return spec;
+}
+function textual2(node) {
+  return !!node.text || node.children.some(textual2);
+}
+function blockSpec(tree) {
+  const result = [];
+  let root;
+  const visit = (node, parent, container) => {
+    if (result.length >= MAX_SPEC_NODES) return;
+    const isRoot = !root && !!node.id;
+    if (isRoot) root = node;
+    const spec = nodeSpec(node, isRoot, container);
+    if (spec) {
+      if (textual2(node)) spec.textual = true;
+      if (parent) spec.parent = parent;
+      result.push(spec);
+    }
+    for (const child of node.children) visit(child, node.id ?? parent, node);
+  };
+  visit(tree, void 0, void 0);
+  return result;
+}
+var MAX_SPEC_NODES, namedColors, rasterFile, colorToken;
+var init_spec = __esm({
+  "studios/design/src/spec.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    MAX_SPEC_NODES = 400;
+    namedColors = { white: "#ffffff", black: "#000000", transparent: "#00000000", red: "#ff0000" };
+    rasterFile = /\.(?:png|jpe?g|webp|gif|avif)(?:[?#)"']|$)/i;
+    colorToken = /#[0-9a-f]{3,8}\b|rgba?\([^()]*\)/i;
+  }
+});
+
+// studios/design/src/geometry.ts
+function rotationOf(style) {
+  const degrees = /rotate\((-?[\d.]+)deg\)/.exec(styleProperty(style, "transform") ?? "")?.[1];
+  return degrees !== void 0 && Number(degrees) % 360 !== 0 ? Number(degrees) : void 0;
+}
+function rotatedBox(origin, width, height, degrees, aroundCorner) {
+  const angle = degrees * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
+  const pivot = aroundCorner ? { x: 0, y: 0 } : { x: width / 2, y: height / 2 };
+  const corners = [[0, 0], [width, 0], [0, height], [width, height]].map(([x, y]) => {
+    const dx = x - pivot.x, dy = y - pivot.y;
+    return { x: pivot.x + dx * cos - dy * sin, y: pivot.y + dx * sin + dy * cos };
+  });
+  const xs = corners.map((point) => point.x), ys = corners.map((point) => point.y);
+  const left = Math.min(...xs), top = Math.min(...ys);
+  return { x: round2(origin.x + left), y: round2(origin.y + top), width: round2(Math.max(...xs) - left), height: round2(Math.max(...ys) - top) };
+}
+function intersect(a, b) {
+  const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
+  const width = Math.min(a.x + a.width, b.x + b.width) - x, height = Math.min(a.y + a.height, b.y + b.height) - y;
+  return width > 0 && height > 0 ? { x: round2(x), y: round2(y), width: round2(width), height: round2(height) } : void 0;
+}
+function placeTree(root) {
+  const result = /* @__PURE__ */ new Map();
+  const visit = (node, parent) => {
+    const style = node.style ?? "";
+    const absolute = styleProperty(style, "position") === "absolute";
+    const raw = { left: styleProperty(style, "left"), top: styleProperty(style, "top"), right: styleProperty(style, "right"), bottom: styleProperty(style, "bottom") };
+    const fromFar = (far, basis, size) => {
+      const value = lengthValue(far, basis);
+      return value === void 0 || basis === void 0 || size === void 0 ? void 0 : basis - value - size;
+    };
+    const placed = { node, parent, absolute, positioned: Object.values(raw).some((value) => value !== void 0) };
+    if (!parent) placed.origin = { x: 0, y: 0 };
+    else if (absolute && parent.origin) {
+      const left = lengthValue(raw.left, parent.node.width) ?? fromFar(raw.right, parent.node.width, node.width);
+      const top = lengthValue(raw.top, parent.node.height) ?? fromFar(raw.bottom, parent.node.height, node.height);
+      if (left !== void 0 && top !== void 0) placed.origin = { x: round2(parent.origin.x + left), y: round2(parent.origin.y + top) };
+    }
+    placed.rotate = rotationOf(style);
+    if (placed.origin && node.width !== void 0 && node.height !== void 0) {
+      const corner = /^(?:0(?:px|%)?|left)\s+(?:0(?:px|%)?|top)$/.test((styleProperty(style, "transform-origin") ?? "").trim());
+      placed.box = placed.rotate === void 0 ? { x: placed.origin.x, y: placed.origin.y, width: node.width, height: node.height } : rotatedBox(placed.origin, node.width, node.height, placed.rotate, corner);
+    }
+    if (node.id && !result.has(node.id)) result.set(node.id, placed);
+    for (const child of node.children) visit(child, placed);
+  };
+  const first = (node) => node.id ? node : node.children.map(first).find(Boolean);
+  const start2 = first(root);
+  if (start2) visit(start2, void 0);
+  return result;
+}
+function visibleRegions(placed) {
+  if (!placed.box) return [];
+  const regions = [];
+  let current = placed.box, basis;
+  for (let ancestor = placed.parent; ancestor && current; ancestor = ancestor.parent) {
+    if (!ancestor.box || !ancestor.node.id) continue;
+    basis ??= ancestor;
+    current = intersect(current, ancestor.box);
+    if (current) regions.push({ basis, clip: ancestor, box: current });
+  }
+  return regions;
+}
+var round2;
+var init_geometry = __esm({
+  "studios/design/src/geometry.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    init_spec();
+    round2 = (value) => Math.round(value * 100) / 100;
+  }
+});
+
+// studios/design/src/designDsl.ts
+function parseDsl(text3) {
+  let value;
+  try {
+    value = JSON.parse(text3);
+  } catch (error) {
+    return void 0;
+  }
+  const candidates = [value, value?.dsl, value?.data, value?.data?.dsl];
+  for (const candidate of candidates) {
+    const dsl = candidate;
+    if (dsl && Array.isArray(dsl.nodes) && dsl.nodes.length && typeof dsl.nodes[0]?.id === "string") return { styles: dsl.styles ?? {}, nodes: dsl.nodes };
+  }
+  return void 0;
+}
+function vectorClassifier(styles) {
+  const vectorNode = (node) => isVectorType(node.type) || Array.isArray(node.path) && node.path.length > 0 && node.type !== "TEXT";
+  const drawable = (node) => vectorNode(node) || node.type === "LAYER" && !paint(styles, node.fill).image && !node.children?.length || (node.type === "GROUP" || node.type === "FRAME") && !node.flexContainerInfo && !!node.children?.length && node.children.every(drawable);
+  const hasPath = (node) => vectorNode(node) || (node.children ?? []).some(hasPath);
+  const pureVector = (node) => vectorNode(node) || (node.type === "GROUP" || node.type === "FRAME") && drawable(node) && hasPath(node);
+  return { vectorNode, pureVector };
+}
+function paint(styles, key) {
+  const value = key ? styles[key]?.value : void 0;
+  const first = Array.isArray(value) ? value[0] : void 0;
+  if (typeof first === "string") return { css: first };
+  if (first && typeof first === "object" && typeof first.url === "string") return { image: first.url };
+  return {};
+}
+function designTree(raw) {
+  const nodes = /* @__PURE__ */ new Map();
+  let total = 0;
+  const { pureVector } = vectorClassifier(raw.styles);
+  const count = (node) => 1 + (node.children ?? []).reduce((sum, child) => sum + count(child), 0);
+  const build = (node, origin, parent, transformed, isRoot) => {
+    total += 1;
+    const layout = node.layoutStyle ?? {};
+    const width = layout.width ?? (layout.height != null ? 1 : 0), height = layout.height ?? (layout.width != null ? 1 : 0);
+    const x = isRoot ? 0 : origin.x + (layout.relativeX ?? 0), y = isRoot ? 0 : origin.y + (layout.relativeY ?? 0);
+    const rotate = layout.rotate ? (layout.rotate % 360 + 360) % 360 : 0;
+    const mirror = !!(layout.rotateX || layout.rotateY);
+    const angle = rotate * Math.PI / 180;
+    const boxWidth = Math.abs(width * Math.cos(angle)) + Math.abs(height * Math.sin(angle)), boxHeight = Math.abs(width * Math.sin(angle)) + Math.abs(height * Math.cos(angle));
+    const box = { x: round12(x + width / 2 - boxWidth / 2), y: round12(y + height / 2 - boxHeight / 2), width: round12(boxWidth), height: round12(boxHeight) };
+    const filled = paint(raw.styles, node.fill);
+    const kind = node.type === "TEXT" ? "text" : node.type === "INSTANCE" ? "instance" : node.type === "COMPONENT" ? "component" : pureVector(node) ? "vector" : filled.image ? "image" : node.type === "FRAME" ? "frame" : node.type === "GROUP" ? "group" : "shape";
+    const result = { id: node.id, name: node.name ?? node.type, kind, box, ...parent ? { parent: parent.id } : {} };
+    if (rotate) {
+      result.rotate = round12(rotate);
+      result.natural = { x: round12(x), y: round12(y), width: round12(width), height: round12(height) };
+    }
+    if (mirror) result.mirror = true;
+    if (transformed) result.approximate = true;
+    if (filled.css && kind !== "text") result.fill = filled.css;
+    if (filled.image) result.image = filled.image;
+    const scale = node._scale && node._scale > 0 ? node._scale : 1;
+    const scaled = (value) => Math.round(value * scale * 100) / 100;
+    const rawStroke = number(node.strokeWidth);
+    const strokeWidth = rawStroke === void 0 ? void 0 : scaled(rawStroke);
+    if (node.strokeColor && strokeWidth) {
+      const align = node.strokeAlign === "inside" || node.strokeAlign === "outside" ? node.strokeAlign : "center";
+      result.stroke = { width: strokeWidth, align, ...paint(raw.styles, node.strokeColor).css ? { color: paint(raw.styles, node.strokeColor).css } : {}, ...node.strokeType && node.strokeType !== "solid" ? { dashed: true } : {} };
+    }
+    if (node.borderRadius) result.radius = node.borderRadius;
+    if (node.opacity !== void 0 && node.opacity < 0.995) result.opacity = Math.round(node.opacity * 100) / 100;
+    if (node.blendMode) result.blend = node.blendMode;
+    if (node.mask) result.mask = node.mask;
+    if (/ELLIPSE/i.test(node.type)) result.ellipse = true;
+    if (kind === "vector" && !node.children?.length) {
+      const ink = paint(raw.styles, node.path?.[0]?.fill).css ?? filled.css ?? paint(raw.styles, node.strokeColor).css;
+      if (ink) result.ink = ink;
+    }
+    const effects = node.effect ? raw.styles[node.effect]?.value : void 0;
+    if (Array.isArray(effects) && effects.length) result.effects = effects.filter((item) => typeof item === "string");
+    if (node.componentId || node.componentInfo?.name) result.component = { ...node.componentId ? { id: node.componentId } : {}, ...node.componentInfo?.name ? { name: node.componentInfo.name } : {} };
+    if (node.flexContainerInfo) result.flex = node.flexContainerInfo;
+    if (node.flexGrow) result.grow = true;
+    if (node.type === "TEXT") {
+      let offset = 0;
+      result.runs = (node.text ?? []).map((run2) => {
+        const text3 = run2.text ?? "", font = run2.font ? raw.styles[run2.font]?.value : void 0;
+        const colored = (node.textColor ?? []).find((item) => offset >= (item.start ?? 0) && offset < (item.end ?? Infinity)) ?? node.textColor?.[0];
+        offset += text3.length;
+        const color = paint(raw.styles, colored?.color).css;
+        const statedLine = font?.lineHeight && font.lineHeight !== "auto" ? scale !== 1 && /^[\d.]+$/.test(String(font.lineHeight)) ? String(scaled(Number(font.lineHeight))) : String(font.lineHeight) : void 0;
+        const lineNumber = statedLine !== void 0 && /^-?[\d.]+(px)?$/.test(statedLine) ? parseFloat(statedLine) : void 0, fontSize = font?.size ? scaled(font.size) : 0;
+        const lineHeight = lineNumber !== void 0 && (lineNumber <= 0 || fontSize > 0 && lineNumber > fontSize * 3 && height < lineNumber * 0.9) ? void 0 : statedLine;
+        return { text: text3, ...font?.family ? { family: font.family } : {}, ...font?.size ? { size: scaled(font.size) } : {}, ...number(font?.weight) ? { weight: number(font?.weight) } : {}, ...lineHeight ? { lineHeight } : {}, ...font?.letterSpacing && font.letterSpacing !== "auto" ? { letterSpacing: String(font.letterSpacing) } : {}, ...color ? { color } : {} };
+      });
+      result.text = result.runs.map((run2) => run2.text).join("");
+      if (node.textAlign && node.textAlign !== "left") result.textAlign = node.textAlign;
+      if (node.textMode) result.textMode = node.textMode;
+    }
+    nodes.set(node.id, result);
+    if (kind === "vector") {
+      const inside3 = count(node) - 1;
+      if (inside3) result.collapsed = inside3;
+      const alias = (child) => {
+        total += 1;
+        if (!nodes.has(child.id)) nodes.set(child.id, result);
+        (child.children ?? []).forEach(alias);
+      };
+      (node.children ?? []).forEach(alias);
+    } else if (node.children?.length) {
+      result.children = node.children.map((child) => build(child, { x, y }, result, transformed || !!rotate || mirror, false));
+      if (node.flexContainerInfo && !rotate && !mirror) for (const [order, child] of node.children.entries()) {
+        if (child.layoutStyle?.relativeX != null && child.layoutStyle?.relativeY != null) continue;
+        const known = (index) => {
+          const other = node.children[index];
+          return other && other.layoutStyle?.relativeX != null && other.layoutStyle?.relativeY != null ? result.children[index] : void 0;
+        };
+        const before = known(order - 1), after = known(order + 1), target = result.children[order], column = node.flexContainerInfo.flexDirection === "column";
+        if (!before && !after) continue;
+        const start2 = (item) => column ? item.box.y : item.box.x, size = (item) => column ? item.box.height : item.box.width;
+        const middle = before && after ? (start2(before) + size(before) + start2(after)) / 2 : before ? start2(before) + size(before) + size(target) / 2 : start2(after) - size(target) / 2;
+        const mate = before ?? after, crossMiddle = column ? mate.box.x + mate.box.width / 2 : mate.box.y + mate.box.height / 2;
+        const moveX = round12(column ? crossMiddle - target.box.width / 2 - target.box.x : middle - target.box.width / 2 - target.box.x), moveY = round12(column ? middle - target.box.height / 2 - target.box.y : crossMiddle - target.box.height / 2 - target.box.y);
+        const move = (item) => {
+          item.box = { ...item.box, x: round12(item.box.x + moveX), y: round12(item.box.y + moveY) };
+          if (item.natural) item.natural = { ...item.natural, x: round12(item.natural.x + moveX), y: round12(item.natural.y + moveY) };
+          for (const inner of item.children ?? []) move(inner);
+        };
+        move(target);
+      }
+    }
+    return result;
+  };
+  const root = build(raw.nodes[0], { x: 0, y: 0 }, void 0, false, true);
+  return { root, nodes, total };
+}
+function treeBoxes(nodes) {
+  const boxes = /* @__PURE__ */ new Map();
+  for (const [id, node] of nodes) if (node.id === id && !node.approximate) boxes.set(id, node.box);
+  return boxes;
+}
+function maskOf(group) {
+  return group.children?.find((child) => child.mask);
+}
+function maskShape(mask) {
+  if (mask.kind === "image" || mask.rotate !== void 0 && Math.abs(mask.rotate % 90) > 0.5 && Math.abs(mask.rotate % 90) < 89.5) return "path";
+  if (mask.kind === "vector") return (mask.ellipse || /ellipse|圆/i.test(mask.name)) && Math.abs(mask.box.width - mask.box.height) < 1 ? "ellipse" : "path";
+  return "rect";
+}
+function mergeTreeIntoSpec(specs, nodes) {
+  let merged = 0;
+  for (const spec of specs) for (const item of spec ?? []) {
+    const node = nodes.get(item.id);
+    if (!node || node.id !== item.id) continue;
+    merged += 1;
+    if (!node.approximate) item.pageBox = [node.box.x, node.box.y, node.box.width, node.box.height];
+    if (node.stroke) {
+      const color = normalizeColor(node.stroke.color) ?? node.stroke.color;
+      if (node.kind === "text") item.textStroke = { width: node.stroke.width, align: node.stroke.align, ...color ? { color } : {} };
+      else item.stroke = { width: node.stroke.width, align: node.stroke.align, ...color ? { color } : {}, ...node.stroke.dashed ? { dashed: true } : {} };
+    }
+    if (node.mirror) item.mirror = true;
+    if (!item.flattened && (node.approximate || (node.rotate || node.mirror) && node.kind !== "vector")) item.turned = true;
+    if (node.blend) item.blend = node.blend;
+    const mask = maskOf(node);
+    if (mask) item.maskedBy = { id: mask.id, shape: maskShape(mask), box: [round12(mask.box.x - node.box.x), round12(mask.box.y - node.box.y), mask.box.width, mask.box.height], ...mask.radius ? { radius: mask.radius } : {}, ...mask.fill ? { fill: mask.fill } : {} };
+    if (node.component?.name) item.component = node.component.name;
+  }
+  return merged;
+}
+function compactTree(root, assets = /* @__PURE__ */ new Map(), aliases = /* @__PURE__ */ new Map()) {
+  const expanded = /* @__PURE__ */ new Map();
+  const texts2 = (node) => node.kind === "text" ? [node.text ?? ""] : (node.children ?? []).flatMap(texts2);
+  const visit = (node, parent) => {
+    const box = [round12(node.box.x - (parent?.box.x ?? 0)), round12(node.box.y - (parent?.box.y ?? 0)), node.box.width, node.box.height];
+    const out2 = { id: node.id, name: node.name, ...aliases.get(node.id) ? { alias: aliases.get(node.id) } : {}, kind: node.kind, box };
+    if (node.rotate) out2.rotate = node.rotate;
+    if (node.mirror) out2.mirror = true;
+    if (node.approximate) out2.approximate = true;
+    if (node.kind === "text") {
+      const runs = node.runs ?? [], style = (run2) => [run2.family, run2.size, run2.weight, run2.lineHeight, run2.letterSpacing, run2.color].join("|");
+      const uniform2 = runs.every((run2) => style(run2) === style(runs[0]));
+      out2.text = node.text;
+      if (runs.length) out2.font = uniform2 ? (({ text: _text, ...rest }) => rest)(runs[0]) : runs;
+    }
+    for (const key of ["fill", "image", "stroke", "radius", "opacity", "blend", "mask", "effects", "flex"]) if (node[key] !== void 0) out2[key] = node[key];
+    if (node.kind === "vector") {
+      if (assets.get(node.id)) out2.asset = assets.get(node.id);
+      if (node.collapsed) out2.collapsed = node.collapsed;
+      return out2;
+    }
+    if (node.kind === "instance" && node.component?.id) {
+      out2.component = node.component.name ?? node.component.id;
+      const first = expanded.get(node.component.id);
+      if (first && first !== node.id) {
+        out2.sameAs = first;
+        out2.texts = texts2(node).filter(Boolean);
+        return out2;
+      }
+      expanded.set(node.component.id, node.id);
+    }
+    const layout = inferLayout(node);
+    if (layout) out2.layout = layout;
+    if (node.children?.length) out2.children = node.children.map((child) => visit(child, node));
+    return out2;
+  };
+  return visit(root, void 0);
+}
+var round12, number, isVectorType;
+var init_designDsl = __esm({
+  "studios/design/src/designDsl.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    init_layoutPlan();
+    init_spec();
+    round12 = (value) => Math.round(value * 10) / 10;
+    number = (value) => {
+      const parsed = typeof value === "number" ? value : parseFloat(String(value ?? ""));
+      return Number.isFinite(parsed) ? parsed : void 0;
+    };
+    isVectorType = (type) => type === "PATH" || type.startsWith("SVG");
+  }
+});
+
+// studios/design/src/anomalies.ts
+function textWidth(text3, fontSize) {
+  let width = 0;
+  for (const char of text3) width += /[⺀-鿿가-힯豈-﫿＀-￯　-〿]/.test(char) ? fontSize : fontSize * 0.55;
+  return width;
+}
+function walk(node, visit, parent, ancestors = []) {
+  visit(node, parent, ancestors);
+  for (const child of node.children) walk(child, visit, node, [...ancestors, node]);
+}
+function texts(node) {
+  const result = [];
+  walk(node, (current) => {
+    if (!current.text) return;
+    const style = current.style ?? "";
+    result.push({ node: current, text: current.text, family: styleProperty(style, "font-family")?.replace(/["']/g, "").split(",")[0]?.trim(), size: pxValue(styleProperty(style, "font-size")) });
+  });
+  return result;
+}
+function detectAnomalies(input) {
+  const anomalies = [];
+  const owner = /* @__PURE__ */ new Map();
+  for (const block of input.blocks) if (block.tree) walk(block.tree, (node) => {
+    if (node.id && !owner.has(node.id)) owner.set(node.id, block.nodeId);
+  });
+  const blockOf = (id) => owner.get(id) ?? owner.get(id.split("/")[0]);
+  const placedRoot = placeTree(input.root);
+  const rootId = [...placedRoot.keys()][0];
+  const placement = (placed, box) => {
+    let basis = placed.parent;
+    while (basis && !(basis.node.id && basis.origin)) basis = basis.parent;
+    if (!basis?.origin || !basis.node.id) return void 0;
+    const base = input.geometry?.get(basis.node.id) ?? { x: basis.origin.x, y: basis.origin.y };
+    return { basis: basis.node.id, left: round13(box.x - base.x), top: round13(box.y - base.y), width: round13(box.width), height: round13(box.height), source: "magic" };
+  };
+  if (!input.synthetic) walk(input.root, (node) => {
+    const children = node.children.filter((child) => child.id);
+    if (children.length < 2 || isFlow(node)) return;
+    const positioned = children.filter(isAbsolute3);
+    if (positioned.length < Math.max(1, children.length * 0.6)) return;
+    for (const child of children) {
+      if (isAbsolute3(child) || child.left !== void 0 || child.top !== void 0) continue;
+      const box = input.geometry?.get(child.id), placed = placedRoot.get(child.id);
+      const fixed = box && placed ? placement(placed, box) : void 0;
+      anomalies.push({
+        kind: "unpositioned",
+        nodeId: child.id,
+        name: child.name,
+        block: blockOf(child.id),
+        detail: "\u300C" + (child.name ?? child.tag) + "\u300D\u5728\u5BFC\u51FA\u7ED3\u6784\u91CC\u6CA1\u6709\u4EFB\u4F55\u4F4D\u7F6E\uFF08\u7236\u8282\u70B9\u300C" + (node.name ?? node.tag) + "\u300D\u7684\u5176\u5B83 " + positioned.length + " \u4E2A\u5B50\u8282\u70B9\u90FD\u662F\u7EDD\u5BF9\u5B9A\u4F4D\uFF09\u3002\u5B83\u5728\u7A3F\u9762\u4E0A\u662F\u663E\u793A\u7684\uFF0C\u4E0D\u662F\u5907\u7528\u4EF6\u6216\u9690\u85CF\u5C42" + (fixed ? "\uFF1B\u6B63\u786E\u4F4D\u7F6E\uFF1A\u76F8\u5BF9 " + fixed.basis + " left " + fixed.left + "\u3001top " + fixed.top + "\uFF0C" + fixed.width + "\xD7" + fixed.height : ""),
+        fix: fixed ? "\u6309\u7ED9\u51FA\u7684\u4F4D\u7F6E\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u4E0D\u5F97\u5220\u9664\u6216\u9690\u85CF" : "\u4E0D\u5F97\u5220\u9664\u3001\u9690\u85CF\u6216\u968F\u624B\u6446\u653E\uFF1A\u4F4D\u7F6E\u5728\u8FD9\u6761\u6570\u636E\u901A\u9053\u91CC\u62FF\u4E0D\u5230\uFF0C\u5728\u5B9E\u73B0\u6E05\u5355\u300C\u7D20\u6750\u5F85\u8865\u300D\u767B\u8BB0\uFF0C\u5E76\u8BF7\u7528\u6237\u5728 MasterGo \u91CC\u770B\u4E00\u773C\u5B83\u7684 X / Y\uFF08\u6216\u914D\u7F6E Magic \u4EE4\u724C\u540E\u91CD\u65B0\u8BFB\u53D6\uFF09",
+        ...fixed ? { placement: fixed } : {}
+      });
+    }
+  });
+  if (input.geometry && !input.synthetic) for (const [id, placed] of placedRoot) {
+    const box = input.geometry.get(id);
+    if (!box || !placed.origin || id === rootId || !placed.absolute) continue;
+    const actual = placed.box ?? { x: placed.origin.x, y: placed.origin.y, width: box.width, height: box.height };
+    const dx = actual.x - box.x, dy = actual.y - box.y;
+    if (Math.abs(dx) <= 2 && Math.abs(dy) <= 2) continue;
+    const parentId = placed.parent?.node.id, parentBox = parentId ? input.geometry.get(parentId) : void 0;
+    if (parentBox && placed.parent?.origin && (Math.abs(placed.parent.origin.x - parentBox.x) > 2 || Math.abs(placed.parent.origin.y - parentBox.y) > 2) && Math.abs(actual.x - placed.parent.origin.x - (box.x - parentBox.x)) <= 2 && Math.abs(actual.y - placed.parent.origin.y - (box.y - parentBox.y)) <= 2) continue;
+    const fixed = placement(placed, box);
+    if (!fixed) continue;
+    const mirrored = Math.abs(Math.abs(dx) - box.width) <= 2 && Math.abs(dy) <= 2 ? "\u6C34\u5E73\u7FFB\u8F6C" : Math.abs(Math.abs(dy) - box.height) <= 2 && Math.abs(dx) <= 2 ? "\u5782\u76F4\u7FFB\u8F6C" : "\u65CB\u8F6C\u6216\u7FFB\u8F6C";
+    anomalies.push({
+      kind: "misplaced",
+      nodeId: id,
+      name: placed.node.name,
+      block: blockOf(id),
+      detail: "\u300C" + (placed.node.name ?? placed.node.tag) + "\u300D\u5BFC\u51FA\u7684\u4F4D\u7F6E\u6BD4\u7A3F\u9762\u504F\u4E86 " + round13(dx) + " / " + round13(dy) + "px\uFF1A\u8282\u70B9\u5E26" + mirrored + "\uFF0C\u5BFC\u51FA\u5199\u7684\u662F\u53D8\u6362\u539F\u70B9\u800C\u4E0D\u662F\u5B83\u5B9E\u9645\u5360\u7684\u76D2\u5B50\uFF08\u5BFC\u51FA\u7684\u56FE\u5F62\u6587\u4EF6\u672C\u8EAB\u5DF2\u7ECF\u5305\u542B\u8FD9\u4E2A\u53D8\u6362\uFF09\u3002\u6B63\u786E\u4F4D\u7F6E\uFF1A\u76F8\u5BF9 " + fixed.basis + " left " + fixed.left + "\u3001top " + fixed.top + "\uFF0C" + fixed.width + "\xD7" + fixed.height,
+      fix: "\u6309\u7ED9\u51FA\u7684 left / top \u4E0E\u5BBD\u9AD8\u6446\u653E\u5BFC\u51FA\u7684\u539F\u56FE\uFF0C\u4E0D\u518D\u52A0 rotate \u6216\u955C\u50CF",
+      placement: fixed
+    });
+  }
+  const clippers = /* @__PURE__ */ new Set();
+  for (const block of input.blocks) for (const asset of block.assets) {
+    const region = asset.flattened;
+    if (!region || !asset.usedBy) continue;
+    if (region.clippedBy !== rootId) clippers.add(region.clippedBy);
+    anomalies.push({
+      kind: "flattened-bitmap",
+      nodeId: asset.usedBy,
+      block: block.nodeId,
+      detail: asset.path.split("/").pop() + " \u5DF2\u7ECF\u662F\u88C1\u5207" + (region.rotated ? "\u5E76\u65CB\u8F6C" : "") + "\u540E\u7684\u53EF\u89C1\u533A " + asset.width + "\xD7" + asset.height + "\uFF0C\u5BFC\u51FA\u6837\u5F0F\u5374\u4ECD\u5199\u539F\u59CB\u51E0\u4F55 " + asset.cssWidth + "\xD7" + asset.cssHeight + (region.rotated ? " \u52A0 rotate" : "") + (region.opacityBaked ? "\uFF0C\u4E0D\u900F\u660E\u5EA6\u4E5F\u5DF2\u753B\u8FDB\u6587\u4EF6" : ""),
+      fix: "\u76F8\u5BF9 " + region.basis + " \u6309 left " + region.left + "\u3001top " + region.top + "\u3001" + region.width + "\xD7" + region.height + " \u6446\u653E\uFF0C\u4E0D\u65CB\u8F6C\u3001\u4E0D\u7528 cover \u653E\u5927" + (region.opacityBaked ? "\u3001\u4E0D\u518D\u5199 opacity" : "") + "\uFF1B\u89C4\u683C\u8868\u5DF2\u6539\u6210\u8FD9\u7EC4\u503C"
+    });
+  }
+  const masks = /* @__PURE__ */ new Map();
+  const considerMask = (node, block) => {
+    if (!node.id || node.id === rootId || masks.has(node.id)) return;
+    if (/蒙版|mask/i.test(node.name ?? "") || clippers.has(node.id)) masks.set(node.id, { node, block });
+  };
+  if (!input.tree) {
+    walk(input.root, (node) => considerMask(node, node.id ? blockOf(node.id) : void 0));
+    for (const block of input.blocks) if (block.tree) walk(block.tree, (node) => considerMask(node, block.nodeId));
+  }
+  const treeTexts = (node) => node.kind === "text" ? [node.text ?? ""] : (node.children ?? []).flatMap(treeTexts);
+  for (const [id, group] of input.synthetic ? [] : input.tree ?? []) {
+    if (group.id !== id || id === rootId) continue;
+    const mask = maskOf(group);
+    if (!mask) continue;
+    const shape = maskShape(mask), inside3 = treeTexts(group).filter(Boolean);
+    const size = mask.box.width + "\xD7" + mask.box.height;
+    const css2 = shape !== "path";
+    anomalies.push({
+      kind: "mask-lost",
+      nodeId: id,
+      name: group.name,
+      block: blockOf(id),
+      detail: "\u300C" + group.name + "\u300D\u88AB\u8499\u7248\u300C" + mask.name + "\u300D\u88C1\u5207\uFF1A\u8499\u7248\u662F" + (shape === "rect" ? "\u77E9\u5F62" : shape === "ellipse" ? "\u5706\u5F62" : "\u4E0D\u89C4\u5219\u8DEF\u5F84") + "\uFF08" + size + (mask.radius ? "\uFF0C\u5706\u89D2 " + mask.radius : "") + (mask.fill ? "\uFF0C\u81EA\u5E26\u5E95\u8272 " + mask.fill : "") + "\uFF09\uFF0C\u5BFC\u51FA\u91CC\u6CA1\u6709\u5B83" + (inside3.length ? "\uFF1B\u7EC4\u5185\u6709 " + inside3.length + " \u6BB5\u6587\u5B57" : "\uFF1B\u7EC4\u5185\u6CA1\u6709\u6587\u5B57"),
+      fix: css2 ? "\u7ED9\u8FD9\u4E2A\u7EC4\u5BF9\u5E94\u7684\u5143\u7D20\u5199 " + size + " \u7684\u76D2\u5B50\u52A0 overflow-hidden" + (shape === "ellipse" ? " \u4E0E rounded-full" : mask.radius ? " \u4E0E\u5706\u89D2 " + mask.radius : "") + (mask.fill ? "\uFF0C\u5E95\u8272 " + mask.fill : "") + "\uFF0C\u5185\u5BB9\u6309\u5404\u81EA\u7684\u4F4D\u7F6E\u653E\u8FDB\u53BB\uFF1B\u4E0D\u9700\u8981\u6574\u56FE" : inside3.length ? "\u5F62\u72B6\u4E0D\u89C4\u5219\uFF0CCSS \u88C1\u4E0D\u51FA\u6765\uFF1A\u56FE\u5F62\u90E8\u5206\u7528\u8282\u70B9\u6574\u56FE\u94FA\u5E95\uFF0C\u6587\u5B57\u53E0\u5728\u4E0A\u9762" : "\u5F62\u72B6\u4E0D\u89C4\u5219\uFF0CCSS \u88C1\u4E0D\u51FA\u6765\uFF1A\u7528\u5DE5\u4F5C\u5BA4\u5BFC\u51FA\u7684\u8282\u70B9\u6574\u56FE\u6574\u4F53\u5B9E\u73B0",
+      ...!css2 && !inside3.length ? { wholeImage: "recommended" } : {}
+    });
+  }
+  const strokes = /* @__PURE__ */ new Map();
+  for (const [id, node] of input.synthetic ? [] : input.tree ?? []) {
+    if (node.id !== id || node.kind !== "text" || !node.stroke) continue;
+    const key = [node.stroke.width, node.stroke.align, node.stroke.color ?? ""].join("|");
+    strokes.set(key, [...strokes.get(key) ?? [], node]);
+  }
+  for (const group of strokes.values()) {
+    const stroke = group[0].stroke;
+    const samples = [...new Set(group.map((node) => (node.text ?? "").replace(/\s+/g, " ").trim().slice(0, 10)).filter(Boolean))].slice(0, 4);
+    anomalies.push({
+      kind: "text-stroke",
+      nodeId: group[0].id,
+      name: group[0].name,
+      block: blockOf(group[0].id),
+      nodes: group.slice(0, 24).map((node) => node.id),
+      detail: group.length + " \u6BB5\u6587\u5B57\u5E26 " + stroke.width + "px " + (stroke.align === "outside" ? "\u5916" : stroke.align === "inside" ? "\u5185" : "\u5C45\u4E2D") + "\u63CF\u8FB9" + (stroke.color ? "\uFF08" + stroke.color + "\uFF09" : "") + "\uFF0C\u5982\u300C" + samples.join("\u300D\u300C") + "\u300D\uFF1B\u5BFC\u51FA\u7ED3\u6784\u91CC\u6CA1\u6709\u63CF\u8FB9\uFF0C\u7167\u5BFC\u51FA\u5199\u51FA\u6765\u662F\u6CA1\u6709\u63CF\u8FB9\u7684\u5B57",
+      fix: (stroke.align === "outside" ? "\u5199 -webkit-text-stroke: " + stroke.width * 2 + "px " + (stroke.color ?? "\u63CF\u8FB9\u8272") + " \u52A0 paint-order: stroke fill\uFF08\u5916\u63CF\u8FB9\u7684\u7EBF\u5BBD\u5199\u4E24\u500D\uFF0C\u586B\u5145\u76D6\u4F4F\u5185\u4FA7\u4E00\u534A\uFF09" : "\u5199 -webkit-text-stroke: " + stroke.width + "px " + (stroke.color ?? "\u63CF\u8FB9\u8272") + (stroke.align === "inside" ? "\uFF08CSS \u753B\u4E0D\u51FA\u7EAF\u5185\u63CF\u8FB9\uFF0C\u6309\u5C45\u4E2D\u63CF\u8FB9\u8FD1\u4F3C\uFF0C\u5E76\u5728\u5B9E\u73B0\u6E05\u5355\u6CE8\u660E\uFF09" : "")) + (group.some((node) => node.runs?.some((run2) => /gradient\(/.test(run2.color ?? ""))) ? "\uFF1B\u5176\u4E2D\u6E10\u53D8\u8272\u7684\u5B57\u4E0D\u80FD\u8FD9\u6837\u5199\uFF1A\u7528\u56DB\u4E2A\u65B9\u5411\u7684 drop-shadow\uFF08filter: drop-shadow(" + stroke.width + "px 0 0 \u8272) drop-shadow(-" + stroke.width + "px 0 0 \u8272) drop-shadow(0 " + stroke.width + "px 0 \u8272) drop-shadow(0 -" + stroke.width + "px 0 \u8272)\uFF09\uFF0C\u6216\u5728\u4E0B\u9762\u57AB\u4E00\u5C42\u5E26\u63CF\u8FB9\u7684\u540C\u6587\u5B57" : "") + "\uFF1B\u7528\u8282\u70B9\u6574\u56FE\u5B9E\u73B0\u7684\u88C5\u9970\u6587\u5B57\u4E0D\u7528\u518D\u5199"
+    });
+  }
+  for (const [id, entry] of masks) {
+    const expanded = input.blocks.map((block) => block.tree && find(block.tree, id)).find(Boolean) ?? entry.node;
+    const inner2 = texts(expanded);
+    if (!expanded.children.some((child) => child.id) && expanded.tag === "img") continue;
+    if (!expanded.children.length) continue;
+    const single = expanded.children.length === 1 && expanded.children[0].tag === "img" && !expanded.children[0].id;
+    if (single) continue;
+    anomalies.push({
+      kind: "mask-lost",
+      nodeId: id,
+      name: expanded.name,
+      block: entry.block,
+      detail: "\u300C" + (expanded.name ?? id) + "\u300D\u662F\u8499\u7248\u7EC4\uFF1A\u5BFC\u51FA\u91CC\u53EA\u6709\u88AB\u8499\u4F4F\u7684\u5185\u5BB9\uFF0C\u8499\u7248\u5F62\u72B6\u4E0E\u5B83\u81EA\u5DF1\u7684\u586B\u5145\u6CA1\u6709\u5BFC\u51FA" + (inner2.length ? "\uFF08\u7EC4\u5185\u8FD8\u6709 " + inner2.length + " \u6BB5\u6587\u5B57\uFF09" : "\uFF08\u7EC4\u5185\u6CA1\u6709\u6587\u5B57\uFF0C\u662F\u7EAF\u56FE\u5F62\uFF09"),
+      fix: inner2.length ? "\u5F62\u72B6\u89C4\u5219\uFF08\u77E9\u5F62\u3001\u5706\u89D2\uFF09\u65F6\u7528 overflow-hidden \u52A0\u5706\u89D2\u8FD8\u539F\u88C1\u5207\uFF0C\u5E95\u8272\u5BF9\u7167\u533A\u5757\u9884\u89C8\u56FE\u8865\u4E0A\uFF1B\u5F62\u72B6\u4E0D\u89C4\u5219\u65F6\u628A\u56FE\u5F62\u90E8\u5206\u7528\u8282\u70B9\u6574\u56FE\u94FA\u5E95\uFF0C\u6587\u5B57\u53E0\u5728\u4E0A\u9762" : "\u7528\u5DE5\u4F5C\u5BA4\u5BFC\u51FA\u7684\u8282\u70B9\u6574\u56FE\u6574\u4F53\u5B9E\u73B0\uFF0C\u4E0D\u7528 div \u62FC",
+      ...inner2.length ? {} : { wholeImage: "recommended" }
+    });
+  }
+  const squeezed = /* @__PURE__ */ new Set();
+  const checkSqueeze = (node, block) => {
+    if (!node.id || squeezed.has(node.id) || node.width === void 0) return;
+    const style = node.style ?? "";
+    const border = styleProperty(style, "border-style") && styleProperty(style, "border-style") !== "none" ? pxValue(styleProperty(style, "border-width")) ?? 0 : 0;
+    if (!border) return;
+    const padding = paddingOf(style) ?? [0, 0, 0, 0];
+    const lines = node.children.filter((child) => child.text);
+    if (lines.length !== 1 || node.children.length !== 1) return;
+    const size = pxValue(styleProperty(lines[0].style ?? "", "font-size"));
+    if (!size) return;
+    const need = textWidth(lines[0].text, size), outer = node.width - padding[1] - padding[3], inner2 = outer - border * 2;
+    if (need <= inner2 + 0.5 || need > outer + 0.5) return;
+    squeezed.add(node.id);
+    anomalies.push({
+      kind: "border-squeeze",
+      nodeId: node.id,
+      name: node.name,
+      block,
+      detail: "\u300C" + (node.name ?? node.id) + "\u300D\u5BBD " + node.width + "\u3001\u5DE6\u53F3\u5185\u8FB9\u8DDD " + padding[3] + " / " + padding[1] + "\uFF0C\u6587\u5B57\u300C" + lines[0].text + "\u300D\u9700\u8981\u7EA6 " + round13(need) + "px\uFF1A\u7A3F\u9762\u7684 " + border + "px \u63CF\u8FB9\u4E0D\u5360\u5E03\u5C40\uFF0C\u5BFC\u51FA\u5199\u6210 border \u540E\u5185\u5BBD\u53EA\u5269 " + round13(inner2) + "px\uFF0C\u6587\u5B57\u4F1A\u6362\u884C\u5E76\u88AB\u88C1\u6389",
+      fix: "\u63CF\u8FB9\u4E0D\u8981\u5360\u5185\u5BB9\u5BBD\u5EA6\uFF1A\u7528 outline \u6216 box-shadow\uFF08\u5185\u63CF\u8FB9\u5199 inset\uFF09\u753B\u8FD9 " + border + "px\uFF0C\u6216\u4FDD\u7559 border \u5E76\u628A\u5DE6\u53F3\u5185\u8FB9\u8DDD\u5404\u51CF " + border + "px\uFF1B\u6587\u5B57\u5199 whitespace-nowrap"
+    });
+  };
+  walk(input.root, (node) => checkSqueeze(node, node.id ? blockOf(node.id) : void 0));
+  for (const block of input.blocks) if (block.tree) walk(block.tree, (node) => checkSqueeze(node, block.nodeId));
+  const declared = new Set((input.declaredFonts ?? []).map((family2) => family2.toLowerCase()));
+  const families = /* @__PURE__ */ new Map();
+  const seenText = /* @__PURE__ */ new Set();
+  const candidates = /* @__PURE__ */ new Map();
+  const collectFonts = (tree, block) => walk(tree, (node, _parent, ancestors) => {
+    if (!node.text) return;
+    const family2 = styleProperty(node.style ?? "", "font-family")?.replace(/["']/g, "").split(",")[0]?.trim();
+    if (!family2 || systemFont.test(family2) || declared.has(family2.toLowerCase())) return;
+    const owned = [...ancestors].reverse().find((ancestor) => ancestor.id)?.id ?? node.id ?? "";
+    const key = owned + "|" + node.text;
+    if (seenText.has(key)) return;
+    seenText.add(key);
+    const entry = families.get(family2) ?? { count: 0, samples: [] };
+    entry.count += 1;
+    if (entry.samples.length < 4 && !entry.samples.includes(node.text)) entry.samples.push(node.text.slice(0, 16));
+    families.set(family2, entry);
+    const group = [...ancestors].reverse().find((ancestor) => ancestor.id && ancestor.id !== rootId && hasGraphic(ancestor) && ancestor.width !== void 0 && ancestor.height !== void 0);
+    const target = group ?? [...ancestors, node].reverse().find((ancestor) => ancestor.id);
+    if (!target?.id || target.id === rootId || candidates.has(target.id)) return;
+    const inside3 = texts(target);
+    if (inside3.reduce((sum, item) => sum + item.text.length, 0) > 24) return;
+    if (inside3.some((item) => item.family && (systemFont.test(item.family) || declared.has(item.family.toLowerCase())))) return;
+    candidates.set(target.id, { node: target, block: block ?? blockOf(target.id), family: family2 });
+  });
+  for (const block of input.blocks) if (block.tree) collectFonts(block.tree, block.nodeId);
+  collectFonts(input.root);
+  for (const [family2, entry] of families) anomalies.push({
+    kind: "custom-font",
+    nodeId: rootId ?? "",
+    name: family2,
+    detail: "\u5B57\u4F53\u300C" + family2 + "\u300D\u7528\u4E8E " + entry.count + " \u6BB5\u6587\u5B57\uFF08\u5982\u300C" + entry.samples.join("\u300D\u300C") + "\u300D\uFF09\uFF0C\u5BFC\u51FA\u6CA1\u6709\u5B57\u4F53\u6587\u4EF6\uFF0C\u9879\u76EE\u91CC\u4E5F\u6CA1\u6709\u58F0\u660E\u5B83",
+    fix: "\u8BF7\u7528\u6237\u63D0\u4F9B\u5B57\u4F53\u6587\u4EF6\u5E76\u7528 @font-face \u58F0\u660E\uFF1B\u62FF\u4E0D\u5230\u5B57\u4F53\u65F6\uFF0C\u56FA\u5B9A\u7684\u88C5\u9970\u6587\u5B57\uFF08\u6807\u9898\u3001\u6309\u94AE\u9762\u3001\u5FBD\u7AE0\uFF09\u7528\u8282\u70B9\u6574\u56FE\uFF0C\u5185\u5BB9\u4F1A\u53D8\u7684\u6587\u5B57\u4FDD\u7559\u4E3A\u6587\u5B57\u5E76\u5728\u5B9E\u73B0\u6E05\u5355\u6CE8\u660E\u5B57\u4F53\u56DE\u843D"
+  });
+  for (const [id, entry] of candidates) {
+    if (anomalies.some((item) => item.nodeId === id && item.wholeImage)) continue;
+    const inside3 = texts(entry.node).map((item) => item.text).join(" ");
+    anomalies.push({
+      kind: "custom-font",
+      nodeId: id,
+      name: entry.node.name,
+      block: entry.block,
+      detail: "\u300C" + (entry.node.name ?? id) + "\u300D\u662F\u7528\u4E13\u7528\u5B57\u4F53\u300C" + entry.family + "\u300D\u7684\u77ED\u6587\u5B57\u300C" + inside3.slice(0, 24) + "\u300D" + (hasGraphic(entry.node) ? "\u52A0\u56FE\u5F62\u7684\u7EC4\u5408" : ""),
+      fix: "\u6587\u6848\u56FA\u5B9A\uFF08\u6807\u9898\u3001\u6309\u94AE\u9762\u3001\u5FBD\u7AE0\uFF09\u65F6\u7528\u5DE5\u4F5C\u5BA4\u5BFC\u51FA\u7684\u8282\u70B9\u6574\u56FE\u5B9E\u73B0\uFF0C\u6587\u5B57\u5199\u8FDB alt\uFF1B\u6587\u6848\u4F1A\u968F\u6570\u636E\u53D8\u5316\u65F6\u4FDD\u7559\u6587\u5B57",
+      wholeImage: "optional"
+    });
+  }
+  walk(input.root, (node) => {
+    const siblings = node.children.map((child) => child.id ? placedRoot.get(child.id) : void 0);
+    const container = node.id ? placedRoot.get(node.id)?.box : void 0;
+    siblings.forEach((under, index) => {
+      if (!under?.box || !under.node.id) return;
+      const visible = container ? clip(under.box, container) : under.box;
+      if (!visible) return;
+      const cover = siblings.slice(index + 1).find((over) => over?.box && over.node.tag === "img" && /\.jpe?g(?:[?#]|$)/i.test(over.node.src ?? "") && over.rotate === void 0 && contains(over.box, visible));
+      if (!cover) return;
+      anomalies.push({
+        kind: "occluded",
+        nodeId: under.node.id,
+        name: under.node.name,
+        block: blockOf(under.node.id),
+        detail: "\u300C" + (under.node.name ?? under.node.id) + "\u300D\u88AB\u5B83\u4E0A\u9762\u7684\u4E0D\u900F\u660E\u4F4D\u56FE\u300C" + (cover.node.name ?? cover.node.id) + "\u300D\uFF08" + cover.node.id + "\uFF09\u5B8C\u5168\u76D6\u4F4F\uFF0C\u7A3F\u9762\u4E0A\u770B\u4E0D\u5230",
+        fix: "\u4E0D\u7528\u5B9E\u73B0\uFF0C\u5B83\u7684\u7D20\u6750\u4E5F\u4E0D\u7528\u767B\u8BB0\uFF1B\u4E0D\u8981\u4E3A\u4E86\u901A\u8FC7\u7D20\u6750\u767B\u8BB0\u628A\u5B83\u505A\u6210\u9690\u85CF\u5C42"
+      });
+    });
+  });
+  const instanceOf = (id) => id.includes("/") ? id.split("/")[0] : void 0;
+  const inner = anomalies.filter((anomaly) => instanceOf(anomaly.nodeId) && (anomaly.kind === "mask-lost" || anomaly.kind === "custom-font" && anomaly.wholeImage));
+  for (const anomaly of inner) anomalies.splice(anomalies.indexOf(anomaly), 1);
+  const byInstance = /* @__PURE__ */ new Map();
+  for (const anomaly of inner) byInstance.set(instanceOf(anomaly.nodeId), [...byInstance.get(instanceOf(anomaly.nodeId)) ?? [], anomaly]);
+  const custom2 = (family2) => !!family2 && !systemFont.test(family2) && !declared.has(family2.toLowerCase());
+  for (const [instanceId, items] of byInstance) {
+    if (anomalies.some((anomaly) => anomaly.nodeId === instanceId && anomaly.wholeImage)) continue;
+    const expanded = input.blocks.map((block) => block.tree && find(block.tree, instanceId)).find(Boolean);
+    const node = expanded ?? find(input.root, instanceId);
+    const inside3 = expanded ? texts(expanded) : [];
+    const hasMask2 = items.some((item) => item.kind === "mask-lost");
+    const sample = [...new Set(inside3.map((item) => item.text))].slice(0, 5).join("\u3001");
+    anomalies.push({
+      kind: hasMask2 ? "mask-lost" : "custom-font",
+      nodeId: instanceId,
+      name: node?.name,
+      block: blockOf(instanceId),
+      detail: "\u7EC4\u4EF6\u5B9E\u4F8B\u300C" + (node?.name ?? instanceId) + "\u300D\u5185\u90E8\u6709" + (hasMask2 ? "\u8499\u7248\uFF08\u5F62\u72B6\u4E0E\u586B\u5145\u6CA1\u6709\u5BFC\u51FA\uFF09" : "") + (hasMask2 && inside3.some((item) => custom2(item.family)) ? "\u548C" : "") + (inside3.some((item) => custom2(item.family)) ? "\u4E13\u7528\u5B57\u4F53\u6587\u5B57\uFF08" + sample + "\uFF09" : "") + "\uFF0C\u7528 div \u9010\u5C42\u62FC\u51FA\u6765\u548C\u7A3F\u9762\u5BF9\u4E0D\u4E0A",
+      fix: inside3.length && inside3.every((item) => custom2(item.family)) ? "\u56FE\u5F62\u4E0E\u6587\u6848\u56FA\u5B9A\u65F6\u7528\u5DE5\u4F5C\u5BA4\u5BFC\u51FA\u7684\u5B9E\u4F8B\u6574\u56FE\u5B9E\u73B0\uFF0C\u6587\u5B57\u5199\u8FDB alt\uFF1B\u6587\u6848\u4F1A\u968F\u6570\u636E\u53D8\u5316\u65F6\u4FDD\u7559\u6587\u5B57\u3001\u5176\u4F59\u56FE\u5F62\u7528\u6574\u56FE\u94FA\u5E95" : "\u5F62\u72B6\u89C4\u5219\u65F6\u7528 overflow-hidden \u52A0\u5706\u89D2\u8FD8\u539F\u88C1\u5207\uFF0C\u5E95\u8272\u5BF9\u7167\u533A\u5757\u9884\u89C8\u56FE\u8865\u4E0A\uFF1B\u5B9E\u4F8B\u91CC\u7684\u6B63\u6587\u4FDD\u7559\u4E3A\u6587\u5B57",
+      ...inside3.every((item) => custom2(item.family)) ? { wholeImage: inside3.length ? "optional" : "recommended" } : {}
+    });
+  }
+  const ancestry = /* @__PURE__ */ new Map();
+  const record3 = (tree) => walk(tree, (node, _parent, ancestors) => {
+    if (node.id && !ancestry.has(node.id)) ancestry.set(node.id, ancestors.filter((ancestor) => ancestor.id).map((ancestor) => ancestor.id));
+  });
+  for (const block of input.blocks) if (block.tree) record3(block.tree);
+  const rootAncestry = /* @__PURE__ */ new Map();
+  walk(input.root, (node, _parent, ancestors) => {
+    if (node.id) rootAncestry.set(node.id, ancestors.filter((ancestor) => ancestor.id).map((ancestor) => ancestor.id));
+  });
+  const ancestorsOf = (id) => {
+    const within2 = ancestry.get(id) ?? [], top = within2[0] ?? id;
+    return [...rootAncestry.get(top) ?? rootAncestry.get(blockOf(id) ?? "") ?? [], ...within2, ...rootAncestry.get(id) ?? []];
+  };
+  const whole = new Set(anomalies.filter((anomaly) => anomaly.wholeImage).map((anomaly) => anomaly.nodeId));
+  for (const anomaly of [...anomalies]) {
+    if (anomaly.kind !== "mask-lost" && !(anomaly.kind === "custom-font" && anomaly.wholeImage)) continue;
+    if (ancestorsOf(anomaly.nodeId).some((ancestor) => ancestor !== anomaly.nodeId && whole.has(ancestor))) anomalies.splice(anomalies.indexOf(anomaly), 1);
+  }
+  for (const anomaly of anomalies) {
+    if (!anomaly.wholeImage && anomaly.kind !== "occluded") continue;
+    const node = input.blocks.map((block) => block.tree && find(block.tree, anomaly.nodeId)).find(Boolean) ?? find(input.root, anomaly.nodeId);
+    if (!node) continue;
+    const ids = /* @__PURE__ */ new Set();
+    walk(node, (current) => {
+      if (current.id) ids.add(current.id);
+    });
+    const covers = input.blocks.flatMap((block) => block.assets.filter((asset) => ids.has(block.nodeId) || asset.usedBy !== void 0 && ids.has(asset.usedBy)).map((asset) => asset.path));
+    if (covers.length) anomaly.covers = [...new Set(covers)];
+  }
+  const order = ["unpositioned", "misplaced", "flattened-bitmap", "mask-lost", "border-squeeze", "text-stroke", "custom-font", "occluded"];
+  return anomalies.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+}
+function applyPlacementsToTree(root, anomalies) {
+  for (const anomaly of anomalies) {
+    const node = anomaly.placement && find(root, anomaly.nodeId);
+    if (!node || !anomaly.placement) continue;
+    const kept = (node.style ?? "").split(";").map((part) => part.trim()).filter((part) => part && !/^(?:position|left|top|right|bottom|transform|transform-origin)\s*:/.test(part));
+    node.style = [...kept, "position: absolute", "left: " + anomaly.placement.left + "px", "top: " + anomaly.placement.top + "px"].join("; ");
+    node.left = anomaly.placement.left;
+    node.top = anomaly.placement.top;
+  }
+}
+function declaredFontFamilies(styles) {
+  const families = /* @__PURE__ */ new Set();
+  for (const text3 of styles) for (const [, body2] of text3.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
+    const family2 = /font-family\s*:\s*([^;]+)/.exec(body2)?.[1]?.replace(/["']/g, "").trim();
+    if (family2) families.add(family2);
+  }
+  return [...families];
+}
+function find(root, id) {
+  if (root.id === id) return root;
+  for (const child of root.children) {
+    const found = find(child, id);
+    if (found) return found;
+  }
+  return void 0;
+}
+function parseSectionList(text3) {
+  let value;
+  try {
+    value = JSON.parse(text3.slice(text3.indexOf("{")));
+  } catch (error) {
+    return void 0;
+  }
+  const sections = value.sections;
+  if (!Array.isArray(sections)) return void 0;
+  const result = /* @__PURE__ */ new Map();
+  for (const item of sections) {
+    const id = typeof item.id === "string" ? item.id : void 0;
+    const numbers = [item.x, item.y, item.width, item.height].map(Number);
+    if (!id || numbers.some((number3) => !Number.isFinite(number3))) continue;
+    if (!result.has(id)) result.set(id, { x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3] });
+  }
+  return result.size ? result : void 0;
+}
+var round13, systemFont, isFlow, isAbsolute3, hasGraphic, clip, contains;
+var init_anomalies = __esm({
+  "studios/design/src/anomalies.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    init_spec();
+    init_geometry();
+    init_designDsl();
+    round13 = (value) => Math.round(value * 10) / 10;
+    systemFont = /^(?:pingfang|苹方|microsoft|微软|helvetica|arial|sf\b|san francisco|-apple-system|system-ui|blinkmacsystemfont|segoe|roboto|noto sans|source han|思源|hiragino|heiti|stheiti|simsun|simhei|宋体|黑体|sans-serif|serif|monospace|tahoma|verdana|times)/i;
+    isFlow = (node) => /(?:^|;)\s*display\s*:\s*(?:inline-)?(?:flex|grid)/.test(node.style ?? "");
+    isAbsolute3 = (node) => styleProperty(node.style ?? "", "position") === "absolute";
+    hasGraphic = (node) => node.tag === "img" || node.children.some(hasGraphic);
+    clip = (a, b) => {
+      const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y), width = Math.min(a.x + a.width, b.x + b.width) - x, height = Math.min(a.y + a.height, b.y + b.height) - y;
+      return width > 0 && height > 0 ? { x, y, width, height } : void 0;
+    };
+    contains = (outer, inner) => outer.x <= inner.x + 1 && outer.y <= inner.y + 1 && outer.x + outer.width >= inner.x + inner.width - 1 && outer.y + outer.height >= inner.y + inner.height - 1;
+  }
+});
+
+// studios/design/src/layoutDocument.ts
+function planOf(node) {
+  if (leafKinds.has(node.kind) || !node.children?.length || distorted(node) || !textual3(node)) return { mode: "leaf" };
+  if (node.flex) return { mode: "flex" };
+  const hint = inferLayout(node);
+  return hint ? { mode: hint.mode, hint } : { mode: "overlay" };
+}
+function settle(node) {
+  if (settled.has(node)) return;
+  settled.add(node);
+  const info2 = node.flex;
+  if (!info2 || !node.children?.length || node.rotate || node.approximate || info2.flexWrap) return;
+  const column = info2.flexDirection === "column", flow = node.children.filter((child) => !floatingInFlex(node.children ?? [], (item) => item.box, node.box).has(child));
+  const start2 = (target, main) => main === column ? target.box.y : target.box.x, size = (target, main) => main === column ? target.box.height : target.box.width;
+  const end = (target, main) => start2(target, main) + size(target, main);
+  if (info2.mainSizing !== "fixed" && flow.some((child) => end(child, true) > end(node, true) + 1.5)) {
+    loose.add(node);
+    for (const child of flow) if (end(child, true) > end(node, true) + 1.5 && child.children?.length) unsettled.add(child);
+  }
+  for (const child of flow) {
+    if (!child.children?.length || size(child, false) <= size(node, false) + 1.5) continue;
+    if (leaves(child).every((leaf) => start2(leaf, false) >= start2(node, false) - 4 && end(leaf, false) <= end(node, false) + 4)) (column ? overwide : overtall).add(child);
+  }
+}
+function layoutOutline(root, names = /* @__PURE__ */ new Map()) {
+  const lines = [], expanded = /* @__PURE__ */ new Map(), byId = /* @__PURE__ */ new Map();
+  const index = (node) => {
+    byId.set(node.id, node);
+    for (const child of node.children ?? []) index(child);
+  };
+  index(root);
+  const describe = (node, depth2, placement) => {
+    const pad = "  ".repeat(depth2), plan = planOf(node), head = pad + "- " + (placement ? placement + " " : "") + label(node, names) + " " + sizeOf(node);
+    if (plan.mode === "leaf") {
+      lines.push(head + (node.kind === "text" ? "" : " \xB7 " + (node.kind === "vector" ? "\u56FE\u5F62" : node.kind === "image" ? "\u4F4D\u56FE" : !node.children?.length ? "\u8272\u5757" : textual3(node) ? "\u7F29\u653E\u8FC7\u7684\u5B9E\u4F8B\uFF08\u5185\u90E8\u5750\u6807\u4E0E\u5916\u6846\u4E0D\u6210\u6BD4\u4F8B\uFF09\uFF1A\u6574\u4F53\u5F53\u4E00\u5E45\u56FE\uFF0C\u7528\u8282\u70B9\u6574\u56FE" : "\u56FE\u5F62\u7EC4\uFF08" + node.children.length + " \u5C42\uFF0C\u4E0D\u542B\u6587\u5B57\uFF1A\u6574\u7EC4\u5F53\u4E00\u5E45\u56FE\u6446\u653E\uFF09")));
+      return;
+    }
+    if (node.kind === "instance" && node.component?.id) {
+      const first = expanded.get(node.component.id);
+      if (first && first !== node.id) {
+        lines.push(head + " \xB7 \u7ED3\u6784\u540C " + first + "\uFF0C\u53EA\u6709\u6587\u5B57\u4E0D\u540C");
+        return;
+      }
+      expanded.set(node.component.id, node.id);
+    }
+    const children = node.children ?? [];
+    const absolute = (child, frame = node.box) => {
+      const edge = edgeAnchor(child.box, frame);
+      return "\u3014\u7EDD\u5BF9\u5B9A\u4F4D " + (edge.byRight ? "right " + round14(edge.right) : "left " + round14(edge.left)) + " " + (edge.byBottom ? "bottom " + round14(edge.bottom) : "top " + round14(edge.top)) + "\u3015";
+    };
+    const trusted = boxLoose(node) ? { ...node.box, width: 0, height: 0 } : boxOvertall(node) ? { ...node.box, height: 0 } : node.box;
+    if (plan.mode === "flex") {
+      const flex = flexOf(node);
+      const grid = gridOfFlex(node);
+      if (grid) {
+        lines.push(head + " \u2192 **grid " + grid.columns + " \u5217**\uFF0C\u5217\u8DDD " + grid.columnGap + "\uFF0C\u884C\u8DDD " + grid.rowGap + (flex.padding ? "\uFF0Cpadding " + flex.padding : "") + "\uFF08\u7A3F\u9762\u662F\u7EB5\u5411 flex \u5957 " + (node.children?.length ?? 0) + " \u884C\u6A2A\u5411 flex\uFF0C\u5404\u884C\u7B49\u5217\u5BF9\u9F50\uFF1A\u5199\u6210 grid\uFF0C\u5B50\u9879\u5E73\u94FA\uFF0C\u4E0D\u9700\u8981\u884C\u5BB9\u5668\uFF09");
+        for (const id of grid.items) describe(byId.get(id), depth2 + 1, "\u3014\u7F51\u683C\u9879\u3015");
+        return;
+      }
+      lines.push(head + " \u2192 **flex " + (flex.direction === "column" ? "\u7EB5\u5411" : "\u6A2A\u5411") + "**" + (flex.gap ? "\uFF0Cgap " + flex.gap : "") + (flex.padding ? "\uFF0Cpadding " + flex.padding : "") + (flex.justify ? "\uFF0C\u4E3B\u8F74 " + flex.justify : "") + (flex.align ? "\uFF0C\u4EA4\u53C9\u8F74 " + flex.align : "") + (flex.wrap ? "\uFF0C" + flex.wrap : "") + "\uFF08\u7A3F\u9762\u7684\u81EA\u52A8\u5E03\u5C40\uFF0C\u7167\u5199\uFF09");
+      for (const child of flexChildren(node)) describe(child, depth2 + 1, "");
+      for (const child of flexFloating(node)) describe(child, depth2 + 1, "\u3014\u60AC\u6D6E\xB7" + absolute(child, trusted).slice(1).replace("\u3015", "\uFF0C\u538B\u5728\u522B\u7684\u5B50\u9879\u4E0A\uFF0C\u4E0D\u53C2\u4E0E\u6392\u5E03\u3015"));
+      return;
+    }
+    const backgroundLine = (ids, indent, owner) => {
+      if (ids?.length) lines.push(indent + "- \u3014\u80CC\u666F\u3015" + ids.map((id) => label(byId.get(id), names)).join("\u3001") + "\uFF1A\u5199\u6210" + owner + "\u81EA\u5DF1\u7684 background\uFF08\u5E95\u8272\u6216\u5E95\u56FE\uFF0C\u591A\u5C42\u6309\u8FD9\u4E2A\u987A\u5E8F\u53E0\u6210\u591A\u91CD\u80CC\u666F\uFF09\uFF0C\u4E0D\u53E6\u8D77\u5143\u7D20\u3001\u4E0D\u5199\u5B9A\u4F4D");
+    };
+    if (plan.mode === "overlay" || !plan.hint) {
+      lines.push(head + " \u2192 **\u53E0\u653E**\uFF1A\u5BB9\u5668 relative \u5E76\u6309\u5C3A\u5BF8\u5B9A\u5BBD\u9AD8\uFF0C\u5B50\u9879\u7EDD\u5BF9\u5B9A\u4F4D");
+      backgroundLine(plan.hint?.backgrounds, pad + "  ", "\u8FD9\u4E2A\u5BB9\u5668");
+      for (const child of children) if (!plan.hint?.backgrounds?.includes(child.id)) describe(child, depth2 + 1, absolute(child));
+      return;
+    }
+    const hint = plan.hint;
+    lines.push(head + " \u2192 **" + (plan.mode === "grid" ? "grid " + hint.columns + " \u5217\uFF0C\u5217\u8DDD " + hint.columnGap + "\uFF0C\u884C\u8DDD " + hint.rowGap : plan.mode === "row" ? "\u4E00\u884C\uFF08flex \u6A2A\u5411\uFF09" : "\u6587\u6863\u6D41\uFF08\u81EA\u4E0A\u800C\u4E0B\uFF09") + "**\uFF0C\u9AD8\u5EA6\u7531\u5185\u5BB9\u6491\u5F00" + (hint.bottom ? "\uFF0C\u4E0B\u5185\u8FB9\u8DDD " + hint.bottom : ""));
+    backgroundLine(hint.backgrounds, pad + "  ", "\u8FD9\u4E2A\u5BB9\u5668");
+    for (const id of hint.layers ?? []) describe(byId.get(id), depth2 + 1, "\u3014\u56FE\u5C42\xB7" + absolute(byId.get(id)).slice(1));
+    const flowLines = (flow, gaps, centred, level, push2) => {
+      const indent = "  ".repeat(level);
+      for (const [order, item] of (flow ?? []).entries()) {
+        const gap = push2 === order ? "\u8D34\u5E95\uFF08margin-top: auto\uFF0C\u4ECE\u8FD9\u4E00\u9879\u8D77\u6CBF\u5E95\u90E8\u5F80\u4E0A\u6392\uFF09" : "\u4E0A\u95F4\u8DDD " + (gaps?.[order] ?? 0);
+        if (typeof item === "string") {
+          const child = byId.get(item);
+          describe(child, level, "\u3014\u6D41\u5F0F\uFF0C" + gap + "\uFF0C" + (centred ? "\u6C34\u5E73\u5C45\u4E2D" : "\u5DE6 " + round14(child.box.x - node.box.x)) + "\u3015");
+          continue;
+        }
+        if ("row" in item) {
+          lines.push(indent + "- \u3014\u4E00\u884C\u3015flex \u6A2A\u5411\uFF0C" + gap + "\uFF0C\u5DE6 " + item.left + "\uFF0C\u9879\u95F4\u8DDD " + (Array.isArray(item.gap) ? item.gap.join(" / ") : item.gap));
+          for (const id of item.row) describe(byId.get(id), level + 1, "");
+          continue;
+        }
+        const top = Math.min(...item.overlay.map((id) => byId.get(id).box.y));
+        lines.push(indent + "- \u3014\u53E0\u653E\u7EC4\u3015relative\u3001\u9AD8 " + item.height + "\uFF0C" + gap + "\uFF1A\u8FD9\u51E0\u9879\u4E92\u76F8\u91CD\u53E0\uFF0C\u5728\u7EC4\u91CC\u7EDD\u5BF9\u5B9A\u4F4D");
+        for (const id of item.overlay) {
+          const child = byId.get(id);
+          describe(child, level + 1, "\u3014\u7EDD\u5BF9\u5B9A\u4F4D left " + round14(child.box.x - node.box.x) + " top " + round14(child.box.y - top) + "\u3015");
+        }
+      }
+    };
+    if (hint.stage) {
+      const stage = hint.stage;
+      lines.push(pad + "  - \u3014\u4E3B\u89C6\u89C9\u3015\u5B9A\u9AD8\u76D2\u5B50\uFF1A\u9AD8 " + stage.height + "\uFF0C**flex \u7EB5\u5411**" + (stage.bottom ? "\uFF0C\u4E0B\u5185\u8FB9\u8DDD " + stage.bottom : "") + "\uFF1B\u5185\u5BB9\u7167\u5E38\u81EA\u4E0A\u800C\u4E0B\u6392\uFF0C" + (stage.push !== void 0 ? "\u4E2D\u95F4\u9694\u7740\u753B\u9762\u7684\u90A3\u4E00\u7EC4\u8D34\u5E95\uFF0C" : "") + "\u53EA\u6709\u8D34\u8FB9\u7684\u60AC\u6D6E\u4EF6\u7EDD\u5BF9\u5B9A\u4F4D");
+      backgroundLine(stage.backgrounds, pad + "    ", "\u8FD9\u4E2A\u76D2\u5B50");
+      for (const id of stage.layers ?? []) describe(byId.get(id), depth2 + 2, "\u3014\u56FE\u5C42\xB7" + absolute(byId.get(id)).slice(1));
+      flowLines(stage.flow, stage.gap, stage.align === "center", depth2 + 2, stage.push);
+      for (const id of stage.items) {
+        const child = byId.get(id), right = round14(node.box.x + node.box.width - child.box.x - child.box.width);
+        describe(child, depth2 + 2, "\u3014\u60AC\u6D6E\xB7\u7EDD\u5BF9\u5B9A\u4F4D " + (right <= child.box.x - node.box.x ? "right " + right : "left " + round14(child.box.x - node.box.x)) + " top " + round14(child.box.y - node.box.y) + "\u3015");
+      }
+    }
+    const pinnedLines = () => {
+      for (const id of hint.pinned ?? []) describe(byId.get(id), depth2 + 1, "\u3014\u9489\u4F4F\xB7" + absolute(byId.get(id)).slice(1));
+    };
+    if (plan.mode === "grid") {
+      for (const [order, id] of hint.flow.entries()) describe(byId.get(id), depth2 + 1, order === 0 ? "\u3014\u7F51\u683C\u9879\uFF0C\u6574\u4E2A\u7F51\u683C\u4E0A\u95F4\u8DDD " + (hint.gap?.[0] ?? 0) + "\u3001\u5DE6 " + hint.left + "\u3015" : "\u3014\u7F51\u683C\u9879\u3015");
+      pinnedLines();
+      return;
+    }
+    flowLines(hint.flow, hint.gap, hint.align === "center", depth2 + 1);
+    pinnedLines();
+  };
+  describe(root, 0, "");
+  return [
+    "# \u5E03\u5C40\u65B9\u6848",
+    "",
+    "\u5DE5\u4F5C\u5BA4\u8BFB\u5B8C\u8BBE\u8BA1\u7A3F\u540E\u7ED9\u51FA\u7684\u6392\u5E03\u65B9\u5F0F\u3002\u5148\u6309\u5B83\u628A\u9875\u9762\u7ED3\u6784\u642D\u51FA\u6765\uFF0C\u518D\u5F80\u91CC\u586B\u5185\u5BB9\u4E0E\u6837\u5F0F\uFF1B\u6570\u503C\u662F\u8BBE\u8BA1\u7A3F\u50CF\u7D20\uFF0C\u5199\u8FDB\u4EE3\u7801\u65F6\u6309\u672C\u6B21\u4EFB\u52A1\u7684\u5355\u4F4D\u6362\u7B97\u3002",
+    "",
+    "- **flex**\uFF1A\u7A3F\u9762\u81EA\u5DF1\u5F00\u4E86\u81EA\u52A8\u5E03\u5C40\uFF0C\u65B9\u5411\u3001gap\u3001padding\u3001\u5BF9\u9F50\u7167\u5199\u3002",
+    "- **\u6587\u6863\u6D41 / \u4E00\u884C / grid**\uFF1A\u7A3F\u9762\u6CA1\u5F00\u81EA\u52A8\u5E03\u5C40\uFF0C\u5DE5\u4F5C\u5BA4\u6309\u51E0\u4F55\u5173\u7CFB\u63A8\u65AD\uFF1A\u5404\u9879\u4E92\u4E0D\u91CD\u53E0\u5730\u6392\u5F00\uFF0C\u300C\u4E0A\u95F4\u8DDD\u300D\u5199\u6210 margin-top \u6216\u5BB9\u5668\u7684 gap / padding-top\uFF0C\u300C\u5DE6\u300D\u5199\u6210 padding-left / margin-left\uFF0C\u300C\u6C34\u5E73\u5C45\u4E2D\u300D\u7528\u5C45\u4E2D\u5BF9\u9F50\u3002",
+    "- **\u3014\u80CC\u666F\u3015**\uFF1A\u94FA\u6EE1\u5BB9\u5668\u7684\u5E95\u8272\u3001\u5E95\u56FE\u3001\u4E0E\u5BB9\u5668\u540C\u5927\u7684\u8FB9\u6846\u56FE\uFF0C\u5199\u6210\u5BB9\u5668\u81EA\u5DF1\u7684 background\uFF0C\u4E0D\u53E6\u8D77\u5143\u7D20\u3001\u4E0D\u5199\u5B9A\u4F4D\u3002",
+    "- **\u3014\u56FE\u5C42\u3015**\uFF1A\u6CA1\u6709\u94FA\u6EE1\u5BB9\u5668\u7684\u88C5\u9970\uFF08\u89D2\u82B1\u3001\u5F69\u5E26\u3001\u661F\u661F\uFF09\uFF0C\u7EDD\u5BF9\u5B9A\u4F4D\u538B\u5728\u5185\u5BB9\u4E0B\u9762\uFF1B**\u3014\u4E3B\u89C6\u89C9\u3015**\uFF1A\u6574\u5E45\u63D2\u753B\u505A\u80CC\u666F\u7684\u5B9A\u9AD8\u76D2\u5B50\uFF0C\u91CC\u9762\u4ECD\u7136\u662F flex \u7EB5\u5411\u2014\u2014\u6807\u9898\u5728\u4E0A\u3001\u64CD\u4F5C\u533A\u8D34\u5E95\uFF0C\u53EA\u6709\u8D34\u7740\u5DE6\u53F3\u8FB9\u7F18\u7684**\u3014\u60AC\u6D6E\u3015**\u4EF6\u7EDD\u5BF9\u5B9A\u4F4D\uFF1B**\u3014\u9489\u4F4F\u3015**\uFF1A\u642D\u5728\u4E3B\u4F53\u5185\u5BB9\u8FB9\u4E0A\u7684\u5C0F\u4EF6\uFF08\u9762\u677F\u4E0A\u6CBF\u7684\u6807\u9898\u6761\u3001\u5361\u7247\u8FB9\u4E0A\u7684\u6807\u7B7E\uFF09\uFF0C\u7EDD\u5BF9\u5B9A\u4F4D\u3001\u5199\u5728\u5185\u5BB9\u540E\u9762\uFF1B**\u53E0\u653E**\uFF1A\u4E92\u76F8\u91CD\u53E0\u7684\u5143\u7D20\u3002\u53EA\u6709\u8FD9\u51E0\u7C7B\u7528\u7EDD\u5BF9\u5B9A\u4F4D\u3002",
+    "- \u7EBF\u6846\u9884\u89C8 `docs/design/layout-plan.html` \u662F\u7167\u8FD9\u4EFD\u65B9\u6848\u7528\u6587\u6863\u6D41\u642D\u51FA\u6765\u7684\uFF0C\u6D4F\u89C8\u5668\u6253\u5F00\u53EF\u4EE5\u770B\u5230\u6BCF\u4E00\u5757\u843D\u5728\u54EA\u91CC\u3002",
+    "",
+    ...lines,
+    ""
+  ].join("\n");
+}
+function layoutWireframe(root, names = /* @__PURE__ */ new Map()) {
+  const byId = /* @__PURE__ */ new Map();
+  const index = (node) => {
+    byId.set(node.id, node);
+    for (const child of node.children ?? []) index(child);
+  };
+  index(root);
+  const tag = (node, style, kind, inner) => '<div data-design="' + escapeHtml(node.id) + '" class="k-' + kind + '" title="' + escapeHtml(label(node, names) + " " + sizeOf(node)) + '" style="' + style + '">' + (inner || "<span>" + escapeHtml((names.get(node.id) ?? node.text ?? node.name).replace(/\s+/g, " ").slice(0, 24)) + "</span>") + "</div>";
+  const backdrop = "background-image:repeating-linear-gradient(135deg,rgba(120,130,140,.10) 0 6px,transparent 6px 12px);";
+  const absoluteAt = (child, originX, originY) => "position:absolute;left:" + px(child.box.x - originX) + ";top:" + px(child.box.y - originY) + ";";
+  const render = (node, placement, kind) => {
+    const plan = planOf(node), width = "width:" + px(node.box.width) + ";";
+    if (plan.mode === "leaf") return tag(node, placement + width + "height:" + px(node.box.height) + ";flex:none;", node.kind === "text" && kind !== "layer" ? "text" : kind, "");
+    const children = node.children ?? [];
+    if (plan.mode === "flex") {
+      const flex = flexOf(node), column = flex.direction === "column";
+      const fixedHeight = column ? flex.mainFixed : flex.crossFixed;
+      const grid = gridOfFlex(node);
+      if (grid) {
+        const cells = grid.items.map((id) => byId.get(id));
+        return tag(node, placement + width + "flex:none;display:grid;grid-template-columns:" + cells.slice(0, grid.columns).map((cell3) => px(cell3.box.width)).join(" ") + ";column-gap:" + px(grid.columnGap) + ";row-gap:" + px(grid.rowGap) + ";align-items:start;" + (flex.padding ? "padding:" + flex.padding + ";" : ""), kind === "layer" || kind === "stage" || kind === "overlay" ? kind : "flow", cells.map((cell3) => render(cell3, "", "flow")).join(""));
+      }
+      const style = placement + width + (fixedHeight ? "height:" + px(node.box.height) + ";" : "") + "flex:none;display:flex;flex-direction:" + flex.direction + ";" + (flex.gap ? "gap:" + flex.gap + ";" : "") + (flex.padding ? "padding:" + flex.padding + ";" : "") + (flex.justify ? "justify-content:" + flex.justify + ";" : "") + (flex.align ? "align-items:" + flex.align + ";" : "") + (flex.wrap ? "flex-wrap:" + flex.wrap + ";" : "");
+      const floating = [...flexFloating(node)];
+      return tag(node, (floating.length && !style.includes("position:") ? "position:relative;" : "") + style, kind === "layer" || kind === "stage" || kind === "overlay" ? kind : "flex", flexChildren(node).map((child) => render(child, "", "flex")).join("") + floating.map((child) => render(child, absoluteAt(child, node.box.x, node.box.y), "stage")).join(""));
+    }
+    if (plan.mode === "overlay" || !plan.hint) return tag(node, placement + (placement.includes("position:absolute") ? "" : "position:relative;") + width + "height:" + px(node.box.height) + ";flex:none;" + (plan.hint?.backgrounds?.length ? backdrop : ""), kind, children.filter((child) => !plan.hint?.backgrounds?.includes(child.id)).map((child) => render(child, absoluteAt(child, node.box.x, node.box.y), "overlay")).join("") || "<span></span>");
+    const hint = plan.hint, parts2 = [];
+    for (const id of hint.layers ?? []) parts2.push(render(byId.get(id), absoluteAt(byId.get(id), node.box.x, node.box.y), "layer"));
+    const flowHtml = (flow, gaps, centred, push2) => (flow ?? []).map((item, order) => {
+      const gap = "margin-top:" + (push2 === order ? "auto" : px(gaps?.[order] ?? 0)) + ";";
+      if (typeof item === "string") {
+        const child = byId.get(item);
+        return render(child, gap + (centred ? "margin-left:auto;margin-right:auto;" : "margin-left:" + px(child.box.x - node.box.x) + ";"), "flow");
+      }
+      return "row" in item ? rowHtml(item, gap, node) : pileHtml(item, gap, node);
+    }).join("");
+    if (hint.stage) {
+      const stage = hint.stage;
+      parts2.push('<div class="k-stage" style="position:relative;display:flex;flex-direction:column;height:' + px(stage.height) + ";padding-bottom:" + px(stage.bottom ?? 0) + ";" + (stage.backgrounds?.length ? backdrop : "") + '">' + (stage.layers ?? []).map((id) => render(byId.get(id), absoluteAt(byId.get(id), node.box.x, node.box.y), "layer")).join("") + flowHtml(stage.flow, stage.gap, stage.align === "center", stage.push) + stage.items.map((id) => render(byId.get(id), absoluteAt(byId.get(id), node.box.x, node.box.y), "stage")).join("") + "</div>");
+    }
+    if (plan.mode === "grid") {
+      const items = hint.flow.map((id) => byId.get(id)), columns = items.slice(0, hint.columns);
+      parts2.push('<div style="display:grid;grid-template-columns:' + columns.map((item) => px(item.box.width)).join(" ") + ";column-gap:" + px(hint.columnGap ?? 0) + ";row-gap:" + px(hint.rowGap ?? 0) + ";align-items:start;justify-items:start;width:max-content;margin-top:" + px(hint.gap?.[0] ?? 0) + ";margin-left:" + px(Number(hint.left ?? 0)) + ';">' + items.map((item) => render(item, "", "flow")).join("") + "</div>");
+    } else parts2.push(flowHtml(hint.flow, hint.gap, hint.align === "center"));
+    for (const id of hint.pinned ?? []) parts2.push(render(byId.get(id), absoluteAt(byId.get(id), node.box.x, node.box.y), "overlay"));
+    const anchors2 = !!(hint.layers?.length || hint.pinned?.length);
+    return tag(node, placement + (placement.includes("position:") || !anchors2 ? "" : "position:relative;") + width + "flex:none;display:flow-root;box-sizing:border-box;padding-bottom:" + px(Math.max(0, hint.bottom ?? 0)) + ";" + (hint.backgrounds?.length ? backdrop : ""), kind, parts2.join(""));
+  };
+  const rowHtml = (item, gap, container) => {
+    const nodes = item.row.map((id) => byId.get(id)), top = Math.min(...nodes.map((child) => child.box.y));
+    return '<div style="display:flex;align-items:flex-start;width:max-content;flex:none;' + gap + "margin-left:" + px(item.left) + ';">' + nodes.map((child, order) => render(child, "margin-top:" + px(child.box.y - top) + ";" + (order ? "margin-left:" + px(child.box.x - (nodes[order - 1].box.x + nodes[order - 1].box.width)) + ";" : ""), "flow")).join("") + "</div>";
+  };
+  const pileHtml = (item, gap, container) => {
+    const nodes = item.overlay.map((id) => byId.get(id)), top = Math.min(...nodes.map((child) => child.box.y));
+    return '<div class="k-overlay" style="position:relative;flex:none;height:' + px(item.height) + ";" + gap + '">' + nodes.map((child) => render(child, absoluteAt(child, container.box.x, top), "overlay")).join("") + "</div>";
+  };
+  const legend = [["flow", "\u6D41\u5F0F\u5185\u5BB9\uFF08\u6587\u6863\u6D41 / \u4E00\u884C / grid\uFF09"], ["flex", "\u7A3F\u9762\u7684\u81EA\u52A8\u5E03\u5C40\uFF08flex\uFF09"], ["layer", "\u56FE\u5C42\uFF08\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u538B\u5728\u5185\u5BB9\u4E0B\u9762\uFF09"], ["stage", "\u4E3B\u89C6\u89C9\u91CC\u8D34\u8FB9\u7684\u60AC\u6D6E\u4EF6\uFF08\u7EDD\u5BF9\u5B9A\u4F4D\uFF09"], ["overlay", "\u53E0\u653E\uFF08\u7EDD\u5BF9\u5B9A\u4F4D\uFF09"], ["text", "\u6587\u5B57"]];
+  return '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=' + Math.round(root.box.width) + '"><title>\u5E03\u5C40\u65B9\u6848 \xB7 \u7EBF\u6846\u9884\u89C8</title><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0;background:#f4f5f7;font:12px/1.2 system-ui,sans-serif}#legend{position:fixed;right:8px;top:8px;z-index:9999;background:#fff;border:1px solid #d0d4da;border-radius:6px;padding:8px 10px;opacity:.94}#legend i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px}#legend div{margin:2px 0;white-space:nowrap}[data-design]{outline:1px solid var(--c);outline-offset:-1px;background:color-mix(in srgb,var(--c) 9%,transparent)}[data-design]>span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--c);font-size:11px;padding:1px 3px;pointer-events:none}' + Object.entries(palette).map(([kind, color]) => ".k-" + kind + "{--c:" + color + "}").join("") + '.k-layer{background:color-mix(in srgb,var(--c) 4%,transparent);outline-style:dashed}.k-text{background:color-mix(in srgb,var(--c) 14%,transparent)}</style></head><body><div id="legend">' + legend.map(([kind, text3]) => '<div><i style="background:' + palette[kind] + '"></i>' + text3 + "</div>").join("") + "</div>" + render(root, "margin:0 auto;", "flow") + "</body></html>";
+}
+var round14, px, leafKinds, textual3, escapeHtml, loose, unsettled, overwide, overtall, settled, leaves, boxOverwide, boxOvertall, boxLoose, flexOf, flexFloating, flexChildren, label, sizeOf, palette;
+var init_layoutDocument = __esm({
+  "studios/design/src/layoutDocument.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    init_layoutPlan();
+    round14 = (value) => Math.round(value * 10) / 10;
+    px = (value) => round14(value) + "px";
+    leafKinds = /* @__PURE__ */ new Set(["text", "image", "shape", "vector"]);
+    textual3 = (node) => node.kind === "text" || (node.children ?? []).some(textual3);
+    escapeHtml = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    loose = /* @__PURE__ */ new WeakSet();
+    unsettled = /* @__PURE__ */ new WeakSet();
+    overwide = /* @__PURE__ */ new WeakSet();
+    overtall = /* @__PURE__ */ new WeakSet();
+    settled = /* @__PURE__ */ new WeakSet();
+    leaves = (node) => node.children?.length ? node.children.flatMap(leaves) : [node];
+    boxOverwide = (node) => overwide.has(node);
+    boxOvertall = (node) => overtall.has(node);
+    boxLoose = (node) => loose.has(node) || unsettled.has(node) || overwide.has(node) || overtall.has(node);
+    flexOf = (node) => {
+      settle(node);
+      const info2 = node.flex ?? {}, text3 = (key) => typeof info2[key] === "string" || typeof info2[key] === "number" ? String(info2[key]) : void 0;
+      const direction = text3("flexDirection") === "column" ? "column" : "row";
+      let align = text3("alignItems"), padding = text3("padding");
+      const children = node.children ?? [];
+      if (!align && children.length) {
+        const start2 = (child) => direction === "column" ? child.box.x - node.box.x : child.box.y - node.box.y;
+        const size = (target) => direction === "column" ? target.box.width : target.box.height;
+        if (children.some((child) => start2(child) > 1.5)) {
+          if (children.every((child) => Math.abs(start2(child) + size(child) / 2 - size(node) / 2) <= 1.5)) align = "center";
+          else if (children.every((child) => Math.abs(start2(child) + size(child) - size(node)) <= 1.5)) align = "flex-end";
+        }
+      }
+      if (!padding && children.length && !text3("justifyContent") && !loose.has(node) && !unsettled.has(node)) {
+        const column = direction === "column";
+        const before = Math.min(...children.map((child) => column ? child.box.y - node.box.y : child.box.x - node.box.x));
+        const after = text3("mainSizing") === "fixed" && !column ? 0 : Math.min(...children.map((child) => column ? node.box.y + node.box.height - child.box.y - child.box.height : node.box.x + node.box.width - child.box.x - child.box.width));
+        if (before > 1.5 || after > 1.5) padding = column ? px(Math.max(0, before)) + " 0px " + px(Math.max(0, after)) + " 0px" : "0px " + px(Math.max(0, after)) + " 0px " + px(Math.max(0, before));
+      }
+      let gap = text3("gap");
+      const pair = gap?.trim().split(/\s+/);
+      if (pair?.length === 2 && direction === "row") gap = pair[1] + " " + pair[0];
+      if (gap && text3("mainSizing") === "fixed" && !node.rotate && !node.approximate) {
+        const column = direction === "column", floating = floatingInFlex(children, (child) => child.box, node.box);
+        const start2 = (target) => column ? target.box.y : target.box.x, size = (target) => column ? target.box.height : target.box.width;
+        const flow = children.filter((child) => !floating.has(child)).sort((a, b) => start2(a) - start2(b));
+        const parts2 = gap.trim().split(/\s+/), mainIndex = parts2.length === 2 && !column ? 1 : 0, declared = parseFloat(parts2[mainIndex] ?? "");
+        if (flow.length >= 2 && declared > 0 && flow.every((child) => child.kind !== "text")) {
+          const sides = (padding ?? "").trim().split(/\s+/).filter(Boolean).map((part) => parseFloat(part) || 0);
+          const [top = 0, right = top, bottom = top, left = right] = sides;
+          const room = size(node) - (column ? top + bottom : left + right), sum = flow.reduce((total, child) => total + size(child), 0);
+          const actual = flow.slice(1).map((child, order) => start2(child) - start2(flow[order]) - size(flow[order]));
+          const even = actual.every((value) => Math.abs(value - actual[0]) <= 1.5) && actual[0] >= -1.5;
+          const inside3 = start2(flow[0]) >= start2(node) - 1.5 && start2(flow.at(-1)) + size(flow.at(-1)) <= start2(node) + size(node) + 1.5;
+          if (even && inside3 && sum + declared * (flow.length - 1) > room + 1.5 && sum + actual[0] * (flow.length - 1) <= room + 1.5) {
+            parts2[mainIndex] = px(Math.max(0, actual[0]));
+            gap = parts2.every((part) => parseFloat(part) === 0) ? void 0 : parts2.join(" ");
+          }
+        }
+      }
+      return { direction, gap, padding, justify: text3("justifyContent"), align, wrap: text3("flexWrap"), mainFixed: text3("mainSizing") === "fixed", crossFixed: text3("crossSizing") === "fixed" };
+    };
+    flexFloating = (node) => floatingInFlex(node.children ?? [], (child) => child.box, node.rotate || node.approximate ? void 0 : node.box);
+    flexChildren = (node) => {
+      const column = flexOf(node).direction === "column", floating = flexFloating(node);
+      return (node.children ?? []).filter((child) => !floating.has(child)).sort((a, b) => column ? a.box.y - b.box.y : a.box.x - b.box.x);
+    };
+    label = (node, names) => (names.get(node.id) ?? (node.kind === "text" ? "\u6587\u5B57\u300C" + (node.text ?? "").replace(/\s+/g, " ").slice(0, 18) + "\u300D" : node.name)) + "\uFF08" + node.id + "\uFF09";
+    sizeOf = (node) => round14(node.box.width) + "\xD7" + round14(node.box.height);
+    palette = { flow: "#2f9e6b", flex: "#1f78c8", layer: "#9aa3ad", stage: "#b46bd6", overlay: "#d98324", text: "#33373d" };
+  }
+});
+
+// studios/design/src/layoutSkeleton.ts
+function fontStack(family2) {
+  const name3 = family2.trim();
+  const fallbacks = /^(?:san francisco|sf[ -]|\.sf)/i.test(name3) ? ["-apple-system", "BlinkMacSystemFont", "Helvetica Neue", "Arial", "sans-serif"] : /^pingfang ?(?:hk|tc|mo)/i.test(name3) ? ["PingFang TC", "Microsoft JhengHei", "sans-serif"] : ["PingFang SC", "Microsoft YaHei", "sans-serif"];
+  const quoted2 = (value) => /^(?:sans-serif|serif|monospace|system-ui|-apple-system|BlinkMacSystemFont|Arial)$/i.test(value) ? value : "'" + value.replace(/['"]/g, "") + "'";
+  return [name3, ...fallbacks].filter((value, order, list3) => list3.findIndex((other) => other.toLowerCase() === value.toLowerCase()) === order).map(quoted2).join(", ");
+}
+function paint2(node) {
+  const decls = [];
+  if (node.fill) decls.push(["background", node.fill]);
+  if (node.radius && node.radius !== "0px") decls.push(["border-radius", node.radius]);
+  else if (node.ellipse) decls.push(["border-radius", "50%"]);
+  const shadows = (node.effects ?? []).map((effect) => effect.replace(/^box-shadow:\s*/, "").replace(/;\s*$/, "")).filter(Boolean);
+  if (node.stroke?.color && node.stroke.width > 0) {
+    if (node.stroke.align === "inside" && !node.stroke.dashed) shadows.unshift("inset 0 0 0 " + px2(node.stroke.width) + " " + node.stroke.color);
+    else decls.push(["outline", px2(node.stroke.width) + " " + (node.stroke.dashed ? "dashed" : "solid") + " " + node.stroke.color], ...node.stroke.align === "inside" ? [["outline-offset", px2(-node.stroke.width)]] : []);
+  }
+  if (shadows.length) decls.push(["box-shadow", shadows.join(", ")]);
+  if (node.opacity !== void 0 && node.opacity < 1) decls.push(["opacity", String(node.opacity)]);
+  if (node.blend && node.blend !== "normal") decls.push(["mix-blend-mode", node.blend]);
+  if (node.rotate) decls.push(["transform", "rotate(" + node.rotate + "deg)"]);
+  return decls;
+}
+function masking(node) {
+  const mask = (node.children ?? []).find((child) => child.mask !== void 0);
+  if (!mask) return { decls: [] };
+  if ((node.children ?? []).length === 1) return { mask, decls: [] };
+  const look = [];
+  if (mask.fill) look.push(["background", mask.fill]);
+  if (mask.radius && mask.radius !== "0px") look.push(["border-radius", mask.radius]);
+  else if (mask.ellipse) look.push(["border-radius", "50%"]);
+  if (mask.stroke?.color && mask.stroke.width > 0) look.push(["outline", px2(mask.stroke.width) + " solid " + mask.stroke.color], ["outline-offset", px2(mask.stroke.align === "inside" ? -mask.stroke.width : mask.stroke.align === "center" ? -mask.stroke.width / 2 : 0)]);
+  const shadows = (mask.effects ?? []).map((effect) => effect.replace(/^box-shadow:\s*/, "").replace(/;\s*$/, "")).filter(Boolean);
+  if (shadows.length) look.push(["box-shadow", shadows.join(", ")]);
+  return { mask, decls: [["overflow", "hidden"], ...look] };
+}
+function buildSkeleton(root, context2) {
+  const byId = /* @__PURE__ */ new Map();
+  const index = (node) => {
+    byId.set(node.id, node);
+    for (const child of node.children ?? []) index(child);
+  };
+  index(root);
+  const familyUse = /* @__PURE__ */ new Map();
+  for (const node of byId.values()) for (const run2 of node.kind === "text" ? node.runs ?? [] : []) if (run2.family) familyUse.set(run2.family, (familyUse.get(run2.family) ?? 0) + Math.max(1, run2.text.length));
+  const baseFamily = [...familyUse].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const at = (node, frame) => {
+    const edge = edgeAnchor(node.box, frame);
+    return [["position", "absolute"], edge.byRight ? ["right", px2(edge.right)] : ["left", px2(edge.left)], edge.byBottom ? ["bottom", px2(edge.bottom)] : ["top", px2(edge.top)]];
+  };
+  const labelOf2 = (node) => context2.names?.get(node.id) ?? node.name;
+  const element = (node, tag, decls, children = []) => ({ tag, id: node.id, name: labelOf2(node), decls, ...node.kind === "image" || node.kind === "vector" ? { graphic: true } : {}, children });
+  const bled = (node, path2, placement, bleed) => {
+    const positioned = placement.some(([property, value]) => property === "position" && value === "absolute");
+    const frame = [...placement.filter(([property, value]) => !(property === "flex" && value === "1")), ...positioned ? [] : [["position", "relative"]], ["width", px2(node.box.width)], ["height", px2(node.box.height)], ...positioned || placement.some(([property]) => property === "flex") ? [] : [["flex", "none"]]];
+    const image = { tag: "img", decls: [["position", "absolute"], ["left", px2(-bleed.left)], ["top", px2(-bleed.top)], ["width", px2(node.box.width + bleed.left + bleed.right)], ["height", px2(node.box.height + bleed.top + bleed.bottom)], ["max-width", "none"]], attrs: { src: "/" + path2.replace(/^\/+/, ""), alt: "" }, children: [] };
+    return element(node, "div", frame, [image]);
+  };
+  const picture = (node, path2, placement) => context2.bleed?.get(node.id) && context2.whole.get(node.id) === path2 ? bled(node, path2, placement, context2.bleed.get(node.id)) : { ...element(node, "img", [
+    ...placement,
+    ...placement.some(([property, value]) => property === "flex" && value === "1") ? [] : [["width", px2(node.box.width)]],
+    ["height", px2(node.box.height)],
+    ...node.opacity !== void 0 && node.opacity < 1 && !context2.whole.has(node.id) ? [["opacity", String(node.opacity)]] : [],
+    // 混合模式不在图片文件里（它取决于图片下面是什么）：不写的话，叠加用的光效会变成一块实心的亮斑。
+    ...node.blend && node.blend !== "normal" ? [["mix-blend-mode", node.blend]] : [],
+    ...turnedByCss(node) ? [["transform", "rotate(" + node.rotate + "deg)"]] : []
+  ]), attrs: { src: "/" + path2.replace(/^\/+/, ""), alt: "" } };
+  const turnedByCss = (node) => !!node.rotate && node.kind === "image" && !context2.whole.has(node.id) && !context2.flattened?.has(node.id);
+  const scaledGraphic = (node) => {
+    if (node.kind !== "instance" || node.flex || node.rotate || !node.children?.length || textual3(node)) return void 0;
+    const left = Math.min(...node.children.map((child) => child.box.x)), top = Math.min(...node.children.map((child) => child.box.y));
+    const width = Math.max(...node.children.map((child) => child.box.x + child.box.width)) - left, height = Math.max(...node.children.map((child) => child.box.y + child.box.height)) - top;
+    if (width <= 0 || height <= 0 || !near(left, node.box.x) || !near(top, node.box.y)) return void 0;
+    const byWidth = node.box.width / width, byHeight = node.box.height / height;
+    if (Math.abs(byWidth - byHeight) > Math.max(byWidth, byHeight) * 0.05 || byWidth > 0.92 && byWidth < 1.08) return void 0;
+    return { x: left, y: top, width, height, byWidth, byHeight };
+  };
+  const textElement = (node, placement, options) => {
+    const run2 = node.runs?.[0], size = run2?.size ?? 0, stated = lengthOf(run2?.lineHeight);
+    const rows2 = (node.text ?? "").trim().split("\n").length, ellipsis = node.textMode === "ellipsis";
+    const unwrapped = node.textMode === "single-line" || node.textMode === "auto-width" || ellipsis && size > 0 && node.box.height < size * 2.2;
+    const measured = unwrapped && size && !node.rotate && !node.approximate ? round15(node.box.height / rows2) : void 0;
+    const byBox = measured !== void 0 && measured >= size * 0.8 && measured <= size * 3 && (stated === void 0 || Math.abs(stated - measured) > 1) ? measured : void 0;
+    const line = byBox ?? (stated !== void 0 && stated >= size * 0.8 && (stated <= size * 3 || node.box.height >= stated * 0.9) ? stated : size ? node.box.height < size * 2.2 ? round15(node.box.height) : Math.round(size * 1.4) : 0);
+    const multiline = line > 0 && node.box.height >= line * 1.6;
+    const boxed = node.textMode !== void 0 && node.textMode !== "auto-width";
+    const decls = [...placement];
+    if (size) decls.push(["font-size", px2(size)]);
+    if (line) decls.push(["line-height", px2(line)]);
+    if (run2?.weight && run2.weight !== 400) decls.push(["font-weight", String(run2.weight)]);
+    if (run2?.family && run2.family !== baseFamily) decls.push(["font-family", fontStack(run2.family)]);
+    const gradient = !!run2?.color && /gradient\(/.test(run2.color);
+    if (gradient) decls.push(["background", run2.color], ["background-clip", "text"], ["-webkit-background-clip", "text"], ["color", "transparent"]);
+    else if (run2?.color) decls.push(["color", run2.color]);
+    if (node.stroke && node.stroke.width > 0) {
+      const width = node.stroke.width, colour = node.stroke.color ?? "currentColor";
+      if (gradient) decls.push(["filter", [[width, 0], [-width, 0], [0, width], [0, -width]].map(([x, y]) => "drop-shadow(" + px2(x) + " " + px2(y) + " 0 " + colour + ")").join(" ")]);
+      else if (node.stroke.align === "outside") decls.push(["-webkit-text-stroke", px2(width * 2) + " " + colour], ["paint-order", "stroke fill"]);
+      else decls.push(["-webkit-text-stroke", px2(width) + " " + colour]);
+    }
+    const spacing = lengthOf(run2?.letterSpacing);
+    if (spacing) decls.push(["letter-spacing", px2(spacing)]);
+    const fills = options.innerWidth !== void 0 && near(node.box.width, options.innerWidth) || placement.some(([property, value]) => property === "flex" && value === "1");
+    if (multiline || ellipsis || boxed && node.textAlign) {
+      if (!fills && !(options.loose && !multiline && !ellipsis)) decls.push(["width", px2(node.box.width)]);
+    }
+    if (node.rotate) decls.push(["transform", "rotate(" + node.rotate + "deg)"]);
+    if (ellipsis) {
+      if (fills && options.stretch && !placement.some(([property]) => property === "align-self" || property === "position")) decls.push(["align-self", "stretch"]);
+      decls.push(["overflow", "hidden"]);
+      if (multiline) decls.push(["display", "-webkit-box"], ["-webkit-box-orient", "vertical"], ["-webkit-line-clamp", String(Math.max(2, Math.round(node.box.height / line)))]);
+      else decls.push(["text-overflow", "ellipsis"]);
+    }
+    const broken = /\n/.test((node.text ?? "").trim());
+    if (broken) decls.push(["white-space", "pre-line"]);
+    else if (!multiline) decls.push(["white-space", "nowrap"]);
+    if (node.textAlign === "center" || node.textAlign === "right") decls.push(["text-align", node.textAlign]);
+    else if (options.centred && multiline) decls.push(["text-align", "center"]);
+    const uniform2 = (node.runs ?? []).every((other) => other.size === run2?.size && other.weight === run2?.weight && other.color === run2?.color && other.family === run2?.family);
+    const result = element(node, multiline || ellipsis || boxed && node.textAlign ? "p" : "span", decls);
+    if (uniform2 || !node.runs?.length) result.text = node.text ?? "";
+    else result.children = node.runs.map((part) => ({ tag: "span", decls: [...part.size && part.size !== size ? [["font-size", px2(part.size)]] : [], ...part.weight && part.weight !== run2?.weight ? [["font-weight", String(part.weight)]] : [], ...part.color && part.color !== run2?.color ? [["color", part.color]] : [], ...part.family && part.family !== run2?.family ? [["font-family", fontStack(part.family)]] : []], text: part.text, children: [] }));
+    return result;
+  };
+  const backgroundDecls = (ids, originX = 0, originY = 0, size) => {
+    const images = [], decls = [];
+    const stack = [];
+    let colour;
+    for (const id of ids ?? []) {
+      const layer = byId.get(id), path2 = context2.whole.get(id) ?? context2.assets.get(id);
+      const covering = !!size && near(layer.box.x, originX) && near(layer.box.y, originY) && near(layer.box.width, size.width) && near(layer.box.height, size.height);
+      const spot = covering ? "0px 0px / 100% 100% no-repeat" : px2(layer.box.x - originX) + " " + px2(layer.box.y - originY) + " / " + px2(layer.box.width) + " " + px2(layer.box.height) + " no-repeat";
+      if (path2) {
+        images.unshift("url(/" + path2.replace(/^\/+/, "") + ") " + spot);
+        stack.unshift(images[0]);
+      } else {
+        if (layer.kind === "vector" && !layer.fill && layer.box.width >= 8 && layer.box.height >= 8) context2.undrawn?.(layer, "no-file");
+        for (const decl of paint2(layer)) {
+          if (decl[0] === "transform" || decl[0] === "opacity" || decl[0] === "mix-blend-mode") continue;
+          if (decl[0] !== "background") {
+            if (!decls.some(([property]) => property === decl[0])) decls.push(decl);
+            continue;
+          }
+          colour = decl[1];
+          stack.unshift((/gradient\(/.test(decl[1]) ? decl[1] : "linear-gradient(" + decl[1] + ", " + decl[1] + ")") + " " + spot);
+        }
+      }
+    }
+    if (colour && !images.length) decls.push(["background", colour]);
+    if (images.length) decls.push(["background", stack.join(", ")]);
+    return decls;
+  };
+  const spread = (layer, box) => !!(context2.whole.get(layer.id) ?? context2.assets.get(layer.id)) || !layer.rotate && !(layer.opacity !== void 0 && layer.opacity < 1) && !(layer.blend && layer.blend !== "normal") && Math.abs(layer.box.x - box.x) <= 2 && Math.abs(layer.box.y - box.y) <= 2 && Math.abs(layer.box.x + layer.box.width - box.x - box.width) <= 2 && Math.abs(layer.box.y + layer.box.height - box.y - box.height) <= 2;
+  const graphics = (node, placement, base, fillsParent, tall = false) => {
+    const clip3 = masking(node), all = (node.children ?? []).filter((child) => child !== clip3.mask);
+    if (!all.length) return void 0;
+    const covers = (child) => Math.abs(child.box.x - node.box.x) <= node.box.width * 0.04 && Math.abs(child.box.y - node.box.y) <= node.box.height * 0.04 && child.box.width >= node.box.width * 0.92 && child.box.height >= node.box.height * 0.92;
+    const plain = (child) => !!(context2.whole.get(child.id) ?? context2.assets.get(child.id)) && !masking(child).mask || !child.children?.length;
+    const backgrounds = all.filter((child) => covers(child) && plain(child)), under = all.filter((child) => !backgrounds.includes(child) && (covers(child) || child.opacity !== void 0 && child.opacity < 0.6));
+    const items = all.filter((child) => !backgrounds.includes(child) && !under.includes(child));
+    const absolute = placement.some(([property, value]) => property === "position" && value === "absolute");
+    const layers = under.map((child) => build(child, [...at(child, node.box), ["z-index", "-1"]]));
+    const shell = [...placement, ...layers.length ? [...absolute ? [] : [["position", "relative"]], ["isolation", "isolate"]] : [], ...base, ...backgroundDecls(backgrounds.map((child) => child.id), node.box.x, node.box.y, node.box)];
+    const width = fillsParent ? [] : [["width", px2(node.box.width)]], height = ["height", px2(node.box.height)];
+    if (!items.length) return element(node, "div", [...shell, ...width, height], layers);
+    const left = Math.min(...items.map((child) => child.box.x)) - node.box.x, top = Math.min(...items.map((child) => child.box.y)) - node.box.y;
+    const right = node.box.x + node.box.width - Math.max(...items.map((child) => child.box.x + child.box.width)), bottom = node.box.y + node.box.height - Math.max(...items.map((child) => child.box.y + child.box.height));
+    const centredX = near(left, right), centredY = near(top, bottom);
+    if (left < -NEAR || top < -NEAR || right < -NEAR || bottom < -NEAR) return void 0;
+    const ordered = (axis) => [...items].sort((a, b) => a.box[axis] - b.box[axis]);
+    const sequential = (list4, axis) => list4.every((child, order) => order === 0 || child.box[axis] >= list4[order - 1].box[axis] + (axis === "x" ? list4[order - 1].box.width : list4[order - 1].box.height) - NEAR);
+    const horizontal = items.length === 1 || sequential(ordered("x"), "x"), vertical = items.length > 1 && !horizontal && sequential(ordered("y"), "y");
+    if (!horizontal && !vertical) return void 0;
+    const list3 = ordered(vertical ? "y" : "x"), main = vertical ? "y" : "x", size = (child, axis) => axis === "x" ? child.box.width : child.box.height;
+    const gaps = list3.slice(1).map((child, order) => round15(child.box[main] - list3[order].box[main] - size(list3[order], main)));
+    const evenGap = gaps.length > 0 && gaps.every((value) => near(value, gaps[0]));
+    const cross = vertical ? "x" : "y", crossSize = vertical ? node.box.width : node.box.height;
+    const crossStart = (child) => child.box[cross] - (vertical ? node.box.x : node.box.y);
+    const crossCentred = list3.every((child) => near(crossStart(child) + size(child, cross) / 2, crossSize / 2)) && list3.some((child) => crossStart(child) > NEAR);
+    const decls = [...shell, ["display", "flex"], ...vertical ? [["flex-direction", "column"]] : []];
+    if (crossCentred) decls.push(["align-items", "center"]);
+    else if (!vertical) decls.push(["align-items", "flex-start"]);
+    const mainStart = vertical ? top : left, mainCentred = vertical ? centredY : centredX;
+    if (mainCentred && mainStart > NEAR) decls.push(["justify-content", "center"]);
+    else if (mainStart > NEAR) decls.push([vertical ? "padding-top" : "padding-left", px2(mainStart)]);
+    if (evenGap && gaps[0] > 0) decls.push(["gap", px2(gaps[0])]);
+    const filledMain = near(mainStart, 0) && near(vertical ? bottom : right, 0), filledCross = list3.every((child) => near(size(child, cross), crossSize));
+    const share = !vertical && list3.length > 1 && filledMain && evenGap && list3.every((child) => near(child.box.width, list3[0].box.width));
+    const needsHeight = !tall && (vertical ? !filledMain : !filledCross);
+    decls.push(...width, ...needsHeight ? [height] : []);
+    const children = list3.map((child, order) => {
+      const own = [];
+      if (order && !evenGap) own.push([vertical ? "margin-top" : "margin-left", px2(gaps[order - 1])]);
+      if (!crossCentred && crossStart(child) > NEAR) own.push([vertical ? "margin-left" : "margin-top", px2(crossStart(child))]);
+      if (share) own.push(["flex", "1"]);
+      else if (child.kind !== "text" && !textual3(child)) own.push(["flex", "none"]);
+      return build(child, own, { inRow: !vertical, fill: share || vertical && near(child.box.width, node.box.width), stretch: vertical && crossCentred });
+    });
+    return element(node, "div", decls, [...layers, ...children]);
+  };
+  const build = (node, placement, options = {}) => {
+    const natural = node.rotate ? node.natural : void 0;
+    if (!natural || near(natural.width, node.box.width) && near(natural.height, node.box.height)) return buildNode(node, placement, options);
+    if (context2.whole.has(node.id) || node.kind !== "text" && planOf(node).mode === "leaf" && context2.assets.has(node.id) && !masking(node).mask && !turnedByCss(node)) return buildNode(node, placement, options);
+    const dx = natural.x - node.box.x, dy = natural.y - node.box.y;
+    const shift = (value, by) => /^-?[\d.]+px$/.test(value) ? px2(parseFloat(value) + by) : value;
+    let moved;
+    if (placement.some(([property, value]) => property === "position" && value === "absolute")) moved = placement.map(([property, value]) => property === "left" ? [property, shift(value, dx)] : property === "right" ? [property, shift(value, node.box.x + node.box.width - natural.x - natural.width)] : property === "top" ? [property, shift(value, dy)] : property === "bottom" ? [property, shift(value, node.box.y + node.box.height - natural.y - natural.height)] : [property, value]);
+    else {
+      const margins = /* @__PURE__ */ new Map([["margin-left", dx], ["margin-right", dx], ["margin-top", dy], ["margin-bottom", dy]]);
+      moved = placement.map(([property, value]) => {
+        const by = margins.get(property);
+        if (by === void 0) return [property, value];
+        margins.delete(property);
+        return [property, shift(value, by)];
+      });
+      for (const [property, by] of margins) if (Math.abs(by) >= 0.05) moved.push([property, px2(by)]);
+    }
+    return buildNode({ ...node, box: natural }, moved, options);
+  };
+  const buildNode = (node, placement, options = {}) => {
+    const plan = planOf(node), whole = context2.whole.get(node.id), absolute = placement.some(([property, value]) => property === "position" && value === "absolute");
+    const holder = node.parent ? byId.get(node.parent) : void 0;
+    if (holder?.flex) settle(holder);
+    const tall = boxOvertall(node);
+    const self = (fills) => fills && options.stretch && !absolute && !placement.some(([property]) => property === "align-self") ? [["align-self", "stretch"]] : [];
+    if (whole && (plan.mode === "leaf" || node.kind !== "text")) return picture(node, whole, placement);
+    if (node.kind === "text") return textElement(node, placement, options);
+    if (plan.mode === "leaf") {
+      const asset = context2.assets.get(node.id), masked = !!masking(node).mask;
+      if (node.kind === "vector" && node.ink && (node.box.width < 1 || node.box.height < 1)) {
+        const thick = Math.max(1, node.stroke?.width ?? 1);
+        return element(node, "div", [...placement, ["width", px2(Math.max(thick, node.box.width))], ["height", px2(Math.max(thick, node.box.height))], ["background", node.ink]]);
+      }
+      if (asset && !masked) return picture(node, asset, placement);
+      const scaled = scaledGraphic(node);
+      if (scaled) {
+        const only = node.children.length === 1 && !node.children[0].children?.length && !node.children[0].rotate ? node.children[0] : void 0, file = only ? context2.assets.get(only.id) : void 0;
+        if (file) return picture(node, file, placement);
+        const unnamed = (item) => {
+          const { id: _id, ...rest } = item;
+          return { ...rest, children: item.children.map(unnamed) };
+        };
+        const clip4 = masking(node), natural = scaled;
+        const inner = {
+          tag: "div",
+          name: "\u6309\u7EC4\u4EF6\u539F\u5C3A\u5BF8\u6392\u3001\u6574\u4F53\u7F29\u653E",
+          decls: [["position", "absolute"], ["left", "0px"], ["top", "0px"], ["width", px2(scaled.width)], ["height", px2(scaled.height)], ...clip4.decls, ["transform", "scale(" + Math.round(scaled.byWidth * 1e3) / 1e3 + ", " + Math.round(scaled.byHeight * 1e3) / 1e3 + ")"], ["transform-origin", "0 0"]],
+          children: node.children.filter((child) => child !== clip4.mask).map((child) => unnamed(build(child, at(child, natural))))
+        };
+        return element(node, "div", [...placement, ...absolute ? [] : [["position", "relative"]], ["width", px2(node.box.width)], ["height", px2(node.box.height)], ...placement.some(([property]) => property === "flex") || absolute ? [] : [["flex", "none"]], ...paint2(node).filter(([property]) => property === "opacity" || property === "mix-blend-mode")], [inner]);
+      }
+      const box2 = [...placement, ["width", px2(node.box.width)], ["height", px2(node.box.height)]];
+      if (node.children?.length && !distorted(node)) {
+        const laid = graphics(node, [...placement, ...self(!!options.fill)], [...paint2(node).filter(([property]) => !masking(node).decls.some(([other]) => other === property)), ...masking(node).decls], !!options.fill, tall);
+        if (laid) return laid;
+      }
+      if (node.children?.length && distorted(node)) context2.undrawn?.(node, "scaled");
+      if (node.children?.length) {
+        const clip4 = masking(node);
+        return element(node, "div", [
+          ...box2,
+          ...absolute ? [] : [["position", "relative"]],
+          ...clip4.decls,
+          ...paint2(node).filter(([property]) => property === "transform" || property === "opacity" || property === "mix-blend-mode"),
+          // 缩放过的实例还没拿到整图时，里面是原始大小的内容，比外框大好几倍：先裁在外框里，免得盖住旁边的内容。
+          ...distorted(node) && !clip4.decls.some(([property]) => property === "overflow") ? [["overflow", "hidden"]] : []
+        ], node.children.filter((child) => child !== clip4.mask).map((child) => build(child, at(child, node.box))));
+      }
+      if (node.kind === "vector" && !asset && !node.fill && node.box.width >= 8 && node.box.height >= 8) context2.undrawn?.(node, "no-file");
+      return element(node, "div", [...box2, ...paint2(node)]);
+    }
+    const stale = boxOverwide(node);
+    const fillsParent = !!options.fill || options.innerWidth !== void 0 && !options.inRow && near(node.box.width, options.innerWidth) || stale && !options.inRow;
+    const width = fillsParent ? [] : [["width", px2(node.box.width)]];
+    const clip3 = masking(node), look = [...paint2(node).filter(([property]) => !clip3.decls.some(([other]) => other === property)), ...clip3.decls];
+    if (plan.mode === "flex") {
+      const flex = flexOf(node), column = flex.direction === "column", padding = (flex.padding ?? "").trim().split(/\s+/).map((part) => lengthOf(part) ?? 0);
+      const [top = 0, right = top, bottom = top, left = right] = padding;
+      const inner = node.box.width - left - right;
+      const hugWidth = !column && !flex.mainFixed && !fillsParent;
+      const selfAlign = hugWidth && !absolute && !options.inRow && !placement.some(([property]) => property === "align-self") ? [["align-self", options.centred ? "center" : "flex-start"]] : [];
+      const decls2 = [...placement, ...selfAlign, ...self(fillsParent), ...hugWidth ? [] : width, ...!column && flex.crossFixed && !tall ? [["height", px2(node.box.height)]] : [], ...look];
+      const floating = [...flexFloating(node)], grid = gridOfFlex(node);
+      const trusted = boxLoose(node) ? { ...node.box, width: 0, height: 0 } : tall ? { ...node.box, height: 0 } : node.box;
+      if (floating.length && !absolute) decls2.push(["position", "relative"]);
+      const behind2 = (child) => child.box.x <= node.box.x + NEAR && child.box.y <= node.box.y + NEAR && child.box.x + child.box.width >= node.box.x + node.box.width - NEAR && child.box.y + child.box.height >= node.box.y + node.box.height - NEAR;
+      if (floating.some(behind2)) decls2.push(["isolation", "isolate"]);
+      if (grid) {
+        const cells = grid.items.map((id) => byId.get(id));
+        decls2.push(["display", "grid"], ["grid-template-columns", cells.slice(0, grid.columns).every((cell3) => near(cell3.box.width, cells[0].box.width)) ? "repeat(" + grid.columns + ", " + px2(cells[0].box.width) + ")" : cells.slice(0, grid.columns).map((cell3) => px2(cell3.box.width)).join(" ")], ["column-gap", px2(grid.columnGap)], ["row-gap", px2(grid.rowGap)]);
+        if (flex.padding) decls2.push(["padding", flex.padding]);
+        return element(node, "div", decls2, cells.map((cell3) => build(cell3, [], { fill: true })));
+      }
+      decls2.push(["display", "flex"]);
+      if (column) decls2.push(["flex-direction", "column"]);
+      const gapValue = lengthOf(flex.gap), overlap2 = gapValue !== void 0 && gapValue < 0 && !/\s/.test((flex.gap ?? "").trim());
+      if (flex.gap && !overlap2) decls2.push(["gap", flex.gap]);
+      const flowing = flexChildren(node).filter((child) => child !== clip3.mask);
+      if (!column && flowing.length > 1 && flowing.at(-1).box.x + flowing.at(-1).box.width > node.box.x + node.box.width + NEAR) decls2.push(["overflow-x", "auto"]);
+      if (flex.padding) decls2.push(["padding", flex.padding]);
+      if (flex.justify) decls2.push(["justify-content", flex.justify]);
+      if (flex.align) decls2.push(["align-items", flex.align]);
+      if (flex.wrap) decls2.push(["flex-wrap", flex.wrap]);
+      const scrolls = decls2.some(([property]) => property === "overflow-x");
+      const mainGap = lengthOf((flex.gap ?? "").trim().split(/\s+/).at(-1)) ?? 0;
+      const packed = Math.abs(inner - flowing.reduce((sum, child) => sum + child.box.width, 0) - mainGap * (flowing.length - 1)) <= 2;
+      const grows = (child) => !column && !!child.grow && !scrolls && packed && (flex.mainFixed || fillsParent);
+      return element(node, "div", decls2, [
+        ...flowing.map((child, order) => build(child, [...grows(child) ? [["flex", "1"], ["min-width", "0"]] : child.kind === "text" || textual3(child) && !scrolls ? [] : [["flex", "none"]], ...overlap2 && order ? [[column ? "margin-top" : "margin-left", px2(gapValue)]] : []], { innerWidth: column ? inner : void 0, inRow: !column, centred: column && flex.align === "center", stretch: column && !!flex.align && flex.align !== "stretch", loose: boxLoose(node), ...grows(child) ? { fill: true } : {} })),
+        ...floating.map((child) => build(child, [...at(child, trusted), ...behind2(child) ? [["z-index", "-1"]] : []]))
+      ]);
+    }
+    if (plan.mode === "overlay" || !plan.hint) {
+      const hint2 = plan.hint;
+      {
+        const laid = graphics(node, [...placement, ...self(fillsParent)], look, fillsParent, tall);
+        if (laid) return laid;
+      }
+      const behind2 = hint2?.backgrounds?.filter((id) => id !== clip3.mask?.id && spread(byId.get(id), node.box));
+      return element(
+        node,
+        "div",
+        [...placement, ...absolute ? [] : [["position", "relative"]], ["width", px2(node.box.width)], ["height", px2(node.box.height)], ...look, ...backgroundDecls(behind2, node.box.x, node.box.y, node.box)],
+        (node.children ?? []).filter((child) => child !== clip3.mask && !behind2?.includes(child.id)).map((child) => build(child, at(child, node.box)))
+      );
+    }
+    const box = visibleBox(node);
+    const plain = (id) => !!(context2.whole.get(id) ?? context2.assets.get(id)) && !masking(byId.get(id)).mask || !byId.get(id).children?.length && spread(byId.get(id), box);
+    const unmasked = (ids) => ids?.filter((id) => id !== clip3.mask?.id);
+    const hint = { ...plan.hint, backgrounds: unmasked(plan.hint.backgrounds)?.filter(plain), layers: [...unmasked(plan.hint.backgrounds)?.filter((id) => !plain(id)) ?? [], ...unmasked(plan.hint.layers) ?? []] };
+    const children = [];
+    const beneath = (id, frame = box) => build(byId.get(id), [...at(byId.get(id), frame), ["z-index", "-1"]]);
+    for (const id of hint.layers ?? []) children.push(beneath(id));
+    if (hint.stage) {
+      const stage = hint.stage;
+      children.push({ tag: "div", name: "\u4E3B\u89C6\u89C9", decls: [["position", "relative"], ...stage.layers?.length ? [["isolation", "isolate"]] : [], ["display", "flex"], ["flex-direction", "column"], ["height", px2(stage.height)], ...stage.bottom ? [["padding-bottom", px2(stage.bottom)]] : [], ...backgroundDecls(stage.backgrounds, node.box.x, node.box.y, { width: node.box.width, height: stage.height })], children: [
+        ...(stage.layers ?? []).map((id) => beneath(id, { ...node.box, height: stage.height })),
+        ...flow(node, stage.flow, stage.gap, stage.align === "center", node.box.width, stage.push).children,
+        ...stage.items.map((id) => {
+          const child = byId.get(id), right = node.box.x + node.box.width - child.box.x - child.box.width;
+          return build(child, right <= child.box.x - node.box.x ? [["position", "absolute"], ["right", px2(right)], ["top", px2(child.box.y - node.box.y)]] : at(child, { ...node.box, height: stage.height }));
+        })
+      ] });
+    }
+    const decls = [...placement, ...self(fillsParent), ...(hint.layers?.length || hint.pinned?.length) && !absolute ? [["position", "relative"]] : [], ...hint.layers?.length ? [["isolation", "isolate"]] : [], ...width, ["display", "flex"], ["flex-direction", "column"]];
+    if (plan.mode === "grid") {
+      const items = hint.flow.map((id) => byId.get(id)), columns = items.slice(0, hint.columns);
+      children.push({ tag: "div", decls: [["display", "grid"], ["grid-template-columns", columns.map((item) => px2(item.box.width)).join(" ")], ["column-gap", px2(hint.columnGap ?? 0)], ["row-gap", px2(hint.rowGap ?? 0)], ["margin-top", px2(hint.gap?.[0] ?? 0)], ["margin-left", px2(Number(hint.left ?? 0))]], children: items.map((item) => build(item, [], { fill: true })) });
+    } else {
+      const laid = flow(node, hint.flow, hint.gap, hint.align === "center", box.width);
+      decls.push(...laid.decls);
+      children.push(...laid.children);
+    }
+    for (const id of hint.pinned ?? []) children.push(build(byId.get(id), at(byId.get(id), box)));
+    if (hint.bottom) decls.push(["padding-bottom", px2(hint.bottom)]);
+    return element(node, "div", [...decls, ...look, ...backgroundDecls(hint.backgrounds, node.box.x, node.box.y, box)], children);
+  };
+  const stretchable = (child) => child.kind !== "text" && !context2.whole.has(child.id) && planOf(child).mode !== "leaf" && !child.rotate && (!child.flex || (child.flex.flexDirection === "column" ? child.flex.crossSizing === "fixed" : child.flex.mainSizing === "fixed"));
+  const flow = (node, items, gaps, centred, width, push2) => {
+    const list3 = items ?? [], decls = [], children = [];
+    const singles = list3.filter((item) => typeof item === "string").map((id) => byId.get(id));
+    const lefts = singles.map((child) => child.box.x - node.box.x), rights = singles.map((child) => node.box.x + width - child.box.x - child.box.width);
+    const padded = singles.length > 0 && lefts.every((value) => near(value, lefts[0])) && rights.every((value) => near(value, rights[0])) && lefts[0] >= 0 && rights[0] >= 0 && (lefts[0] > NEAR || rights[0] > NEAR) && lefts[0] + rights[0] <= width * 0.5;
+    const inner = padded ? width - lefts[0] - rights[0] : width;
+    if (padded) {
+      if (lefts[0] > NEAR) decls.push(["padding-left", px2(lefts[0])]);
+      if (rights[0] > NEAR) decls.push(["padding-right", px2(rights[0])]);
+    }
+    const rest = (gaps ?? []).slice(1), uniformGap = push2 === void 0 && rest.length > 0 && rest.every((value) => near(value, rest[0])) && rest[0] > 0;
+    if ((gaps?.[0] ?? 0) > 0 && push2 !== 0) decls.push(["padding-top", px2(gaps[0])]);
+    if (uniformGap) decls.push(["gap", px2(rest[0])]);
+    for (const [order, item] of list3.entries()) {
+      const gap = gaps?.[order] ?? 0;
+      const top = push2 === order ? [["margin-top", "auto"]] : order === 0 ? gap < 0 ? [["margin-top", px2(gap)]] : [] : uniformGap || near(gap, 0) ? [] : [["margin-top", px2(gap)]];
+      if (typeof item === "string") {
+        const child = byId.get(item), fills = padded || near(child.box.width, width);
+        const before = child.box.x - node.box.x, after = node.box.x + width - child.box.x - child.box.width;
+        const middle = !fills && !centred && before > NEAR && near(before, after);
+        const spans = middle && stretchable(child) && child.box.width >= width * 0.6;
+        const side = fills ? [] : spans ? [["margin-left", px2(before)], ["margin-right", px2(after)]] : centred || middle ? [["align-self", "center"]] : near(child.box.x, node.box.x) ? [["align-self", "flex-start"]] : near(after, 0) ? [["align-self", "flex-end"]] : [["margin-left", px2(before)], ["align-self", "flex-start"]];
+        children.push(build(child, [...top, ...side], { innerWidth: inner, fill: (fills || spans) && child.kind !== "text", centred }));
+        continue;
+      }
+      if ("row" in item) {
+        children.push(row(node, item, top, width));
+        continue;
+      }
+      children.push(pile(node, item, top));
+    }
+    return { decls, children };
+  };
+  const row = (container, item, top, width) => {
+    const nodes = item.row.map((id) => byId.get(id)), first = nodes[0], last = nodes.at(-1);
+    const rowTop = Math.min(...nodes.map((child) => child.box.y)), rowBottom = Math.max(...nodes.map((child) => child.box.y + child.box.height));
+    const left = first.box.x - container.box.x, right = container.box.x + width - last.box.x - last.box.width;
+    const middle = (rowTop + rowBottom) / 2, centredY = nodes.every((child) => near(child.box.y + child.box.height / 2, middle));
+    const decls = [...top, ["display", "flex"], ["align-items", centredY ? "center" : "flex-start"]];
+    if (near(left, right) && left > NEAR) decls.push(["justify-content", "center"]);
+    else if (left > NEAR) decls.push(["padding-left", px2(left)]);
+    if (typeof item.gap === "number" && item.gap > 0) decls.push(["gap", px2(item.gap)]);
+    return { tag: "div", decls, children: nodes.map((child, order) => build(child, [
+      ...centredY || near(child.box.y, rowTop) ? [] : [["margin-top", px2(child.box.y - rowTop)]],
+      ...order && typeof item.gap !== "number" ? [["margin-left", px2(child.box.x - (nodes[order - 1].box.x + nodes[order - 1].box.width))]] : []
+    ], { inRow: true })) };
+  };
+  const pile = (container, item, top) => {
+    const nodes = item.overlay.map((id) => byId.get(id)), pileTop = Math.min(...nodes.map((child) => child.box.y));
+    return { tag: "div", name: "\u53E0\u653E\u7EC4", decls: [...top, ["position", "relative"], ["height", px2(item.height)]], children: nodes.map((child) => build(child, at(child, { x: container.box.x, y: pileTop, width: visibleBox(container).width, height: item.height }))) };
+  };
+  const page = build(root, [["margin-left", "auto"], ["margin-right", "auto"]]);
+  page.tag = "main";
+  if (!page.decls.some(([property]) => property === "overflow" || property === "overflow-x")) page.decls.push(["overflow", "hidden"]);
+  if (baseFamily) page.decls.push(["font-family", fontStack(baseFamily)]);
+  return page;
+}
+function skeletonHtml(page) {
+  const render = (element) => {
+    const attrs = [element.id ? ' data-design="' + escapeAttribute(element.id) + '"' : "", ...Object.entries(element.attrs ?? {}).map(([key, value]) => " " + key + '="' + escapeAttribute(value) + '"'), element.decls.length ? ' style="' + escapeAttribute(element.decls.map(([property, value]) => property + ":" + value).join(";")) + '"' : ""].join("");
+    if (element.tag === "img") return "<img" + attrs + ">";
+    return "<" + element.tag + attrs + ">" + (element.text !== void 0 ? escapeHtml2(element.text) : element.children.map(render).join("")) + "</" + element.tag + ">";
+  };
+  return '<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>\u9875\u9762\u9AA8\u67B6\u9884\u89C8</title><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}p{margin:0}img{display:block;max-width:none}</style></head><body>' + render(page) + "</body></html>";
+}
+function declClass([property, value], unit) {
+  const keyword = keywords[property]?.[value];
+  if (keyword !== void 0) return keyword;
+  const converted = value.replace(/(-?\d+(?:\.\d+)?)px/g, (_match, number3) => Number(number3) === 0 ? "0" : unit(Number(number3)));
+  const negative = /^-\d/.test(converted) && ["margin-top", "margin-left", "margin-right", "margin-bottom", "left", "top", "right", "bottom"].includes(property);
+  if (property === "font-size") return "text-[length:" + arbitrary(converted) + "]";
+  if (property === "color") return "text-[" + arbitrary(converted) + "]";
+  if (property === "font-weight") return "font-[" + converted + "]";
+  if (property === "grid-template-columns") return "grid-cols-[" + arbitrary(converted).replace(/repeat\((\d+),/, "repeat($1,") + "]";
+  if (property === "background" && (/url\(/.test(value) || /\s\/\s/.test(value))) return "[background:" + arbitrary(converted) + "]";
+  const prefix = prefixes[property];
+  if (prefix) return (negative ? "-" : "") + prefix + "-[" + arbitrary(negative ? converted.slice(1) : converted) + "]";
+  return "[" + property + ":" + arbitrary(converted) + "]";
+}
+function skeletonVue(page, unit) {
+  const render = (element, depth2) => {
+    const pad = "  ".repeat(depth2), classes = element.decls.map((decl) => declClass(decl, unit)).filter(Boolean);
+    const merged = classes.includes("ml-auto") && classes.includes("mr-auto") ? ["mx-auto", ...classes.filter((name3) => name3 !== "ml-auto" && name3 !== "mr-auto")] : classes;
+    const attrs = [merged.length ? ' class="' + merged.join(" ") + '"' : "", ...Object.entries(element.attrs ?? {}).map(([key, value]) => " " + key + '="' + escapeAttribute(value) + '"'), element.id ? ' data-design="' + escapeAttribute(element.id) + '"' : ""].join("");
+    const comment = element.name && element.children.length && element.tag !== "span" && element.tag !== "p" ? pad + "<!-- " + element.name.replace(/--/g, "\u2014") + " -->\n" : "";
+    if (element.tag === "img") return pad + "<img" + attrs + ">\n";
+    if (element.text !== void 0) return pad + "<" + element.tag + attrs + ">" + escapeHtml2(element.text) + "</" + element.tag + ">\n";
+    if (!element.children.length) return pad + "<" + element.tag + attrs + " />\n";
+    return comment + pad + "<" + element.tag + attrs + ">\n" + element.children.map((child) => render(child, depth2 + 1)).join("") + pad + "</" + element.tag + ">\n";
+  };
+  return "<!--\n  \u9875\u9762\u9AA8\u67B6\uFF1A\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u6309\u5E03\u5C40\u65B9\u6848\u751F\u6210\u3002\u6392\u5E03\u65B9\u5F0F\u3001\u95F4\u8DDD\u3001\u5C3A\u5BF8\u7B56\u7565\u4E0E\u6587\u5B57\u5185\u5BB9\u5DF2\u7ECF\u5199\u597D\u2014\u2014\n  \u4EE5\u5B83\u4E3A\u8D77\u70B9\u5B9E\u73B0\u9875\u9762\uFF1A\u62C6\u6210\u7EC4\u4EF6\u3001\u8865\u4EA4\u4E92\u4E0E\u8BED\u4E49\u6807\u7B7E\u3001\u628A\u56FE\u7247\u7684 src \u6362\u6210\u590D\u5236\u8FDB\u9879\u76EE\u540E\u7684\u8DEF\u5F84\uFF1B\n  \u4E0D\u8981\u6539\u56DE\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u4E5F\u4E0D\u8981\u7ED9\u6587\u5B57\u548C\u968F\u5185\u5BB9\u8D70\u7684\u5BB9\u5668\u8865\u5BBD\u9AD8\u3002\n-->\n<template>\n" + render(page, 1) + "</template>\n";
+}
+function skeletonCensus(page) {
+  const census = { elements: 0, absolute: 0, fixedWidth: 0, fixedHeight: 0, text: 0 };
+  const visit = (element) => {
+    census.elements += 1;
+    if (element.decls.some(([property, value]) => property === "position" && value === "absolute")) census.absolute += 1;
+    if (element.tag !== "img" && element.decls.some(([property]) => property === "width")) census.fixedWidth += 1;
+    if (element.tag !== "img" && element.decls.some(([property]) => property === "height")) census.fixedHeight += 1;
+    if (element.text !== void 0) census.text += 1;
+    for (const child of element.children) visit(child);
+  };
+  visit(page);
+  return census;
+}
+var round15, px2, NEAR, near, lengthOf, escapeHtml2, escapeAttribute, arbitrary, keywords, prefixes;
+var init_layoutSkeleton = __esm({
+  "studios/design/src/layoutSkeleton.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    init_layoutDocument();
+    init_layoutPlan();
+    round15 = (value) => Math.round(value * 10) / 10;
+    px2 = (value) => round15(value) + "px";
+    NEAR = 1.5;
+    near = (a, b) => Math.abs(a - b) <= NEAR;
+    lengthOf = (value) => {
+      const parsed = typeof value === "number" ? value : parseFloat(String(value ?? ""));
+      return Number.isFinite(parsed) ? parsed : void 0;
+    };
+    escapeHtml2 = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    escapeAttribute = (value) => escapeHtml2(value).replace(/"/g, "&quot;");
+    arbitrary = (value) => value.trim().replace(/,\s+/g, ",").replace(/\s+/g, "_");
+    keywords = {
+      position: { relative: "relative", absolute: "absolute" },
+      display: { flex: "flex", grid: "grid" },
+      "flex-direction": { column: "flex-col", row: "flex-row" },
+      "align-items": { center: "items-center", "flex-start": "items-start", "flex-end": "items-end", stretch: "items-stretch", baseline: "items-baseline" },
+      "justify-content": { center: "justify-center", "flex-start": "justify-start", "flex-end": "justify-end", "space-between": "justify-between", "space-around": "justify-around" },
+      "align-self": { center: "self-center", "flex-start": "self-start", "flex-end": "self-end", stretch: "self-stretch" },
+      "flex-wrap": { wrap: "flex-wrap" },
+      flex: { none: "shrink-0", "1": "flex-1" },
+      "min-width": { "0": "min-w-0" },
+      width: { "100%": "w-full" },
+      height: { "100%": "h-full" },
+      overflow: { hidden: "overflow-hidden" },
+      "overflow-x": { auto: "overflow-x-auto" },
+      isolation: { isolate: "isolate" },
+      "z-index": { "-1": "-z-[1]" },
+      "white-space": { nowrap: "whitespace-nowrap", "pre-line": "whitespace-pre-line" },
+      "text-overflow": { ellipsis: "text-ellipsis" },
+      "background-clip": { text: "bg-clip-text" },
+      "-webkit-background-clip": { text: "" },
+      "text-align": { center: "text-center", right: "text-right" },
+      "margin-top": { auto: "mt-auto" },
+      "margin-left": { auto: "ml-auto" },
+      "margin-right": { auto: "mr-auto" }
+    };
+    prefixes = {
+      width: "w",
+      height: "h",
+      left: "left",
+      top: "top",
+      right: "right",
+      bottom: "bottom",
+      gap: "gap",
+      "column-gap": "gap-x",
+      "row-gap": "gap-y",
+      "margin-top": "mt",
+      "margin-left": "ml",
+      "margin-right": "mr",
+      "margin-bottom": "mb",
+      "padding-top": "pt",
+      "padding-bottom": "pb",
+      "padding-left": "pl",
+      "padding-right": "pr",
+      padding: "p",
+      "line-height": "leading",
+      "letter-spacing": "tracking",
+      "border-radius": "rounded",
+      background: "bg",
+      "box-shadow": "shadow",
+      opacity: "opacity",
+      "grid-template-columns": "grid-cols"
+    };
+  }
+});
+
+// studios/design/src/naming.ts
+function sourceFromTree(node) {
+  return {
+    id: node.id,
+    name: node.name,
+    kind: node.kind,
+    box: node.box,
+    ...node.kind === "text" ? { text: node.text, fontSize: Math.max(0, ...(node.runs ?? []).map((run2) => run2.size ?? 0)) } : {},
+    ...node.mask ? { mask: true } : {},
+    ...node.radius || node.stroke ? { rounded: true } : {},
+    ...node.children?.length ? { children: node.children.map(sourceFromTree) } : {}
+  };
+}
+function sourceFromExport(node, placed) {
+  const style = node.style ?? "";
+  const children = node.children.map((child) => sourceFromExport(child, placed));
+  const image = node.tag === "img" && !!node.src;
+  const onlyIcon = node.children.length > 0 && node.children.every((child) => child.tag === "img" && !child.id && !rasterFile.test(child.src ?? ""));
+  const kind = image ? rasterFile.test(node.src) ? "image" : "vector" : node.tag === "ui-component" ? "instance" : onlyIcon ? "vector" : node.text && !node.children.some((child) => child.id) ? "text" : !node.children.length ? "shape" : "group";
+  const inner = (current) => [...current.text ? [{ text: current.text, size: pxValue(styleProperty(current.style ?? "", "font-size")) ?? 0 }] : [], ...current.children.filter((child) => !child.id).flatMap(inner)];
+  const parts2 = kind === "text" ? inner(node) : [];
+  const position = node.id ? placed?.get(node.id)?.box : void 0;
+  const box = position ?? (node.width !== void 0 && node.height !== void 0 ? { x: 0, y: 0, width: node.width, height: node.height } : void 0);
+  return {
+    id: node.id,
+    name: node.name,
+    kind,
+    ...box ? { box } : {},
+    ...kind === "text" ? { text: parts2.map((part) => part.text).join(""), fontSize: Math.max(0, ...parts2.map((part) => part.size)) } : {},
+    ...styleProperty(style, "border-radius") || styleProperty(style, "border-style") ? { rounded: true } : {},
+    ...kind !== "text" && kind !== "vector" && children.length ? { children } : {}
+  };
+}
+function isAutoName(name3) {
+  const text3 = (name3 ?? "").trim();
+  return !text3 || autoName.test(text3) || /^\d+$/.test(text3);
+}
+function textsOf(node, out2 = [], depth2 = 0) {
+  if (node.kind === "text" && node.text?.trim()) out2.push({ text: node.text.replace(/\s+/g, " ").trim(), size: node.fontSize ?? 0, box: node.box, depth: depth2 });
+  for (const child of node.children ?? []) textsOf(child, out2, depth2 + (child.kind === "instance" || child.kind === "component" ? 1 : 0));
+  return out2;
+}
+function stacked(a, b) {
+  const width = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), height = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return width > 0 && height > 0 && width * height >= Math.min(a.width * a.height, b.width * b.height) * 0.6;
+}
+function mainText(texts2) {
+  const meaningful = texts2.filter((item) => item.text.length >= 2 && !/^[\d\s.,:：%+\-/]+$/.test(item.text));
+  const candidates = meaningful.length ? meaningful : texts2;
+  const shallow = Math.min(...candidates.map((item) => item.depth ?? 0));
+  const pool2 = candidates.filter((item) => (item.depth ?? 0) === shallow);
+  let best;
+  for (const item of pool2) if (!best || item.size > best.size || item.size === best.size && !!item.box && !!best.box && stacked(item.box, best.box)) best = item;
+  return best ? best.text.slice(0, 12) : void 0;
+}
+function repeated(node) {
+  const counts = /* @__PURE__ */ new Map();
+  for (const child of node.children ?? []) {
+    if (child.kind === "vector" || child.kind === "text") continue;
+    const key = [child.kind, child.children?.length ?? 0, Math.round((child.box?.width ?? 0) / 8), Math.round((child.box?.height ?? 0) / 8)].join("|");
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return Math.max(0, ...counts.values());
+}
+function nodeAlias(node, page) {
+  const texts2 = textsOf(node), main = mainText(texts2);
+  const width = node.box?.width ?? 0, height = node.box?.height ?? 0;
+  const wide = page.width > 0 && width >= page.width * 0.95;
+  const quoted2 = (role) => main ? role + "\u300C" + main + "\u300D" : role;
+  if (node.kind === "text") return { alias: quoted2("\u6587\u5B57"), role: "text" };
+  if (node.kind === "image") return wide ? height >= Math.min(800, page.height * 0.3) ? { alias: "\u4E3B\u89C6\u89C9\u80CC\u666F\u56FE", role: "background" } : { alias: "\u901A\u680F\u56FE\u7247", role: "image" } : { alias: "\u56FE\u7247", role: "image" };
+  if (node.kind === "vector" || onlyGraphics(node) && !texts2.length) {
+    if ((node.children ?? []).some((child) => child.mask) || node.mask) return { alias: "\u8499\u7248\u56FE\u5F62", role: "mask-graphic" };
+    if (hasImage(node)) return { alias: wide ? "\u901A\u680F\u56FE\u7247" : "\u56FE\u7247\u7EC4", role: "image" };
+    if (node.kind === "shape") return wide ? { alias: "\u901A\u680F\u8272\u5757", role: "band" } : { alias: node.rounded ? "\u5706\u89D2\u8272\u5757" : "\u8272\u5757", role: "band" };
+    return width <= 64 && height <= 64 ? { alias: "\u5C0F\u88C5\u9970", role: "decoration" } : { alias: wide ? "\u901A\u680F\u88C5\u9970" : "\u88C5\u9970\u56FE\u5F62", role: "decoration" };
+  }
+  if (node.kind === "instance" || node.kind === "component") {
+    const named = !isAutoName(node.name) ? node.name.trim() : "\u7EC4\u4EF6";
+    return { alias: main && main !== named ? named + "\u300C" + main + "\u300D" : named, role: "component" };
+  }
+  if (!texts2.length) return { alias: wide ? "\u901A\u680F\u56FE\u5F62\u7EC4" : "\u56FE\u5F62\u7EC4", role: "decoration" };
+  const items = repeated(node);
+  if (items >= 3) return { alias: quoted2("\u5217\u8868") + "\uFF08" + items + " \u9879\uFF09", role: "list" };
+  const length = texts2.reduce((sum, item) => sum + item.text.length, 0);
+  if (texts2.length === 1 && height > 0 && height <= 110 && length <= 12) return { alias: quoted2(node.rounded || (node.children ?? []).some((child) => child.rounded) ? "\u80F6\u56CA" : "\u6807\u7B7E"), role: "badge" };
+  if (texts2.length <= 3 && height > 0 && height <= 140 && length <= 40) return { alias: quoted2("\u6807\u9898\u6761"), role: "title" };
+  return { alias: quoted2("\u5185\u5BB9\u533A") + "\uFF08" + texts2.length + " \u6BB5\u6587\u5B57\uFF09", role: "section" };
+}
+function aliasTree(root) {
+  const page = { width: root.box?.width ?? 0, height: root.box?.height ?? 0 };
+  const found = [];
+  const visit = (node, isRoot) => {
+    if (node.id && !isRoot && node.kind !== "text" && isAutoName(node.name)) found.push({ id: node.id, alias: nodeAlias(node, page) });
+    if (node.kind !== "vector") for (const child of node.children ?? []) visit(child, false);
+  };
+  visit(root, true);
+  const totals = /* @__PURE__ */ new Map();
+  for (const item of found) totals.set(item.alias.alias, (totals.get(item.alias.alias) ?? 0) + 1);
+  const seen = /* @__PURE__ */ new Map(), result = /* @__PURE__ */ new Map();
+  for (const item of found) {
+    const index = (seen.get(item.alias.alias) ?? 0) + 1;
+    seen.set(item.alias.alias, index);
+    result.set(item.id, (totals.get(item.alias.alias) ?? 0) > 1 ? { alias: item.alias.alias + " " + index, role: item.alias.role } : item.alias);
+  }
+  return result;
+}
+var autoName, hasImage, onlyGraphics;
+var init_naming = __esm({
+  "studios/design/src/naming.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    init_spec();
+    autoName = /^(?:容器|组|矩形|蒙版组|联集|交集|减去|排除|圆形|椭圆|星形|多边形|直线|箭头|路径|矢量|图层|编组|画板|图片|形状|image|frame|group|rectangle|ellipse|vector|union|subtract|line|layer|polygon|star|mask\s*group)\s*[\d\s()（）拷贝副本copy_-]*$/i;
+    hasImage = (node) => node.kind === "image" || (node.children ?? []).some(hasImage);
+    onlyGraphics = (node) => node.kind === "vector" || node.kind === "image" || node.kind === "shape" || (node.kind === "group" || node.kind === "frame") && (node.children ?? []).every(onlyGraphics);
+  }
+});
+
+// studios/design/src/signals.ts
+function backgroundOf(node) {
+  const color = normalizeColor(css(node, "background-color") ?? css(node, "background"));
+  return color && !(color.length === 9 && color.endsWith("00")) ? color : void 0;
+}
+function textLeaves(node) {
+  const result = [];
+  const visit = (current) => {
+    if (current.text) result.push(current);
+    for (const child of current.children) visit(child);
+  };
+  visit(node);
+  return result;
+}
+function imageLeaves(node) {
+  const result = [];
+  const visit = (current) => {
+    if (current.tag === "img" || current.tag === "svg") result.push(current);
+    else for (const child of current.children) visit(child);
+  };
+  visit(node);
+  return result;
+}
+function isHairline(node) {
+  const height = node.height ?? pxValue(css(node, "height"));
+  return node.children.length === 0 && !node.text && height !== void 0 && height > 0 && height <= 2 && !!backgroundOf(node);
+}
+function lightness(color) {
+  const hex = normalizeColor(color)?.slice(1, 7);
+  if (!hex || hex.length !== 6) return void 0;
+  const [r, g, b] = [0, 2, 4].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255);
+  return (Math.max(r, g, b) + Math.min(r, g, b)) / 2;
+}
+function signalStyle(node) {
+  const spec = nodeSpec(node, true);
+  const style = {};
+  const width = node.width ?? pxValue(css(node, "width")), height = node.height ?? pxValue(css(node, "height"));
+  if (width !== void 0) style.width = width;
+  if (height !== void 0) style.height = height;
+  const radius = parseRadius(css(node, "border-radius"));
+  if (radius) style.radius = Math.max(...radius);
+  const background = backgroundOf(node);
+  if (background) style.background = background;
+  const bottomOnly = !!css(node, "border-bottom") && !css(node, "border") && !css(node, "border-top") && !css(node, "border-left") && !css(node, "border-right");
+  style.border = bottomOnly ? "bottom" : spec?.border ? "all" : "none";
+  if (spec?.padding) style.padding = spec.padding;
+  if (spec?.gap) style.gap = spec.gap;
+  if (spec?.sizing) style.sizing = spec.sizing;
+  return style;
+}
+function underlineField(node) {
+  if (!node.id || node.descendants > 8) return void 0;
+  const style = node.style ?? "";
+  const ownBottom = !!styleProperty(style, "border-bottom") && !styleProperty(style, "border");
+  const elements = node.children;
+  const line = !ownBottom && isColumn(node) && elements.length === 2 && isHairline(elements[1]) ? elements[1] : void 0;
+  if (!ownBottom && !line) return void 0;
+  const row = line ? elements[0] : node;
+  const texts2 = textLeaves(row), icons = imageLeaves(row);
+  if (texts2.length !== 1 || icons.length > 2) return void 0;
+  if (icons.some((icon) => (icon.width ?? 0) > 32 || (icon.height ?? 0) > 32)) return void 0;
+  const text3 = texts2[0], weight = Number(css(text3, "font-weight") ?? 400);
+  if (Number.isFinite(weight) && weight > 500) return void 0;
+  const light = lightness(css(text3, "color"));
+  const placeholderGray = light !== void 0 && light >= 0.6 && light < 0.95;
+  if (!placeholderGray && !inputWords.test((node.name ?? "") + " " + text3.text)) return void 0;
+  const measured = signalStyle(node);
+  const rowHeight = row.height ?? pxValue(css(row, "height")) ?? Math.max(0, ...icons.map((icon) => icon.height ?? 0), pxValue(css(text3, "line-height")) ?? 0);
+  const fontSize = pxValue(css(text3, "font-size"));
+  return {
+    kind: "underline-field",
+    nodeId: node.id,
+    name: node.name ?? node.tag,
+    text: text3.text,
+    members: [row.id, text3.id, ...icons.map((icon) => icon.id)].filter((id) => !!id && id !== node.id),
+    style: { ...measured, ...rowHeight ? { height: rowHeight } : {}, border: "bottom", ...fontSize ? { fontSize } : {} },
+    evidence: "\u4E00\u884C\u5360\u4F4D\u6587\u5B57\u300C" + text3.text.slice(0, 40) + "\u300D" + (icons.length ? " + " + icons.length + " \u4E2A\u5C0F\u56FE\u6807" : "") + "\uFF0C\u4E0B\u9762\u53EA\u6709\u4E00\u6761 " + (line ? (line.height ?? 1) + "px \u7684\u7EBF" : "\u5E95\u8FB9\u63CF\u8FB9") + "\uFF0C\u6CA1\u6709\u5916\u6846"
+  };
+}
+function cornerBadge(node, parent) {
+  if (!node.id || !parent?.id) return void 0;
+  const width = node.width, height = node.height;
+  if (!width || !height || height > 24 || width > 40) return void 0;
+  if (css(node, "position") !== "absolute" && css(parent, "position") !== "relative") return void 0;
+  const hostWidth = parent.width, hostHeight = parent.height;
+  if (!hostWidth || !hostHeight || hostWidth > 64 || hostHeight > 64 || hostWidth < width) return void 0;
+  const left = lengthValue(css(node, "left"), hostWidth) ?? (css(node, "right") !== void 0 ? hostWidth - width - (lengthValue(css(node, "right"), hostWidth) ?? 0) : void 0);
+  const top = lengthValue(css(node, "top"), hostHeight) ?? (css(node, "bottom") !== void 0 ? hostHeight - height - (lengthValue(css(node, "bottom"), hostHeight) ?? 0) : void 0);
+  if (left === void 0 || top === void 0) return void 0;
+  const dx = left + width / 2 - hostWidth / 2, dy = top + height / 2 - hostHeight / 2;
+  if (Math.abs(dx) < hostWidth * 0.2 || Math.abs(dy) < hostHeight * 0.2) return void 0;
+  const texts2 = textLeaves(node);
+  const digits = texts2.length === 1 && /^\d{1,3}\+?$/.test(texts2[0].text.trim()) ? texts2[0].text.trim() : void 0;
+  const radius = parseRadius(css(node, "border-radius"));
+  const dot = texts2.length === 0 && node.children.length === 0 && width <= 12 && height <= 12 && !!backgroundOf(node) && !!radius && Math.max(...radius) * 2 >= height;
+  if (!digits && !dot) return void 0;
+  const position = (dy < 0 ? "top" : "bottom") + "-" + (dx > 0 ? "right" : "left");
+  const inset = left >= 0 && top >= 0 && left + width <= hostWidth && top + height <= hostHeight;
+  return {
+    kind: "corner-badge",
+    nodeId: node.id,
+    name: node.name ?? node.tag,
+    ...digits ? { text: digits } : {},
+    facts: { position, inset, host: parent.id, ...dot ? { dot: true } : {} },
+    members: [parent.id],
+    style: { width, height, ...backgroundOf(node) ? { background: backgroundOf(node) } : {} },
+    evidence: (digits ? "\u6570\u5B57\u300C" + digits + "\u300D" : "\u5B9E\u5FC3\u5706\u70B9") + "\uFF08" + width + "\xD7" + height + "\uFF09\u538B\u5728 " + hostWidth + "\xD7" + hostHeight + " \u7684\u300C" + (parent.name ?? parent.tag) + "\u300D" + { "top-right": "\u53F3\u4E0A\u89D2", "top-left": "\u5DE6\u4E0A\u89D2", "bottom-right": "\u53F3\u4E0B\u89D2", "bottom-left": "\u5DE6\u4E0B\u89D2" }[position]
+  };
+}
+function simpleItem(node) {
+  if (!node.id || node.descendants > 6) return void 0;
+  const texts2 = textLeaves(node);
+  if (texts2.length !== 1) return void 0;
+  return { text: texts2[0], icons: imageLeaves(node) };
+}
+function selectionList(node) {
+  if (!node.id || !isFlex(node)) return void 0;
+  const items = node.children.filter((child) => !isHairline(child));
+  if (items.length < 3 || items.length > 30) return void 0;
+  const parsed = items.map((item) => ({ item, parts: simpleItem(item) }));
+  if (parsed.some((entry) => !entry.parts || (entry.item.height ?? 0) > 64)) return void 0;
+  const sameName = items.every((item) => item.name && item.name === items[0].name);
+  const sameShape = items.every((item) => item.tag === items[0].tag && item.children.length === items[0].children.length);
+  if (!sameName && !sameShape) return void 0;
+  const backgrounds = items.map((item) => backgroundOf(item) ?? "");
+  const counts = /* @__PURE__ */ new Map();
+  for (const value of backgrounds) counts.set(value, (counts.get(value) ?? 0) + 1);
+  if (counts.size !== 2) return void 0;
+  const [common] = [...counts].sort((a, b) => b[1] - a[1])[0];
+  const odd = backgrounds.map((value, index) => ({ value, index })).filter((entry) => entry.value !== common);
+  if (odd.length !== 1 || !odd[0].value) return void 0;
+  const selected = items[odd[0].index];
+  const orientation = isColumn(node) ? "vertical" : "horizontal";
+  return {
+    kind: "selection-list",
+    nodeId: node.id,
+    name: node.name ?? node.tag,
+    text: parsed.map((entry) => entry.parts.text.text).join(" / ").slice(0, 200),
+    facts: { orientation, members: items.length, selected: selected.id, selectedIndex: odd[0].index },
+    members: items.map((item) => item.id),
+    style: signalStyle(node),
+    evidence: (orientation === "vertical" ? "\u4E00\u5217 " : "\u4E00\u6392 ") + items.length + " \u4E2A\u540C\u6B3E\u9879" + (sameName ? "\u300C" + items[0].name + "\u300D" : "") + "\uFF0C\u53EA\u6709\u7B2C " + (odd[0].index + 1) + " \u9879\u300C" + parsed[odd[0].index].parts.text.text.slice(0, 30) + "\u300D\u5E26\u5E95\u8272 " + odd[0].value
+  };
+}
+function accordion(node) {
+  if (!node.id || !isColumn(node)) return void 0;
+  const children = node.children.filter((child) => !isHairline(child));
+  const flat = [];
+  for (const child of children) {
+    const inner = child.children.filter((item) => !isHairline(item));
+    if (isColumn(child) && inner.length === 2 && triggerRow(inner[0]) && isBody(inner[1])) flat.push(...inner);
+    else flat.push(child);
+  }
+  const rows2 = flat.map((child, index) => ({ child, index, row: triggerRow(child) })).filter((entry) => entry.row);
+  if (rows2.length < 3) return void 0;
+  const icons = /* @__PURE__ */ new Map();
+  for (const entry of rows2) icons.set(entry.row.icon, (icons.get(entry.row.icon) ?? 0) + 1);
+  if (icons.size !== 2) return void 0;
+  const [collapsedIcon] = [...icons].sort((a, b) => b[1] - a[1])[0];
+  const expanded = rows2.filter((entry) => entry.row.icon !== collapsedIcon);
+  if (expanded.length > rows2.length / 2) return void 0;
+  const withBody = expanded.filter((entry) => {
+    const next = flat[entry.index + 1];
+    return !!next && isBody(next);
+  });
+  if (!withBody.length) return void 0;
+  return {
+    kind: "accordion",
+    nodeId: node.id,
+    name: node.name ?? node.tag,
+    text: rows2.slice(0, 3).map((entry) => entry.row.title).join(" / ").slice(0, 200),
+    facts: { members: rows2.length, expanded: withBody[0].child.id ?? "", collapsedIcon, expandedIcon: withBody[0].row.icon },
+    members: rows2.map((entry) => entry.child.id).filter((id) => !!id),
+    style: signalStyle(node),
+    evidence: rows2.length + " \u884C\u300C\u6807\u9898 + \u56FE\u6807\u300D\uFF0C" + (rows2.length - expanded.length) + " \u884C\u7528\u540C\u4E00\u5F20\u56FE\u6807\uFF0C\u300C" + withBody[0].row.title.slice(0, 30) + "\u300D\u6362\u4E86\u53E6\u4E00\u5F20\u56FE\u6807\u5E76\u4E14\u4E0B\u9762\u5C55\u5F00\u7740\u6B63\u6587"
+  };
+}
+function triggerRow(node) {
+  if (node.descendants > 6 || isColumn(node)) return void 0;
+  const texts2 = textLeaves(node), icons = imageLeaves(node);
+  if (texts2.length !== 1 || icons.length !== 1) return void 0;
+  const icon = icons[0];
+  if ((icon.width ?? 0) > 40 || (icon.height ?? 0) > 40 || !icon.src) return void 0;
+  return { title: texts2[0].text, icon: icon.src.split("/").pop() };
+}
+function isBody(node) {
+  return textLeaves(node).length >= 1 && imageLeaves(node).length === 0 && !isHairline(node);
+}
+function selectTrigger(node) {
+  if (!node.id || !isFlex(node) || isColumn(node) || node.descendants > 4) return void 0;
+  const height = node.height ?? pxValue(css(node, "height"));
+  if (height !== void 0 && height > 56) return void 0;
+  const texts2 = textLeaves(node), icons = imageLeaves(node);
+  if (texts2.length !== 1 || icons.length !== 1) return void 0;
+  const text3 = texts2[0], icon = icons[0];
+  if ((text3.text ?? "").length > 24 || (icon.width ?? 99) > 16 || (icon.height ?? 99) > 16) return void 0;
+  if (!arrowWords.test((icon.name ?? "") + " " + (icon.src ?? ""))) return void 0;
+  const order = [];
+  const visit = (current) => {
+    order.push(current);
+    for (const child of current.children) visit(child);
+  };
+  visit(node);
+  if (order.indexOf(icon) < order.indexOf(text3)) return void 0;
+  const style = signalStyle(node);
+  return {
+    kind: "select-trigger",
+    nodeId: node.id,
+    name: node.name ?? node.tag,
+    text: text3.text,
+    members: [text3.id, icon.id].filter((id) => !!id),
+    style,
+    evidence: "\u6587\u5B57\u300C" + text3.text + "\u300D\u540E\u9762\u8DDF\u7740 " + (icon.width ?? "?") + "px \u7684\u300C" + (icon.name ?? "\u7BAD\u5934") + "\u300D" + (style.sizing?.width === "fixed" && style.width ? "\uFF0C\u7A3F\u9762\u5B9A\u5BBD " + style.width + "px" : "")
+  };
+}
+function detectSignals(root, blockOf) {
+  const signals = [];
+  const claimed = /* @__PURE__ */ new Set();
+  const visit = (node, parent) => {
+    if (signals.length >= MAX_SIGNALS) return;
+    if (node.id) {
+      const found = cornerBadge(node, parent) ?? underlineField(node) ?? accordion(node) ?? selectionList(node) ?? (claimed.has(node.id) ? void 0 : selectTrigger(node));
+      if (found) {
+        const block = blockOf?.(found.nodeId), covers = [];
+        const collect2 = (current) => {
+          for (const child of current.children) {
+            if (child.id && covers.length < 300) covers.push(child.id);
+            collect2(child);
+          }
+        };
+        collect2(node);
+        signals.push({ ...found, ...block ? { block } : {}, ...covers.length ? { covers } : {} });
+        if (found.kind === "accordion" || found.kind === "selection-list") for (const id of found.members ?? []) claimed.add(id);
+        if (found.kind === "corner-badge" || found.kind === "underline-field" || found.kind === "select-trigger") return;
+      }
+    }
+    for (const child of node.children) visit(child, node);
+  };
+  visit(root, void 0);
+  return signals;
+}
+function assembleTree(root, blocks) {
+  const replace = (node) => {
+    const exported = node.id ? blocks.get(node.id) : void 0;
+    if (exported) {
+      return { ...exported, width: exported.width ?? node.width, height: exported.height ?? node.height };
+    }
+    return { ...node, children: node.children.map(replace) };
+  };
+  return replace(root);
+}
+var MAX_SIGNALS, css, isFlex, isColumn, inputWords, arrowWords;
+var init_signals = __esm({
+  "studios/design/src/signals.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    init_spec();
+    MAX_SIGNALS = 120;
+    css = (node, name3) => styleProperty(node.style ?? "", name3);
+    isFlex = (node) => /^(?:inline-)?flex$/.test(css(node, "display") ?? "");
+    isColumn = (node) => isFlex(node) && css(node, "flex-direction") === "column";
+    inputWords = /搜索|搜尋|检索|檢索|查找|search|输入|輸入|input|请|請|enter|type here|keyword|关键|關鍵|邮箱|郵箱|email|手机|手機|phone|placeholder/i;
+    arrowWords = /箭头|箭頭|arrow|chevron|caret|下拉|展开|展開|\bdown\b|dropdown/i;
+  }
+});
+
+// studios/design/src/states.ts
+function show(value) {
+  if (value === void 0 || value === null) return "\u2014";
+  if (Array.isArray(value)) return value.every((item) => item === value[0]) ? String(value[0]) : value.join(" ");
+  if (typeof value === "object") {
+    const record3 = value;
+    if ("stops" in record3) return [record3.direction, ...record3.stops].filter(Boolean).join(" \u2192 ");
+    if ("width" in record3) return record3.width + "px" + (record3.color ? " " + record3.color : "");
+    return JSON.stringify(value);
+  }
+  return String(value);
+}
+function differencesOf(signatures) {
+  const keys = /* @__PURE__ */ new Set();
+  for (const [, signature2] of signatures) for (const key of signature2.keys()) keys.add(key);
+  const result = [];
+  for (const key of keys) {
+    const values = Object.fromEntries(signatures.map(([label2, signature2]) => [label2, signature2.get(key) ?? "\u2014"]));
+    if (new Set(Object.values(values)).size < 2) continue;
+    const [target, field] = key.split("|");
+    if ((field === "\u5BBD" || field === "\u9AD8") && target !== "\u81EA\u8EAB") continue;
+    result.push({ target, field, values });
+  }
+  const order = ["\u6709\u65E0", "\u5E95\u8272", "\u6E10\u53D8", "\u6587\u5B57\u989C\u8272", "\u63CF\u8FB9", "\u5B57\u91CD", "\u9634\u5F71", "\u4E0D\u900F\u660E\u5EA6", "\u5706\u89D2", "\u5B57\u53F7", "\u5185\u8FB9\u8DDD", "\u5BBD", "\u9AD8"];
+  return result.sort((a, b) => order.indexOf(a.field) - order.indexOf(b.field)).slice(0, MAX_STATE_DIFFERENCES);
+}
+function collectStates(source) {
+  const index = new SpecIndex(source);
+  const tables = [], single = [];
+  const groups = /* @__PURE__ */ new Map();
+  const seen = /* @__PURE__ */ new Set();
+  for (const block of source.blocks) for (const instance2 of block.components ?? []) {
+    if (seen.has(instance2.nodeId)) continue;
+    seen.add(instance2.nodeId);
+    groups.set(instance2.name, [...groups.get(instance2.name) ?? [], { nodeId: instance2.nodeId, props: instance2.props ?? {} }]);
+  }
+  for (const [name3, instances] of groups) {
+    const keys = [...new Set(instances.flatMap((instance2) => Object.keys(instance2.props)))];
+    const varying = keys.filter((key) => new Set(instances.map((instance2) => String(instance2.props[key] ?? ""))).size > 1);
+    if (!varying.length) {
+      for (const key of keys) {
+        const value = instances[0].props[key];
+        if (typeof value === "boolean" || stateAxis.test(key)) single.push({ name: name3, nodeIds: instances.map((instance2) => instance2.nodeId).slice(0, 8), axis: key, value: String(value) });
+      }
+      continue;
+    }
+    const variants = /* @__PURE__ */ new Map();
+    for (const instance2 of instances) {
+      const label2 = varying.map((key) => (varying.length > 1 ? key + "=" : "") + String(instance2.props[key] ?? "\u672A\u8BBE\u7F6E")).join("\uFF0C");
+      variants.set(label2, [...variants.get(label2) ?? [], instance2.nodeId]);
+    }
+    if (variants.size < 2 || variants.size > 12) continue;
+    const differences = differencesOf([...variants].map(([label2, ids]) => [label2, index.signature(ids[0])]));
+    if (!differences.length) continue;
+    tables.push({ source: "props", name: name3, axes: Object.fromEntries(varying.map((key) => [key, [...new Set(instances.map((instance2) => String(instance2.props[key] ?? "\u672A\u8BBE\u7F6E")))]])), variants: [...variants].map(([label2, nodeIds]) => ({ label: label2, nodeIds })), differences });
+  }
+  for (const signal of source.signals ?? []) {
+    const members = signal.members ?? [];
+    if (signal.kind === "selection-list" && typeof signal.facts?.selected === "string") {
+      const selected = signal.facts.selected, others = members.filter((id) => id !== selected);
+      if (!others.length) continue;
+      const differences = differencesOf([["\u9009\u4E2D", index.signature(selected)], ["\u672A\u9009\u4E2D", index.signature(others[0])]]);
+      if (differences.length) tables.push({ source: "selection", name: signal.name, nodeId: signal.nodeId, axes: { \u9009\u4E2D: ["\u9009\u4E2D", "\u672A\u9009\u4E2D"] }, variants: [{ label: "\u9009\u4E2D", nodeIds: [selected] }, { label: "\u672A\u9009\u4E2D", nodeIds: others }], differences });
+    }
+    if (signal.kind === "accordion" && typeof signal.facts?.expanded === "string" && signal.facts.expanded) {
+      const expanded = signal.facts.expanded, others = members.filter((id) => id !== expanded);
+      if (!others.length) continue;
+      const differences = differencesOf([["\u5C55\u5F00", index.signature(expanded)], ["\u6536\u8D77", index.signature(others[0])]]);
+      if (signal.facts.expandedIcon && signal.facts.collapsedIcon) differences.unshift({ target: "\u56FE\u6807", field: "\u7D20\u6750", values: { \u5C55\u5F00: String(signal.facts.expandedIcon), \u6536\u8D77: String(signal.facts.collapsedIcon) } });
+      if (differences.length) tables.push({ source: "accordion", name: signal.name, nodeId: signal.nodeId, axes: { \u5C55\u5F00: ["\u5C55\u5F00", "\u6536\u8D77"] }, variants: [{ label: "\u5C55\u5F00", nodeIds: [expanded] }, { label: "\u6536\u8D77", nodeIds: others }], differences: differences.slice(0, MAX_STATE_DIFFERENCES) });
+    }
+  }
+  return { tables: tables.slice(0, MAX_STATE_TABLES), single: single.slice(0, 40) };
+}
+function stateTableText(table2) {
+  const labels = table2.variants.map((variant) => variant.label);
+  const head = "\u300C" + table2.name + "\u300D" + (table2.nodeId ? "\uFF08" + table2.nodeId + "\uFF09" : "") + "\uFF1A" + table2.variants.map((variant) => variant.label + "\uFF08" + variant.nodeIds.slice(0, 3).join("\u3001") + (variant.nodeIds.length > 3 ? " \u7B49 " + variant.nodeIds.length + " \u5904" : "") + "\uFF09").join(" \uFF5C ");
+  const body2 = table2.differences.map((item) => item.target + item.field + " " + labels.map((label2) => label2 + " " + (item.values[label2] ?? "\u2014")).join(" / ")).join("\uFF1B");
+  return head + " \u2014\u2014 " + body2;
+}
+function stateSection(summary) {
+  if (!summary.tables.length && !summary.single.length) return "";
+  const lines = [];
+  if (summary.tables.length) {
+    lines.push("\u7A3F\u9762\u91CC\u5DF2\u7ECF\u7ED9\u51FA\u7684\u72B6\u6001\uFF08\u540C\u6B3E\u8282\u70B9\u4E4B\u95F4\u771F\u6B63\u4E0D\u540C\u7684\u6837\u5F0F\uFF0C\u5B9E\u73B0\u65F6\u6309\u5B83\u5199\u5404\u72B6\u6001\uFF09\uFF1A", "");
+    for (const table2 of summary.tables) lines.push("- " + stateTableText(table2));
+  }
+  if (summary.single.length) {
+    lines.push("", "\u7A3F\u9762\u53EA\u7ED9\u4E86\u4E00\u79CD\u72B6\u6001\u7684\u7EC4\u4EF6\uFF08\u5176\u4F59\u72B6\u6001\u6CA1\u6709\u8BBE\u8BA1\u4F9D\u636E\uFF0C\u4E0D\u81C6\u9020\u914D\u8272\uFF1B\u9700\u8981\u65F6\u8BF7\u8865\u5145\u5BF9\u5E94\u72B6\u6001\u7684\u753B\u677F\u6216\u7EC4\u4EF6\u53D8\u4F53\u94FE\u63A5\uFF09\uFF1A", "");
+    for (const item of summary.single) lines.push("- \u300C" + item.name + "\u300D\u53EA\u6709 " + item.axis + "=" + item.value + "\uFF08" + item.nodeIds.slice(0, 3).join("\u3001") + "\uFF09");
+  }
+  return lines.join("\n");
+}
+var MAX_STATE_DIFFERENCES, MAX_STATE_TABLES, stateAxis, styleFields, SpecIndex;
+var init_states = __esm({
+  "studios/design/src/states.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    MAX_STATE_DIFFERENCES = 14;
+    MAX_STATE_TABLES = 24;
+    stateAxis = /状态|狀態|state|status|选中|選中|selected|checked|禁用|disabled|悬停|懸停|hover|按下|pressed|激活|active|聚焦|focus|展开|展開|expanded|open|加载|加載|loading|错误|錯誤|error/i;
+    styleFields = [
+      ["background", "\u5E95\u8272"],
+      ["gradient", "\u6E10\u53D8"],
+      ["color", "\u6587\u5B57\u989C\u8272"],
+      ["border", "\u63CF\u8FB9"],
+      ["radius", "\u5706\u89D2"],
+      ["shadow", "\u9634\u5F71"],
+      ["opacity", "\u4E0D\u900F\u660E\u5EA6"],
+      ["fontWeight", "\u5B57\u91CD"],
+      ["fontSize", "\u5B57\u53F7"],
+      ["width", "\u5BBD"],
+      ["height", "\u9AD8"],
+      ["padding", "\u5185\u8FB9\u8DDD"]
+    ];
+    SpecIndex = class {
+      byId = /* @__PURE__ */ new Map();
+      children = /* @__PURE__ */ new Map();
+      all = [];
+      constructor(source) {
+        for (const block of source.blocks) for (const spec of block.spec ?? []) {
+          if (this.byId.has(spec.id)) continue;
+          this.byId.set(spec.id, spec);
+          this.all.push(spec);
+          if (spec.parent) this.children.set(spec.parent, [...this.children.get(spec.parent) ?? [], spec]);
+        }
+      }
+      get(id) {
+        return this.byId.get(id);
+      }
+      /** 子树里的节点（不含自身），先序。 */
+      descendants(id) {
+        const linked = [];
+        const visit = (parent) => {
+          for (const child of this.children.get(parent) ?? []) {
+            linked.push(child);
+            visit(child.id);
+          }
+        };
+        visit(id);
+        return linked.length ? linked : this.all.filter((spec) => spec.id.startsWith(id + "/"));
+      }
+      /**
+       * 一个节点的外观签名：「部位|字段」→ 取值。部位是「自身」或子节点名；同名子节点第二个起带序号，
+       * 这样两个状态里各自的「文字」「图标」能对上，而不依赖节点 ID（不同变体的内部节点 ID 不同）。
+       */
+      signature(id) {
+        const result = /* @__PURE__ */ new Map();
+        const add = (target, spec) => {
+          for (const [field, label2] of styleFields) if (spec[field] !== void 0) result.set(target + "|" + label2, show(spec[field]));
+        };
+        const own = this.get(id);
+        if (own) add("\u81EA\u8EAB", own);
+        const counts = /* @__PURE__ */ new Map();
+        for (const child of this.descendants(id).slice(0, 40)) {
+          const base = child.text !== void 0 ? "\u6587\u5B57" : child.tag === "img" ? "\u56FE\u6807" : child.name ?? child.tag;
+          const count = (counts.get(base) ?? 0) + 1;
+          counts.set(base, count);
+          const target = count === 1 ? base : base + "#" + count;
+          result.set(target + "|\u6709\u65E0", "\u6709");
+          add(target, child);
+        }
+        return result;
+      }
+    };
+  }
+});
+
+// studios/design/src/reader.ts
+import { createHash as createHash2, randomUUID as randomUUID3 } from "node:crypto";
+import { pathToFileURL as pathToFileURL2 } from "node:url";
+import { copyFile as copyFile2, mkdir as mkdir6, readdir as readdir3, readFile as readFile4, rename as rename3, rm as rm3, stat as stat5, writeFile as writeFile5 } from "node:fs/promises";
+import { dirname as dirname4, isAbsolute as isAbsolute4, join as join6, relative as relative3, resolve as resolve4, sep as sep3 } from "node:path";
+function artboardCollection(root, request2 = "") {
+  const withId = root.children.filter((child) => child.id);
+  const boards = withId.filter((child) => child.width !== void 0 && child.height !== void 0);
+  if (boards.length < 2 || boards.length < withId.length * 0.8) return void 0;
+  if (/(?:^|;)\s*display\s*:\s*(?:inline-)?(?:flex|grid)/.test(root.style ?? "")) return void 0;
+  if (boards.some((child) => child.left !== void 0 || child.top !== void 0 || /(?:^|;)\s*position\s*:\s*absolute/.test(child.style ?? ""))) return void 0;
+  const widest = Math.max(...boards.map((child) => child.width));
+  if (root.tag !== "section" && !(root.width !== void 0 && root.width >= widest * 1.5)) return void 0;
+  const area2 = /* @__PURE__ */ new Map();
+  for (const child of boards) area2.set(Math.round(child.width), (area2.get(Math.round(child.width)) ?? 0) + child.width * child.height);
+  const pageWidth = [...area2].sort((a, b) => b[1] - a[1])[0][0];
+  const sameWidth = boards.filter((child) => Math.round(child.width) === pageWidth);
+  const tallest = Math.max(...sameWidth.map((child) => child.height));
+  const pages = sameWidth.filter((child) => child.height >= Math.max(400, tallest * 0.3));
+  if (!pages.length) return void 0;
+  const text3 = request2.toLowerCase();
+  const named = boards.filter((child) => child.name && child.name.trim().length >= 2 && text3.includes(child.name.trim().toLowerCase())).sort((a, b) => b.name.length - a.name.length)[0];
+  const base = named ?? pages[0];
+  const states = pages.includes(base) ? pages.filter((child) => child !== base).slice(0, MAX_AUTO_FRAMES) : [];
+  return {
+    nodeId: root.id ?? "",
+    name: root.name ?? root.tag,
+    width: root.width,
+    height: root.height,
+    base: base.id,
+    chosenBy: named ? "request" : "first",
+    artboards: boards.map((child) => ({ nodeId: child.id, name: child.name ?? child.tag, width: child.width, height: child.height, role: child === base ? "base" : states.includes(child) ? "state" : "extra" }))
+  };
+}
+function px3(style, property) {
+  const match = new RegExp("(?:^|;)\\s*" + property + "\\s*:\\s*(-?[\\d.]+)px").exec(style);
+  return match ? Number(match[1]) : void 0;
+}
+function collapseText(raw) {
+  const text3 = raw.replace(/&(?:amp|lt|gt|quot|#39|apos|nbsp);/g, (entity) => entities[entity] ?? entity).replace(/\s+/g, " ").trim();
+  return text3 ? text3 : void 0;
+}
+function parseNodeTree(html) {
+  const root = { tag: "#root", depth: -1, children: [], descendants: 0, instances: 0 };
+  const stack = [root];
+  let i2 = 0;
+  while (i2 < html.length) {
+    const open = html.indexOf("<", i2);
+    if (open === -1) break;
+    if (open > i2) {
+      const owner = stack[stack.length - 1];
+      const text3 = silentTags.has(owner.tag) ? void 0 : collapseText(html.slice(i2, open));
+      if (text3) owner.text = owner.text ? owner.text + " " + text3 : text3;
+    }
+    if (html.startsWith("<!--", open)) {
+      const end = html.indexOf("-->", open);
+      i2 = end === -1 ? html.length : end + 3;
+      continue;
+    }
+    if (html.startsWith("<!", open) || html.startsWith("<?", open)) {
+      const end = html.indexOf(">", open);
+      i2 = end === -1 ? html.length : end + 1;
+      continue;
+    }
+    let j = open + 1;
+    const closing3 = html[j] === "/";
+    if (closing3) j += 1;
+    const nameStart = j;
+    while (j < html.length && /[A-Za-z0-9:-]/.test(html[j])) j += 1;
+    const tag = html.slice(nameStart, j).toLowerCase();
+    if (!tag) {
+      i2 = open + 1;
+      continue;
+    }
+    let quote2 = "", attrs = "";
+    while (j < html.length) {
+      const char = html[j];
+      if (quote2) {
+        if (char === quote2) quote2 = "";
+        attrs += char;
+        j += 1;
+        continue;
+      }
+      if (char === '"' || char === "'") {
+        quote2 = char;
+        attrs += char;
+        j += 1;
+        continue;
+      }
+      if (char === ">") break;
+      attrs += char;
+      j += 1;
+    }
+    i2 = j + 1;
+    if (closing3) {
+      for (let k = stack.length - 1; k > 0; k -= 1) if (stack[k].tag === tag) {
+        stack.length = k;
+        break;
+      }
+      continue;
+    }
+    const selfClosing = attrs.trimEnd().endsWith("/") || voidTags.has(tag);
+    const attribute2 = (key) => new RegExp("(?:^|\\s)" + key + `\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(attrs);
+    const style = attribute2("style")?.[1] ?? attribute2("style")?.[2] ?? "";
+    const parent = stack[stack.length - 1];
+    const node = {
+      tag,
+      id: attribute2("data-node-id")?.[1] ?? attribute2("data-node-id")?.[2],
+      name: attribute2("data-name")?.[1] ?? attribute2("data-name")?.[2],
+      width: px3(style, "width"),
+      height: px3(style, "height"),
+      left: px3(style, "left"),
+      top: px3(style, "top"),
+      src: attribute2("src")?.[1] ?? attribute2("src")?.[2],
+      style: style || void 0,
+      depth: parent.depth + 1,
+      children: [],
+      descendants: 0,
+      instances: 0
+    };
+    if (tag === "ui-component") {
+      const raw = attribute2("props")?.[1] ?? attribute2("props")?.[2];
+      if (raw) node.props = instanceProps(raw);
+      const overrides = instanceProps(attribute2("text")?.[1] ?? attribute2("text")?.[2] ?? "");
+      if (overrides) node.instanceText = Object.fromEntries(Object.entries(overrides).map(([key, value]) => [key, String(value)]));
+    }
+    parent.children.push(node);
+    for (const ancestor of stack) {
+      ancestor.descendants += 1;
+      if (tag === "ui-component") ancestor.instances += 1;
+    }
+    if (!selfClosing) stack.push(node);
+  }
+  return root;
+}
+function instanceProps(raw) {
+  try {
+    const value = JSON.parse(raw.replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'"));
+    if (!value || typeof value !== "object" || Array.isArray(value)) return void 0;
+    const entries = Object.entries(value).filter((entry) => ["string", "number", "boolean"].includes(typeof entry[1]));
+    return entries.length ? Object.fromEntries(entries) : void 0;
+  } catch (error) {
+    return void 0;
+  }
+}
+function collectComponents(node) {
+  const result = [];
+  const visit = (current) => {
+    if (current.tag === "ui-component" && current.id) result.push({ nodeId: current.id, name: current.name ?? current.tag, width: current.width, height: current.height, left: current.left, top: current.top, props: current.props });
+    for (const child of current.children) visit(child);
+  };
+  visit(node);
+  return result;
+}
+function parseSelectionHeader(text3) {
+  const match = /^-\s*节点[:：]\s*(.+?)\s*\(([^()\s]+)\)\s*$/m.exec(text3);
+  return match ? { name: match[1].trim(), nodeId: match[2] } : {};
+}
+function parseSelectionResult(text3) {
+  const marker = text3.indexOf("\u4EE3\u7801\u5185\u5BB9\uFF1A");
+  if (marker !== -1) return text3.slice(marker + "\u4EE3\u7801\u5185\u5BB9\uFF1A".length).trim();
+  const fenced = /```html\s*([\s\S]*?)```/.exec(text3);
+  if (fenced) return fenced[1].trim();
+  const first = text3.indexOf("<");
+  return first === -1 ? "" : text3.slice(first).trim();
+}
+function designRoot(tree) {
+  const queue = [...tree.children];
+  while (queue.length) {
+    const node = queue.shift();
+    if (node.id) return node;
+    queue.push(...node.children);
+  }
+  return void 0;
+}
+function selectBlocks(root, options = {}) {
+  const { maxDepth = 4, maxBlocks = DEFAULT_MAX_BLOCKS, maxDescendants = 24, maxInstances = 6 } = options;
+  const blocks = [], pending = [];
+  const visit = (node, depth2, parentId) => {
+    if (!node.id) {
+      for (const child of node.children) visit(child, depth2, parentId);
+      return;
+    }
+    const leaf = node.tag === "ui-component" || node.children.length === 0;
+    const small = node.descendants <= maxDescendants && node.instances <= maxInstances;
+    if (leaf || small || depth2 >= maxDepth) {
+      if (blocks.length >= maxBlocks) pending.push(node.id);
+      else blocks.push({ nodeId: node.id, name: node.name ?? node.tag, tag: node.tag, depth: depth2, parentId, width: node.width, height: node.height, descendants: node.descendants, instances: node.instances, components: collectComponents(node) });
+      return;
+    }
+    for (const child of node.children) visit(child, depth2 + 1, node.id);
+  };
+  for (const child of root.children) visit(child, 1, root.id);
+  return { blocks, pending };
+}
+function slugFor(index, name3, nodeId2) {
+  const safe = name3.replace(/[\\/:*?"<>|\s]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  return String(index).padStart(2, "0") + "-" + (safe || "node") + "-" + nodeId2.replace(/[^A-Za-z0-9]+/g, "-");
+}
+function parseExportResult(text3) {
+  const files = [], screenshots = [];
+  for (const raw of text3.split("\n")) {
+    const line = raw.trim();
+    const exported = /^-\s*\[\d+\]\s+(.+?\.html?)(?:\s*（|\s*\(|\s*$)/i.exec(line);
+    if (exported) {
+      files.push(exported[1].trim());
+      continue;
+    }
+    const shot = SHOT_PATH.exec(line);
+    if (shot && !exported && !/[{}]/.test(shot[1])) screenshots.push(shot[1]);
+  }
+  screenshots.sort((a, b) => Number(isAbsolute4(b)) - Number(isAbsolute4(a)));
+  return { files, screenshots, screenshotFailed: /预览图保存失败|截图失败/.test(text3) };
+}
+function parseScreenshotResult(text3) {
+  return parseExportResult(text3).screenshots;
+}
+function turnedBitmaps(assets, nodes, original) {
+  const turned = /* @__PURE__ */ new Set();
+  for (const asset of assets) {
+    if (!asset.usedBy) continue;
+    if (asset.flattened) {
+      turned.add(asset.usedBy);
+      continue;
+    }
+    const node = nodes.get(asset.usedBy);
+    if (asset.kind !== "image" || !node?.rotate || !node.natural || !asset.width || !asset.height || !node.natural.height || !node.box.height) continue;
+    const file = asset.width / asset.height, close = (other) => Math.abs(file / other - 1) <= 0.03;
+    const likeOwn = close(node.natural.width / node.natural.height), likeTurned = close(node.box.width / node.box.height);
+    if (!likeOwn || likeTurned && !original) turned.add(asset.usedBy);
+  }
+  return turned;
+}
+function wholeBleed(image, width, height, scale = 2) {
+  const extraX = image.width / scale - width, extraY = image.height / scale - height;
+  if (extraX < 1 && extraY < 1) return void 0;
+  let x0 = image.width, y0 = image.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < image.height; y += 1) for (let x = 0; x < image.width; x += 1) if (image.data[(y * image.width + x) * 4 + 3] >= 200) {
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  const round = (value) => Math.max(0, Math.round(value * 10) / 10);
+  const solidWidth = (x1 - x0 + 1) / scale, solidHeight = (y1 - y0 + 1) / scale;
+  const matched = x1 >= x0 && Math.abs(solidWidth - width) <= Math.max(2, width * 0.03) && Math.abs(solidHeight - height) <= Math.max(2, height * 0.03);
+  return matched ? { left: round(x0 / scale), top: round(y0 / scale), right: round((image.width - 1 - x1) / scale), bottom: round((image.height - 1 - y1) / scale) } : { left: round(extraX / 2), top: round(extraY / 2), right: round(extraX / 2), bottom: round(extraY / 2) };
+}
+function imageSize(buffer, name3 = "") {
+  if (buffer.length >= 24 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
+  if (buffer.length >= 4 && buffer[0] === 255 && buffer[1] === 216) {
+    let offset = 2;
+    while (offset + 9 < buffer.length) {
+      if (buffer[offset] !== 255) {
+        offset += 1;
+        continue;
+      }
+      const marker = buffer[offset + 1];
+      if (marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204) return { height: buffer.readUInt16BE(offset + 5), width: buffer.readUInt16BE(offset + 7) };
+      offset += 2 + buffer.readUInt16BE(offset + 2);
+    }
+    return void 0;
+  }
+  if (/\.svg$/i.test(name3) || buffer.subarray(0, 512).toString("utf8").includes("<svg")) {
+    const head = buffer.subarray(0, 4096).toString("utf8");
+    const width = /\swidth="([\d.]+)/.exec(head)?.[1], height = /\sheight="([\d.]+)/.exec(head)?.[1];
+    if (width && height) return { width: Number(width), height: Number(height) };
+    const box = /viewBox="[\d.\s-]*?([\d.]+)\s+([\d.]+)"\s*/.exec(head);
+    return box ? { width: Number(box[1]), height: Number(box[2]) } : void 0;
+  }
+  return void 0;
+}
+function kindOf(path2) {
+  if (/[/\\]asset[/\\]icons[/\\]/.test(path2)) return "icon";
+  if (/[/\\]asset[/\\]images[/\\]/.test(path2)) return "image";
+  if (/[/\\]asset[/\\]shapes[/\\]/.test(path2)) return "shape";
+  return "other";
+}
+function collectImages(tree) {
+  const result = /* @__PURE__ */ new Map();
+  const visit = (node) => {
+    const images = node.children.filter((child) => child.tag === "img" && child.src);
+    images.forEach((image, index) => {
+      const key = image.src.replace(/^\.\//, "").replaceAll("\\", "/");
+      if (result.has(key)) return;
+      result.set(key, { cssWidth: image.width, cssHeight: image.height, usedBy: image.id ?? node.id, position: images.length === 1 ? "only" : index === 0 ? "first" : index === images.length - 1 ? "last" : "middle" });
+    });
+    for (const child of node.children) visit(child);
+  };
+  visit(tree);
+  return result;
+}
+async function listFiles(dir) {
+  let entries;
+  try {
+    entries = await readdir3(dir, { withFileTypes: true });
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return [];
+    throw error;
+  }
+  const files = [];
+  for (const entry of entries) {
+    if (entry.isSymbolicLink()) continue;
+    const path2 = join6(dir, entry.name);
+    if (entry.isDirectory()) files.push(...await listFiles(path2));
+    else if (entry.isFile()) files.push(path2);
+  }
+  return files;
+}
+async function validateExport(root, dir, htmlFiles) {
+  if (!htmlFiles.length) throw new Error("\u5BFC\u51FA\u6CA1\u6709\u8FD4\u56DE HTML \u6587\u4EF6\uFF0C\u4E0D\u80FD\u6309\u6210\u529F\u5904\u7406");
+  const base = await inside(root, dir);
+  for (const file of htmlFiles) {
+    const path2 = await inside(root, file), within2 = relative3(base, path2);
+    if (within2 === ".." || within2.startsWith(".." + sep3) || isAbsolute4(within2)) throw new Error("\u5BFC\u51FA HTML \u4E0D\u5728\u5F53\u524D\u533A\u5757\u76EE\u5F55\u5185");
+    const html = await readOptional(root, file, 4e6);
+    if (!html?.trim() || !parseNodeTree(html).children.length) throw new Error("\u5BFC\u51FA HTML \u4E0D\u5B58\u5728\u3001\u4E3A\u7A7A\u6216\u6CA1\u6709\u53EF\u8BFB\u53D6\u7684\u8282\u70B9");
+    const references = /* @__PURE__ */ new Set();
+    for (const [, attributes] of html.matchAll(/<(?:img|image|source|use)\b([^>]*)>/gi)) {
+      for (const [, quoted2, single] of attributes.matchAll(/(?:src|href|xlink:href)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) references.add(quoted2 ?? single ?? "");
+    }
+    for (const [, quoted2, single, plain] of html.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^\s)]*))\s*\)/gi)) references.add(quoted2 ?? single ?? plain ?? "");
+    for (const match of html.matchAll(/(?:\.\/)?asset\/(?:images|icons|shapes)\/(?:[^"'<>\s]*?\.(?:png|jpe?g|webp|gif|svg|avif)(?![\w.-])|[^"'<>\s)]+)/gi)) references.add(match[0]);
+    for (const raw of references) {
+      const reference = raw.replace(/&amp;/g, "&").trim();
+      if (!reference || reference.startsWith("#") || reference.startsWith("data:")) continue;
+      if (/^(?:[A-Za-z]+:|\/\/)/.test(reference)) throw new Error("\u5BFC\u51FA\u7D20\u6750\u4ECD\u4E3A\u8FDC\u7A0B\u6216\u4E34\u65F6\u5730\u5740\uFF0C\u8BF7\u901A\u8FC7 MasterGo MCP \u91CD\u65B0\u5BFC\u51FA\u843D\u76D8");
+      const clean = decodeURIComponent(reference.split(/[?#]/)[0]);
+      const asset = await inside(root, relative3(root, resolve4(dirname4(path2), clean)));
+      const assetWithin = relative3(base, asset);
+      if (assetWithin === ".." || assetWithin.startsWith(".." + sep3) || isAbsolute4(assetWithin)) throw new Error("\u5F15\u7528\u7D20\u6750\u4E0D\u5728\u5F53\u524D\u533A\u5757\u5BFC\u51FA\u76EE\u5F55\u5185");
+      const info2 = await stat5(asset);
+      if (!info2.isFile() || info2.size === 0 || info2.size > 32e6) throw new Error("\u5BFC\u51FA\u7D20\u6750\u4E3A\u7A7A\u3001\u4E0D\u662F\u6587\u4EF6\u6216\u8D85\u8FC7\u5927\u5C0F\u4E0A\u9650");
+    }
+  }
+}
+async function scanAssets(root, dir, htmlFiles, context2) {
+  await validateExport(root, dir, htmlFiles);
+  const images = /* @__PURE__ */ new Map();
+  const trees = context2 ? [context2] : [];
+  for (const file of htmlFiles) {
+    const html = await readOptional(root, file, 4e6);
+    if (html === null) throw new Error("\u5BFC\u51FA HTML \u5DF2\u4E0D\u53EF\u8BFB\u53D6");
+    const tree = parseNodeTree(html);
+    trees.push(tree);
+    for (const [key, value] of collectImages(tree)) if (!images.has(key)) images.set(key, value);
+  }
+  const base = await inside(root, dir);
+  const assets = [];
+  for (const file of await listFiles(join6(base, "asset"))) {
+    const relativeToBlock = relative3(base, file).split(sep3).join("/");
+    const info2 = await stat5(file);
+    if (info2.size === 0 || info2.size > 32e6) throw new Error("\u5BFC\u51FA\u7D20\u6750\u4E3A\u7A7A\u6216\u8D85\u8FC7\u5927\u5C0F\u4E0A\u9650\uFF1A" + relativeToBlock);
+    const size = imageSize(await readFile4(file), file);
+    const usage = images.get(relativeToBlock);
+    const asset = { path: (dir + "/" + relativeToBlock).replaceAll("\\", "/"), kind: kindOf(file), width: size?.width, height: size?.height, cssWidth: usage?.cssWidth, cssHeight: usage?.cssHeight, usedBy: usage?.usedBy };
+    if (asset.kind === "image" && size && usage?.usedBy) asset.flattened = flattenedRegion(size, usage.usedBy, trees, /\.png$/i.test(file) ? await readFile4(file) : void 0);
+    if (asset.flattened) {
+      assets.push(asset);
+      continue;
+    }
+    if (asset.kind === "image" && size && usage?.cssWidth && size.width + 1 < usage.cssWidth) asset.clipped = usage.position === "first" ? "left" : usage.position === "last" ? "right" : "unknown";
+    if (asset.kind === "image" && size && usage?.cssWidth && usage.cssHeight) {
+      const ratio = Math.min(size.width / usage.cssWidth, size.height / usage.cssHeight);
+      if (ratio < 0.9) asset.partial = Math.round(ratio * 100) / 100;
+    }
+    assets.push(asset);
+  }
+  return assets.sort((a, b) => a.path.localeCompare(b.path));
+}
+function flattenedRegion(size, nodeId2, trees, png) {
+  const close = (actual, expected) => Math.abs(actual - expected) <= Math.max(4, expected * 0.04);
+  for (const tree of trees) {
+    const placed = placeTree(tree).get(nodeId2);
+    if (!placed?.box || placed.node.tag !== "img" || placed.node.width === void 0 || placed.node.height === void 0) continue;
+    if (Math.abs(size.width - placed.node.width) <= 1.5 && Math.abs(size.height - placed.node.height) <= 1.5) return void 0;
+    const distance = (box) => Math.abs(size.width - box.width) + Math.abs(size.height - box.height);
+    const best = visibleRegions(placed).filter((region) => close(size.width, region.box.width) && close(size.height, region.box.height)).sort((a, b) => distance(a.box) - distance(b.box))[0];
+    if (!best?.basis.origin) continue;
+    const opacity = Number(styleProperty(placed.node.style ?? "", "opacity"));
+    let opacityBaked = false;
+    if (png && Number.isFinite(opacity) && opacity > 0 && opacity < 1) {
+      try {
+        const image = decodePng(png);
+        let max = 0;
+        for (let i2 = 3; i2 < image.data.length; i2 += 4) if (image.data[i2] > max) max = image.data[i2];
+        opacityBaked = max <= Math.round(opacity * 255) + 3;
+      } catch (error) {
+      }
+    }
+    const round18 = (value) => Math.round(value * 10) / 10;
+    return { basis: best.basis.node.id, left: round18(best.box.x - best.basis.origin.x), top: round18(best.box.y - best.basis.origin.y), width: size.width, height: size.height, clippedBy: best.clip.node.id, ...placed.rotate !== void 0 ? { rotated: true } : {}, ...opacityBaked ? { opacityBaked: true } : {} };
+  }
+  return void 0;
+}
+function applyFlattened(spec, assets) {
+  for (const asset of assets) {
+    const region = asset.flattened, node = region && spec.find((item) => item.id === asset.usedBy);
+    if (!region || !node) continue;
+    node.flattened = true;
+    node.width = region.width;
+    node.height = region.height;
+    if (node.parent === region.basis) {
+      node.left = region.left;
+      node.top = region.top;
+    } else {
+      delete node.left;
+      delete node.top;
+    }
+    delete node.anchor;
+    if (region.rotated) delete node.rotate;
+    if (region.opacityBaked) delete node.opacity;
+  }
+}
+async function writeJsonAtomic(root, path2, value) {
+  const target = join6(root, path2);
+  await mkdir6(join6(target, ".."), { recursive: true });
+  const temp = join6(root, path2 + "." + randomUUID3() + ".tmp");
+  try {
+    await writeFile5(temp, JSON.stringify(value, null, 2) + "\n", "utf8");
+    await rename3(temp, target);
+  } finally {
+    await rm3(temp, { force: true });
+  }
+}
+function checklistSkeleton(manifest) {
+  const rows2 = manifest.blocks.map((block) => "| " + [block.nodeId, block.name, (block.width ?? "?") + "\xD7" + (block.height ?? "?"), block.html ?? "\u2014", block.screenshot?.path ?? "\u2014", String(block.assets.length) + (block.assets.some((asset) => asset.clipped) ? "\uFF08\u542B\u88C1\u5207\uFF09" : ""), block.status, ""].join(" | ") + " |");
+  return [
+    "# \u9996\u9875\u5B9E\u73B0\u6E05\u5355\uFF08MasterGo " + manifest.source.nodeId + "\uFF09",
+    "",
+    "- \u8BBE\u8BA1\u7A3F\uFF1A\u6587\u4EF6 `" + manifest.source.fileId + "` / \u9875\u9762 `" + manifest.source.pageId + "` / \u8282\u70B9 `" + manifest.source.nodeId + "`\u300C" + manifest.root.name + "\u300D" + (manifest.root.width && manifest.root.height ? "\uFF0C\u753B\u5E03 " + manifest.root.width + "\xD7" + manifest.root.height : ""),
+    "- \u9884\u8BFB\u4EA7\u7269\uFF1A`" + MANIFEST_PATH + "`\uFF08\u533A\u5757\u3001\u7D20\u6750\u3001\u9884\u89C8\u56FE\u8DEF\u5F84\u3001\u8282\u70B9\u89C4\u683C\uFF09\uFF0C\u5BFC\u51FA\u76EE\u5F55 `" + EXPORT_DIR + "/`",
+    ...manifest.collection ? ["- \u94FE\u63A5\u6307\u5411\u7684\u300C" + manifest.collection.name + "\u300D\uFF08" + manifest.collection.nodeId + "\uFF09\u662F\u653E\u7740 " + manifest.collection.artboards.length + " \u5757\u753B\u677F\u7684\u5BB9\u5668\uFF0C\u4E0D\u662F\u4E00\u5F20\u9875\u9762\uFF1A\u53D6\u300C" + (manifest.collection.artboards.find((board) => board.role === "base")?.name ?? manifest.collection.base) + "\u300D\uFF08" + manifest.collection.base + "\uFF09\u4F5C\u9ED8\u8BA4\u6001" + (manifest.collection.chosenBy === "first" ? "\uFF08\u9700\u6C42\u91CC\u6CA1\u6709\u70B9\u540D\uFF0C\u53D6\u7B2C\u4E00\u5757\u9875\u9762\u753B\u677F\uFF09" : "") + "\uFF1B\u540C\u5BBD\u7684 " + manifest.collection.artboards.filter((board) => board.role === "state").length + " \u5757\u4F5C\u4E3A\u72B6\u6001\u5E27\uFF0C\u5176\u4F59 " + manifest.collection.artboards.filter((board) => board.role === "extra").length + " \u5757\u8F83\u5C0F\u7684\u753B\u677F\u6CA1\u6709\u8BFB\u53D6"] : [],
+    "- \u9884\u89C8\u5730\u5740\uFF1A\uFF08\u5B9E\u73B0\u540E\u586B\u5199\u9875\u9762\u7684\u672C\u673A\u5730\u5740\uFF0C\u5982 http://localhost:3000/\uFF1B\u7528\u6D4F\u89C8\u5668\u5B9E\u9645\u6253\u5F00\u3001\u6267\u884C\u4EA4\u4E92\u5E76\u622A\u56FE\uFF0C\u518D\u8C03\u7528 design_review(stage=verify) \u767B\u8BB0\u8BC1\u636E\uFF09",
+    "",
+    "## \u4E00\u3001\u533A\u5757 \u2192 \u7EC4\u4EF6\u6620\u5C04\uFF08\u6A21\u578B\u586B\u5199\u6700\u540E\u4E00\u5217\uFF09",
+    "",
+    "| \u8282\u70B9 | \u540D\u79F0 | \u5C3A\u5BF8 | \u5BFC\u51FA HTML | \u9884\u89C8\u56FE | \u7D20\u6750 | \u72B6\u6001 | Reborn \u5BF9\u5E94 |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ...rows2,
+    "",
+    "## \u4E8C\u3001\u7D20\u6750\u5F85\u8865",
+    "",
+    ...manifest.blocks.flatMap((block) => block.assets.filter((asset) => asset.clipped).map((asset) => "- " + asset.path + "\uFF1A\u753B\u5E03\u88C1\u6389\u4E86" + (asset.clipped === "left" ? "\u5DE6" : asset.clipped === "right" ? "\u53F3" : "\u4E00") + "\u4FA7\uFF0C\u53EA\u6709 " + asset.width + "\xD7" + asset.height + "\uFF08\u7A3F\u9762 " + asset.cssWidth + "\xD7" + asset.cssHeight + "\uFF09")),
+    ...manifest.blocks.flatMap((block) => block.assets.filter((asset) => asset.partial !== void 0).map((asset) => "- " + asset.path + "\uFF1A\u5BFC\u51FA\u53EA\u6709 " + asset.width + "\xD7" + asset.height + "\uFF08\u7A3F\u9762 " + asset.cssWidth + "\xD7" + asset.cssHeight + "\uFF0C" + Math.round((asset.partial ?? 0) * 100) + "%\uFF09" + (asset.fullImage ? "\uFF0C\u5DF2\u6309\u8282\u70B9\u8865\u5BFC\u51FA\u5168\u56FE " + asset.fullImage + "\uFF08" + asset.fullWidth + "\xD7" + asset.fullHeight + "\uFF09\uFF0C\u5B9E\u73B0\u65F6\u7528\u5168\u56FE" : asset.scaledByDesign ? "\uFF0C" + asset.recovery : "\uFF0C" + (asset.recovery ?? "\u672A\u8865\u5BFC\u51FA") + "\uFF1B\u4E0D\u5F97\u7528 cover \u62C9\u4F38\uFF0C\u6309\u7A3F\u9762\u4F4D\u7F6E\u7528 object-fit: none"))),
+    ...manifest.blocks.flatMap((block) => block.assets.filter((asset) => asset.flattened).map((asset) => "- " + asset.path + "\uFF1A\u5BFC\u51FA\u6587\u4EF6\u5DF2\u662F\u88C1\u5207" + (asset.flattened.rotated ? "\u5E76\u65CB\u8F6C" : "") + "\u540E\u7684\u53EF\u89C1\u533A " + asset.width + "\xD7" + asset.height + "\uFF08\u5BFC\u51FA\u6837\u5F0F\u4ECD\u5199\u539F\u59CB\u51E0\u4F55 " + asset.cssWidth + "\xD7" + asset.cssHeight + "\uFF09\u3002\u6309 left " + asset.flattened.left + " / top " + asset.flattened.top + "\u3001" + asset.flattened.width + "\xD7" + asset.flattened.height + "\uFF08\u76F8\u5BF9 " + asset.flattened.basis + "\uFF09\u6446\u653E\uFF0C\u4E0D\u65CB\u8F6C\u3001\u4E0D\u653E\u5927" + (asset.flattened.opacityBaked ? "\uFF0C\u4E0D\u900F\u660E\u5EA6\u5DF2\u5728\u6587\u4EF6\u91CC\uFF0C\u4E0D\u518D\u5199 opacity" : ""))),
+    ...manifest.pending.length ? ["- \u672A\u5BFC\u51FA\u7684\u8282\u70B9\uFF1A" + manifest.pending.join("\u3001")] : [],
+    "",
+    "## \u4E09\u3001\u4E0E\u7A3F\u9762 / \u7EC4\u4EF6\u7684\u5DF2\u77E5\u5DEE\u5F02",
+    "",
+    "\uFF08\u5B9E\u73B0\u65F6\u586B\u5199\uFF09",
+    "",
+    ...manifest.anomalies?.length ? [
+      "### \u6570\u636E\u5F02\u5E38\uFF08\u9884\u8BFB\u8BA4\u51FA\u7684\u5BFC\u51FA\u7F3A\u53E3\uFF0C\u9010\u6761\u5904\u7406\u5E76\u5728\u884C\u5C3E\u5199\u660E\u5904\u7406\u65B9\u5F0F\uFF09",
+      "",
+      ...manifest.anomalies.map((anomaly) => "- [" + anomaly.kind + "] " + anomaly.nodeId + "\uFF1A" + anomaly.detail + "\u3002\u5904\u7406\uFF1A" + anomaly.fix + (anomaly.wholeImage ? "\uFF08" + (anomaly.wholeImage === "recommended" ? "\u5E94\u5F53" : "\u53EF\u4EE5") + "\u7528\u8282\u70B9\u6574\u56FE" + (manifest.wholeImages?.find((item) => item.nodeId === anomaly.nodeId)?.image ? " " + manifest.wholeImages.find((item) => item.nodeId === anomaly.nodeId).image : "") + "\uFF09" : "")),
+      ""
+    ] : [],
+    "## \u56DB\u3001\u5269\u4F59\u5DEE\u5F02",
+    "",
+    "\uFF08\u5B9E\u9645\u6D4F\u89C8\u5668\u5BF9\u7167\u540E\u4ECD\u672A\u6D88\u9664\u7684\u5DEE\u5F02\uFF1A\u8282\u70B9\u3001\u5B57\u6BB5\u3001\u8BBE\u8BA1\u503C\u3001\u5B9E\u9645\u503C\u4E0E\u539F\u56E0\uFF1Bverify \u53EA\u767B\u8BB0\u8BC1\u636E\uFF0C\u4E0D\u81EA\u52A8\u5224\u65AD\u50CF\u7D20\u4E00\u81F4\u6027\uFF09",
+    "",
+    "## \u4E94\u3001\u5F85\u6620\u5C04\u7EC4\u4EF6",
+    "",
+    "\uFF08\u9884\u8BFB\u540E\u7531\u5DE5\u4F5C\u5BA4\u6309 docs/design/component-map.json \u586B\u5199\uFF1A\u672A\u547D\u4E2D\u6620\u5C04\u8868\u7684\u5B9E\u4F8B\u540D\u5728\u6B64\u767B\u8BB0\uFF0C\u5B9E\u73B0\u65F6\u5199\u660E\u6240\u9009\u7EC4\u4EF6\u5E76\u8865\u8FDB\u6620\u5C04\u8868\uFF09",
+    "",
+    ...manifest.frames?.length ? [
+      "## \u516D\u3001\u72B6\u6001\u5E27\u4E0E\u4EA4\u4E92",
+      "",
+      ...manifest.frames.map((frame) => "- " + frame.state + "\uFF1A" + (frame.scope === "node" ? "\u8282\u70B9\u300C" + frame.name + "\u300D\u7684\u53E6\u4E00\u4E2A\u72B6\u6001\uFF08\u5BF9\u5E94\u9ED8\u8BA4\u6001\u91CC\u7684 " + frame.baseNodeId + "\uFF09" : frame.scope === "overlay" ? "\u65B0\u589E\u5185\u5BB9\u300C" + frame.name + "\u300D\uFF08\u9ED8\u8BA4\u6001\u91CC\u6CA1\u6709\uFF0C\u5982\u5F39\u5C42\u3001\u4E0B\u62C9\u9762\u677F\uFF09" : "\u753B\u677F\u300C" + frame.name + "\u300D") + "\uFF08" + frame.nodeId + "\uFF09\uFF0C\u7ED3\u6784 " + (frame.html ?? "\u2014") + "\uFF0C\u4E0E\u9ED8\u8BA4\u6001\u5DEE\u5F02 " + (manifest.stateDeltas ?? []).filter((delta) => delta.frame === frame.nodeId).length + " \u9879\uFF0C\u65B0\u589E\u8282\u70B9\u5BFC\u51FA " + frame.exports.length + " \u4E2A\uFF0C\u72B6\u6001 " + frame.status + (frame.error ? "\uFF08" + frame.error + "\uFF09" : "")),
+      '- \u4EA4\u4E92\u89C4\u8303\uFF1A`docs/design/interactions.yaml`\uFF08trigger / response \u4E3A\u7A7A\u7684\u6761\u76EE\u5F85\u8865\uFF1B\u5B9E\u73B0\u65F6\u5728\u5BF9\u5E94\u5143\u7D20\u52A0 data-design="<id>"\uFF09',
+      ""
+    ] : [],
+    ...stateSection(collectStates(manifest)) ? ["## \u4E03\u3001\u72B6\u6001\u6837\u5F0F\u8868", "", stateSection(collectStates(manifest)), ""] : []
+  ].join("\n");
+}
+function requestedWholeImages(request2) {
+  const names = [];
+  for (const [, body2] of request2.matchAll(/(?:整图|整張圖|整体出图|whole\s*image)\s*[:：]?\s*([^\n。；;]+)/gi)) {
+    for (const part of body2.split(/[、，,]|\s+(?=\d+:\d)/)) {
+      const name3 = part.trim().replace(/^[「“"']|[」”"']$/g, "").replace(/^https:\/\/\S+$/, "");
+      if (name3 && name3.length <= 64 && !/^(?:优先|優先|实现|實現|处理)/.test(name3)) names.push(name3);
+    }
+  }
+  return [...new Set(names)];
+}
+async function localizeScreenshot(root, dir, source) {
+  if (!isAbsolute4(source) || !/\.(?:png|jpe?g|webp)$/i.test(source)) return { source, status: "missing" };
+  try {
+    const extension = source.slice(source.lastIndexOf(".")).toLowerCase();
+    const target = join6(root, dir, "preview" + extension);
+    if (!(await stat5(source)).isFile()) return { source, status: "missing" };
+    if (resolve4(source) !== resolve4(target)) await copyFile2(source, target);
+    return { path: (dir + "/preview" + extension).replaceAll("\\", "/"), source, status: "ok" };
+  } catch (error) {
+    return { source, status: "missing" };
+  }
+}
+function routedNode(nodeId2, target) {
+  if (!target.fileId) return nodeId2;
+  const url = new URL("https://mastergo.com/goto");
+  url.searchParams.set("file", target.fileId);
+  if (target.pageId) url.searchParams.set("page_id", target.pageId);
+  url.searchParams.set("layer_id", nodeId2);
+  return url.href;
+}
+async function preRead(host, input) {
+  const reader = new CanvasReader(host, input.root);
+  const startedAt = (/* @__PURE__ */ new Date()).toISOString(), started = (host.now ?? Date.now)();
+  const budget = input.budgetMs ?? 20 * 6e4;
+  let rootHtml = "", header = {};
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const text3 = await reader.call("get_selection_node", input.target.nodeId ? { targetNodeId: routedNode(input.target.nodeId, input.target) } : {}, CALL_TIMEOUT_MS);
+      rootHtml = parseSelectionResult(text3);
+      header = parseSelectionHeader(text3);
+      break;
+    } catch (error) {
+      if (host.signal.aborted) return { ok: false, phase: "aborted", issue: "\u9884\u8BFB\u5DF2\u53D6\u6D88" };
+      if (attempt === 1 || !isTimeout(error)) return { ok: false, phase: "root", issue: "\u8BFB\u53D6\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)) + (input.magic ? "\u3002\u8BF7\u786E\u8BA4\u8BBE\u7F6E\u91CC\u7684\u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\u5BF9\u8FD9\u4E2A\u6587\u4EF6\u6709\u6743\u9650\u3001\u94FE\u63A5\u91CC\u7684 layer_id \u6307\u5411\u4E00\u4E2A\u753B\u677F\u6216\u5BB9\u5668\u540E\u91CD\u8BD5\u3002" : "\u3002\u8BF7\u5728 MasterGo \u684C\u9762\u7AEF\u6253\u5F00\u8BE5\u6587\u4EF6\u548C\u9875\u9762\u5E76\u9009\u4E2D\u8BE5\u56FE\u5C42\u540E\u91CD\u8BD5\u3002") };
+    }
+  }
+  const tree = parseNodeTree(rootHtml), rootNode = designRoot(tree);
+  if (!rootNode?.id) return { ok: false, phase: "root", issue: "\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u6CA1\u6709\u8FD4\u56DE\u53EF\u89E3\u6790\u7684\u7ED3\u6784\uFF0C\u8BF7\u786E\u8BA4\u94FE\u63A5\u4E2D\u7684 layer_id \u6307\u5411\u4E00\u4E2A\u753B\u677F\u6216\u5BB9\u5668\uFF0C\u6216\u5728\u753B\u5E03\u4E2D\u9009\u4E2D\u4E00\u4E2A\u753B\u677F\u3002" };
+  if (input.target.nodeId && header.nodeId && header.nodeId !== input.target.nodeId && rootNode.id !== input.target.nodeId) return { ok: false, phase: "root", issue: "\u753B\u5E03\u8FD4\u56DE\u7684\u8282\u70B9 " + header.nodeId + " \u4E0E\u94FE\u63A5\u4E2D\u7684 " + input.target.nodeId + " \u4E0D\u4E00\u81F4\uFF0C\u8BF7\u5728 MasterGo \u4E2D\u6253\u5F00\u94FE\u63A5\u5BF9\u5E94\u7684\u6587\u4EF6\u548C\u9875\u9762\u540E\u91CD\u8BD5\u3002" };
+  const collection = input.collection ? void 0 : artboardCollection(rootNode, input.request);
+  if (collection) {
+    const given = input.frames ?? [];
+    const auto = collection.artboards.filter((board) => board.role === "state" && !given.some((frame) => frame.nodeId === board.nodeId)).map((board) => ({ pageId: input.target.pageId, nodeId: board.nodeId, label: board.name }));
+    return preRead(host, { ...input, target: { ...input.target, nodeId: collection.base }, frames: [...given.filter((frame) => frame.nodeId !== collection.base), ...auto], collection: { ...collection, nodeId: collection.nodeId || input.target.nodeId || header.nodeId || rootNode.id } });
+  }
+  const source = { fileId: input.target.fileId, pageId: input.target.pageId, nodeId: input.collection?.nodeId || (input.target.nodeId ?? header.nodeId ?? rootNode.id) };
+  const rootDir = EXPORT_DIR + "/" + slugFor(0, "root", rootNode.id);
+  await mkdir6(join6(input.root, rootDir), { recursive: true });
+  await writeFile5(join6(input.root, rootDir, "root.html"), rootHtml, "utf8");
+  const remainingBudget = () => budget - ((host.now ?? Date.now)() - started);
+  const frames = input.frames?.length ? await readFrameRoots(reader, host, input, rootNode, remainingBudget) : void 0;
+  const { blocks, pending } = selectBlocks(rootNode, input.select);
+  const records = [];
+  const exportBlock = async (block, index, split) => {
+    const dir = EXPORT_DIR + "/" + slugFor(index, block.name, block.nodeId);
+    const record3 = { ...block, index, dir, assets: [], status: "skipped", durationMs: 0 };
+    records.push(record3);
+    const elapsed = (host.now ?? Date.now)() - started;
+    if (elapsed >= budget) {
+      record3.error = "\u8D85\u51FA\u9884\u8BFB\u9884\u7B97";
+      return;
+    }
+    const begin = (host.now ?? Date.now)();
+    try {
+      const result = parseExportResult(await reader.call("get_frontend_code", { targetNodeIds: [routedNode(block.nodeId, input.target)], frontendFramework: "html", writeToFile: true, outDir: dir }, CALL_TIMEOUT_MS));
+      const files = result.files.map((file) => relative3(input.root, isAbsolute4(file) ? file : resolve4(input.root, file)).split(sep3).join("/"));
+      await validateExport(input.root, dir, files);
+      record3.html = files[0];
+      record3.screenshot = result.screenshots[0] ? await localizeScreenshot(input.root, dir, result.screenshots[0]) : { status: result.screenshotFailed ? "failed" : "missing" };
+      record3.status = "ok";
+    } catch (error) {
+      if (host.signal.aborted) throw error;
+      record3.status = isTimeout(error) ? "timeout" : "error";
+      record3.error = error instanceof Error ? error.message : String(error);
+      const node = findNode(rootNode, block.nodeId);
+      const children = node?.children.filter((child) => child.id) ?? [];
+      if (split < 2 && children.length > 1 && (isTimeout(error) || isConflict(error))) {
+        record3.error += "\uFF1B\u5DF2\u62C6\u6210 " + children.length + " \u4E2A\u5B50\u8282\u70B9\u5BFC\u51FA";
+        for (const child of children) await exportBlock({ nodeId: child.id, name: child.name ?? child.tag, tag: child.tag, depth: block.depth + 1, parentId: block.nodeId, width: child.width, height: child.height, descendants: child.descendants, instances: child.instances, components: collectComponents(child) }, records.length, split + 1);
+      }
+    } finally {
+      record3.durationMs = (host.now ?? Date.now)() - begin;
+    }
+    if (record3.status === "ok" && record3.screenshot?.status !== "ok") {
+      try {
+        const shots = parseScreenshotResult(await reader.call("get_screenshot", { targetNodeId: routedNode(block.nodeId, input.target), scale: 1 }, 9e4));
+        if (shots[0]) record3.screenshot = await localizeScreenshot(input.root, dir, shots[0]);
+      } catch (error) {
+        if (host.signal.aborted) throw error;
+        record3.screenshot = { status: "failed" };
+      }
+    }
+    if (record3.status === "ok") {
+      try {
+        record3.assets = await scanAssets(input.root, dir, record3.html ? [record3.html] : [], rootNode);
+      } catch (error) {
+        record3.status = "error";
+        record3.error = "\u7D20\u6750\u626B\u63CF\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error));
+      }
+      if (input.magic) for (const asset of record3.assets) {
+        delete asset.clipped;
+        if (asset.partial !== void 0) {
+          asset.scaledByDesign = true;
+          asset.recovery = "\u8FD9\u662F\u56FE\u7247\u586B\u5145\u7684\u539F\u56FE\uFF08" + asset.width + "\xD7" + asset.height + "\uFF09\uFF0C\u8BBE\u8BA1\u7A3F\u628A\u5B83\u653E\u5927\u5230\u7A3F\u9762\u5C3A\u5BF8\uFF0C\u5B9E\u73B0\u65F6\u540C\u6837\u6309 cover \u653E\u5927\u5373\u53EF";
+        }
+      }
+      try {
+        record3.spec = record3.html ? await readSpec(input.root, record3.html) : void 0;
+        if (record3.spec) applyFlattened(record3.spec, record3.assets);
+      } catch (error) {
+        record3.status = "error";
+        record3.error = "\u89C4\u683C\u62BD\u53D6\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error));
+      }
+      if (record3.status === "ok" && !input.magic) await recoverPartialAssets(reader, host, input, record3, remainingBudget, recoveries);
+    }
+  };
+  const recoveries = { left: MAX_RECOVERIES };
+  for (const [index, block] of blocks.entries()) await exportBlock(block, index + 1, 0);
+  if (frames) await exportFrameAdditions(reader, host, input, frames, remainingBudget);
+  let variables = { status: "skipped", ...input.magic ? { summary: "\u8BFB\u53D6\u65B9\u5F0F\u662F Magic\uFF0C\u6CA1\u6709\u8BFB\u53D6\u53D8\u91CF\uFF1A\u989C\u8272\u4E0E\u5B57\u53F7\u6309\u89C4\u683C\u8868\u4E0E\u8BBE\u8BA1\u6811\u53D6\u503C" } : input.readVariables === false ? { summary: "\u5F53\u524D\u6D3B\u52A8\u753B\u5E03\u4E0E\u76EE\u6807\u6587\u4EF6\u4E0D\u540C\uFF0C\u53D8\u91CF\u63A5\u53E3\u65E0\u6CD5\u6307\u5B9A\u6587\u4EF6\uFF0C\u5DF2\u8DF3\u8FC7\u4EE5\u514D\u6DF7\u5165\u5176\u4ED6\u6587\u6863\u53D8\u91CF" } : {} };
+  if (input.readVariables !== false) {
+    try {
+      const text3 = await reader.call("get_variables", {}, 6e4);
+      variables = { status: "ok", summary: text3.replace(/\s+/g, " ").slice(0, 300) };
+    } catch (error) {
+      if (host.signal.aborted) throw error;
+      variables = { status: isTimeout(error) ? "timeout" : "error", summary: error instanceof Error ? error.message.slice(0, 300) : void 0 };
+    }
+  }
+  const signals = await readSignals(input.root, rootNode, records);
+  let geometry, geometryState, design;
+  const reason = (error) => (error instanceof Error ? error.message : String(error)).slice(0, 200);
+  if (input.dsl) {
+    try {
+      const raw = await input.dsl(rootNode.id);
+      if (raw) {
+        design = designTree(raw);
+        geometry = treeBoxes(design.nodes);
+        geometryState = { source: "magic", status: "ok", nodes: design.total, detail: "dsl" };
+      } else geometryState = { source: "magic", status: "unavailable", note: "\u6CA1\u6709\u8FD4\u56DE\u8BBE\u8BA1\u6570\u636E" };
+    } catch (error) {
+      if (host.signal.aborted) throw error;
+      geometryState = { source: "magic", status: "unavailable", note: reason(error) };
+    }
+  }
+  if (!geometry && input.geometry) {
+    const earlier = geometryState?.note;
+    try {
+      geometry = await input.geometry(rootNode.id);
+      geometryState = geometry ? { source: "magic", status: "ok", nodes: geometry.size, detail: "sections", ...earlier ? { note: "\u6574\u4EFD\u8BBE\u8BA1\u6570\u636E\u6CA1\u6709\u8BFB\u5230\uFF08" + earlier + "\uFF09\uFF0C\u53EA\u7528\u4E86\u533A\u5757\u5750\u6807" } : {} } : { source: "magic", status: "unavailable", note: earlier ?? "\u6CA1\u6709\u8FD4\u56DE\u533A\u5757\u5750\u6807" };
+    } catch (error) {
+      if (host.signal.aborted) throw error;
+      geometryState = { source: "magic", status: "unavailable", note: reason(error) };
+    }
+  }
+  const trees = await blockTrees(input.root, records);
+  const anomalies = detectAnomalies({ root: rootNode, blocks: records.map((record3) => ({ nodeId: record3.nodeId, tree: trees.get(record3.nodeId), assets: record3.assets })), geometry, declaredFonts: input.declaredFonts, tree: design?.nodes, synthetic: !!input.magic });
+  applyPlacements(records, anomalies);
+  if (design) mergeTreeIntoSpec(records.map((record3) => record3.spec), design.nodes);
+  const aliasMap = design ? aliasTree(sourceFromTree(design.root)) : aliasTree(sourceFromExport(assembleTree(rootNode, trees), placeTree(rootNode)));
+  for (const record3 of records) {
+    const alias = aliasMap.get(record3.nodeId);
+    if (alias) record3.alias = alias.alias;
+  }
+  for (const anomaly of anomalies) {
+    const alias = aliasMap.get(anomaly.nodeId);
+    if (alias) anomaly.alias = alias.alias;
+  }
+  const wholeImages = await captureWholeImages(reader, host, input, records, anomalies, trees, rootNode, remainingBudget, aliasMap);
+  if (design) {
+    try {
+      const assets = /* @__PURE__ */ new Map();
+      for (const record3 of records) for (const asset of record3.assets) if (asset.usedBy && !assets.has(asset.usedBy)) assets.set(asset.usedBy, asset.path);
+      const undrawn = [];
+      buildSkeleton(design.root, { assets, whole: new Map(wholeImages.filter((whole) => whole.status === "ok" && whole.image).map((whole) => [whole.nodeId, whole.image])), undrawn: (node, reason2) => {
+        if (!undrawn.some((item) => item.node.id === node.id)) undrawn.push({ node, reason: reason2 });
+      } });
+      const extra = undrawn.filter((item) => !anomalies.some((anomaly) => anomaly.nodeId === item.node.id && anomaly.wholeImage)).map((item) => item.reason === "scaled" ? { kind: "scaled-instance", nodeId: item.node.id, name: item.node.name, detail: "\u300C" + item.node.name + "\u300D\u662F\u7F29\u653E\u8FC7\u7684\u5B9E\u4F8B\uFF1A\u5916\u6846\u662F " + item.node.box.width + "\xD7" + item.node.box.height + "\uFF0C\u91CC\u9762\u7684\u6587\u5B57\u4E0E\u56FE\u5F62\u5374\u8FD8\u662F\u7EC4\u4EF6\u539F\u59CB\u7684\u5750\u6807\u548C\u5B57\u53F7\uFF0C\u7167\u8BBE\u8BA1\u6570\u636E\u6392\u51FA\u6765\u4F1A\u6BD4\u5916\u6846\u5927\u597D\u51E0\u500D", fix: "\u6574\u4F53\u7528\u5DE5\u4F5C\u5BA4\u5BFC\u51FA\u7684\u8282\u70B9\u6574\u56FE\u5B9E\u73B0\uFF0C\u4E0D\u8981\u6309\u91CC\u9762\u7684\u5B57\u53F7\u548C\u5750\u6807\u91CD\u6392", wholeImage: "recommended" } : { kind: "vector-missing", nodeId: item.node.id, name: item.node.name, detail: "\u300C" + item.node.name + "\u300D\uFF08" + item.node.box.width + "\xD7" + item.node.box.height + "\uFF09\u5728\u8BBE\u8BA1\u6570\u636E\u91CC\u662F\u4E00\u4E2A\u56FE\u5F62\uFF0C\u5BFC\u51FA\u91CC\u6CA1\u6709\u4E0E\u5B83\u5BF9\u5E94\u7684\u56FE\u5F62\u6587\u4EF6", fix: "\u7528\u5DE5\u4F5C\u5BA4\u5BFC\u51FA\u7684\u8282\u70B9\u6574\u56FE\u5B9E\u73B0\uFF1B\u6CA1\u6709\u6574\u56FE\u65F6\u5BF9\u7167\u533A\u5757\u9884\u89C8\u56FE\uFF0C\u4E0D\u8981\u7559\u4E00\u4E2A\u7A7A\u76D2\u5B50", wholeImage: "recommended" });
+      if (extra.length) {
+        for (const anomaly of extra) {
+          const alias = aliasMap.get(anomaly.nodeId);
+          if (alias) anomaly.alias = alias.alias;
+        }
+        anomalies.push(...extra);
+        wholeImages.push(...await captureWholeImages(reader, host, { ...input, wholeImageNodes: [] }, records, extra, trees, rootNode, remainingBudget, aliasMap));
+      }
+    } catch (error) {
+      if (host.signal.aborted) throw error;
+    }
+  }
+  for (const whole of wholeImages) {
+    const alias = aliasMap.get(whole.nodeId);
+    if (alias) whole.alias = alias.alias;
+  }
+  const listed = /* @__PURE__ */ new Set([...records.map((record3) => record3.nodeId), ...records.map((record3) => record3.parentId ?? ""), ...anomalies.map((anomaly) => anomaly.nodeId), ...wholeImages.map((whole) => whole.nodeId)]);
+  const aliases = Object.fromEntries([...aliasMap].filter(([id]) => listed.has(id)));
+  let designTreeFile, layoutPlanFile;
+  if (design) {
+    const assetOf = /* @__PURE__ */ new Map();
+    for (const record3 of records) for (const asset of record3.assets) if (asset.usedBy && !assetOf.has(asset.usedBy)) assetOf.set(asset.usedBy, asset.path);
+    const compact = compactTree(design.root, assetOf, new Map([...aliasMap].map(([id, alias]) => [id, alias.alias])));
+    const lines = treeLines(compact);
+    await mkdir6(join6(input.root, "docs/design"), { recursive: true });
+    await writeFile5(join6(input.root, DESIGN_TREE_PATH), '{"schemaVersion":1,"source":' + JSON.stringify(source) + ',"note":"\u76D2\u5B50 box \u4E3A [\u76F8\u5BF9\u7236\u8282\u70B9\u7684 x, y, \u5BBD, \u9AD8]\uFF0C\u5355\u4F4D\u662F\u8BBE\u8BA1\u7A3F\u50CF\u7D20\uFF1Bkind=vector \u7684\u8282\u70B9\u662F\u4E00\u5F20\u56FE\u5F62\u6587\u4EF6\uFF08asset\uFF09\uFF0C\u5185\u90E8\u4E0D\u5C55\u5F00\uFF1BsameAs \u8868\u793A\u4E0E\u90A3\u4E2A\u5B9E\u4F8B\u7ED3\u6784\u76F8\u540C\uFF0C\u53EA\u6709 texts \u4E0D\u540C\uFF1Bflex \u662F\u7A3F\u9762\u7684\u81EA\u52A8\u5E03\u5C40\uFF0Clayout \u662F\u5DE5\u4F5C\u5BA4\u6309\u51E0\u4F55\u5173\u7CFB\u5BF9\u6CA1\u5F00\u81EA\u52A8\u5E03\u5C40\u7684\u5BB9\u5668\u505A\u7684\u5E03\u5C40\u63A8\u65AD\uFF08flow \u8FDB\u6587\u6863\u6D41\u3001gap \u662F\u5404\u9879\u4E0A\u65B9\u7684\u95F4\u8DDD\u3001backgrounds \u662F\u94FA\u6EE1\u5BB9\u5668\u7684\u5E95\u8272\u4E0E\u5E95\u56FE\uFF08\u5199\u6210\u5BB9\u5668\u81EA\u5DF1\u7684 background\uFF09\u3001layers \u662F\u6CA1\u94FA\u6EE1\u7684\u88C5\u9970\u56FE\u5C42\u3001pinned \u662F\u642D\u5728\u4E3B\u4F53\u8FB9\u4E0A\u7684\u5C0F\u4EF6\u3001stage \u662F\u4E3B\u89C6\u89C9\uFF1A\u5B9A\u9AD8\u7684 flex \u7EB5\u5411\u76D2\u5B50\uFF0Cstage.flow \u7167\u5E38\u6392\u3001stage.push \u90A3\u4E00\u9879\u8D77\u8D34\u5E95\u3001\u53EA\u6709 stage.items \u7EDD\u5BF9\u5B9A\u4F4D\uFF09","root":\n' + lines.join("\n") + "\n}\n", "utf8");
+    designTreeFile = { path: DESIGN_TREE_PATH, nodes: lines.length };
+    const names = new Map([...aliasMap].map(([id, alias]) => [id, alias.alias]));
+    const outlineText = layoutOutline(design.root, names);
+    await writeFile5(join6(input.root, LAYOUT_PLAN_PATH), outlineText);
+    await writeFile5(join6(input.root, LAYOUT_PREVIEW_PATH), layoutWireframe(design.root, names));
+    const outline = outlineTree(outlineText).filter((line) => /^(?: {2})?- /.test(line) && !/^ {2}- 〔(?:图层|背景)/.test(line)).slice(0, 24).map((line) => line.length > 150 ? line.slice(0, 150) + "\u2026" : line);
+    layoutPlanFile = { path: LAYOUT_PLAN_PATH, preview: LAYOUT_PREVIEW_PATH, census: layoutCensus(design.root), outline };
+    try {
+      const wholeOf = new Map(wholeImages.filter((whole) => whole.status === "ok" && whole.image).map((whole) => [whole.nodeId, whole.image]));
+      const bleedOf = new Map(wholeImages.filter((whole) => whole.status === "ok" && whole.bleed).map((whole) => [whole.nodeId, whole.bleed]));
+      const flattenedOf = turnedBitmaps(records.flatMap((record3) => record3.assets), design.nodes, !!input.magic);
+      let page = buildSkeleton(design.root, { assets: assetOf, whole: wholeOf, bleed: bleedOf, flattened: flattenedOf, names });
+      let backdrops;
+      if (input.backdrops && remainingBudget() > 2e4) {
+        try {
+          const merged = await mergeBackdrops(input.root, page, design.root.box.width, input.backdrops);
+          if (merged) {
+            page = merged.page;
+            backdrops = merged.merged;
+          }
+        } catch (error) {
+          if (host.signal.aborted) throw error;
+        }
+      }
+      const narrow = design.root.box.width > 0 && design.root.box.width <= 800;
+      const unitName = input.unit?.unit ?? (narrow ? "rpx" : "px");
+      const factor = input.unit?.factor ?? (unitName === "rpx" && design.root.box.width > 0 ? Math.round(750 / design.root.box.width * 1e4) / 1e4 : 1);
+      await writeFile5(join6(input.root, LAYOUT_SKELETON_PATH), skeletonVue(page, (value) => Math.round(value * factor * 100) / 100 + unitName));
+      await writeFile5(join6(input.root, LAYOUT_SKELETON_PREVIEW_PATH), skeletonHtml(page));
+      layoutPlanFile = { ...layoutPlanFile, skeleton: LAYOUT_SKELETON_PATH, skeletonPreview: LAYOUT_SKELETON_PREVIEW_PATH, skeletonCensus: skeletonCensus(page), ...backdrops?.length ? { backdrops } : {}, unit: { unit: unitName, factor, ...input.unit ? {} : { proposed: true } } };
+    } catch (error) {
+      if (host.signal.aborted) throw error;
+    }
+  }
+  const pageShot = await capturePageReference(reader, host, input, rootNode, rootDir, remainingBudget);
+  let magic;
+  if (input.magic) {
+    try {
+      magic = await input.magic();
+    } catch (error) {
+      if (host.signal.aborted) throw error;
+    }
+  }
+  const manifest = {
+    schemaVersion: 1,
+    generatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    source,
+    root: { nodeId: rootNode.id, name: rootNode.name ?? rootNode.tag, width: rootNode.width, height: rootNode.height, html: rootDir + "/root.html", screenshot: pageShot },
+    selection: { rule: "leaf-or-small-subtree", maxBlocks: input.select?.maxBlocks ?? DEFAULT_MAX_BLOCKS },
+    blocks: records,
+    variables,
+    pending,
+    timing: { startedAt, finishedAt: (/* @__PURE__ */ new Date()).toISOString(), calls: reader.calls },
+    ...frames ? { frames: frames.records, stateDeltas: frames.deltas } : {},
+    signals,
+    anomalies,
+    wholeImages,
+    ...geometryState ? { geometry: geometryState } : {},
+    ...Object.keys(aliases).length ? { aliases } : {},
+    ...designTreeFile ? { designTree: designTreeFile } : {},
+    ...layoutPlanFile ? { layoutPlan: layoutPlanFile } : {},
+    ...input.collection ? { collection: input.collection } : {},
+    ...magic ? { magic } : {}
+  };
+  try {
+    const list3 = sliceList(manifest);
+    await mkdir6(join6(input.root, "docs/design"), { recursive: true });
+    await writeFile5(join6(input.root, SLICES_PATH), sliceMarkdown(list3));
+    manifest.slices = { path: SLICES_PATH, total: list3.rows.length, pending: list3.pending.length };
+  } catch (error) {
+    if (host.signal.aborted) throw error;
+  }
+  await writeJsonAtomic(input.root, MANIFEST_PATH, manifest);
+  if (await readOptional(input.root, CHECKLIST_PATH) === null) {
+    await mkdir6(join6(input.root, "docs/design"), { recursive: true });
+    await writeFile5(join6(input.root, CHECKLIST_PATH), checklistSkeleton(manifest), "utf8");
+  }
+  return { ok: true, manifest };
+}
+function treeLines(node, depth2 = 0) {
+  const { children, ...own } = node;
+  const indent = " ".repeat(depth2);
+  const head = JSON.stringify(own);
+  if (!children?.length) return [indent + head];
+  const lines = [indent + head.slice(0, -1) + ',"children":['];
+  children.forEach((child, index) => {
+    const inner = treeLines(child, depth2 + 1);
+    if (index < children.length - 1) inner[inner.length - 1] += ",";
+    lines.push(...inner);
+  });
+  lines.push(indent + "]}");
+  return lines;
+}
+async function capturePageReference(reader, host, input, rootNode, rootDir, remaining) {
+  const width = rootNode.width, height = rootNode.height;
+  if (!width || !height) return { status: "skipped", note: "\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u6CA1\u6709\u663E\u5F0F\u5BBD\u9AD8" };
+  const pixels = width * height;
+  if (pixels > MAX_PAGE_SHOT_PIXELS * 4) return { status: "skipped", note: "\u8BBE\u8BA1\u7A3F\u6709 " + Math.round(pixels / 1e6) + " \u767E\u4E07\u50CF\u7D20\uFF0C\u6574\u9875\u622A\u56FE\u4F1A\u8D85\u65F6\uFF0C\u6CA1\u6709\u622A\u53D6\uFF1B\u56FE\u7247\u5BF9\u6BD4\u9000\u56DE\u9010\u533A\u5757" };
+  if (remaining() < 6e4) return { status: "skipped", note: "\u9884\u8BFB\u9884\u7B97\u4E0D\u8DB3\uFF0C\u6CA1\u6709\u622A\u6574\u9875\u53C2\u8003\u56FE" };
+  const scale = pixels <= MAX_PAGE_SHOT_PIXELS ? 1 : 0.5;
+  let failure = "";
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (attempt) {
+      if (remaining() < 6e4) break;
+      await new Promise((resolve9) => setTimeout(resolve9, 3e3));
+    }
+    try {
+      const reply = await reader.call("get_screenshot", { targetNodeId: routedNode(rootNode.id, input.target), scale }, CALL_TIMEOUT_MS);
+      const source = parseScreenshotResult(reply)[0];
+      if (!source || !isAbsolute4(source) || !/\.(?:png|jpe?g|webp)$/i.test(source)) throw new Error("\u622A\u56FE\u6CA1\u6709\u8FD4\u56DE\u672C\u5730\u6587\u4EF6\uFF0C\u753B\u5E03\u7684\u56DE\u590D\u662F\uFF1A" + reply.replace(/\s+/g, " ").trim().slice(0, 200));
+      const path2 = rootDir + "/page" + source.slice(source.lastIndexOf(".")).toLowerCase();
+      await copyFile2(source, join6(input.root, path2));
+      const size = imageSize(await readFile4(join6(input.root, path2)), path2);
+      if (!size) throw new Error("\u622A\u56FE\u6587\u4EF6\u8BFB\u4E0D\u51FA\u5C3A\u5BF8");
+      return { path: path2, width: size.width, height: size.height, scale, status: "ok" };
+    } catch (error) {
+      if (host.signal.aborted) throw error;
+      failure = (error instanceof Error ? error.message : String(error)).slice(0, 300);
+    }
+  }
+  return { status: "failed", note: "\u6574\u9875\u622A\u56FE\u5931\u8D25\uFF1A" + failure + "\uFF1B\u56FE\u7247\u5BF9\u6BD4\u9000\u56DE\u9010\u533A\u5757" };
+}
+async function blockTrees(root, records) {
+  const trees = /* @__PURE__ */ new Map();
+  for (const record3 of records) {
+    if (record3.status !== "ok" || !record3.html) continue;
+    try {
+      const content = await readOptional(root, record3.html, 4e6);
+      const tree = content === null ? void 0 : designRoot(parseNodeTree(content));
+      if (tree) trees.set(record3.nodeId, tree);
+    } catch (error) {
+    }
+  }
+  return trees;
+}
+function applyPlacements(records, anomalies) {
+  for (const anomaly of anomalies) {
+    const placement = anomaly.placement;
+    if (!placement) continue;
+    for (const record3 of records) {
+      const node = record3.spec?.find((item) => item.id === anomaly.nodeId);
+      if (!node) continue;
+      node.absolute = true;
+      node.left = placement.left;
+      node.top = placement.top;
+      node.parent = placement.basis;
+      node.width ??= placement.width;
+      node.height ??= placement.height;
+      delete node.anchor;
+      delete node.rotate;
+    }
+  }
+}
+async function captureWholeImages(reader, host, input, records, anomalies, trees, rootNode, remaining, aliases = /* @__PURE__ */ new Map()) {
+  const seen = /* @__PURE__ */ new Set(), result = [];
+  const locate2 = (id) => {
+    for (const tree of trees.values()) {
+      const found = findNode(tree, id);
+      if (found) return found;
+    }
+    ;
+    return findNode(rootNode, id);
+  };
+  const named = [];
+  for (const name3 of input.wholeImageNodes ?? []) {
+    const byName = (node2) => node2.id && node2.name === name3 ? node2 : node2.children.map(byName).find(Boolean);
+    const aliased = [...aliases].find(([, alias]) => alias.alias === name3)?.[0];
+    const node = locate2(name3) ?? byName(rootNode) ?? [...trees.values()].map(byName).find(Boolean) ?? (aliased ? locate2(aliased) : void 0);
+    if (!node?.id) {
+      result.push({ nodeId: name3, reason: "recommended", status: "failed", note: "\u9700\u6C42\u91CC\u70B9\u540D\u6574\u56FE\u7684\u300C" + name3 + "\u300D\u5728\u8BBE\u8BA1\u7A3F\u7ED3\u6784\u91CC\u627E\u4E0D\u5230\uFF1A\u6838\u5BF9\u56FE\u5C42\u540D\uFF0C\u6216\u6539\u5199\u8282\u70B9 ID" });
+      continue;
+    }
+    const ids = /* @__PURE__ */ new Set();
+    const collect2 = (current) => {
+      if (current.id) ids.add(current.id);
+      current.children.forEach(collect2);
+    };
+    collect2(node);
+    named.push({ kind: "mask-lost", nodeId: node.id, name: node.name, detail: "\u7528\u6237\u70B9\u540D\u6574\u56FE", fix: "\u7528\u8282\u70B9\u6574\u56FE\u6574\u4F53\u5B9E\u73B0", wholeImage: "recommended", covers: [...new Set(records.flatMap((record3) => record3.assets.filter((asset) => ids.has(record3.nodeId) || asset.usedBy !== void 0 && ids.has(asset.usedBy)).map((asset) => asset.path)))] });
+  }
+  const candidates = [...named, ...anomalies.filter((anomaly) => anomaly.wholeImage).sort((a, b) => Number(b.wholeImage === "recommended") - Number(a.wholeImage === "recommended"))];
+  let taken = 0;
+  for (const anomaly of candidates) {
+    if (seen.has(anomaly.nodeId)) continue;
+    seen.add(anomaly.nodeId);
+    const node = locate2(anomaly.nodeId);
+    const entry = { nodeId: anomaly.nodeId, name: anomaly.name, reason: anomaly.wholeImage, width: node?.width, height: node?.height, ...anomaly.covers?.length ? { covers: anomaly.covers } : {}, status: "skipped", ...named.includes(anomaly) ? { note: "\u7528\u6237\u5728\u9700\u6C42\u91CC\u70B9\u540D\u6574\u56FE" } : {} };
+    result.push(entry);
+    if (anomaly.nodeId.includes("/")) {
+      entry.note = "\u5B9E\u4F8B\u5185\u90E8\u8282\u70B9\u4E0D\u80FD\u5355\u72EC\u622A\u56FE\uFF1A\u6309\u5B83\u6240\u5728\u7684\u5B9E\u4F8B\u6574\u4F53\u51FA\u56FE\uFF0C\u6216\u4FDD\u7559\u4E3A\u7ED3\u6784\u5B9E\u73B0";
+      continue;
+    }
+    if (taken >= MAX_WHOLE_IMAGES) {
+      entry.note = "\u8282\u70B9\u6574\u56FE\u6570\u91CF\u5DF2\u8FBE\u4E0A\u9650";
+      continue;
+    }
+    if (remaining() < 3e4) {
+      entry.note = "\u9884\u8BFB\u9884\u7B97\u4E0D\u8DB3\uFF0C\u672A\u5BFC\u51FA\u6574\u56FE";
+      continue;
+    }
+    taken += 1;
+    const dir = EXPORT_DIR + "/whole";
+    try {
+      const shots = parseScreenshotResult(await reader.call("get_screenshot", { targetNodeId: routedNode(anomaly.nodeId, input.target), scale: 2 }, 9e4));
+      const source = shots[0];
+      if (!source || !isAbsolute4(source) || !/\.(?:png|jpe?g|webp)$/i.test(source)) throw new Error("\u622A\u56FE\u6CA1\u6709\u8FD4\u56DE\u672C\u5730\u6587\u4EF6");
+      const extension = source.slice(source.lastIndexOf(".")).toLowerCase();
+      const path2 = dir + "/" + anomaly.nodeId.replace(/[^A-Za-z0-9]+/g, "-") + extension;
+      await mkdir6(join6(input.root, dir), { recursive: true });
+      await copyFile2(source, join6(input.root, path2));
+      const size = imageSize(await readFile4(join6(input.root, path2)), path2);
+      entry.image = path2;
+      entry.pixelWidth = size?.width;
+      entry.pixelHeight = size?.height;
+      entry.status = "ok";
+      if (size && entry.width && entry.height && extension === ".png" && (size.width > entry.width * 2 * 1.03 || size.height > entry.height * 2 * 1.03)) {
+        try {
+          entry.bleed = wholeBleed(decodePng(await readFile4(join6(input.root, path2))), entry.width, entry.height, 2);
+        } catch (error) {
+        }
+      }
+      if (size && entry.width === void 0) entry.width = Math.round(size.width / 2 * 10) / 10;
+      if (size && entry.height === void 0) entry.height = Math.round(size.height / 2 * 10) / 10;
+    } catch (error) {
+      if (host.signal.aborted) throw error;
+      const preview = records.find((record3) => record3.nodeId === anomaly.nodeId)?.screenshot;
+      if (preview?.status === "ok" && preview.path) {
+        entry.image = preview.path;
+        entry.status = "ok";
+        entry.note = "2 \u500D\u622A\u56FE\u5931\u8D25\uFF0C\u7528\u533A\u5757\u7684 1 \u500D\u9884\u89C8\u56FE\u4EE3\u66FF";
+      } else {
+        entry.status = "failed";
+        entry.note = "\u622A\u56FE\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 160);
+      }
+    }
+  }
+  return result;
+}
+async function mergeBackdrops(root, page, width, capture) {
+  const groups = backdropGroups(page);
+  if (!groups.length) return void 0;
+  const scratch = join6(root, "docs/design/.backdrop-preview.html");
+  await mkdir6(dirname4(scratch), { recursive: true });
+  await writeFile5(scratch, skeletonHtml(page).replace(/(src=")\/(?!\/)/g, "$1../../").replace(/(url\()\/(?!\/)/g, "$1../../"), "utf8");
+  let captures;
+  try {
+    captures = await capture({ url: pathToFileURL2(scratch).href, width }, groups);
+  } finally {
+    await rm3(scratch, { force: true }).catch(() => void 0);
+  }
+  if (!captures.length) return void 0;
+  await mkdir6(join6(root, BACKDROP_DIR), { recursive: true });
+  const shots = /* @__PURE__ */ new Map(), stored = /* @__PURE__ */ new Map();
+  for (const { image, ...shot } of captures) {
+    if (!image) {
+      shots.set(shot.key, shot);
+      continue;
+    }
+    const digest2 = createHash2("sha256").update(image).digest("hex");
+    let path2 = stored.get(digest2);
+    if (!path2) {
+      path2 = BACKDROP_DIR + "/" + shot.key.replace(/[^A-Za-z0-9]+/g, "-") + ".png";
+      await writeFile5(join6(root, path2), image);
+      stored.set(digest2, path2);
+    }
+    shots.set(shot.key, { ...shot, path: path2 });
+  }
+  return applyBackdrops(page, shots);
+}
+async function recoverPartialAssets(reader, host, input, record3, remainingBudget, quota) {
+  for (const asset of record3.assets) {
+    if (asset.partial === void 0 || !asset.usedBy) continue;
+    if (quota.left <= 0) {
+      asset.recovery = "\u8865\u5BFC\u51FA\u6570\u91CF\u5DF2\u8FBE\u4E0A\u9650";
+      continue;
+    }
+    if (remainingBudget() < 3e4) {
+      asset.recovery = "\u9884\u8BFB\u9884\u7B97\u4E0D\u8DB3\uFF0C\u672A\u8865\u5BFC\u51FA";
+      continue;
+    }
+    quota.left -= 1;
+    const target = asset.usedBy.includes("/") ? asset.usedBy.split("/")[0] : asset.usedBy;
+    const dir = record3.dir + "/full/" + target.replace(/[^A-Za-z0-9]+/g, "-");
+    const name3 = asset.path.split("/").pop();
+    try {
+      await reader.call("get_frontend_code", { targetNodeIds: [routedNode(target, input.target)], frontendFramework: "html", writeToFile: true, outDir: dir }, CALL_TIMEOUT_MS);
+      const base = join6(input.root, dir);
+      let best;
+      for (const file of await listFiles(join6(base, "asset"))) {
+        const size = imageSize(await readFile4(file), file);
+        if (!size || /\.svg$/i.test(file)) continue;
+        const candidate = { path: (dir + "/" + relative3(base, file).split(sep3).join("/")).replaceAll("\\", "/"), width: size.width, height: size.height, same: file.split(sep3).pop() === name3 };
+        if (!best || candidate.same && !best.same || candidate.same === best.same && size.width * size.height > best.width * best.height) best = candidate;
+      }
+      if (best && best.width > (asset.width ?? 0) * 1.05 && best.height >= (asset.height ?? 0)) {
+        asset.fullImage = best.path;
+        asset.fullWidth = best.width;
+        asset.fullHeight = best.height;
+        continue;
+      }
+      const shots = parseScreenshotResult(await reader.call("get_screenshot", { targetNodeId: routedNode(target, input.target), scale: 2 }, 9e4));
+      const shot = shots[0] ? await localizeScreenshot(input.root, dir, shots[0]) : void 0;
+      const shotSize = shot?.path ? imageSize(await readFile4(join6(input.root, shot.path)), shot.path) : void 0;
+      if (shot?.path && shotSize && shotSize.width > (asset.width ?? 0) * 1.05) {
+        asset.fullImage = shot.path;
+        asset.fullWidth = shotSize.width;
+        asset.fullHeight = shotSize.height;
+        asset.recovery = "\u5BFC\u51FA\u6587\u4EF6\u53EA\u6709\u7F29\u7565\u56FE\uFF0C\u5DF2\u7528\u8282\u70B9 2 \u500D\u622A\u56FE\u4EE3\u66FF\uFF08\u542B\u8BE5\u8282\u70B9\u81EA\u8EAB\u7684\u80CC\u666F\u4E0E\u63CF\u8FB9\uFF0C\u6309\u7A3F\u9762\u5C3A\u5BF8\u663E\u793A\uFF09";
+      } else if (best && best.same && Math.abs(best.width - (asset.width ?? 0)) <= 1) {
+        asset.scaledByDesign = true;
+        asset.recovery = "\u539F\u56FE\u672C\u8EAB\u5C31\u662F " + best.width + "\xD7" + best.height + "\uFF0C\u8BBE\u8BA1\u7A3F\u628A\u5B83\u653E\u5927\u5230\u7A3F\u9762\u5C3A\u5BF8\uFF0C\u5B9E\u73B0\u65F6\u540C\u6837\u6309 cover \u653E\u5927\u5373\u53EF";
+      } else asset.recovery = "\u6309\u8282\u70B9\u5355\u72EC\u5BFC\u51FA\u4ECD\u662F" + (best ? best.width + "\xD7" + best.height : "\u65E0\u4F4D\u56FE") + "\uFF0C\u622A\u56FE\u4E5F\u672A\u53D6\u5F97\u66F4\u5927\u7684\u56FE";
+    } catch (error) {
+      if (host.signal.aborted) throw error;
+      asset.recovery = "\u8865\u5BFC\u51FA\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 160);
+    }
+  }
+}
+async function readSignals(root, rootNode, records) {
+  const trees = /* @__PURE__ */ new Map(), owner = /* @__PURE__ */ new Map();
+  for (const record3 of records) {
+    if (record3.status !== "ok" || !record3.html) continue;
+    try {
+      const content = await readOptional(root, record3.html, 4e6);
+      const tree = content === null ? void 0 : designRoot(parseNodeTree(content));
+      if (!tree) continue;
+      trees.set(record3.nodeId, tree);
+      const collect2 = (node) => {
+        if (node.id && !owner.has(node.id)) owner.set(node.id, record3.nodeId);
+        for (const child of node.children) collect2(child);
+      };
+      collect2(tree);
+    } catch (error) {
+    }
+  }
+  try {
+    return detectSignals(assembleTree(rootNode, trees), (id) => owner.get(id));
+  } catch (error) {
+    return [];
+  }
+}
+async function readSpec(root, html) {
+  const content = await readOptional(root, html, 4e6);
+  return content === null ? void 0 : blockSpec(parseNodeTree(content));
+}
+function findNode(root, id) {
+  if (root.id === id) return root;
+  for (const child of root.children) {
+    const found = findNode(child, id);
+    if (found) return found;
+  }
+  return void 0;
+}
+function frameState(name3) {
+  const parts2 = name3.split(/[/_-]/).map((part) => part.trim()).filter((part) => part && !/^\d+(?:px|x\d+)?$/i.test(part));
+  return parts2.length >= 2 ? parts2[parts2.length - 1] : "\u9ED8\u8BA4";
+}
+function namedNodes(root) {
+  const counts = /* @__PURE__ */ new Map(), result = [];
+  const visit = (node) => {
+    if (node.id && node.name) {
+      const count = (counts.get(node.name) ?? 0) + 1;
+      counts.set(node.name, count);
+      result.push({ key: count === 1 ? node.name : node.name + "#" + count, node });
+    }
+    for (const child of node.children) visit(child);
+  };
+  for (const child of root.children) visit(child);
+  return result;
+}
+function plainStyle(style) {
+  return (style ?? "").split(";").map((part) => part.trim()).filter((part) => part && !/^(?:width|height|left|top|z-index)\s*:/.test(part)).join("; ");
+}
+function changedEntries(before = {}, after = {}) {
+  const keys = [.../* @__PURE__ */ new Set([...Object.keys(before), ...Object.keys(after)])].filter((key) => before[key] !== after[key]);
+  if (!keys.length) return void 0;
+  const pick = (source) => JSON.stringify(Object.fromEntries(keys.map((key) => [key, source[key] ?? null])));
+  return [pick(before), pick(after)];
+}
+function compareFrames(base, frame, state, frameId, limit = 400, options = {}) {
+  const baseNodes = namedNodes(base), frameNodes = namedNodes(frame);
+  const byId = new Map(frameNodes.map((item) => [item.node.id, item])), byKey = new Map(frameNodes.map((item) => [item.key, item]));
+  const matched = /* @__PURE__ */ new Set(), deltas = [];
+  const push2 = (delta) => {
+    if (deltas.length < limit) deltas.push(delta);
+  };
+  const differs = (x, y) => Math.abs((x ?? 0) - (y ?? 0)) > 1;
+  const position = (node) => (node.left ?? 0) + "," + (node.top ?? 0);
+  const size = (node) => (node.width ?? "?") + "\xD7" + (node.height ?? "?");
+  const rootName = options.includeRoot ? frame.name ?? "\u8282\u70B9" : "\u753B\u677F";
+  if (differs(base.width, frame.width) || differs(base.height, frame.height)) push2({ state, frame: frameId, kind: "resized", name: rootName, nodeId: frame.id, baseNodeId: base.id, from: size(base), to: size(frame) });
+  if (options.includeRoot) {
+    const common = { state, frame: frameId, name: rootName, nodeId: frame.id, baseNodeId: base.id };
+    const variant = changedEntries(base.props, frame.props);
+    if (variant) push2({ ...common, kind: "variant", from: variant[0], to: variant[1] });
+    if ((base.text ?? "") !== (frame.text ?? "")) push2({ ...common, kind: "text", from: base.text, to: frame.text });
+    const texts2 = changedEntries(base.instanceText, frame.instanceText);
+    if (texts2) push2({ ...common, kind: "text", from: texts2[0], to: texts2[1] });
+    const before = plainStyle(base.style), after = plainStyle(frame.style);
+    if (before !== after) push2({ ...common, kind: "style", from: before.slice(0, 160), to: after.slice(0, 160) });
+  }
+  for (const item of baseNodes) {
+    const pair = byId.get(item.node.id) ?? byKey.get(item.key);
+    if (!pair || matched.has(pair)) {
+      push2({ state, frame: frameId, kind: "removed", name: item.key, baseNodeId: item.node.id });
+      continue;
+    }
+    matched.add(pair);
+    const common = { state, frame: frameId, name: item.key, nodeId: pair.node.id, baseNodeId: item.node.id };
+    const before = item.node, after = pair.node;
+    if (differs(before.left, after.left) || differs(before.top, after.top)) push2({ ...common, kind: "moved", from: position(before), to: position(after) });
+    if (differs(before.width, after.width) || differs(before.height, after.height)) push2({ ...common, kind: "resized", from: size(before), to: size(after) });
+    if ((before.text ?? "") !== (after.text ?? "")) push2({ ...common, kind: "text", from: before.text, to: after.text });
+    const texts2 = changedEntries(before.instanceText, after.instanceText);
+    if (texts2) push2({ ...common, kind: "text", from: texts2[0], to: texts2[1] });
+    const variant = changedEntries(before.props, after.props);
+    if (variant) push2({ ...common, kind: "variant", from: variant[0], to: variant[1] });
+    const styleBefore = plainStyle(before.style), styleAfter = plainStyle(after.style);
+    if (styleBefore !== styleAfter) push2({ ...common, kind: "style", from: styleBefore.slice(0, 160), to: styleAfter.slice(0, 160) });
+  }
+  for (const item of frameNodes) if (!matched.has(item)) push2({ state, frame: frameId, kind: "added", name: item.key, nodeId: item.node.id, to: size(item.node) + "@" + position(item.node) });
+  return deltas;
+}
+function propState(props) {
+  for (const [key, value] of Object.entries(props ?? {})) {
+    if (typeof value === "boolean") {
+      if (value) return key;
+      continue;
+    }
+    if (statePropKey.test(key) && String(value).trim()) return String(value).trim();
+  }
+  return void 0;
+}
+function frameScope(base, frame) {
+  const sameWidth = base.width !== void 0 && frame.width !== void 0 && Math.abs(base.width - frame.width) <= Math.max(2, base.width * 0.05);
+  if (sameWidth || !!frame.name && frame.name === base.name) return { scope: "frame", node: base };
+  const candidates = [];
+  const visit = (node) => {
+    if (node.id && node.name && node.name === frame.name) candidates.push(node);
+    for (const child of node.children) visit(child);
+  };
+  for (const child of base.children) visit(child);
+  if (!candidates.length) return { scope: "overlay" };
+  const distance = (node) => Math.abs((node.width ?? 0) - (frame.width ?? 0)) + Math.abs((node.height ?? 0) - (frame.height ?? 0)) + (node.tag === frame.tag ? 0 : 1e3);
+  return { scope: "node", node: candidates.sort((a, b) => distance(a) - distance(b))[0] };
+}
+async function readFrameRoots(reader, host, input, base, remaining) {
+  const reading = { records: [], deltas: [], additions: [] };
+  for (const [index, frame] of (input.frames ?? []).entries()) {
+    const record3 = { nodeId: frame.nodeId, name: "", state: "", pageId: frame.pageId, blocks: [], exports: [], status: "skipped" };
+    reading.records.push(record3);
+    if (remaining() <= 0) {
+      record3.error = "\u8D85\u51FA\u9884\u8BFB\u9884\u7B97";
+      continue;
+    }
+    let html = "";
+    try {
+      html = parseSelectionResult(await reader.call("get_selection_node", { targetNodeId: routedNode(frame.nodeId, { fileId: input.target.fileId, pageId: frame.pageId }) }, CALL_TIMEOUT_MS));
+    } catch (error) {
+      if (host.signal.aborted) throw error;
+      record3.status = "error";
+      record3.error = "\u8BFB\u53D6\u72B6\u6001\u5E27\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error));
+      continue;
+    }
+    const root = designRoot(parseNodeTree(html));
+    if (!root?.id) {
+      record3.status = "error";
+      record3.error = "\u72B6\u6001\u5E27\u6CA1\u6709\u8FD4\u56DE\u53EF\u89E3\u6790\u7684\u7ED3\u6784";
+      continue;
+    }
+    if (root.id !== frame.nodeId) {
+      record3.status = "error";
+      record3.error = "\u753B\u5E03\u8FD4\u56DE\u7684\u8282\u70B9 " + root.id + " \u4E0E\u94FE\u63A5\u4E2D\u7684 " + frame.nodeId + " \u4E0D\u4E00\u81F4";
+      continue;
+    }
+    record3.name = root.name ?? root.tag;
+    record3.width = root.width;
+    record3.height = root.height;
+    const related = frameScope(base, root);
+    record3.scope = related.scope;
+    if (related.scope === "node") record3.baseNodeId = related.node.id;
+    const named = frameState(record3.name);
+    record3.state = frame.label?.trim() || (related.scope === "frame" ? named : propState(root.props) ?? (named === "\u9ED8\u8BA4" ? record3.name : named));
+    const dir = EXPORT_DIR + "/frames/" + slugFor(index + 1, record3.state, frame.nodeId);
+    await mkdir6(join6(input.root, dir), { recursive: true });
+    await writeFile5(join6(input.root, dir, "root.html"), html, "utf8");
+    record3.html = dir + "/root.html";
+    record3.blocks = selectBlocks(root, input.select).blocks.map((block) => ({ nodeId: block.nodeId, name: block.name, tag: block.tag, width: block.width, height: block.height }));
+    record3.status = "ok";
+    if (related.scope === "overlay") {
+      reading.deltas.push({ state: record3.state, frame: frame.nodeId, kind: "added", name: record3.name, nodeId: root.id, to: (root.width ?? "?") + "\xD7" + (root.height ?? "?") });
+      reading.additions.push({ record: record3, dir, node: root });
+      continue;
+    }
+    const deltas = compareFrames(related.node, root, record3.state, frame.nodeId, 400, { includeRoot: related.scope === "node" });
+    reading.deltas.push(...deltas);
+    const added = new Set(deltas.filter((delta) => delta.kind === "added").map((delta) => delta.nodeId));
+    const collect2 = (node) => {
+      if (node.id && added.has(node.id)) {
+        reading.additions.push({ record: record3, dir, node });
+        return;
+      }
+      ;
+      for (const child of node.children) collect2(child);
+    };
+    collect2(root);
+  }
+  return reading;
+}
+async function exportFrameAdditions(reader, host, input, reading, remaining) {
+  const counts = /* @__PURE__ */ new Map();
+  for (const { record: record3, dir, node } of reading.additions) {
+    const count = (counts.get(record3) ?? 0) + 1;
+    counts.set(record3, count);
+    const name3 = node.name ?? node.tag;
+    const entry = { nodeId: node.id, name: name3, dir: dir + "/" + slugFor(count, name3, node.id), assets: [], status: "skipped" };
+    record3.exports.push(entry);
+    if (count > 8) {
+      entry.error = "\u65B0\u589E\u8282\u70B9\u8FC7\u591A\uFF0C\u53EA\u5BFC\u51FA\u524D 8 \u4E2A";
+      continue;
+    }
+    if (remaining() <= 0) {
+      entry.error = "\u8D85\u51FA\u9884\u8BFB\u9884\u7B97";
+      continue;
+    }
+    try {
+      const result = parseExportResult(await reader.call("get_frontend_code", { targetNodeIds: [routedNode(node.id, { fileId: input.target.fileId, pageId: record3.pageId })], frontendFramework: "html", writeToFile: true, outDir: entry.dir }, CALL_TIMEOUT_MS));
+      const files = result.files.map((file) => relative3(input.root, isAbsolute4(file) ? file : resolve4(input.root, file)).split(sep3).join("/"));
+      await validateExport(input.root, entry.dir, files);
+      entry.html = files[0];
+      entry.assets = await scanAssets(input.root, entry.dir, files);
+      if (result.screenshots[0]) entry.screenshot = await localizeScreenshot(input.root, entry.dir, result.screenshots[0]);
+      entry.status = "ok";
+    } catch (error) {
+      if (host.signal.aborted) throw error;
+      entry.status = isTimeout(error) ? "timeout" : "error";
+      entry.error = error instanceof Error ? error.message : String(error);
+    }
+  }
+}
+async function reusableManifest(root, nodeId2, request2, target, frameIds = [], reader = "canvas") {
+  if (!nodeId2 || /重新读取|重读|刷新设计稿|refresh|优化|optimi[sz]e/i.test(request2) || requestedWholeImages(request2).length) return null;
+  const content = await readOptional(root, MANIFEST_PATH, 8e6);
+  if (content === null) return null;
+  try {
+    const value = JSON.parse(content);
+    if (value.schemaVersion !== 1 || value.source?.nodeId !== nodeId2 || !Array.isArray(value.blocks)) return null;
+    if ((value.magic ? "magic" : "canvas") !== reader) return null;
+    if (!Array.isArray(value.signals)) return null;
+    if (!Array.isArray(value.anomalies)) return null;
+    if (value.designTree && !value.layoutPlan?.skeleton) return null;
+    if (value.root.screenshot === void 0) return null;
+    if (value.root.screenshot.status === "ok" && value.root.screenshot.path) {
+      const info2 = await stat5(await inside(root, value.root.screenshot.path));
+      if (!info2.isFile() || info2.size === 0) return null;
+    }
+    if (target && (value.source.fileId !== target.fileId || value.source.pageId !== target.pageId)) return null;
+    const boards = value.collection?.artboards ?? [];
+    const auto = boards.filter((board) => board.role === "state").map((board) => board.nodeId);
+    const named = boards.filter((board) => board.name.trim().length >= 2 && request2.toLowerCase().includes(board.name.trim().toLowerCase())).sort((a, b) => b.name.length - a.name.length)[0];
+    if (named && named.nodeId !== value.collection.base) return null;
+    if (JSON.stringify((value.frames ?? []).map((frame) => frame.nodeId).sort()) !== JSON.stringify([.../* @__PURE__ */ new Set([...frameIds, ...auto])].sort())) return null;
+    if (value.frames?.some((frame) => frame.status !== "ok" || frame.exports.some((item) => item.status !== "ok"))) return null;
+    const age = Date.now() - Date.parse(value.generatedAt);
+    if (!Number.isFinite(age) || age < 0 || age > 24 * 36e5) return null;
+    if (value.blocks.some((block) => block.status !== "ok") || value.pending.length) return null;
+    if (!(await readOptional(root, value.root.html))?.trim()) return null;
+    for (const block of value.blocks) {
+      if (!block.html) return null;
+      await validateExport(root, block.dir, [block.html]);
+      for (const asset of block.assets) {
+        const info2 = await stat5(await inside(root, asset.path));
+        if (!info2.isFile() || info2.size === 0) return null;
+      }
+      if (block.screenshot?.path) {
+        const info2 = await stat5(await inside(root, block.screenshot.path));
+        if (!info2.isFile() || info2.size === 0) return null;
+      }
+      if (block.screenshot?.status === "ok" && !block.screenshot.path) return null;
+    }
+    return value;
+  } catch (error) {
+    return null;
+  }
+}
+function manifestSummary(manifest, reused = false, mapping) {
+  return {
+    path: MANIFEST_PATH,
+    reused,
+    root: { nodeId: manifest.root.nodeId, name: manifest.root.name, width: manifest.root.width, height: manifest.root.height, html: manifest.root.html },
+    blocks: manifest.blocks.map((block) => ({ nodeId: block.nodeId, name: block.name, ...block.alias ? { alias: block.alias } : {}, dir: block.dir, html: block.html, screenshot: block.screenshot?.path ?? block.screenshot?.source, status: block.status, assets: block.assets.length, clipped: block.assets.filter((asset) => asset.clipped).map((asset) => asset.path), partial: block.assets.filter((asset) => asset.partial !== void 0).map((asset) => ({ path: asset.path, ratio: asset.partial, fullImage: asset.fullImage })), flattened: block.assets.filter((asset) => asset.flattened).map((asset) => ({ path: asset.path, node: asset.usedBy, ...asset.flattened })), spec: block.spec?.length ?? 0, positioned: block.spec?.filter((node) => node.absolute).length ?? 0, components: (block.components ?? []).map((instance2) => ({ nodeId: instance2.nodeId, name: instance2.name })) })),
+    pending: manifest.pending,
+    variables: manifest.variables.status,
+    calls: manifest.timing.calls,
+    startedAt: manifest.timing.startedAt,
+    finishedAt: manifest.timing.finishedAt,
+    // 结构信号：只给节点、文字与依据，样式与成员在 manifest 文件里。
+    // 多画板容器：告诉模型取了哪块作默认态、哪些成了状态帧、哪些没有读取。
+    ...manifest.collection ? { collection: { nodeId: manifest.collection.nodeId, name: manifest.collection.name, width: manifest.collection.width, height: manifest.collection.height, base: manifest.collection.base, chosenBy: manifest.collection.chosenBy, artboards: manifest.collection.artboards.slice(0, 60) } } : {},
+    signals: (manifest.signals ?? []).map((signal) => ({ kind: signal.kind, nodeId: signal.nodeId, name: signal.name, block: signal.block, text: signal.text?.slice(0, 80), evidence: signal.evidence })),
+    // 数据异常与节点整图：实现前逐条看；covers 太长，留在 manifest 文件里。
+    ...manifest.anomalies?.length ? { anomalies: manifest.anomalies.map(({ covers, nodes, ...anomaly }) => ({ ...anomaly, ...nodes ? { nodeCount: nodes.length } : {} })) } : {},
+    ...manifest.wholeImages?.length ? { wholeImages: manifest.wholeImages.map(({ covers, ...image }) => ({ ...image, covers: covers?.length ?? 0 })) } : {},
+    // 语义别名、精简设计树与整页参考图。
+    ...manifest.designTree ? { designTree: manifest.designTree } : {},
+    ...manifest.layoutPlan ? { layoutPlan: manifest.layoutPlan } : {},
+    ...manifest.slices ? { slices: manifest.slices } : {},
+    ...manifest.root.screenshot ? { pageReference: manifest.root.screenshot } : {},
+    ...manifest.geometry ? { geometry: manifest.geometry } : {},
+    ...manifest.magic ? { magic: manifest.magic } : {},
+    ...mapping ? { mapping } : {},
+    // 稿面里已经给出的状态：同款节点之间真正不同的样式，以及只出现一种状态的组件；由清单现算，不占画布请求。
+    ...(() => {
+      const states = collectStates(manifest);
+      return states.tables.length || states.single.length ? { states } : {};
+    })(),
+    // 状态帧与差异：差异最多列 200 项，其余在 manifest 文件里。
+    ...manifest.frames ? {
+      frames: manifest.frames.map((frame) => ({ nodeId: frame.nodeId, name: frame.name, state: frame.state, scope: frame.scope ?? "frame", ...frame.baseNodeId ? { baseNodeId: frame.baseNodeId } : {}, html: frame.html, blocks: frame.blocks.length, exports: frame.exports.map((item) => ({ nodeId: item.nodeId, name: item.name, dir: item.dir, html: item.html, status: item.status })), status: frame.status, error: frame.error })),
+      stateDeltas: (manifest.stateDeltas ?? []).slice(0, 200),
+      stateDeltasTotal: manifest.stateDeltas?.length ?? 0
+    } : {}
+  };
+}
+var DESIGN_TREE_PATH, outlineTree, LAYOUT_PLAN_PATH, LAYOUT_PREVIEW_PATH, LAYOUT_SKELETON_PATH, LAYOUT_SKELETON_PREVIEW_PATH, MAX_PAGE_SHOT_PIXELS, MAX_WHOLE_IMAGES, MAX_AUTO_FRAMES, MANIFEST_PATH, CHECKLIST_PATH, EXPORT_DIR, voidTags, silentTags, entities, DEFAULT_MAX_BLOCKS, SHOT_END, SHOT_PATH, CALL_TIMEOUT_MS, SERVER_COOLDOWN_MS, CanvasReader, isTimeout, isConflict, BACKDROP_DIR, MAX_RECOVERIES, statePropKey;
+var init_reader = __esm({
+  "studios/design/src/reader.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    init_project();
+    init_spec();
+    init_geometry();
+    init_compare();
+    init_anomalies();
+    init_designDsl();
+    init_layoutPlan();
+    init_layoutDocument();
+    init_layoutSkeleton();
+    init_skeletonBackdrop();
+    init_brief();
+    init_naming();
+    init_signals();
+    init_states();
+    DESIGN_TREE_PATH = "docs/design/design-tree.json";
+    outlineTree = (text3) => {
+      const lines = text3.split(/\r?\n/);
+      return lines.slice(Math.max(0, lines.findLastIndex((line) => /^- /.test(line))));
+    };
+    LAYOUT_PLAN_PATH = "docs/design/layout-plan.md";
+    LAYOUT_PREVIEW_PATH = "docs/design/layout-plan.html";
+    LAYOUT_SKELETON_PATH = "docs/design/layout-skeleton.vue";
+    LAYOUT_SKELETON_PREVIEW_PATH = "docs/design/layout-skeleton.html";
+    MAX_PAGE_SHOT_PIXELS = 6e6;
+    MAX_WHOLE_IMAGES = 24;
+    MAX_AUTO_FRAMES = 8;
+    MANIFEST_PATH = "docs/design/mastergo-manifest.json";
+    CHECKLIST_PATH = "docs/design/implementation-checklist.md";
+    EXPORT_DIR = ".mastergo/export";
+    voidTags = /* @__PURE__ */ new Set(["img", "br", "hr", "input", "meta", "link", "source"]);
+    silentTags = /* @__PURE__ */ new Set(["#root", "html", "head", "style", "script", "title", "body"]);
+    entities = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&apos;": "'", "&nbsp;": " " };
+    DEFAULT_MAX_BLOCKS = 120;
+    SHOT_END = String.raw`\.(?:png|jpe?g|webp)(?=\s*(?:[，,；;（(]|$))`;
+    SHOT_PATH = new RegExp("(screenshots:\\/\\/.+?" + SHOT_END + "|[A-Za-z]:\\\\.+?" + SHOT_END + "|\\/(?!\\/).+?" + SHOT_END + "|screenshots:\\/\\/\\S+)", "i");
+    CALL_TIMEOUT_MS = 15e4;
+    SERVER_COOLDOWN_MS = 125e3;
+    CanvasReader = class {
+      constructor(host, root) {
+        this.host = host;
+        this.root = root;
+      }
+      host;
+      root;
+      calls = 0;
+      lastStart = 0;
+      now() {
+        return (this.host.now ?? Date.now)();
+      }
+      async sleep(ms) {
+        if (ms <= 0) return;
+        if (this.host.sleep) return this.host.sleep(ms, this.host.signal);
+        await new Promise((resolve9, reject) => {
+          const timer = setTimeout(() => {
+            this.host.signal.removeEventListener("abort", abort2);
+            resolve9();
+          }, ms);
+          const abort2 = () => {
+            clearTimeout(timer);
+            reject(this.host.signal.reason instanceof Error ? this.host.signal.reason : new Error("\u9884\u8BFB\u5DF2\u53D6\u6D88"));
+          };
+          this.host.signal.addEventListener("abort", abort2, { once: true });
+        });
+      }
+      /** 一次画布请求：上一请求超时后先等服务端空闲，失败时抛出带 timeout 标记的错误。 */
+      async call(tool, args2, timeoutMs) {
+        this.host.signal.throwIfAborted();
+        const since = this.now() - this.lastStart;
+        if (this.lastTimedOut && since < SERVER_COOLDOWN_MS) await this.sleep(SERVER_COOLDOWN_MS - since);
+        this.lastStart = this.now();
+        this.calls += 1;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(new Error("timeout")), timeoutMs);
+        const onAbort = () => controller.abort(this.host.signal.reason);
+        this.host.signal.addEventListener("abort", onAbort, { once: true });
+        try {
+          const outcome = await this.host.execute({ callId: "design-" + randomUUID3(), rootCallId: this.host.rootCallId, name: "mcp__design_mastergo__" + tool, arguments: { projectDir: this.root, ...args2 }, agent: this.host.agent, parent: this.host.parent, signal: controller.signal });
+          const text3 = (outcome.content ?? []).map((block) => block.text ?? "").join("\n") || (typeof outcome.value === "string" ? outcome.value : "");
+          if (outcome.isError) throw new Error(outcome.error?.message || text3 || tool + " \u8C03\u7528\u5931\u8D25");
+          this.lastTimedOut = false;
+          return text3;
+        } catch (error) {
+          this.host.signal.throwIfAborted();
+          const message = error instanceof Error ? error.message : String(error);
+          this.lastTimedOut = /timeout|timed out|超时/i.test(message) || controller.signal.aborted;
+          throw new Error(this.lastTimedOut ? "timeout: " + message : message);
+        } finally {
+          clearTimeout(timer);
+          this.host.signal.removeEventListener("abort", onAbort);
+        }
+      }
+      lastTimedOut = false;
+    };
+    isTimeout = (error) => error instanceof Error && error.message.startsWith("timeout");
+    isConflict = (error) => error instanceof Error && /冲突|conflict/i.test(error.message);
+    BACKDROP_DIR = EXPORT_DIR + "/backdrop";
+    MAX_RECOVERIES = 24;
+    statePropKey = /状态|狀態|state|status|选中|選中|selected|禁用|disabled|悬停|懸停|hover|激活|active|展开|展開|expanded|open|加载|加載|loading/i;
+  }
+});
+
+// studios/design/src/layout.ts
+function pageSkeleton(root, sizes) {
+  const render = (node) => {
+    if (skipped.has(node.tag)) return node.children.map(render).join("");
+    const id = node.id ? ' data-node-id="' + attribute(node.id) + '"' : "";
+    const size = node.id ? sizes.get(node.id) : void 0;
+    if (size) {
+      const fixed = [size.width !== void 0 ? "width: " + size.width + "px" : "", size.height !== void 0 ? "height: " + size.height + "px" : "", size.width !== void 0 || size.height !== void 0 ? "flex: none" : "", "padding: 0", "overflow: hidden"].filter(Boolean).join("; ");
+      return "<div" + id + ' style="' + attribute((node.style ? node.style + "; " : "") + fixed) + '"></div>';
+    }
+    return "<div" + id + (node.style ? ' style="' + attribute(node.style) + '"' : "") + ">" + node.children.map(render).join("") + "</div>";
+  };
+  return '<!doctype html><html><head><meta charset="utf-8"><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}</style></head><body>' + render(root) + "</body></html>";
+}
+function compareLayout(blocks, options) {
+  const { tolerance } = options;
+  const differences = [];
+  if (!blocks.length) return { differences, offset: { x: 0, y: 0 }, compared: 0 };
+  const sorted = [...blocks].sort((a, b) => a.design.y - b.design.y || a.design.x - b.design.x);
+  const offset = { x: 0, y: options.rootMeasured ? 0 : round16(sorted[0].actual.y - sorted[0].design.y) };
+  if (Math.abs(offset.y) > tolerance) differences.push({ block: sorted[0].nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-y", expected: "\u7B2C\u4E00\u4E2A\u533A\u5757\u8DDD\u9875\u9762\u9876\u90E8 " + px4(sorted[0].design.y), actual: px4(sorted[0].actual.y) + "\uFF08\u9875\u9762\u6574\u4F53\u6BD4\u7A3F\u9762\u4F4E " + px4(offset.y) + '\uFF1A\u7A3F\u9762\u4E4B\u5916\u7684\u5185\u5BB9\uFF0C\u5982\u5E03\u5C40\u91CC\u7684\u516C\u5171\u5934\u90E8\uFF1B\u7ED9\u5BF9\u5E94\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u7684\u5143\u7D20\u52A0 data-design="' + options.rootId + '" \u540E\u6309\u5B83\u5BF9\u9F50\uFF0C\u8FD9\u6761\u63D0\u793A\u624D\u4F1A\u53D8\u6210\u786E\u5B9A\u7684\u7ED3\u8BBA\uFF09', delta: Math.abs(offset.y), level: "hint", weight: 0 });
+  const overlap2 = (a, b) => Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  if (options.absolute) {
+    const moved = sorted.map((block) => ({ block, signed: round16(block.actual.y - offset.y - block.design.y) })).filter((item) => Math.abs(item.signed) > tolerance);
+    const byDelta = /* @__PURE__ */ new Map();
+    for (const item of moved) {
+      const key = Math.round(item.signed);
+      byDelta.set(key, [...byDelta.get(key) ?? [], item]);
+    }
+    for (const items of byDelta.values()) {
+      const first = items[0], delta = Math.abs(first.signed);
+      if (items.length >= 3) differences.push({ block: first.block.nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-y", expected: items.length + " \u4E2A\u533A\u5757\u5230\u9875\u9762\u9876\u90E8\u7684\u8DDD\u79BB\uFF08\u5982\u300C" + first.block.name + "\u300D\u8DDD\u9876 " + px4(first.block.design.y) + "\uFF09", actual: "\u4E00\u81F4\u504F" + (first.signed > 0 ? "\u4E0B" : "\u4E0A") + " " + px4(delta) + "\uFF08" + items.slice(0, 4).map((item) => item.block.name).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u5B83\u4EEC\u5171\u540C\u7684\u5B9A\u4F4D\u5BB9\u5668\u4F4D\u7F6E\u4E0D\u5BF9\uFF0C\u6216\u9875\u9762\u6839\u4E0A\u65B9\u591A\u4E86 / \u5C11\u4E86\u5185\u5BB9\uFF09", delta: round16(delta), signed: first.signed, level: "fail", weight: LAYOUT_WEIGHT + delta + 20, count: items.length, nodes: items.slice(0, 12).map((item) => item.block.nodeId) });
+      else for (const item of items) differences.push({ block: item.block.nodeId, node: item.block.nodeId, name: item.block.name, field: "page-y", expected: "\u8DDD\u9875\u9762\u9876\u90E8 " + px4(item.block.design.y), actual: px4(item.block.actual.y - offset.y) + "\uFF08\u504F" + (item.signed > 0 ? "\u4E0B" : "\u4E0A") + " " + px4(Math.abs(item.signed)) + "\uFF1A\u5B83\u5728\u6587\u6863\u6D41\u91CC\u65F6\u770B\u5B83\u4E0A\u65B9\u5185\u5BB9\u7684\u9AD8\u5EA6\u4E0E\u95F4\u8DDD\uFF0C\u5B83\u662F\u538B\u5728\u753B\u9762\u4E0A\u7684\u56FE\u5C42\u65F6\u6838\u5BF9 top\uFF09", delta: round16(Math.abs(item.signed)), signed: item.signed, level: "fail", weight: LAYOUT_WEIGHT + Math.abs(item.signed) });
+    }
+  } else for (const block of sorted) {
+    let above;
+    for (const other of sorted) {
+      if (other === block || other.design.y + other.design.height > block.design.y + tolerance || overlap2(other.design, block.design) <= 0) continue;
+      if (!above || other.design.y + other.design.height > above.design.y + above.design.height) above = other;
+    }
+    if (above) {
+      const expected = block.design.y - (above.design.y + above.design.height), actual = block.actual.y - (above.actual.y + above.actual.height);
+      const delta = Math.abs(expected - actual);
+      if (delta > tolerance) differences.push({ block: block.nodeId, node: block.nodeId, name: block.name, field: "page-y", expected: "\u4E0E\u4E0A\u65B9\u533A\u5757\u300C" + above.name + "\u300D\u95F4\u8DDD " + px4(expected), actual: px4(actual) + "\uFF08" + (actual > expected ? "\u591A" : "\u5C11") + " " + px4(delta) + "\uFF1A\u770B\u4E24\u8005\u5171\u540C\u7236\u5BB9\u5668\u7684 gap / padding\uFF0C\u6216\u8FD9\u4E24\u4E2A\u533A\u5757\u81EA\u5DF1\u7684 margin\uFF09", delta: round16(delta), signed: round16(actual - expected), level: "fail", weight: LAYOUT_WEIGHT + delta });
+    } else {
+      const expected = block.design.y, actual = block.actual.y - offset.y;
+      const delta = Math.abs(expected - actual);
+      if (delta > tolerance) differences.push({ block: block.nodeId, node: block.nodeId, name: block.name, field: "page-y", expected: "\u8DDD\u9875\u9762\u9876\u90E8 " + px4(expected), actual: px4(actual) + "\uFF08\u4E0A\u65B9\u6CA1\u6709\u522B\u7684\u533A\u5757\uFF1A\u770B\u9875\u9762\u6839\u6216\u6240\u5728\u5217\u5BB9\u5668\u7684 padding-top\uFF09", delta: round16(delta), signed: round16(actual - expected), level: "fail", weight: LAYOUT_WEIGHT + delta });
+    }
+  }
+  const shifted = sorted.map((block) => ({ block, signed: round16(block.actual.x - block.design.x) })).filter((item) => Math.abs(item.signed) > tolerance);
+  const groups = /* @__PURE__ */ new Map();
+  for (const item of shifted) {
+    const key = Math.round(item.signed);
+    groups.set(key, [...groups.get(key) ?? [], item]);
+  }
+  for (const items of groups.values()) {
+    const first = items[0], delta = Math.abs(first.signed);
+    if (items.length >= 3) differences.push({ block: first.block.nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-x", expected: items.length + " \u4E2A\u533A\u5757\u7684\u5DE6\u7F18\u4F4D\u7F6E\uFF08\u5982\u300C" + first.block.name + "\u300D\u8DDD\u9875\u9762\u5DE6\u7F18 " + px4(first.block.design.x) + "\uFF09", actual: "\u4E00\u81F4\u504F" + (first.signed > 0 ? "\u53F3" : "\u5DE6") + " " + px4(delta) + "\uFF08" + items.slice(0, 4).map((item) => item.block.name).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u770B\u5185\u5BB9\u680F\u7684\u5BBD\u5EA6\u3001\u5DE6\u53F3\u5185\u8FB9\u8DDD\u6216\u5C45\u4E2D\u65B9\u5F0F\uFF09", delta: round16(delta), signed: first.signed, level: "fail", weight: LAYOUT_WEIGHT + delta + 20, count: items.length, nodes: items.slice(0, 12).map((item) => item.block.nodeId) });
+    else for (const item of items) differences.push({ block: item.block.nodeId, node: item.block.nodeId, name: item.block.name, field: "page-x", expected: "\u8DDD\u9875\u9762\u5DE6\u7F18 " + px4(item.block.design.x), actual: px4(item.block.actual.x) + "\uFF08\u504F" + (item.signed > 0 ? "\u53F3" : "\u5DE6") + " " + px4(Math.abs(item.signed)) + "\uFF09", delta: round16(Math.abs(item.signed)), signed: item.signed, level: "fail", weight: LAYOUT_WEIGHT + Math.abs(item.signed) });
+  }
+  return { differences, offset, compared: blocks.length };
+}
+function commonAncestor(ids, parents) {
+  const chain = (id) => {
+    const result = [];
+    let current = parents.get(id);
+    let guard = 0;
+    while (current && guard++ < 64) {
+      result.push(current);
+      current = parents.get(current);
+    }
+    return result;
+  };
+  let shared = chain(ids[0]);
+  for (const id of ids.slice(1)) {
+    const own = new Set(chain(id));
+    shared = shared.filter((candidate) => own.has(candidate));
+  }
+  return shared[0];
+}
+function collapseOffsets(differences, block, specs) {
+  const parents = new Map(specs.map((spec) => [spec.id, spec.parent])), names = new Map(specs.map((spec) => [spec.id, spec.name ?? spec.text ?? spec.id]));
+  const result = [], grouped = /* @__PURE__ */ new Map();
+  for (const item of differences) {
+    if (item.level !== "fail" || item.field !== "x" && item.field !== "y" || item.signed === void 0) {
+      result.push(item);
+      continue;
+    }
+    const key = item.field + ":" + Math.round(item.signed);
+    grouped.set(key, [...grouped.get(key) ?? [], item]);
+  }
+  for (const items of grouped.values()) {
+    if (items.length < 3) {
+      result.push(...items);
+      continue;
+    }
+    const first = items[0], ids = items.map((item) => item.node);
+    const parent = commonAncestor(ids, parents) ?? block;
+    const direction = first.field === "x" ? first.signed > 0 ? "\u53F3" : "\u5DE6" : first.signed > 0 ? "\u4E0B" : "\u4E0A";
+    result.push({
+      block,
+      node: parent,
+      name: names.get(parent) ?? (parent === block ? "\u533A\u5757\u6839" : parent),
+      field: first.field,
+      expected: items.length + " \u4E2A\u5B50\u8282\u70B9\u7684" + (first.field === "x" ? "\u6A2A\u5411" : "\u7EB5\u5411") + "\u4F4D\u7F6E",
+      actual: "\u4E00\u81F4\u504F" + direction + " " + px4(Math.abs(first.signed)) + "\uFF08" + items.slice(0, 4).map((item) => String(item.name ?? item.node).slice(0, 16)).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u5148\u67E5\u8FD9\u4E2A\u5BB9\u5668\u7684 padding\u3001gap\u3001\u5BF9\u9F50\u65B9\u5F0F\uFF0C\u4E0D\u8981\u9010\u4E2A\u8282\u70B9\u52A0 margin\uFF09",
+      delta: round16(Math.abs(first.signed)),
+      signed: first.signed,
+      level: "fail",
+      weight: COLLAPSED_WEIGHT + Math.abs(first.signed),
+      count: items.length,
+      nodes: ids.slice(0, 12)
+    });
+  }
+  return result;
+}
+var skipped, attribute, round16, px4, LAYOUT_WEIGHT, COLLAPSED_WEIGHT;
+var init_layout = __esm({
+  "studios/design/src/layout.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    skipped = /* @__PURE__ */ new Set(["#root", "html", "head", "body", "style", "script", "title", "meta", "link"]);
+    attribute = (value) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    round16 = (value) => Math.round(value * 10) / 10;
+    px4 = (value) => round16(value) + "px";
+    LAYOUT_WEIGHT = 600;
+    COLLAPSED_WEIGHT = 550;
+  }
+});
+
+// studios/design/src/regions.ts
+function diffRegions(mask, width, height, options = {}) {
+  const cell3 = options.cell ?? 8, max = options.max ?? 6, minPixels = options.minPixels ?? 48;
+  const columns = Math.ceil(width / cell3), rows2 = Math.ceil(height / cell3);
+  if (!columns || !rows2) return [];
+  const counts = new Uint16Array(columns * rows2);
+  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) if (mask[y * width + x]) counts[Math.floor(y / cell3) * columns + Math.floor(x / cell3)] += 1;
+  const hot = (index) => counts[index] >= Math.max(4, cell3 * cell3 * 0.1);
+  const visited = new Uint8Array(columns * rows2), regions = [];
+  for (let start2 = 0; start2 < counts.length; start2 += 1) {
+    if (visited[start2] || !hot(start2)) continue;
+    let left = columns, right = -1, top = rows2, bottom = -1, mismatched = 0;
+    const queue = [start2];
+    visited[start2] = 1;
+    while (queue.length) {
+      const index = queue.pop(), cx = index % columns, cy = Math.floor(index / columns);
+      left = Math.min(left, cx);
+      right = Math.max(right, cx);
+      top = Math.min(top, cy);
+      bottom = Math.max(bottom, cy);
+      mismatched += counts[index];
+      for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= columns || ny >= rows2) continue;
+        const next = ny * columns + nx;
+        if (!visited[next] && hot(next)) {
+          visited[next] = 1;
+          queue.push(next);
+        }
+      }
+    }
+    if (mismatched < minPixels) continue;
+    const x = left * cell3, y = top * cell3;
+    regions.push({ x, y, width: Math.min(width, (right + 1) * cell3) - x, height: Math.min(height, (bottom + 1) * cell3) - y, mismatched });
+  }
+  return regions.sort((a, b) => b.mismatched - a.mismatched).slice(0, max);
+}
+function intersection(a, b) {
+  const width = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), height = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return width > 0 && height > 0 ? width * height : 0;
+}
+function nodesIn(region, nodes, limit = 3) {
+  const area2 = region.width * region.height;
+  const hits = [];
+  for (const [id, rect] of nodes) {
+    const own = rect.width * rect.height;
+    if (own <= 0) continue;
+    const shared = intersection(region, rect);
+    if (shared >= area2 * 0.3 || shared >= own * 0.5) hits.push({ id, area: own });
+  }
+  return hits.sort((a, b) => a.area - b.area).slice(0, limit).map((hit) => hit.id);
+}
+function sideBySide(design, actual, diff, gutter = 12) {
+  const panels = [design, actual, diff];
+  const width = panels.reduce((sum, panel) => sum + panel.width, 0) + gutter * (panels.length - 1), height = Math.max(...panels.map((panel) => panel.height));
+  const data = new Uint8Array(width * height * 4).fill(255);
+  let offset = 0;
+  for (const panel of panels) {
+    for (let y = 0; y < panel.height; y += 1) for (let x = 0; x < panel.width; x += 1) {
+      const from = (y * panel.width + x) * 4, to = (y * width + offset + x) * 4, alpha = panel.data[from + 3] / 255;
+      for (let channel = 0; channel < 3; channel += 1) data[to + channel] = Math.round(panel.data[from + channel] * alpha + 255 * (1 - alpha));
+    }
+    offset += panel.width + gutter;
+  }
+  return { width, height, data };
+}
+var init_regions = __esm({
+  "studios/design/src/regions.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+  }
+});
+
+// studios/design/src/visualAudit.ts
+import { createHash as createHash3 } from "node:crypto";
+import { readFile as readFile5 } from "node:fs/promises";
+import { join as join7 } from "node:path";
+function pickVisualRegions(regions, max = VISUAL_MAX_TILES) {
+  const chosen = [];
+  const ranked = regions.filter((region) => region.ratio >= 0.25 && area(region) >= 4e3).sort((a, b) => b.ratio * area(b) - a.ratio * area(a));
+  for (const region of ranked) {
+    if (chosen.length >= max) break;
+    if (chosen.some((item) => overlap(item, region) >= 0.6 * Math.min(area(item), area(region)))) continue;
+    chosen.push(region);
+  }
+  return chosen;
+}
+function densestRows(mask, maskWidth, x, y, width, height, rows2) {
+  if (rows2 >= height) return 0;
+  const perRow = new Uint32Array(height);
+  for (let row = 0; row < height; row += 1) {
+    let sum = 0;
+    const start2 = (y + row) * maskWidth + x;
+    for (let column = 0; column < width; column += 1) sum += mask[start2 + column];
+    perRow[row] = sum;
+  }
+  let current = 0;
+  for (let row = 0; row < rows2; row += 1) current += perRow[row];
+  let best = current, offset = 0;
+  for (let row = rows2; row < height; row += 1) {
+    current += perRow[row] - perRow[row - rows2];
+    if (current > best) {
+      best = current;
+      offset = row - rows2 + 1;
+    }
+  }
+  return offset;
+}
+function pairImage(design, page, gutter = 16) {
+  const width = design.width + gutter + page.width, height = Math.max(design.height, page.height);
+  const data = new Uint8Array(width * height * 4).fill(255);
+  const draw = (panel, offset) => {
+    for (let y = 0; y < panel.height; y += 1) for (let x = 0; x < panel.width; x += 1) {
+      const from = (y * panel.width + x) * 4, to = (y * width + offset + x) * 4, alpha = panel.data[from + 3] / 255;
+      for (let channel = 0; channel < 3; channel += 1) data[to + channel] = Math.round(panel.data[from + channel] * alpha + 255 * (1 - alpha));
+    }
+  };
+  draw(design, 0);
+  draw(page, design.width + gutter);
+  const line = design.width + Math.floor(gutter / 2) - 1;
+  for (let y = 0; y < height; y += 1) for (let x = line; x < line + 2; x += 1) {
+    const to = (y * width + x) * 4;
+    data[to] = 40;
+    data[to + 1] = 40;
+    data[to + 2] = 40;
+  }
+  return { width, height, data };
+}
+function visualQuestion(name3) {
+  return [
+    "\u8FD9\u5F20\u56FE\u88AB\u4E2D\u95F4\u4E00\u6761\u6DF1\u8272\u7AD6\u7EBF\u5206\u6210\u5DE6\u53F3\u4E24\u534A\uFF1A\u5DE6\u534A\u662F\u8BBE\u8BA1\u7A3F\uFF0C\u53F3\u534A\u662F\u6309\u5B83\u5B9E\u73B0\u7684\u7F51\u9875\uFF0C\u4E24\u8FB9\u662F\u540C\u4E00\u4E2A\u533A\u57DF\u300C" + name3.replace(/\s+/g, " ").slice(0, 40) + "\u300D\u3002",
+    "\u8BF7\u5BF9\u7167\u5DE6\u53F3\u4E24\u534A\uFF0C\u53EA\u627E\u8089\u773C\u660E\u663E\u80FD\u770B\u51FA\u7684\u4E0D\u540C\uFF1A\u53F3\u534A\u7F3A\u4E86\u5DE6\u534A\u6709\u7684\u4E1C\u897F\u3001\u53F3\u534A\u591A\u51FA\u4E86\u4E1C\u897F\u3001\u56FE\u7247\u4E0D\u662F\u540C\u4E00\u5F20\u3001\u6587\u5B57\u5185\u5BB9\u4E0D\u540C\u3001\u989C\u8272\u660E\u663E\u4E0D\u540C\u3001\u4F4D\u7F6E\u6216\u5927\u5C0F\u660E\u663E\u4E0D\u540C\u3001\u5185\u5BB9\u88AB\u906E\u6321\u6216\u88C1\u5207\u3002",
+    "\u5FFD\u7565\u5B57\u4F53\u7C97\u7EC6\u4E0E\u6E32\u67D3\u7684\u7EC6\u5FAE\u5DEE\u522B\u3001\u6297\u952F\u9F7F\uFF0C\u4EE5\u53CA\u51E0\u4E2A\u50CF\u7D20\u4EE5\u5185\u7684\u504F\u79FB\u3002\u770B\u4E0D\u6E05\u7684\u5730\u65B9\u4E0D\u8981\u731C\u3002",
+    "\u53EA\u56DE\u4E00\u4E2A JSON \u5BF9\u8C61\uFF0C\u4E0D\u8981\u4EFB\u4F55\u522B\u7684\u6587\u5B57\uFF0C\u5F62\u5982\uFF1A",
+    '{"same": false, "differences": [{"kind": "missing", "what": "\u53F3\u4E0A\u89D2\u7684\u5173\u95ED\u6309\u94AE", "design": "\u6709\u4E00\u4E2A\u767D\u8272\u7684\u53C9\u53F7\u6309\u94AE", "page": "\u8FD9\u91CC\u662F\u7A7A\u7684"}]}',
+    "kind \u53EA\u80FD\u662F missing\uFF08\u53F3\u534A\u7F3A\u5C11\uFF09\u3001extra\uFF08\u53F3\u534A\u591A\u51FA\uFF09\u3001image\uFF08\u56FE\u7247\u4E0D\u540C\uFF09\u3001text\uFF08\u6587\u5B57\u4E0D\u540C\uFF09\u3001color\uFF08\u989C\u8272\u4E0D\u540C\uFF09\u3001position\uFF08\u4F4D\u7F6E\u4E0D\u540C\uFF09\u3001size\uFF08\u5927\u5C0F\u4E0D\u540C\uFF09\u3001clipped\uFF08\u88AB\u906E\u6321\u6216\u88C1\u5207\uFF09\u3001other \u4E4B\u4E00\uFF1B",
+    "what \u7528\u5143\u7D20\u4E0A\u7684\u6587\u5B57\u6216\u5916\u89C2\u8BF4\u660E\u662F\u54EA\u4E2A\u5143\u7D20\uFF1Bdesign \u4E0E page \u5206\u522B\u5199\u5B83\u5728\u5DE6\u534A\u3001\u53F3\u534A\u662F\u4EC0\u4E48\u6837\u3002\u6700\u591A\u5217 6 \u6761\uFF0C\u6700\u660E\u663E\u7684\u6392\u524D\u9762\u3002",
+    '\u5DE6\u53F3\u770B\u4E0D\u51FA\u660E\u663E\u4E0D\u540C\u65F6\u56DE {"same": true, "differences": []}\u3002'
+  ].join("\n");
+}
+function parseVisualAnswer(answer) {
+  const start2 = answer.indexOf("{"), end = answer.lastIndexOf("}");
+  let parsed;
+  if (start2 >= 0 && end > start2) {
+    try {
+      parsed = JSON.parse(answer.slice(start2, end + 1));
+    } catch {
+    }
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { failed: "\u89C6\u89C9\u6A21\u578B\u7684\u56DE\u7B54\u4E0D\u662F\u7EA6\u5B9A\u7684 JSON\uFF1A" + clip2(answer, 80), backend: false };
+  const body2 = parsed;
+  if (body2.ok === false) return { failed: clip2(body2.code, 60) || clip2(body2.message, 120) || clip2(body2.error, 120) || "\u770B\u56FE\u540E\u7AEF\u4E0D\u53EF\u7528", backend: true };
+  if (!Array.isArray(body2.differences) && typeof body2.same !== "boolean") return { failed: "\u89C6\u89C9\u6A21\u578B\u7684\u56DE\u7B54\u91CC\u6CA1\u6709 differences\uFF1A" + clip2(answer, 80), backend: false };
+  const findings = [];
+  for (const item of Array.isArray(body2.differences) ? body2.differences : []) {
+    if (!item || typeof item !== "object") continue;
+    const row = item, what = clip2(row.what, 60);
+    if (!what) continue;
+    const kind = VISUAL_KINDS.includes(String(row.kind)) ? row.kind : "other";
+    const design = clip2(row.design, 80), page = clip2(row.page, 80);
+    findings.push({ kind, what, ...design ? { design } : {}, ...page ? { page } : {} });
+    if (findings.length >= 6) break;
+  }
+  return { same: findings.length === 0, findings };
+}
+function describeVisualFindings(findings) {
+  return findings.map((item, index) => index + 1 + ") " + KIND_LABEL[item.kind] + "\uFF1A" + item.what + (item.design || item.page ? "\uFF08" + [item.design ? "\u7A3F\u9762 " + item.design : "", item.page ? "\u9875\u9762 " + item.page : ""].filter(Boolean).join("\uFF1B") + "\uFF09" : "")).join("\uFF1B");
+}
+async function runVisualAudit(root, tiles, ask, options) {
+  const started = Date.now(), budget = options.budgetMs ?? VISUAL_BUDGET_MS, reports = [];
+  let down;
+  for (const tile of tiles.slice(0, VISUAL_MAX_TILES)) {
+    options.signal?.throwIfAborted();
+    let bytes;
+    try {
+      bytes = await readFile5(join7(root, tile.image));
+    } catch {
+      reports.push({ ...tile, findings: [], error: "\u5BF9\u7167\u56FE\u8BFB\u4E0D\u5230" });
+      continue;
+    }
+    const key = createHash3("sha256").update(tile.nodeId).update(bytes).digest("hex");
+    const known = options.cache.get(key);
+    if (known) {
+      reports.push({ ...tile, same: known.same, findings: known.findings, cached: true });
+      continue;
+    }
+    const left = budget - (Date.now() - started);
+    if (down || left < 8e3) {
+      reports.push({ ...tile, findings: [], error: down ?? "\u8FD9\u4E00\u8F6E\u7684\u770B\u56FE\u65F6\u95F4\u7528\u5B8C\u4E86" });
+      continue;
+    }
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(new Error("\u770B\u56FE\u8D85\u65F6")), Math.min(options.callMs ?? VISUAL_CALL_MS, left));
+    const onAbort = () => controller.abort(options.signal?.reason);
+    options.signal?.addEventListener("abort", onAbort, { once: true });
+    try {
+      const parsed = parseVisualAnswer(await ask(join7(root, tile.image), visualQuestion(tile.name), controller.signal));
+      if ("failed" in parsed) {
+        if (parsed.backend) down = parsed.failed;
+        reports.push({ ...tile, findings: [], error: parsed.failed });
+      } else {
+        options.cache.set(key, parsed);
+        reports.push({ ...tile, same: parsed.same, findings: parsed.findings });
+      }
+    } catch (error) {
+      options.signal?.throwIfAborted();
+      down = (error instanceof Error ? error.message : String(error)).slice(0, 160) || "\u770B\u56FE\u5DE5\u5177\u8C03\u7528\u5931\u8D25";
+      reports.push({ ...tile, findings: [], error: down });
+    } finally {
+      clearTimeout(timer);
+      options.signal?.removeEventListener("abort", onAbort);
+    }
+  }
+  const seen = reports.filter((item) => !item.error);
+  if (!seen.length) return { status: "unavailable", note: "\u770B\u56FE\u9A8C\u6536\u6CA1\u6709\u505A\u6210\uFF1A" + (down ?? reports[0]?.error ?? "\u6CA1\u6709\u53EF\u770B\u7684\u5BF9\u7167\u56FE") + "\u3002\u8FD9\u4E00\u8F6E\u7167\u5B9E\u6D4B\u7684\u5DEE\u5F02\u6E05\u5355\u4FEE\u6539\u5373\u53EF\u3002", tiles: reports, ...down ? { backendDown: down } : {} };
+  const found = seen.reduce((sum, item) => sum + item.findings.length, 0);
+  return {
+    status: "done",
+    tiles: reports,
+    ...down ? { backendDown: down } : {},
+    note: "\u770B\u56FE\u9A8C\u6536\u770B\u4E86 " + seen.length + " \u5757\u5DEE\u5F02\u6700\u5927\u7684\u533A\u57DF\uFF0C\u6307\u51FA " + found + " \u5904\u4E0D\u540C\uFF08\u5199\u5728\u5BF9\u5E94\u533A\u5757\u7684 page-pixel \u5DEE\u5F02\u8BF4\u660E\u91CC\uFF09\u3002\u8FD9\u662F\u89C6\u89C9\u6A21\u578B\u5BF9\u7167\u5DE6\u53F3\u4E24\u56FE\u7684\u5224\u65AD\uFF0C\u7528\u6765\u5B9A\u4F4D\u95EE\u9898\uFF0C\u4E0D\u662F\u5B9E\u6D4B\uFF1A\u548C\u5B9E\u6D4B\u5DEE\u5F02\u5BF9\u5F97\u4E0A\u7684\u5148\u6539\uFF1B\u5BF9\u4E0D\u4E0A\u7684\u5148\u6253\u5F00 where \u6307\u7684\u4EE3\u7801\u786E\u8BA4\uFF0C\u786E\u8BA4\u4E0D\u4E86\u5C31\u4E0D\u6539\u3002"
+  };
+}
+var VISUAL_MAX_TILES, VISUAL_BUDGET_MS, VISUAL_CALL_MS, VISUAL_TILE_MAX_HEIGHT, VISUAL_KINDS, KIND_LABEL, area, overlap, clip2;
+var init_visualAudit = __esm({
+  "studios/design/src/visualAudit.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    VISUAL_MAX_TILES = 3;
+    VISUAL_BUDGET_MS = 9e4;
+    VISUAL_CALL_MS = 45e3;
+    VISUAL_TILE_MAX_HEIGHT = 1400;
+    VISUAL_KINDS = ["missing", "extra", "image", "text", "color", "position", "size", "clipped", "other"];
+    KIND_LABEL = { missing: "\u9875\u9762\u4E0A\u7F3A\u5C11", extra: "\u9875\u9762\u4E0A\u591A\u51FA", image: "\u56FE\u7247\u4E0D\u662F\u540C\u4E00\u5F20", text: "\u6587\u5B57\u4E0D\u540C", color: "\u989C\u8272\u4E0D\u540C", position: "\u4F4D\u7F6E\u4E0D\u540C", size: "\u5927\u5C0F\u4E0D\u540C", clipped: "\u88AB\u906E\u6321\u6216\u88C1\u5207", other: "\u5176\u4ED6\u4E0D\u540C" };
+    area = (box) => box.width * box.height;
+    overlap = (a, b) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+    clip2 = (value, length) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, length) : "";
+  }
+});
+
+// studios/design/src/rounds.ts
+import { copyFile as copyFile3, mkdir as mkdir7, readdir as readdir4, readFile as readFile6, rm as rm4, stat as stat6, writeFile as writeFile6 } from "node:fs/promises";
+import { dirname as dirname5, join as join8 } from "node:path";
+async function implementationFiles(root, ids) {
+  const found = [];
+  let budget = 800;
+  const visit = async (dir, depth2) => {
+    if (depth2 > 6 || budget <= 0) return;
+    let entries;
+    try {
+      entries = await readdir4(join8(root, dir), { withFileTypes: true });
+    } catch (error) {
+      return;
+    }
+    for (const entry of entries) {
+      if (budget <= 0) return;
+      const path2 = dir + "/" + entry.name;
+      if (entry.isSymbolicLink() || entry.name.startsWith(".") || entry.name === "node_modules") continue;
+      if (entry.isDirectory()) {
+        await visit(path2, depth2 + 1);
+        continue;
+      }
+      if (!entry.isFile() || !entry.name.endsWith(".vue")) continue;
+      budget -= 1;
+      try {
+        if ((await stat6(join8(root, path2))).size > 2e6) continue;
+        const text3 = await readFile6(join8(root, path2), "utf8");
+        if (ids.some((id) => text3.includes('data-design="' + id + '"') || text3.includes("data-design='" + id + "'"))) found.push(path2);
+      } catch (error) {
+      }
+    }
+  };
+  for (const dir of ["app", "src", "pages", "components", "layouts"]) await visit(dir, 0);
+  return found.slice(0, 60);
+}
+async function restoreRound(root, design, round) {
+  const record3 = (await readHistory(root, design)).rounds.find((item) => item.round === round);
+  const restored = [];
+  for (const file of record3?.files ?? []) {
+    try {
+      await copyFile3(join8(root, ROUNDS_DIR, String(round), file), join8(root, file));
+      restored.push(file);
+    } catch (error) {
+    }
+  }
+  return restored;
+}
+async function readHistory(root, design) {
+  try {
+    const history = JSON.parse(await readFile6(join8(root, HISTORY_PATH), "utf8"));
+    if (history.design === design && Array.isArray(history.rounds)) return history;
+  } catch (error) {
+  }
+  return { design, rounds: [] };
+}
+async function trackRound(root, input) {
+  const history = await readHistory(root, input.design);
+  const previous = history.rounds.at(-1), round = (previous?.round ?? 0) + 1;
+  const regressions = [];
+  if (previous) {
+    const now = new Set(input.measured), gone = previous.measured.filter((id) => !now.has(id) && input.expected.has(id));
+    const byBlock = /* @__PURE__ */ new Map();
+    for (const id of gone) {
+      const block = input.expected.get(id).block;
+      byBlock.set(block, [...byBlock.get(block) ?? [], id]);
+    }
+    for (const [block, ids] of byBlock) {
+      regressions.push({
+        kind: "removed",
+        block,
+        node: ids[0],
+        name: input.blockNames[block],
+        round: previous.round,
+        nodes: ids.slice(0, 12),
+        expected: "\u7B2C " + previous.round + " \u8F6E\u9875\u9762\u4E0A\u6709\u8FD9 " + ids.length + " \u4E2A\u8282\u70B9\uFF08" + ids.slice(0, 5).map((id) => input.expected.get(id).name ?? id).join("\u3001") + (ids.length > 5 ? " \u7B49" : "") + "\uFF09",
+        actual: "\u8FD9\u4E00\u8F6E\u627E\u4E0D\u5230\u4E86\uFF1A\u8FD9\u4E00\u8F6E\u7684\u4FEE\u6539\u628A\u5B83\u4EEC\u5220\u6389\u4E86\uFF0C\u6216\u5220\u6389\u4E86\u5B83\u4EEC\u7684 data-design\u3002\u4ECE " + ROUNDS_DIR + "/" + previous.round + "/ \u7684\u6587\u4EF6\u5FEB\u7167\u91CC\u628A\u8FD9\u51E0\u5904\u6062\u590D\u56DE\u6765\uFF1B\u4FEE\u590D\u53EA\u6539\u5DEE\u5F02\u6E05\u5355\u70B9\u540D\u7684\u5730\u65B9\uFF0C\u4E0D\u8981\u6574\u6BB5\u91CD\u5199\u7EC4\u4EF6"
+      });
+    }
+    for (const [block, similarity] of Object.entries(input.blocks)) {
+      let best2;
+      for (const record3 of history.rounds) if (record3.blocks[block] !== void 0 && (!best2 || record3.blocks[block] > best2.blocks[block])) best2 = record3;
+      if (!best2 || best2.blocks[block] - similarity < REGRESSION_DROP) continue;
+      regressions.push({
+        kind: "regressed",
+        block,
+        node: block,
+        name: input.blockNames[block],
+        round: best2.round,
+        expected: "\u7B2C " + best2.round + " \u8F6E\u8FD9\u4E2A\u533A\u5757\u4E0E\u8BBE\u8BA1\u7A3F\u7684\u76F8\u4F3C\u5EA6 " + best2.blocks[block],
+        actual: "\u8FD9\u4E00\u8F6E\u964D\u5230 " + similarity + "\uFF1A\u8FD9\u4E00\u8F6E\u7684\u4FEE\u6539\u628A\u5B83\u6539\u574F\u4E86\u3002\u5BF9\u7167 " + ROUNDS_DIR + "/" + best2.round + "/ \u7684\u6587\u4EF6\u5FEB\u7167\uFF0C\u628A\u8FD9\u4E2A\u533A\u5757\u6062\u590D\u6210\u90A3\u4E00\u8F6E\u7684\u5199\u6CD5\uFF0C\u518D\u53EA\u5904\u7406\u5DEE\u5F02\u6E05\u5355\u91CC\u70B9\u540D\u7684\u5730\u65B9"
+      });
+    }
+  }
+  const files = await implementationFiles(root, input.ids);
+  for (const file of files) {
+    try {
+      const target = join8(root, ROUNDS_DIR, String(round), file);
+      await mkdir7(dirname5(target), { recursive: true });
+      await copyFile3(join8(root, file), target);
+    } catch (error) {
+    }
+  }
+  history.rounds.push({ round, at: (/* @__PURE__ */ new Date()).toISOString(), ...input.pageSimilarity === void 0 ? {} : { pageSimilarity: input.pageSimilarity }, failures: input.failures, blocks: input.blocks, measured: [...input.measured], files });
+  const scored = history.rounds.filter((record3) => record3.pageSimilarity !== void 0);
+  const top = scored.length ? scored.reduce((a, b) => b.pageSimilarity > a.pageSimilarity ? b : a) : void 0;
+  const keep = /* @__PURE__ */ new Set([...history.rounds.slice(-KEEP_ROUNDS).map((record3) => record3.round), ...top ? [top.round] : []]);
+  for (const record3 of history.rounds) if (!keep.has(record3.round) && record3.files.length) {
+    await rm4(join8(root, ROUNDS_DIR, String(record3.round)), { recursive: true, force: true }).catch(() => void 0);
+    record3.files = [];
+  }
+  history.rounds = history.rounds.slice(-40);
+  await mkdir7(join8(root, dirname5(HISTORY_PATH)), { recursive: true });
+  await writeFile6(join8(root, HISTORY_PATH), JSON.stringify(history));
+  const earlier = scored.filter((record3) => record3.round !== round);
+  const best = earlier.length ? earlier.reduce((a, b) => b.pageSimilarity > a.pageSimilarity ? b : a) : void 0;
+  return { round, regressions, ...best ? { best: { round: best.round, pageSimilarity: best.pageSimilarity } } : {} };
+}
+var ROUNDS_DIR, HISTORY_PATH, REGRESSION_DROP, RESTORE_DROP, KEEP_ROUNDS;
+var init_rounds = __esm({
+  "studios/design/src/rounds.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    ROUNDS_DIR = "docs/design/compare/rounds";
+    HISTORY_PATH = "docs/design/compare/history.json";
+    REGRESSION_DROP = 0.08;
+    RESTORE_DROP = 0.05;
+    KEEP_ROUNDS = 3;
+  }
+});
+
+// studios/design/src/compare.ts
+var compare_exports = {};
+__export(compare_exports, {
+  BLOCKING_FIELDS: () => BLOCKING_FIELDS,
+  COMPARE_DIR: () => COMPARE_DIR,
+  COMPARE_REPORT_PATH: () => COMPARE_REPORT_PATH,
+  PIXEL_THRESHOLD: () => PIXEL_THRESHOLD,
+  POSITION_TOLERANCE: () => POSITION_TOLERANCE,
+  applyVisualAudit: () => applyVisualAudit,
+  attributeDiff: () => attributeDiff,
+  checklistPreviewUrl: () => checklistPreviewUrl,
+  compareNarrow: () => compareNarrow,
+  compareNode: () => compareNode,
+  cropImage: () => cropImage,
+  cropMargin: () => cropMargin,
+  decodePng: () => decodePng,
+  designSize: () => designSize,
+  diffImages: () => diffImages,
+  encodePng: () => encodePng,
+  gradientAngle: () => gradientAngle,
+  readManifestForCompare: () => readManifestForCompare,
+  regionColors: () => regionColors,
+  resolvePreviewUrl: () => resolvePreviewUrl,
+  runCompare: () => runCompare,
+  sameColor: () => sameColor,
+  sameShadows: () => sameShadows,
+  scaleImage: () => scaleImage
+});
+import { crc32, deflateSync, inflateSync } from "node:zlib";
+import { mkdir as mkdir8, readFile as readFile7, writeFile as writeFile7 } from "node:fs/promises";
+import { basename, join as join9 } from "node:path";
+import { readFile as readBinary2 } from "node:fs/promises";
+function regionColors(mask, width, height, box, scale, design, actual) {
+  const x0 = Math.max(0, Math.round(box.x * scale)), y0 = Math.max(0, Math.round(box.y * scale));
+  const x1 = Math.min(width, design.width, actual.width, Math.round((box.x + box.width) * scale)), y1 = Math.min(height, design.height, actual.height, Math.round((box.y + box.height) * scale));
+  const sums = [0, 0, 0, 0, 0, 0];
+  let count = 0;
+  for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) {
+    if (!mask[y * width + x]) continue;
+    const d = (y * design.width + x) * 4, a = (y * actual.width + x) * 4;
+    for (let channel = 0; channel < 3; channel += 1) {
+      sums[channel] += design.data[d + channel];
+      sums[3 + channel] += actual.data[a + channel];
+    }
+    count += 1;
+  }
+  if (count < 200) return {};
+  const mean = sums.map((value) => Math.round(value / count));
+  if (Math.hypot(mean[0] - mean[3], mean[1] - mean[4], mean[2] - mean[5]) < 48) return {};
+  const hexOf = (r, g, b) => "#" + [r, g, b].map((value) => value.toString(16).padStart(2, "0")).join("").toUpperCase();
+  return { designColor: hexOf(mean[0], mean[1], mean[2]), actualColor: hexOf(mean[3], mean[4], mean[5]) };
+}
+function attributeDiff(mask, width, height, boxes, scale = 1) {
+  return boxes.map((entry) => {
+    const x0 = Math.max(0, Math.round(entry.box.x * scale)), y0 = Math.max(0, Math.round(entry.box.y * scale));
+    const x1 = Math.min(width, Math.round((entry.box.x + entry.box.width) * scale)), y1 = Math.min(height, Math.round((entry.box.y + entry.box.height) * scale));
+    let mismatched = 0;
+    for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) if (mask[y * width + x]) mismatched += 1;
+    const total = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+    return { nodeId: entry.nodeId, name: entry.name, ratio: total ? Math.round(mismatched / total * 1e3) / 1e3 : 0, mismatched, total, box: entry.box };
+  });
+}
+function checklistPreviewUrl(markdown) {
+  if (!markdown) return void 0;
+  const match = /预览地址\s*[:：]\s*([^\n]*)/.exec(markdown);
+  if (!match) return void 0;
+  const value = match[1].trim();
+  if (!value || value.startsWith("\uFF08") || value.startsWith("(")) return void 0;
+  const url = /https?:\/\/\S+/.exec(value)?.[0]?.replace(/[，。；,;）)`]+$/, "");
+  return url && loopback.test(url) ? url : void 0;
+}
+function resolvePreviewUrl(options) {
+  const override = options.override === void 0 ? "" : text(options.override, 512).trim();
+  const candidate = override || checklistPreviewUrl(options.checklist) || options.workspaceUrl || options.fallback || "";
+  if (!candidate) throw new Error("\u6CA1\u6709\u9884\u89C8\u5730\u5740\uFF1A\u8BF7\u5148\u542F\u52A8\u9884\u89C8\uFF0C\u5E76\u628A\u672C\u673A\u5730\u5740\u5199\u8FDB " + CHECKLIST_PATH + " \u7684\u300C\u9884\u89C8\u5730\u5740\u300D\u884C\uFF0C\u6216\u4F20\u5165 url \u53C2\u6570");
+  if (!loopback.test(candidate)) throw new Error("\u9884\u89C8\u5730\u5740\u53EA\u63A5\u53D7\u672C\u673A\u56DE\u73AF\u5730\u5740\uFF08http://localhost:\u7AEF\u53E3/\u2026\uFF09\uFF1A" + candidate);
+  return candidate;
+}
+function radiusPx(value, width, height) {
+  if (!value) return void 0;
+  const first = value.trim().split(/\s+/)[0];
+  if (first.endsWith("%")) return Number(first.slice(0, -1)) >= 50 ? Math.min(width, height) / 2 : Number(first.slice(0, -1)) / 100 * Math.min(width, height);
+  return pxValue(first);
+}
+function sameRadius(expected, actual, width, height) {
+  const limit = Math.max(0, Math.min(width, height) / 2 - 0.5);
+  if (expected >= limit && actual >= limit) return true;
+  return Math.abs(expected - actual) < 0.5;
+}
+function sameColor(expected, actual) {
+  if (expected === actual) return true;
+  const channels = (value) => /^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/.test(value) ? [1, 3, 5, 7].map((index) => index < value.length ? parseInt(value.slice(index, index + 2), 16) : 255) : void 0;
+  const a = channels(expected), b = channels(actual);
+  return !!a && !!b && a.every((channel, index) => Math.abs(channel - b[index]) <= 2);
+}
+function sameShadows(expected, actual) {
+  if (!actual || actual.length !== expected.length) return false;
+  return expected.every((layer, index) => {
+    const a = layer.split(" "), b = actual[index].split(" ");
+    if (a.length !== b.length) return false;
+    return a.every((part, position) => {
+      const x = Number(part), y = Number(b[position]);
+      return Number.isFinite(x) && Number.isFinite(y) ? Math.abs(x - y) < 1 : part === b[position] || sameColor(part, b[position]);
+    });
+  });
+}
+function gradientAngle(gradient) {
+  if (gradient.kind !== "linear") return gradient.direction ?? "";
+  const direction = (gradient.direction ?? "to bottom").toLowerCase().trim();
+  const named = { "to top": 0, "to right": 90, "to bottom": 180, "to left": 270, "to top right": 45, "to right top": 45, "to bottom right": 135, "to right bottom": 135, "to bottom left": 225, "to left bottom": 225, "to top left": 315, "to left top": 315 };
+  if (direction in named) return named[direction] + "deg";
+  const degrees = /^(-?[\d.]+)deg$/.exec(direction);
+  return degrees ? (Math.round(Number(degrees[1])) % 360 + 360) % 360 + "deg" : direction;
+}
+function compareNode(block, spec, actual, actualRoot, design, designRoot2, options = {}) {
+  const result = [];
+  const tolerance = options.tolerance ?? POSITION_TOLERANCE;
+  const base = { block, node: spec.id, name: spec.name };
+  const rect = relative4(actual, actualRoot);
+  const rendered = design && designRoot2 ? relative4(design, designRoot2) : void 0;
+  const designRect = options.designUnreliable ? void 0 : rendered;
+  const styles = actual.styles ?? {};
+  const fontMismatch = !!(spec.text !== void 0 && (actual.fontMissing || spec.fontFamily && styles.fontFamily && !family(styles.fontFamily).includes(spec.fontFamily.toLowerCase()) && !styles.fontFamily.toLowerCase().includes(spec.fontFamily.toLowerCase()))) || !!options.fontShifted;
+  const numeric = (field, expected, value, level = "fail", reason) => {
+    if (expected === void 0) return;
+    const delta = Math.abs(expected - value);
+    if (level === "hint" && reason === "font" && options.fontShifted && spec.text === void 0 && delta > 24) {
+      level = "fail";
+      reason = void 0;
+    }
+    if (delta > tolerance) result.push({ ...base, field, expected: px5(expected), actual: px5(value), delta: round17(delta), ...field === "x" || field === "y" ? { signed: round17(value - expected) } : {}, level, weight: round17(delta), ...level === "hint" && reason ? { reason } : {} });
+  };
+  const horizontal = (fallback) => options.designUnreliable ? ["hint", "overflow"] : fontMismatch ? ["hint", "font"] : [fallback, void 0];
+  numeric("width", designRect?.width ?? spec.width, rect.width, ...horizontal(spec.textual && spec.width === void 0 ? "hint" : "fail"));
+  numeric("height", designRect?.height ?? spec.height, rect.height, spec.textual && spec.height === void 0 ? "hint" : "fail");
+  if (rendered && spec.id !== block) {
+    numeric("x", rendered.x, rect.x, ...horizontal("fail"));
+    numeric("y", rendered.y, rect.y, options.designUnreliable ? "hint" : "fail", options.designUnreliable ? "overflow" : void 0);
+  }
+  const exact = (field, expected, value, delta) => {
+    if (expected === void 0 || value === void 0 || String(expected) === String(value)) return;
+    if ((field === "color" || field === "background" || field === "border") && sameColor(String(expected), String(value))) return;
+    result.push({ ...base, field, expected: String(expected), actual: String(value), delta, level: "fail", weight: weights[field] + (delta ?? 0) });
+  };
+  if (spec.text !== void 0) {
+    const actualText = actual.text?.replace(/\s+/g, " ").trim();
+    if (actualText !== void 0 && actualText !== spec.text) result.push({ ...base, field: "text", expected: spec.text, actual: actualText.slice(0, 120), level: "fail", weight: weights.text });
+    exact("fontSize", spec.fontSize === void 0 ? void 0 : spec.fontSize + "px", styles.fontSize, spec.fontSize !== void 0 && pxValue(styles.fontSize) !== void 0 ? Math.abs(spec.fontSize - pxValue(styles.fontSize)) : void 0);
+    exact("lineHeight", spec.lineHeight === void 0 ? void 0 : spec.lineHeight + "px", styles.lineHeight, spec.lineHeight !== void 0 && pxValue(styles.lineHeight) !== void 0 ? Math.abs(spec.lineHeight - pxValue(styles.lineHeight)) : void 0);
+    exact("fontWeight", spec.fontWeight, styles.fontWeight === void 0 ? void 0 : styles.fontWeight === "normal" ? 400 : styles.fontWeight === "bold" ? 700 : Number(styles.fontWeight));
+    exact("color", spec.color, normalizeColor(styles.color) ?? styles.color);
+    if (fontMismatch) result.push({ ...base, field: "fontFamily", expected: spec.fontFamily, actual: family(styles.fontFamily), level: "hint", weight: 0, reason: "font" });
+  }
+  if (spec.background !== void 0) exact("background", spec.background, normalizeColor(styles.backgroundColor) ?? styles.backgroundColor);
+  if (spec.radius && styles.radius) {
+    const expectedBox = { width: designRect?.width ?? spec.width ?? rect.width, height: designRect?.height ?? spec.height ?? rect.height };
+    const corners = ["\u5DE6\u4E0A", "\u53F3\u4E0A", "\u53F3\u4E0B", "\u5DE6\u4E0B"];
+    for (let index = 0; index < 4; index += 1) {
+      const expected = spec.radius[index], value = radiusPx(styles.radius[index], rect.width, rect.height);
+      if (value === void 0 || sameRadius(expected, value, expectedBox.width, expectedBox.height)) continue;
+      result.push({ ...base, field: "radius" + corners[index], expected: px5(expected), actual: px5(value), delta: round17(Math.abs(expected - value)), level: "fail", weight: weights.radius + Math.abs(expected - value) });
+      break;
+    }
+  }
+  const image = actual.image;
+  const imageName = image ? decodeURIComponent(image.src.split(/[?#]/)[0].split("/").pop() ?? "") : "";
+  if (image && image.naturalWidth > 0 && image.naturalHeight > 0 && !/\.svg(?:[?#]|$)/i.test(image.src) && !["none", "scale-down"].includes(image.objectFit) && !options.designScaled?.has(imageName)) {
+    const shown = { width: image.width ?? rect.width, height: image.height ?? rect.height };
+    const scale = Math.max(shown.width / image.naturalWidth, shown.height / image.naturalHeight);
+    const wanted = { width: designRect?.width ?? spec.width, height: designRect?.height ?? spec.height };
+    const asDesigned = image.width === void 0 || image.width === rect.width ? wanted.width !== void 0 && wanted.height !== void 0 && Math.abs(shown.width - wanted.width) <= 2 && Math.abs(shown.height - wanted.height) <= 2 : false;
+    const undistorted = Math.abs(shown.width / shown.height - image.naturalWidth / image.naturalHeight) <= 0.03 * (image.naturalWidth / image.naturalHeight);
+    const lowRes = undistorted || asDesigned && Math.abs(shown.width / shown.height - image.naturalWidth / image.naturalHeight) <= 0.08 * (image.naturalWidth / image.naturalHeight);
+    if (scale > 1.25) result.push({ ...base, field: lowRes ? "low-res" : "stretch", expected: "\u539F\u56FE " + image.naturalWidth + "\xD7" + image.naturalHeight, actual: "\u6E32\u67D3 " + px5(shown.width) + "\xD7" + px5(shown.height) + "\uFF08\u653E\u5927 " + round17(scale) + " \u500D\uFF0Cobject-fit: " + image.objectFit + "\uFF09" + (lowRes ? "\uFF1A\u56FE\u7247\u6CA1\u6709\u53D8\u5F62\uFF0C\u662F\u5BFC\u51FA\u7684\u4F4D\u56FE\u5206\u8FA8\u7387\u4E0D\u591F\uFF0C\u4F1A\u53D1\u865A\uFF0C\u6539\u9875\u9762\u4E0A\u7684\u5C3A\u5BF8\u89E3\u51B3\u4E0D\u4E86\uFF1B\u8981\u6E05\u6670\u9700\u8981\u66F4\u5927\u7684\u5207\u56FE\uFF08\u9700\u6C42\u91CC\u5199\u300C\u6574\u56FE <\u8282\u70B9>\u300D\u6216\u8BF7\u8BBE\u8BA1\u5E08\u5BFC\u51FA 2 \u500D\u56FE\uFF09" : ""), delta: round17(scale), level: lowRes ? "hint" : "fail", weight: lowRes ? 0 : weights.stretch + scale * 10 });
+  }
+  if (options.library !== "none" && spec.bitmap && !actual.rebornImage) result.push({ ...base, field: "reborn-image", expected: spec.bitmap === "background" ? "\u56FE\u7247\u586B\u5145\u7528 RebornImage\uFF0C\u5B50\u5143\u7D20\u653E\u8FDB\u5B83\u7684\u9ED8\u8BA4\u63D2\u69FD" : "\u4F4D\u56FE\u7528 RebornImage\uFF08\u4F20\u7A3F\u9762 width / height\uFF0Cmode \u5BF9\u5E94 object-fit\uFF09", actual: actual.image ? "\u539F\u751F img" : "\u4E0D\u662F RebornImage\uFF08\u53EF\u80FD\u662F CSS \u80CC\u666F\u56FE\uFF09", level: "fail", weight: weights.bitmap });
+  if (spec.padding && styles.padding && (spec.sizing?.width === "hug" || spec.sizing?.height === "hug")) {
+    const sides = ["\u4E0A", "\u53F3", "\u4E0B", "\u5DE6"];
+    const actualPadding = styles.padding.map((value) => pxValue(value) ?? 0);
+    const index = spec.padding.findIndex((value, side) => Math.abs(value - actualPadding[side]) >= 1);
+    if (index >= 0) result.push({ ...base, field: "padding", expected: spec.padding.join(" ") + "px", actual: actualPadding.map(round17).join(" ") + "px\uFF08" + sides[index] + "\u8FB9\u4E0D\u540C\uFF09", delta: round17(Math.abs(spec.padding[index] - actualPadding[index])), level: "fail", weight: weights.padding + Math.abs(spec.padding[index] - actualPadding[index]) });
+  }
+  if (spec.gap !== void 0 && /flex|grid/.test(styles.display ?? "")) {
+    const value = pxValue(/column/.test(styles.flexDirection ?? "") ? styles.rowGap : styles.columnGap);
+    if (value !== void 0 && Math.abs(value - spec.gap) >= 1) result.push({ ...base, field: "gap", expected: px5(spec.gap), actual: px5(value), delta: round17(Math.abs(value - spec.gap)), level: "fail", weight: weights.gap + Math.abs(value - spec.gap) });
+  }
+  if (spec.opacity !== void 0 && styles.opacity !== void 0) {
+    const value = Number(styles.opacity);
+    if (Number.isFinite(value) && Math.abs(value - spec.opacity) > 0.02) result.push({ ...base, field: "opacity", expected: String(spec.opacity), actual: String(Math.round(value * 100) / 100), level: "fail", weight: weights.opacity });
+  }
+  if (spec.shadow && styles.boxShadow !== void 0) {
+    const value = parseShadows(styles.boxShadow);
+    if (!sameShadows(spec.shadow, value)) result.push({ ...base, field: "shadow", expected: spec.shadow.join("\uFF0C"), actual: value ? value.join("\uFF0C") : "\u6CA1\u6709\u9634\u5F71", level: "fail", weight: weights.shadow });
+  }
+  if (spec.gradient && styles.backgroundImage !== void 0) {
+    const value = parseGradient(styles.backgroundImage);
+    const describe = (gradient) => gradient.kind + "(" + [gradient.direction, ...gradient.stops].filter(Boolean).join(", ") + ")";
+    if (!value) result.push({ ...base, field: "gradient", expected: describe(spec.gradient), actual: "\u4E0D\u662F\u6E10\u53D8\uFF08" + (normalizeColor(styles.backgroundColor) ?? styles.backgroundColor ?? "\u65E0\u5E95\u8272") + "\uFF09", level: "fail", weight: weights.gradient });
+    else if (value.kind === "linear" && spec.gradient.kind === "linear" && value.stops.length === spec.gradient.stops.length && value.stops.every((stop2, index) => sameColor(spec.gradient.stops[spec.gradient.stops.length - 1 - index], stop2)) && Math.abs(Math.abs(parseFloat(gradientAngle(value)) - parseFloat(gradientAngle(spec.gradient))) - 180) < 1) {
+    } else if (value.kind !== spec.gradient.kind || value.stops.length !== spec.gradient.stops.length || !value.stops.every((stop2, index) => sameColor(spec.gradient.stops[index], stop2))) result.push({ ...base, field: "gradient", expected: describe(spec.gradient), actual: describe(value), level: "fail", weight: weights.gradient });
+    else if (gradientAngle(value) !== gradientAngle(spec.gradient)) result.push({ ...base, field: "gradient", expected: describe(spec.gradient), actual: describe(value) + "\uFF08\u989C\u8272\u4E00\u81F4\uFF0C\u65B9\u5411\u5199\u6CD5\u4E0D\u540C\uFF0C\u8BF7\u5BF9\u7167\u5DEE\u5F02\u56FE\u786E\u8BA4\uFF09", level: "hint", weight: 0 });
+  }
+  if (spec.truncate !== void 0 && spec.text !== void 0 && (styles.lineClamp !== void 0 || styles.textOverflow !== void 0)) {
+    const clamp2 = Number(styles.lineClamp);
+    const value = Number.isInteger(clamp2) && clamp2 > 0 ? clamp2 : styles.textOverflow === "ellipsis" && styles.whiteSpace === "nowrap" ? 1 : 0;
+    if (value !== spec.truncate) result.push({ ...base, field: "truncate", expected: spec.truncate === 1 ? "\u5355\u884C\uFF0C\u8D85\u51FA\u663E\u793A\u7701\u7565\u53F7" : "\u6700\u591A " + spec.truncate + " \u884C\uFF0C\u8D85\u51FA\u622A\u65AD", actual: value === 0 ? "\u6CA1\u6709\u622A\u65AD\uFF08\u6587\u6848\u53D8\u957F\u4F1A\u6491\u5F00\u6216\u6362\u884C\uFF09" : value === 1 ? "\u5355\u884C\u7701\u7565" : "\u6700\u591A " + value + " \u884C", level: "fail", weight: weights.truncate });
+  }
+  if (spec.border) {
+    const width = styles.borderStyle === "none" || styles.borderStyle === void 0 && styles.borderWidth === void 0 ? 0 : pxValue(styles.borderWidth);
+    if (width !== void 0 && Math.abs(width - spec.border.width) >= 1) result.push({ ...base, field: "borderWidth", expected: px5(spec.border.width), actual: px5(width), delta: round17(Math.abs(width - spec.border.width)), level: "fail", weight: weights.border });
+    else if (spec.border.color && styles.borderColor) exact("border", spec.border.color, normalizeColor(styles.borderColor) ?? styles.borderColor);
+  }
+  const parent = options.parent;
+  if (spec.absolute && parent && (spec.left !== void 0 || spec.top !== void 0)) {
+    const moved = result.filter((item) => item.field === "x" || item.field === "y");
+    if (parent.measured) {
+      const left = round17(actual.rect.x - parent.measured.rect.x), top = round17(actual.rect.y - parent.measured.rect.y);
+      const offLeft = spec.left !== void 0 && Math.abs(left - spec.left) > tolerance, offTop = spec.top !== void 0 && Math.abs(top - spec.top) > tolerance;
+      const where = "\u300C" + (parent.name ?? parent.id) + "\u300D\uFF08" + parent.id + "\uFF09";
+      if (offLeft || offTop) {
+        const cause = styles.position !== void 0 && !["absolute", "fixed"].includes(styles.position) ? "\u9875\u9762\u4E0A\u5B83\u4E0D\u662F\u7EDD\u5BF9\u5B9A\u4F4D\uFF08position: " + styles.position + "\uFF09\uFF0C\u4F4D\u7F6E\u7531\u6587\u6863\u6D41\u51B3\u5B9A\u3002\u6539\u6CD5\uFF1A\u5B83\u662F\u6392\u5728\u5185\u5BB9\u91CC\u7684\u4E00\u9879\u65F6\uFF0C\u6838\u5BF9\u6240\u5728\u5BB9\u5668\u7684 padding / gap \u4E0E\u5B83\u524D\u9762\u5404\u9879\u7684\u9AD8\u5EA6\u3001margin\uFF08\u7A3F\u9762\u4E0A\u5B83\u5728" + where + "\u91CC\u7684 left / top \u5C31\u662F\u4E0A\u9762\u7684\u671F\u671B\u503C\uFF09\uFF1B\u5B83\u662F\u538B\u5728\u522B\u7684\u5185\u5BB9\u4E0A\u7684\u56FE\u5C42\u6216\u821E\u53F0\u5185\u5BB9\u65F6\u624D\u52A0 absolute \u5E76\u5199 left / top\uFF0C" + where + "\u5BF9\u5E94\u7684\u5143\u7D20\u52A0 relative" : actual.offsetParent !== void 0 && actual.offsetParent !== parent.id ? "\u5B9A\u4F4D\u57FA\u51C6\u4E0D\u5BF9\uFF1A\u9875\u9762\u4E0A\u5B83\u76F8\u5BF9\u7684\u662F" + (actual.offsetParent ? " " + actual.offsetParent + " " : "\u4E00\u4E2A\u6CA1\u6709\u6807\u8BB0\u7684\u7956\u5148") + "\u800C\u4E0D\u662F\u7A3F\u9762\u91CC\u7684\u7236\u8282\u70B9\u3002\u6539\u6CD5\uFF1A\u7ED9" + where + "\u5BF9\u5E94\u7684\u5143\u7D20\u52A0 relative\uFF0C\u5E76\u53BB\u6389\u5939\u5728\u4E24\u8005\u4E4B\u95F4\u7684\u5176\u5B83 relative / transform \u7956\u5148" : "\u5B9A\u4F4D\u57FA\u51C6\u662F\u5BF9\u7684\uFF0C\u6570\u503C\u4E0D\u5BF9\u3002\u6539\u6CD5\uFF1A\u628A left / top \u76F4\u63A5\u6539\u6210\u7A3F\u9762\u7684\u503C" + (spec.anchor ? "\uFF08\u7A3F\u9762\u5199\u6CD5 " + spec.anchor + "\uFF0C\u8D34\u53F3\u3001\u8D34\u5E95\u3001\u5C45\u4E2D\u7684\u7EA6\u675F\u7167\u5B83\u5199\uFF09" : "") + "\uFF0C\u4E0D\u8981\u7528 margin \u6216 translate \u53BB\u51D1";
+        const delta = Math.max(offLeft ? Math.abs(left - spec.left) : 0, offTop ? Math.abs(top - spec.top) : 0);
+        const fontOnly = fontMismatch && !offTop && !!spec.anchor;
+        for (const item of moved) result.splice(result.indexOf(item), 1);
+        result.push({ ...base, field: "position", expected: "\u76F8\u5BF9" + where + " left " + (spec.left === void 0 ? "\u2014" : px5(spec.left)) + "\u3001top " + (spec.top === void 0 ? "\u2014" : px5(spec.top)), actual: "left " + px5(left) + "\u3001top " + px5(top) + "\u3002" + cause, delta: round17(delta), level: fontOnly ? "hint" : "fail", ...fontOnly ? { reason: "font" } : {}, weight: fontOnly ? 0 : POSITION_WEIGHT + delta });
+      } else if (parent.compared) {
+        for (const item of moved) result.splice(result.indexOf(item), 1);
+      }
+    } else if (moved.some((item) => item.level === "fail")) {
+      result.push({ ...base, field: "position", expected: "\u76F8\u5BF9\u7236\u8282\u70B9 " + parent.id + " \u7EDD\u5BF9\u5B9A\u4F4D", actual: '\u9875\u9762\u4E0A\u627E\u4E0D\u5230 data-design="' + parent.id + '" \u7684\u5143\u7D20\uFF0C\u65E0\u6CD5\u5224\u65AD\u5B9A\u4F4D\u57FA\u51C6\uFF1B\u7ED9\u627F\u8F7D\u8FD9\u7EC4\u5B9A\u4F4D\u5185\u5BB9\u7684\u5BB9\u5668\u52A0\u4E0A\u8FD9\u4E2A\u6807\u8BB0\u540E\u91CD\u67E5', level: "hint", weight: 0 });
+    }
+  }
+  return result;
+}
+function decodePng(buffer) {
+  if (buffer.length < 33 || !buffer.subarray(0, 8).equals(signature)) throw new Error("\u4E0D\u662F PNG \u6587\u4EF6");
+  let offset = 8, width = 0, height = 0, depth2 = 0, colorType = 0, interlace = 0;
+  const idat = [];
+  let palette2, transparency;
+  while (offset + 8 <= buffer.length) {
+    const length = buffer.readUInt32BE(offset), type = buffer.toString("latin1", offset + 4, offset + 8);
+    const data = buffer.subarray(offset + 8, offset + 8 + length);
+    if (type === "IHDR") {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      depth2 = data[8];
+      colorType = data[9];
+      interlace = data[12];
+    } else if (type === "PLTE") palette2 = data;
+    else if (type === "tRNS") transparency = data;
+    else if (type === "IDAT") idat.push(data);
+    else if (type === "IEND") break;
+    offset += 12 + length;
+  }
+  if (!width || !height) throw new Error("PNG \u7F3A\u5C11 IHDR");
+  if (interlace) throw new Error("\u6682\u4E0D\u652F\u6301\u9694\u884C PNG");
+  const channels = colorType === 0 ? 1 : colorType === 2 ? 3 : colorType === 3 ? 1 : colorType === 4 ? 2 : colorType === 6 ? 4 : 0;
+  if (!channels) throw new Error("\u672A\u77E5 PNG \u989C\u8272\u7C7B\u578B " + colorType);
+  const bitsPerPixel = channels * depth2, bytesPerPixel = Math.max(1, bitsPerPixel >> 3), stride = Math.ceil(width * bitsPerPixel / 8);
+  const raw = inflateSync(Buffer.concat(idat));
+  if (raw.length < (stride + 1) * height) throw new Error("PNG \u6570\u636E\u4E0D\u5B8C\u6574");
+  const lines = Buffer.alloc(stride * height);
+  for (let y = 0; y < height; y += 1) {
+    const filter = raw[y * (stride + 1)], source = y * (stride + 1) + 1, target = y * stride, previous = (y - 1) * stride;
+    for (let x = 0; x < stride; x += 1) {
+      const value = raw[source + x];
+      const left = x >= bytesPerPixel ? lines[target + x - bytesPerPixel] : 0;
+      const up = y > 0 ? lines[previous + x] : 0;
+      const upLeft = y > 0 && x >= bytesPerPixel ? lines[previous + x - bytesPerPixel] : 0;
+      let predictor = 0;
+      if (filter === 1) predictor = left;
+      else if (filter === 2) predictor = up;
+      else if (filter === 3) predictor = left + up >> 1;
+      else if (filter === 4) {
+        const p = left + up - upLeft, pa = Math.abs(p - left), pb = Math.abs(p - up), pc = Math.abs(p - upLeft);
+        predictor = pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
+      } else if (filter !== 0) throw new Error("\u672A\u77E5 PNG \u6EE4\u6CE2 " + filter);
+      lines[target + x] = value + predictor & 255;
+    }
+  }
+  const out2 = new Uint8Array(width * height * 4);
+  const sample = (line, index) => {
+    if (depth2 === 8) return lines[line * stride + index];
+    if (depth2 === 16) return lines[line * stride + index * 2];
+    const bit = index * depth2, byte = lines[line * stride + (bit >> 3)], shift = 8 - depth2 - (bit & 7);
+    const value = byte >> shift & (1 << depth2) - 1;
+    return colorType === 3 ? value : Math.round(value * 255 / ((1 << depth2) - 1));
+  };
+  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
+    const o = (y * width + x) * 4;
+    if (colorType === 0) {
+      const v = sample(y, x);
+      out2[o] = out2[o + 1] = out2[o + 2] = v;
+      out2[o + 3] = transparency && depth2 === 8 && transparency.readUInt16BE(0) === v ? 0 : 255;
+    } else if (colorType === 2) {
+      out2[o] = sample(y, x * 3);
+      out2[o + 1] = sample(y, x * 3 + 1);
+      out2[o + 2] = sample(y, x * 3 + 2);
+      out2[o + 3] = 255;
+    } else if (colorType === 3) {
+      const index = sample(y, x);
+      out2[o] = palette2?.[index * 3] ?? 0;
+      out2[o + 1] = palette2?.[index * 3 + 1] ?? 0;
+      out2[o + 2] = palette2?.[index * 3 + 2] ?? 0;
+      out2[o + 3] = transparency && index < transparency.length ? transparency[index] : 255;
+    } else if (colorType === 4) {
+      const v = sample(y, x * 2);
+      out2[o] = out2[o + 1] = out2[o + 2] = v;
+      out2[o + 3] = sample(y, x * 2 + 1);
+    } else {
+      out2[o] = sample(y, x * 4);
+      out2[o + 1] = sample(y, x * 4 + 1);
+      out2[o + 2] = sample(y, x * 4 + 2);
+      out2[o + 3] = sample(y, x * 4 + 3);
+    }
+  }
+  return { width, height, data: out2 };
+}
+function encodePng(image) {
+  const stride = image.width * 4, raw = Buffer.alloc((stride + 1) * image.height);
+  for (let y = 0; y < image.height; y += 1) {
+    raw[y * (stride + 1)] = 0;
+    raw.set(image.data.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
+  }
+  const chunk = (type, data) => {
+    const head = Buffer.alloc(4);
+    head.writeUInt32BE(data.length);
+    const body2 = Buffer.concat([Buffer.from(type, "latin1"), data]);
+    const tail = Buffer.alloc(4);
+    tail.writeUInt32BE(crc32(body2) >>> 0);
+    return Buffer.concat([head, body2, tail]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(image.width, 0);
+  ihdr.writeUInt32BE(image.height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  return Buffer.concat([signature, chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+}
+function scaleImage(image, width, height) {
+  if (image.width === width && image.height === height) return image;
+  const out2 = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    const sy = Math.min(image.height - 1, (y + 0.5) * image.height / height - 0.5), y0 = Math.max(0, Math.floor(sy)), y1 = Math.min(image.height - 1, y0 + 1), fy = Math.max(0, sy - y0);
+    for (let x = 0; x < width; x += 1) {
+      const sx = Math.min(image.width - 1, (x + 0.5) * image.width / width - 0.5), x0 = Math.max(0, Math.floor(sx)), x1 = Math.min(image.width - 1, x0 + 1), fx = Math.max(0, sx - x0);
+      for (let c = 0; c < 4; c += 1) {
+        const top = image.data[(y0 * image.width + x0) * 4 + c] * (1 - fx) + image.data[(y0 * image.width + x1) * 4 + c] * fx;
+        const bottom = image.data[(y1 * image.width + x0) * 4 + c] * (1 - fx) + image.data[(y1 * image.width + x1) * 4 + c] * fx;
+        out2[(y * width + x) * 4 + c] = Math.round(top * (1 - fy) + bottom * fy);
+      }
+    }
+  }
+  return { width, height, data: out2 };
+}
+function applyVisualAudit(result, audit) {
+  if (!result.page) return;
+  result.page.visual = audit;
+  for (const tile of audit.tiles) {
+    if (tile.error) continue;
+    const text3 = tile.findings.length ? "\u770B\u56FE\u9A8C\u6536\uFF08\u89C6\u89C9\u6A21\u578B\u5BF9\u7167 " + tile.image + " \u5DE6\u53F3\u4E24\u534A\u7684\u5224\u65AD\uFF0C\u7528\u6765\u5B9A\u4F4D\uFF0C\u4E0D\u662F\u5B9E\u6D4B\uFF09\uFF1A" + describeVisualFindings(tile.findings) : "\u770B\u56FE\u9A8C\u6536\uFF1A\u89C6\u89C9\u6A21\u578B\u5BF9\u7167 " + tile.image + " \u7684\u5DE6\u53F3\u4E24\u534A\u6CA1\u6709\u770B\u51FA\u660E\u663E\u4E0D\u540C\uFF0C\u8FD9\u4E00\u5757\u7684\u50CF\u7D20\u5DEE\u591A\u534A\u6765\u81EA\u5B57\u4F53\u6E32\u67D3\u6216\u7EC6\u5C0F\u504F\u79FB\uFF0C\u6392\u5728\u5176\u4ED6\u5DEE\u5F02\u540E\u9762\u5904\u7406";
+    const target = result.differences.find((item) => item.field === "page-pixel" && item.node === tile.nodeId);
+    if (target) target.actual += "\u3002" + text3;
+    else if (tile.findings.length) result.differences.push({ block: tile.nodeId, node: tile.nodeId, name: tile.name, field: "visual", expected: "\u4E0E\u8BBE\u8BA1\u7A3F\u770B\u8D77\u6765\u4E00\u81F4", actual: text3, level: "hint", weight: 0 });
+  }
+}
+function cropImage(image, x, y, width, height) {
+  const out2 = new Uint8Array(width * height * 4);
+  for (let row = 0; row < height; row += 1) out2.set(image.data.subarray(((y + row) * image.width + x) * 4, ((y + row) * image.width + x + width) * 4), row * width * 4);
+  return { width, height, data: out2 };
+}
+function cropMargin(design, actual) {
+  const mx = (design.width - actual.width) / 2, my = (design.height - actual.height) / 2;
+  if (mx < 1 || my < 1 || mx > 64 || my > 64 || Math.abs(mx - my) > 2) return void 0;
+  return cropImage(design, Math.floor(mx), Math.floor(my), actual.width, actual.height);
+}
+function colorDelta(a, b, i2, j) {
+  let r1 = a[i2], g1 = a[i2 + 1], b1 = a[i2 + 2], a1 = a[i2 + 3];
+  let r2 = b[j], g2 = b[j + 1], b2 = b[j + 2], a2 = b[j + 3];
+  if (a1 === a2 && r1 === r2 && g1 === g2 && b1 === b2) return 0;
+  if (a1 < 255) {
+    a1 /= 255;
+    r1 = 255 + (r1 - 255) * a1;
+    g1 = 255 + (g1 - 255) * a1;
+    b1 = 255 + (b1 - 255) * a1;
+  }
+  if (a2 < 255) {
+    a2 /= 255;
+    r2 = 255 + (r2 - 255) * a2;
+    g2 = 255 + (g2 - 255) * a2;
+    b2 = 255 + (b2 - 255) * a2;
+  }
+  const y = (r1 - r2) * 0.29889531 + (g1 - g2) * 0.58662247 + (b1 - b2) * 0.11448223;
+  const i22 = (r1 - r2) * 0.59597799 - (g1 - g2) * 0.2741761 - (b1 - b2) * 0.32180189;
+  const q = (r1 - r2) * 0.21147017 - (g1 - g2) * 0.52261711 + (b1 - b2) * 0.31114694;
+  return 0.5053 * y * y + 0.299 * i22 * i22 + 0.1957 * q * q;
+}
+function diffImages(actual, design, threshold = PIXEL_THRESHOLD) {
+  const scaled = design.width !== actual.width;
+  const reference = scaled ? scaleImage(design, actual.width, Math.max(1, Math.round(design.height * actual.width / design.width))) : design;
+  const width = actual.width, height = Math.min(actual.height, reference.height);
+  const maxDelta = 35215 * threshold * threshold;
+  const diff = new Uint8Array(width * height * 4), mask = new Uint8Array(width * height);
+  let mismatched = 0;
+  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
+    const i2 = (y * actual.width + x) * 4, j = (y * reference.width + x) * 4, o = (y * width + x) * 4;
+    if (colorDelta(actual.data, reference.data, i2, j) > maxDelta) {
+      mismatched += 1;
+      mask[y * width + x] = 1;
+      diff[o] = 255;
+      diff[o + 1] = 0;
+      diff[o + 2] = 0;
+      diff[o + 3] = 255;
+      continue;
+    }
+    const alpha = actual.data[i2 + 3] / 255;
+    const gray = 255 + ((actual.data[i2] * 0.29889531 + actual.data[i2 + 1] * 0.58662247 + actual.data[i2 + 2] * 0.11448223) * alpha + 255 * (1 - alpha) - 255) * 0.25;
+    diff[o] = diff[o + 1] = diff[o + 2] = Math.round(gray);
+    diff[o + 3] = 255;
+  }
+  const total = width * height;
+  return { similarity: total ? Math.round((1 - mismatched / total) * 1e3) / 1e3 : 0, mismatched, total, scaled, diff: { width, height, data: diff }, width, height, mask };
+}
+function compareNarrow(base, narrow, options) {
+  const ratio = options.narrowWidth / options.baseWidth;
+  const baseRoot = base.get(options.rootId)?.rect, narrowRoot = narrow[options.rootId]?.rect;
+  const all = [];
+  let compared = 0;
+  const allowed = (expected) => Math.max(POSITION_TOLERANCE, Math.abs(expected) * 0.03);
+  for (const [id, entry] of options.specs) {
+    const before = base.get(id), after = narrow[id];
+    if (!before || !after || before.hidden || !before.rect.width || !before.rect.height) continue;
+    compared += 1;
+    const textual4 = entry.spec.text !== void 0 || !!entry.spec.textual;
+    const expected = { width: before.rect.width * ratio, height: before.rect.height * ratio, x: (before.rect.x - (baseRoot?.x ?? 0)) * ratio, y: (before.rect.y - (baseRoot?.y ?? 0)) * ratio };
+    const actual = { width: after.rect.width, height: after.rect.height, x: after.rect.x - (narrowRoot?.x ?? 0), y: after.rect.y - (narrowRoot?.y ?? 0) };
+    const sizeDelta = Math.max(Math.abs(actual.width - expected.width) - allowed(expected.width), Math.abs(actual.height - expected.height) - allowed(expected.height));
+    const common = { block: entry.block, node: id, name: entry.spec.name, level: textual4 ? "hint" : "fail" };
+    if (sizeDelta > 0) {
+      const unscaled = Math.abs(actual.width - before.rect.width) <= 1 && Math.abs(actual.height - before.rect.height) <= 1;
+      all.push({ ...common, field: "narrow-size", expected: options.narrowWidth + " \u5BBD\u4E0B\u5E94\u4E3A " + px5(expected.width) + "\xD7" + px5(expected.height) + "\uFF08" + options.baseWidth + " \u5BBD\u65F6 " + px5(before.rect.width) + "\xD7" + px5(before.rect.height) + "\uFF09", actual: px5(actual.width) + "\xD7" + px5(actual.height) + (unscaled ? "\uFF0C\u5B8C\u5168\u6CA1\u6709\u7F29\u5C0F\uFF1A\u5C3A\u5BF8\u662F\u56FA\u5B9A\u50CF\u7D20\uFF08\u56FE\u7247\u53EA\u5199\u4E86 width / height \u5C5E\u6027\uFF0C\u6216\u5BBD\u9AD8\u5199\u6210\u4E86 px\uFF09\uFF0C\u6539\u7528\u672C\u6B21\u7684\u57FA\u7840\u5355\u4F4D" : "\uFF0C\u6CA1\u6709\u7B49\u6BD4\u7F29\u5C0F\uFF1A\u68C0\u67E5\u5BBD\u9AD8\u662F\u5426\u6DF7\u7528\u4E86\u56FA\u5B9A\u50CF\u7D20\u3001rem \u6216\u767E\u5206\u6BD4"), delta: round17(sizeDelta), weight: textual4 ? 0 : weights.narrow + sizeDelta });
+      continue;
+    }
+    const positionDelta = Math.max(Math.abs(actual.x - expected.x) - allowed(expected.x), Math.abs(actual.y - expected.y) - allowed(expected.y));
+    if (positionDelta > 0) all.push({ ...common, field: "narrow-position", expected: options.narrowWidth + " \u5BBD\u4E0B\u8DDD\u9875\u9762\u6839 left " + px5(expected.x) + "\u3001top " + px5(expected.y), actual: "left " + px5(actual.x) + "\u3001top " + px5(actual.y) + "\uFF1A\u5C3A\u5BF8\u7F29\u4E86\u4F46\u4F4D\u7F6E\u6CA1\u8DDF\u7740\u7F29\uFF0C\u5B9A\u4F4D\u503C\u6216\u5B83\u4E0A\u65B9\u5185\u5BB9\u7684\u9AD8\u5EA6\u6CA1\u6709\u7528\u57FA\u7840\u5355\u4F4D", delta: round17(positionDelta), weight: textual4 ? 0 : weights.narrow - 20 + Math.min(19, positionDelta / 10) });
+  }
+  const failures = all.filter((item) => item.level === "fail").length;
+  all.sort((a, b) => b.weight - a.weight);
+  return { differences: all.slice(0, MAX_NARROW_DIFFERENCES), compared, failures };
+}
+async function runCompare(input) {
+  const { root, manifest, url, round } = input;
+  const tolerance = input.thresholdPx ?? POSITION_TOLERANCE;
+  const width = manifest.root.width ?? 1920, height = Math.min(Math.max(manifest.root.height ?? 1080, 720), 4e3);
+  const warnings = [], issues = [];
+  if (!manifest.root.width) warnings.push("\u9884\u8BFB\u6E05\u5355\u6CA1\u6709\u8BB0\u5F55\u753B\u5E03\u5BBD\u5EA6\uFF0C\u6309 1920 \u6D4B\u91CF");
+  const occluded = new Set((manifest.anomalies ?? []).filter((anomaly) => anomaly.kind === "occluded").map((anomaly) => anomaly.nodeId));
+  const candidates = manifest.blocks.filter((block) => block.status === "ok" && !occluded.has(block.nodeId) && (!input.only || input.only.includes(block.nodeId)));
+  const jobs = [];
+  for (const block of candidates) {
+    if (!block.spec?.length) continue;
+    const designWidth = block.width ?? block.spec[0]?.width ?? await previewWidth(root, block);
+    jobs.push({ nodeId: block.nodeId, ids: [.../* @__PURE__ */ new Set([block.nodeId, ...block.spec.map((node) => node.id), ...block.spec.filter((node) => node.absolute && node.parent).map((node) => node.parent)])], exportHtml: block.html ? await inside(root, block.html).catch(() => void 0) : void 0, width: designWidth === void 0 ? void 0 : Math.round(designWidth) });
+  }
+  if (!jobs.length) throw new Error("\u9884\u8BFB\u6E05\u5355\u91CC\u6CA1\u6709\u5E26\u89C4\u683C\u8868\u7684\u533A\u5757\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u8BBE\u8BA1\u7A3F\uFF08\u9700\u6C42\u91CC\u5199\u300C\u91CD\u65B0\u8BFB\u53D6\u300D\uFF09\u540E\u518D\u6BD4\u5BF9");
+  let layoutSkipped = "", widthsReliable = true, absolutePage = false;
+  let page;
+  if (input.only) layoutSkipped = "\u672C\u6B21\u53EA\u6BD4\u5BF9\u90E8\u5206\u533A\u5757";
+  else {
+    let tree;
+    try {
+      const html = await readOptional(root, manifest.root.html, 8e6);
+      tree = html ? designRoot(parseNodeTree(html)) : void 0;
+    } catch (error) {
+      tree = void 0;
+    }
+    if (!tree) layoutSkipped = "\u8BFB\u4E0D\u5230\u8BBE\u8BA1\u7A3F\u6839\u7ED3\u6784 " + manifest.root.html;
+    else {
+      if (manifest.anomalies?.length) applyPlacementsToTree(tree, manifest.anomalies);
+      const direct = tree.children.filter((child) => child.id);
+      absolutePage = direct.length >= 2 && direct.filter((child) => /(?:^|;)\s*position\s*:\s*absolute/.test(child.style ?? "")).length >= direct.length * 0.6;
+      const known = /* @__PURE__ */ new Map();
+      for (const block of manifest.blocks) if (block.status === "ok") known.set(block.nodeId, { explicit: { width: block.width, height: block.height }, preview: await previewSize(root, block) });
+      const skeletonRoot = tree;
+      page = {
+        rootId: manifest.root.nodeId,
+        ids: [.../* @__PURE__ */ new Set([manifest.root.nodeId, ...jobs.map((job) => job.nodeId)])],
+        build: (rendered) => {
+          const sizes = /* @__PURE__ */ new Map();
+          for (const [id, entry] of known) {
+            const size = designSize(entry.explicit, entry.preview, rendered[id]);
+            if (!size.widthReliable) widthsReliable = false;
+            sizes.set(id, { width: size.width, height: size.height });
+          }
+          return pageSkeleton(skeletonRoot, sizes);
+        }
+      };
+    }
+  }
+  const narrowWidth = input.unit?.unit === "rpx" && !input.only && width > NARROW_WIDTH + 1 ? NARROW_WIDTH : void 0;
+  const reference = !input.only && manifest.root.screenshot?.status === "ok" && manifest.root.screenshot.path && /\.png$/i.test(manifest.root.screenshot.path) ? manifest.root.screenshot.path : void 0;
+  let referenceHtml;
+  if (!reference && !input.only && manifest.layoutPlan?.skeletonPreview) {
+    try {
+      const preview = await readOptional(root, manifest.layoutPlan.skeletonPreview, 8e6);
+      if (preview) {
+        const up = COMPARE_DIR.split("/").map(() => "..").join("/") + "/";
+        await mkdir8(join9(root, COMPARE_DIR), { recursive: true });
+        referenceHtml = join9(root, COMPARE_DIR, "design-reference.html");
+        await writeFile7(referenceHtml, preview.replace(/(src=")\/(?!\/)/g, "$1" + up).replace(/(url\()\/(?!\/)/g, "$1" + up), "utf8");
+      }
+    } catch (error) {
+      referenceHtml = void 0;
+      warnings.push("\u515C\u5E95\u53C2\u8003\u9875\u6CA1\u6709\u751F\u6210\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 160));
+    }
+  }
+  const measured = await input.measurer({ url, width, height, blocks: jobs, ...page ? { page } : {}, ...reference || referenceHtml ? { pageShot: { rootId: manifest.root.nodeId, ...referenceHtml ? { referenceHtml } : {} } } : {}, ...narrowWidth ? { narrow: { width: narrowWidth, ids: [.../* @__PURE__ */ new Set([manifest.root.nodeId, ...jobs.flatMap((job) => job.ids)])] } } : {} });
+  warnings.push(...measured.warnings);
+  const designScaled = new Set(manifest.blocks.flatMap((block) => block.assets.filter((asset) => asset.scaledByDesign).map((asset) => asset.path.split("/").pop())));
+  await mkdir8(join9(root, COMPARE_DIR), { recursive: true });
+  const differences = [], blocks = [];
+  const shown = new Set(measured.blocks.flatMap((block) => Object.values(block.nodes).map((node) => node.image?.src.split(/[?#]/)[0].split("/").pop()).filter((name3) => !!name3)));
+  const expectedNodes = /* @__PURE__ */ new Map(), measuredIds = /* @__PURE__ */ new Set();
+  const wholeUsed = new Set((manifest.wholeImages ?? []).filter((whole) => whole.image && shown.has(whole.image.split("/").pop())).map((whole) => whole.nodeId));
+  let skeletonIds;
+  try {
+    const skeleton = manifest.layoutPlan?.skeleton ? await readOptional(root, manifest.layoutPlan.skeleton, 4e6) : null;
+    if (skeleton) skeletonIds = new Set([...skeleton.matchAll(/data-design="([^"]+)"/g)].map((match) => match[1]));
+  } catch (error) {
+  }
+  const mergedIds = new Set((manifest.layoutPlan?.backdrops ?? []).flatMap((item) => item.nodes));
+  for (const block of candidates) {
+    const report = { nodeId: block.nodeId, name: block.name, status: "ok", specNodes: block.spec?.length ?? 0, measured: 0, unmeasured: [], failures: 0, hints: 0 };
+    blocks.push(report);
+    if (!block.spec?.length) {
+      report.status = "no-spec";
+      continue;
+    }
+    const result = measured.blocks.find((item) => item.nodeId === block.nodeId);
+    if (!result) {
+      report.status = "error";
+      report.error = "\u6D4B\u91CF\u51FD\u6570\u6CA1\u6709\u8FD4\u56DE\u8BE5\u533A\u5757";
+      continue;
+    }
+    if (result.error) {
+      report.status = "error";
+      report.error = result.error;
+      issues.push(block.name + "\uFF08" + block.nodeId + "\uFF09\uFF1A" + result.error);
+      continue;
+    }
+    const actualRoot = result.nodes[block.nodeId];
+    if (!actualRoot && skeletonIds?.size && !skeletonIds.has(block.nodeId)) {
+      report.status = "folded";
+      continue;
+    }
+    if (!actualRoot) {
+      report.status = "missing-root";
+      issues.push(block.name + "\uFF08" + block.nodeId + '\uFF09\uFF1A\u9875\u9762\u4E0A\u6CA1\u6709 data-design="' + block.nodeId + '" \u7684\u533A\u5757\u6839\u5143\u7D20\uFF0C\u65E0\u6CD5\u6D4B\u91CF');
+      continue;
+    }
+    const designRoot2 = result.design?.[block.nodeId];
+    const overflow = designRoot2 && ((designRoot2.scrollWidth ?? 0) > designRoot2.rect.width + tolerance || (designRoot2.scrollHeight ?? 0) > designRoot2.rect.height + tolerance);
+    if (overflow) {
+      report.designOverflow = true;
+      warnings.push(block.name + "\uFF08" + block.nodeId + "\uFF09\uFF1A\u5BFC\u51FA HTML \u6E32\u67D3\u65F6\u5185\u5BB9\u6EA2\u51FA\uFF08" + Math.round(designRoot2.scrollWidth ?? 0) + "\xD7" + Math.round(designRoot2.scrollHeight ?? 0) + " > " + Math.round(designRoot2.rect.width) + "\xD7" + Math.round(designRoot2.rect.height) + "\uFF0C\u5E38\u89C1\u4E8E\u56DE\u843D\u5B57\u4F53\u6491\u5BBD nowrap \u6587\u5B57\uFF09\uFF0C\u8BE5\u5757\u4F4D\u7F6E\u5DEE\u5F02\u53EA\u4F5C\u63D0\u793A\uFF0C\u5C3A\u5BF8\u6309\u89C4\u683C\u8868\u6BD4\u5BF9");
+    }
+    const unmeasured = [], own = [];
+    const names = new Map(block.spec.map((item) => [item.id, item.name]));
+    const fontParentOf = new Map(block.spec.map((item) => [item.id, item.parent]));
+    const fontZone = /* @__PURE__ */ new Set();
+    for (const item of block.spec) {
+      if (!result.nodes[item.id]?.fontMissing) continue;
+      for (let id = item.id, depth2 = 0; id && depth2 < 4; id = fontParentOf.get(id), depth2 += 1) fontZone.add(id);
+    }
+    const fontShiftedOf = (spec) => spec.text === void 0 && (fontZone.has(spec.id) || !!spec.parent && fontZone.has(spec.parent));
+    for (const spec of block.spec) {
+      const actual = result.nodes[spec.id];
+      if (!actual) {
+        unmeasured.push(spec.id);
+        continue;
+      }
+      report.measured += 1;
+      const found2 = compareNode(block.nodeId, spec, actual, actualRoot, result.design?.[spec.id], designRoot2, { tolerance, designUnreliable: !!overflow, fontShifted: fontShiftedOf(spec), designScaled, library: input.library, ...spec.absolute && spec.parent ? { parent: { id: spec.parent, name: names.get(spec.parent), measured: result.nodes[spec.parent], compared: names.has(spec.parent) } } : {} });
+      const turned = spec.turned || spec.rotate !== void 0;
+      own.push(...turned ? found2.filter((item) => !["x", "y", "width", "height", "position"].includes(item.field)) : found2);
+      if (spec.textStroke && !actual.image && actual.styles?.textStrokeWidth !== void 0) {
+        const width2 = parseFloat(actual.styles.textStrokeWidth) || 0, wanted = spec.textStroke.width;
+        const shadowList = [...(actual.styles.filter ?? "").matchAll(/drop-shadow\(((?:[^()]|\([^()]*\))*)\)/g)].filter((match) => {
+          const lengths = [...match[1].replace(/rgba?\([^()]*\)|#[0-9a-f]+/gi, " ").matchAll(/(-?[\d.]+)px/g)].map((item) => Math.abs(Number(item[1])));
+          const reach = Math.max(lengths[0] ?? 0, lengths[1] ?? 0);
+          return reach > 0 && Math.abs(reach - wanted) <= Math.max(0.6, wanted * 0.5) && (lengths[2] ?? 0) <= wanted;
+        });
+        const shadows = shadowList.length;
+        const matches = shadows >= 2 || [wanted, wanted * 2].some((value) => Math.abs(width2 - value) <= Math.max(0.6, value * 0.15));
+        const shadowColor = shadows >= 2 ? /rgba?\([^()]*\)|#[0-9a-f]{3,8}\b/i.exec(shadowList[0][1])?.[0] : void 0;
+        const color = shadowColor ? normalizeColor(shadowColor) ?? shadowColor : normalizeColor(actual.styles.textStrokeColor) ?? actual.styles.textStrokeColor;
+        const expected = wanted + "px " + (spec.textStroke.align === "outside" ? "\u5916" : spec.textStroke.align === "inside" ? "\u5185" : "\u5C45\u4E2D") + "\u63CF\u8FB9" + (spec.textStroke.color ? " " + spec.textStroke.color : "");
+        if (!matches) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: "textStroke", expected, actual: width2 ? "\u63CF\u8FB9 " + px5(width2) : "\u6CA1\u6709\u63CF\u8FB9\u3002\u6539\u6CD5\uFF1A" + (spec.gradient ? "\u8FD9\u662F\u6E10\u53D8\u5B57\uFF08\u586B\u5145\u900F\u660E\uFF0C-webkit-text-stroke \u4F1A\u5403\u6389\u5B57\u5F62\uFF09\uFF0C\u7528\u56DB\u4E2A\u65B9\u5411\u7684 drop-shadow\uFF1Afilter: " + [[wanted, 0], [-wanted, 0], [0, wanted], [0, -wanted]].map(([dx, dy]) => "drop-shadow(" + dx + "px " + dy + "px 0 " + (spec.textStroke.color ?? "\u63CF\u8FB9\u8272") + ")").join(" ") + "\uFF0C\u6216\u5728\u4E0B\u9762\u57AB\u4E00\u5C42\u5E26\u63CF\u8FB9\u7684\u540C\u6587\u5B57" : "-webkit-text-stroke: " + (spec.textStroke.align === "outside" ? wanted * 2 : wanted) + "px " + (spec.textStroke.color ?? "\u63CF\u8FB9\u8272") + (spec.textStroke.align === "outside" ? " \u52A0 paint-order: stroke fill" : "")), level: "fail", weight: weights.textStroke });
+        else if (spec.textStroke.color && color && !sameColor(spec.textStroke.color, color)) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: "textStroke", expected, actual: "\u63CF\u8FB9\u989C\u8272 " + color, level: "fail", weight: weights.textStroke });
+      }
+      if (spec.text !== void 0) {
+        const label2 = "\u6587\u5B57\u300C" + spec.text.slice(0, 20) + "\u300D";
+        if (actual.hidden) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: "text-hidden", expected: label2 + "\u53EF\u89C1", actual: "\u5143\u7D20\u6216\u5B83\u7684\u7956\u5148\u88AB\u9690\u85CF\uFF08hidden \u5C5E\u6027\u3001display: none \u6216 visibility: hidden\uFF09\uFF1B\u7A3F\u9762\u91CC\u8FD9\u6BB5\u6587\u5B57\u662F\u663E\u793A\u7684", level: "fail", weight: weights.textVisible });
+        else if (actual.visibleRatio !== void 0 && actual.visibleRatio < 0.97) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: "text-clipped", expected: label2 + "\u5B8C\u6574\u53EF\u89C1", actual: "\u53EA\u9732\u51FA " + Math.round(actual.visibleRatio * 100) + "%\uFF0C\u5176\u4F59\u88AB\u5E26 overflow \u7684\u7956\u5148\u88C1\u6389\uFF1A\u591A\u534A\u662F\u5BB9\u5668\u5185\u5BBD\u4E0D\u591F\u6587\u5B57\u6362\u4E86\u884C\uFF08\u63CF\u8FB9\u5199\u6210 border \u4F1A\u5360\u6389\u5185\u5BBD\uFF09\uFF0C\u6216\u5B9A\u4F4D\u504F\u51FA\u4E86\u5BB9\u5668", level: "fail", weight: weights.textVisible - 10 });
+      }
+    }
+    const found = collapseOffsets(own, block.nodeId, block.spec);
+    for (const item of found) {
+      if (item.level === "fail") report.failures += 1;
+      else report.hints += 1;
+    }
+    differences.push(...found);
+    const parentOf = new Map(block.spec.map((item) => [item.id, item.parent]));
+    const insideWhole = (id) => {
+      let current = id, guard = 0;
+      while (current && guard++ < 64) {
+        if (current !== id && result.nodes[current]?.wholeImage || wholeUsed.has(current)) return true;
+        current = parentOf.get(current);
+      }
+      return false;
+    };
+    for (const spec of block.spec) if (!expectedNodes.has(spec.id) && !insideWhole(spec.id) && !mergedIds.has(spec.id)) expectedNodes.set(spec.id, { block: block.nodeId, name: spec.text !== void 0 ? "\u6587\u5B57\u300C" + spec.text.slice(0, 12) + "\u300D" : spec.name });
+    for (const id of Object.keys(result.nodes)) measuredIds.add(id);
+    for (const id of unmeasured) {
+      const spec = block.spec.find((item) => item.id === id);
+      if (insideWhole(id) || mergedIds.has(id)) continue;
+      if (!(spec.text !== void 0 || spec.tag === "img" || spec.bitmap || spec.padding)) {
+        if (input.library === "none" && skeletonIds?.has(id)) {
+          differences.push({ block: block.nodeId, node: id, name: spec.name, field: "data-design", expected: "\u9875\u9762\u9AA8\u67B6\u91CC\u7684\u8282\u70B9\u300C" + (spec.name ?? id) + '\u300D\u5E26 data-design="' + id + '"', actual: "\u9875\u9762\u4E0A\u627E\u4E0D\u5230\uFF1A\u591A\u534A\u662F\u6539\u5199\u6216\u62C6\u7EC4\u4EF6\u65F6\u4E22\u4E86\u8FD9\u4E00\u6BB5\uFF0C\u4ECE\u9875\u9762\u9AA8\u67B6 " + manifest.layoutPlan.skeleton + " \u91CC\u628A\u5B83\u539F\u6837\u642C\u56DE\u6765", level: "fail", weight: weights.coverage });
+          report.failures += 1;
+        }
+        continue;
+      }
+      const what = spec.text !== void 0 ? "\u6587\u5B57\u300C" + spec.text.slice(0, 20) + "\u300D" : spec.bitmap ? "\u56FE\u7247" : spec.tag === "img" ? "\u56FE\u6807" : "\u5E26\u5185\u8FB9\u8DDD\u7684\u5BB9\u5668";
+      differences.push({ block: block.nodeId, node: id, name: spec.name, field: "data-design", expected: what + '\u5E26 data-design="' + id + '"', actual: "\u9875\u9762\u4E0A\u627E\u4E0D\u5230", level: "fail", weight: weights.coverage });
+      report.failures += 1;
+    }
+    report.unmeasured = unmeasured.slice(0, 50);
+    if (unmeasured.length > 50) report.unmeasured.push("\u2026\u53E6 " + (unmeasured.length - 50) + " \u4E2A");
+    await pixelCompare(root, block, result, report);
+  }
+  if (manifest.designTree?.path) {
+    try {
+      const tree = JSON.parse(await readFile7(await inside(root, manifest.designTree.path), "utf8"));
+      const positions = /* @__PURE__ */ new Map(), owner = /* @__PURE__ */ new Map();
+      for (const block of measured.blocks) for (const [id, node] of Object.entries(block.nodes)) {
+        if (!positions.has(id)) {
+          positions.set(id, node.styles?.position);
+          owner.set(id, block.nodeId);
+        }
+      }
+      for (const group of tree.root ? flowGroups(tree.root) : []) {
+        const pinned = group.ids.filter((id) => ["absolute", "fixed"].includes(positions.get(id) ?? ""));
+        if (!pinned.length) continue;
+        const blockId = owner.get(group.parent) ?? owner.get(pinned[0]) ?? pinned[0];
+        differences.push({
+          block: blockId,
+          node: group.parent,
+          name: group.name,
+          field: group.certain ? "layout-mode" : "layout-flow",
+          expected: "\u300C" + group.name + "\u300D\u91CC\u7684 " + group.ids.length + " \u9879" + (group.certain ? "\u5728\u7A3F\u9762\u662F\u81EA\u52A8\u5E03\u5C40\uFF08flex\uFF09\u7684\u5B50\u9879" : "\u5728\u7A3F\u9762\u81EA\u4E0A\u800C\u4E0B\u6392\u5F00\u3001\u4E92\u4E0D\u91CD\u53E0\uFF08\u5DE5\u4F5C\u5BA4\u6309\u51E0\u4F55\u5173\u7CFB\u63A8\u65AD\uFF09") + "\uFF0C\u9875\u9762\u4E0A\u8FDB\u6587\u6863\u6D41",
+          actual: "\u5176\u4E2D " + pinned.length + " \u9879\u662F\u7EDD\u5BF9\u5B9A\u4F4D\uFF08" + pinned.slice(0, 6).join("\u3001") + (pinned.length > 6 ? " \u7B49" : "") + "\uFF09\u3002\u6539\u6CD5\uFF1A\u53BB\u6389\u8FD9\u4E9B\u5143\u7D20\u7684 absolute \u4E0E left / top\uFF0C" + (group.certain ? "\u5BB9\u5668\u6309\u8BBE\u8BA1\u6811\u8FD9\u4E2A\u8282\u70B9\u7684 flex \u5199\u65B9\u5411\u3001gap\u3001padding \u4E0E\u5BF9\u9F50" : "\u5BB9\u5668\u6309\u8BBE\u8BA1\u6811\u8FD9\u4E2A\u8282\u70B9\u7684 layout \u5199\uFF1Agap \u662F\u5404\u9879\u4E0A\u65B9\u7684\u95F4\u8DDD\uFF0Cleft / align \u662F\u6A2A\u5411\u4F4D\u7F6E\uFF0C\u80CC\u666F\u4E0E\u8FB9\u6846\u56FE\u5C42\uFF08layout.layers\uFF09\u624D\u7EDD\u5BF9\u5B9A\u4F4D") + "\uFF1B\u5BB9\u5668\u9AD8\u5EA6\u7531\u5185\u5BB9\u6491\u5F00",
+          level: "fail",
+          weight: LAYOUT_MODE_WEIGHT + pinned.length,
+          count: pinned.length,
+          nodes: pinned.slice(0, 12)
+        });
+        const report = blocks.find((block) => block.nodeId === blockId);
+        if (report) report.failures += 1;
+      }
+    } catch (error) {
+      warnings.push("\u5E03\u5C40\u65B9\u5F0F\u6CA1\u6709\u6838\u5BF9\uFF1A\u8BFB\u4E0D\u4E86\u8BBE\u8BA1\u6811 " + manifest.designTree.path + "\uFF08" + (error instanceof Error ? error.message : String(error)).slice(0, 120) + "\uFF09");
+    }
+  }
+  let layout;
+  const designPage = measured.page?.design, designPageRoot = designPage?.[manifest.root.nodeId]?.rect;
+  if (layoutSkipped || !designPage || !designPageRoot) layout = { compared: 0, rootMeasured: false, offset: { x: 0, y: 0 }, skipped: layoutSkipped || "\u6D4B\u91CF\u51FD\u6570\u6CA1\u6709\u8FD4\u56DE\u6574\u9875\u5E03\u5C40\uFF08Playwright \u6E32\u67D3\u9AA8\u67B6\u9875\u5931\u8D25\u65F6\u89C1 warnings\uFF09" };
+  else {
+    const actualPageRoot = measured.page?.root?.rect;
+    const placed = [];
+    for (const block of candidates) {
+      const design = designPage[block.nodeId]?.rect, actual = measured.blocks.find((item) => item.nodeId === block.nodeId)?.nodes[block.nodeId]?.rect;
+      if (!design || !actual) continue;
+      placed.push({ nodeId: block.nodeId, name: block.name, design: { x: design.x - designPageRoot.x, y: design.y - designPageRoot.y, width: design.width, height: design.height }, actual: { x: actual.x - (actualPageRoot?.x ?? 0), y: actual.y - (actualPageRoot?.y ?? 0), width: actual.width, height: actual.height } });
+    }
+    const outcome = compareLayout(placed, { tolerance, rootMeasured: !!actualPageRoot, rootId: manifest.root.nodeId, absolute: absolutePage });
+    for (const item of outcome.differences) {
+      if (item.field === "page-x" && item.level === "fail" && !widthsReliable) {
+        item.level = "hint";
+        item.weight = 0;
+        item.actual += "\uFF08\u90E8\u5206\u533A\u5757\u7684\u8BBE\u8BA1\u5BBD\u5EA6\u53D6\u81EA\u6D4F\u89C8\u5668\u6E32\u67D3\uFF0C\u53D7\u5B57\u4F53\u5F71\u54CD\uFF0C\u53EA\u4F5C\u63D0\u793A\uFF09";
+      }
+      const report = blocks.find((block) => block.nodeId === item.block);
+      if (report) {
+        if (item.level === "fail") report.failures += 1;
+        else report.hints += 1;
+      }
+      differences.push(item);
+    }
+    layout = { compared: outcome.compared, rootMeasured: !!actualPageRoot, offset: outcome.offset };
+  }
+  let pageCompare;
+  const fallbackShot = reference ? void 0 : measured.pageShot?.reference;
+  if ((reference || fallbackShot) && measured.pageShot) {
+    try {
+      const design = decodePng(reference ? await readBinary2(await inside(root, reference)) : fallbackShot);
+      let actual = decodePng(measured.pageShot.image);
+      const rect = measured.pageShot.root ?? measured.page?.root?.rect;
+      if (rect) {
+        const x = Math.max(0, Math.round(rect.x)), y = Math.max(0, Math.round(rect.y));
+        actual = cropImage(actual, x, y, Math.max(1, Math.min(Math.round(rect.width), actual.width - x)), Math.max(1, Math.min(Math.round(rect.height), actual.height - y)));
+      } else warnings.push('\u9875\u9762\u4E0A\u6CA1\u6709 data-design="' + manifest.root.nodeId + '" \u7684\u6839\u5143\u7D20\uFF0C\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u6309\u6574\u5F20\u9875\u9762\u622A\u56FE\u6BD4\uFF0C\u9875\u9762\u9876\u90E8\u591A\u51FA\u7684\u5185\u5BB9\u4F1A\u88AB\u7B97\u6210\u5DEE\u5F02');
+      const diff = diffImages(actual, design);
+      const designHeight = Math.round(design.height * actual.width / design.width);
+      const factor = actual.width / width;
+      const boxes = [];
+      for (const block of candidates) {
+        const skeleton = designPage?.[block.nodeId]?.rect, own = block.spec?.[0]?.pageBox, live = measured.blocks.find((item) => item.nodeId === block.nodeId)?.nodes[block.nodeId]?.rect;
+        const box = skeleton && designPageRoot ? { x: skeleton.x - designPageRoot.x, y: skeleton.y - designPageRoot.y, width: skeleton.width, height: skeleton.height } : own ? { x: own[0], y: own[1], width: own[2], height: own[3] } : live ? { x: live.x - (rect?.x ?? 0), y: live.y - (rect?.y ?? 0), width: live.width, height: live.height } : void 0;
+        if (box && box.width > 0 && box.height > 0) boxes.push({ nodeId: block.nodeId, name: block.alias ?? block.name, box });
+      }
+      const attributed = attributeDiff(diff.mask, diff.width, diff.height, boxes, factor);
+      for (const item of attributed) {
+        const report = blocks.find((block) => block.nodeId === item.nodeId);
+        if (report && item.total) report.page = { similarity: Math.round((1 - item.ratio) * 1e3) / 1e3, mismatched: item.mismatched, total: item.total };
+      }
+      const sameSize = diff.scaled ? scaleImage(design, actual.width, designHeight) : design;
+      const regions = attributed.filter((item) => item.total >= 400 && item.ratio >= 0.15).sort((a, b) => b.ratio - a.ratio || b.total - a.total).slice(0, 12).map((item) => ({ nodeId: item.nodeId, name: item.name, ratio: item.ratio, x: round17(item.box.x), y: round17(item.box.y), width: round17(item.box.width), height: round17(item.box.height), ...item.ratio >= 0.25 ? regionColors(diff.mask, diff.width, diff.height, item.box, factor, sameSize, actual) : {} }));
+      pageCompare = { similarity: diff.similarity, width: diff.width, designHeight, actualHeight: actual.height, scaled: diff.scaled, reference: reference ? "canvas" : "skeleton", regions };
+      const panel = Math.min(400, diff.width), shrink = (image) => scaleImage(image, panel, Math.max(1, Math.round(image.height * panel / image.width)));
+      const marked = new Uint8Array(diff.diff.data);
+      for (let i2 = 0; i2 < diff.mask.length; i2 += 1) if (diff.mask[i2]) {
+        marked[i2 * 4] = 230;
+        marked[i2 * 4 + 1] = 40;
+        marked[i2 * 4 + 2] = 40;
+        marked[i2 * 4 + 3] = 255;
+      }
+      const reference2 = diff.scaled ? scaleImage(design, actual.width, designHeight) : design;
+      const sidePath = COMPARE_DIR + "/page-side.png", diffPath = COMPARE_DIR + "/page-diff.png";
+      await writeFile7(join9(root, sidePath), encodePng(sideBySide(shrink(cropImage(reference2, 0, 0, diff.width, diff.height)), shrink(cropImage(actual, 0, 0, diff.width, diff.height)), shrink({ width: diff.width, height: diff.height, data: marked }))));
+      await writeFile7(join9(root, diffPath), encodePng({ width: diff.width, height: diff.height, data: marked }));
+      pageCompare.sideImage = sidePath;
+      pageCompare.diffImage = diffPath;
+      if (reference && !input.only) {
+        const tiles = [], pad = 8;
+        for (const region of pickVisualRegions(regions)) {
+          const left = Math.max(0, Math.floor(region.x * factor) - pad), top = Math.max(0, Math.floor(region.y * factor) - pad);
+          const right = Math.min(diff.width, Math.ceil((region.x + region.width) * factor) + pad), bottom = Math.min(diff.height, Math.ceil((region.y + region.height) * factor) + pad);
+          if (right - left < 24 || bottom - top < 24) continue;
+          const rows2 = Math.min(bottom - top, VISUAL_TILE_MAX_HEIGHT), from = top + densestRows(diff.mask, diff.width, left, top, right - left, bottom - top, rows2);
+          const image = COMPARE_DIR + "/visual-" + region.nodeId.replace(/[^A-Za-z0-9]+/g, "-") + ".png";
+          await writeFile7(join9(root, image), encodePng(pairImage(cropImage(reference2, left, from, right - left, rows2), cropImage(actual, left, from, right - left, rows2))));
+          tiles.push({ nodeId: region.nodeId, name: region.name, image, ratio: region.ratio });
+        }
+        if (tiles.length) pageCompare.visualTiles = tiles;
+      }
+      if (Math.abs(designHeight - actual.height) > Math.max(tolerance, designHeight * 5e-3)) warnings.push("\u9875\u9762\u6839\u9AD8 " + actual.height + "px\uFF0C\u8BBE\u8BA1\u7A3F\u9AD8 " + designHeight + "px\uFF1A\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u53EA\u6BD4\u4E86\u91CD\u53E0\u7684 " + diff.height + "px");
+      if (!reference) warnings.push("\u753B\u5E03\u7684\u8BBE\u8BA1\u7A3F\u6574\u9875\u622A\u56FE\u6CA1\u6709\u62FF\u5230\uFF08" + (manifest.root.screenshot?.note ?? "\u539F\u56E0\u672A\u8BB0\u5F55") + "\uFF09\uFF1A\u8FD9\u6B21\u7684\u5E76\u6392\u5BF9\u6BD4\u56FE " + sidePath + " \u5DE6\u4FA7\u662F\u5DE5\u4F5C\u5BA4\u6309\u8BBE\u8BA1\u6570\u636E\u6E32\u67D3\u7684\u53C2\u8003\u9875\uFF0C\u5B57\u4F53\u4E0E\u7279\u6548\u548C\u753B\u5E03\u4E0D\u5B8C\u5168\u4E00\u6837\uFF0C\u76F8\u4F3C\u5EA6 " + diff.similarity + " \u53EA\u4F9B\u53C2\u8003\u3002\u9700\u6C42\u91CC\u5199\u300C\u91CD\u65B0\u8BFB\u53D6\u300D\u53EF\u4EE5\u91CD\u65B0\u622A\u4E00\u6B21\u8BBE\u8BA1\u7A3F");
+      for (const region of regions.filter((item) => reference && item.ratio >= 0.25)) {
+        const report = blocks.find((block) => block.nodeId === region.nodeId);
+        if (report && region.width * region.height >= 4e3 && (region.designColor || region.ratio >= 0.5)) report.failures += 1;
+      }
+      for (const region of regions.filter((item) => reference && item.ratio >= 0.25)) differences.push({ block: region.nodeId, node: region.nodeId, name: region.name, field: "page-pixel", expected: "\u4E0E\u8BBE\u8BA1\u7A3F\u6574\u9875\u53C2\u8003\u56FE\u4E00\u81F4", actual: "\u8FD9\u4E2A\u533A\u5757\u6240\u5728\u7684\u533A\u57DF\u6709 " + Math.round(region.ratio * 100) + "% \u7684\u50CF\u7D20\u4E0E\u8BBE\u8BA1\u7A3F\u4E0D\u540C\uFF08\u770B " + sidePath + "\uFF09\uFF1A" + (region.designColor ? "\u7A3F\u9762\u8FD9\u7247\u4E3B\u8981\u662F " + region.designColor + "\uFF0C\u9875\u9762\u4E0A\u662F " + region.actualColor + "\u2014\u2014\u5927\u9762\u79EF\u5E95\u8272\u4E0D\u540C\uFF1A\u7F3A\u4E86\u5E95\u8272\u6216\u5E95\u56FE\uFF0C\u6216\u6709\u522B\u7684\u56FE\u5C42\u76D6\u5728\u5B83\u4E0A\u9762\uFF08\u8BBE\u8BA1\u6811\u91CC children \u9760\u540E\u7684\u753B\u5728\u4E0A\u9762\uFF0C\u9875\u9762\u91CC\u5143\u7D20\u7684\u5148\u540E\u987A\u5E8F\u4E0E\u5D4C\u5957\u8981\u4E0E\u5B83\u4E00\u81F4\uFF09" : "\u591A\u534A\u662F\u7F3A\u5143\u7D20\u3001\u7528\u9519\u56FE\u3001\u4F4D\u7F6E\u6216\u5C3A\u5BF8\u4E0D\u5BF9"), level: region.width * region.height >= 4e3 && (region.designColor || region.ratio >= 0.5) ? "fail" : "hint", weight: region.width * region.height < 4e3 ? 0 : region.designColor ? 505 : region.ratio >= 0.5 ? 495 : 0 });
+    } catch (error) {
+      warnings.push("\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u6CA1\u6709\u5B8C\u6210\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 200));
+    }
+  } else if (reference || referenceHtml) warnings.push("\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u6CA1\u6709\u505A\uFF1A\u6D4B\u91CF\u51FD\u6570\u6CA1\u6709\u8FD4\u56DE\u6574\u9875\u622A\u56FE" + (referenceHtml && !reference ? "\u6216\u515C\u5E95\u53C2\u8003\u9875\u7684\u622A\u56FE" : ""));
+  else if (!input.only) warnings.push("\u8FD9\u6B21\u51FA\u4E0D\u4E86\u5E76\u6392\u5BF9\u6BD4\u56FE\uFF1A\u753B\u5E03\u7684\u8BBE\u8BA1\u7A3F\u6574\u9875\u622A\u56FE\u6CA1\u6709\u62FF\u5230\uFF08" + (manifest.root.screenshot?.note ?? "\u539F\u56E0\u672A\u8BB0\u5F55") + "\uFF09\uFF0C\u4E5F\u6CA1\u6709\u9875\u9762\u9AA8\u67B6\u53EF\u4EE5\u515C\u5E95\u3002\u8BF7\u5728\u9700\u6C42\u91CC\u5199\u300C\u91CD\u65B0\u8BFB\u53D6\u300D\u91CD\u65B0\u8BFB\u4E00\u6B21\u8BBE\u8BA1\u7A3F");
+  const pageScore = pageCompare?.reference === "canvas" ? pageCompare : void 0;
+  let narrowSummary;
+  if (narrowWidth && measured.narrow) {
+    const baseNodes = /* @__PURE__ */ new Map(), specs = /* @__PURE__ */ new Map();
+    for (const block of candidates) {
+      const result = measured.blocks.find((item) => item.nodeId === block.nodeId);
+      for (const [id, node] of Object.entries(result?.nodes ?? {})) if (!baseNodes.has(id)) baseNodes.set(id, node);
+      for (const spec of block.spec ?? []) if (!specs.has(spec.id)) specs.set(spec.id, { block: block.nodeId, spec });
+    }
+    if (measured.page?.root) baseNodes.set(manifest.root.nodeId, measured.page.root);
+    const baseRoot = baseNodes.get(manifest.root.nodeId)?.rect, narrowRoot = measured.narrow.nodes[manifest.root.nodeId]?.rect;
+    if (baseRoot && narrowRoot && Math.abs(narrowRoot.width - baseRoot.width) <= 1 && baseRoot.width > narrowWidth + 1) issues.push(narrowWidth + " \u5BBD\u7684\u89C6\u53E3\u4E0B\u9875\u9762\u6839\u5143\u7D20\u4ECD\u662F " + px5(narrowRoot.width) + "\uFF1A\u9875\u9762\u6CA1\u6709\u968F\u5C4F\u5E55\u7F29\u653E\u3002\u672C\u6B21\u57FA\u7840\u5355\u4F4D\u662F rpx\u2014\u2014\u68C0\u67E5 rpx \u7684\u8F6C\u6362\u914D\u7F6E\u662F\u5426\u751F\u6548\uFF08\u6837\u5F0F\u91CC\u7684 rpx \u5230\u4E86\u6D4F\u89C8\u5668\u8FD8\u662F rpx \u5C31\u4F1A\u88AB\u6574\u6761\u4E22\u5F03\uFF09\uFF0C\u4EE5\u53CA\u6839\u5143\u7D20\u662F\u5426\u5199\u4E86\u56FA\u5B9A\u50CF\u7D20\u5BBD\u5EA6");
+    if ((measured.narrow.documentWidth ?? 0) > narrowWidth + tolerance) issues.push(narrowWidth + " \u5BBD\u7684\u89C6\u53E3\u4E0B\u9875\u9762\u5185\u5BB9\u5BBD " + px5(measured.narrow.documentWidth) + "\uFF0C\u51FA\u73B0\u6A2A\u5411\u6EDA\u52A8\uFF1A\u6709\u5143\u7D20\u6CA1\u6709\u968F\u5C4F\u5E55\u7F29\u5C0F\u6216\u504F\u51FA\u4E86\u9875\u9762\u6839\uFF0C\u7ED9\u9875\u9762\u6839\u52A0 overflow-hidden \u4E4B\u524D\u5148\u627E\u5230\u5B83");
+    const outcome = compareNarrow(baseNodes, measured.narrow.nodes, { baseWidth: width, narrowWidth, rootId: manifest.root.nodeId, specs });
+    for (const item of outcome.differences) {
+      const report = blocks.find((block) => block.nodeId === item.block);
+      if (report) {
+        if (item.level === "fail") report.failures += 1;
+        else report.hints += 1;
+      }
+      differences.push(item);
+    }
+    narrowSummary = { width: narrowWidth, compared: outcome.compared, failures: outcome.failures };
+  } else if (narrowWidth) warnings.push("\u5C0F\u5C4F\u590D\u6D4B\u6CA1\u6709\u7ED3\u679C\uFF08\u6D4B\u91CF\u51FD\u6570\u4E0D\u652F\u6301\u6216\u590D\u6D4B\u5931\u8D25\uFF09\uFF0C\u9875\u9762\u662F\u5426\u968F\u5C4F\u5E55\u7B49\u6BD4\u7F29\u653E\u6CA1\u6709\u6838\u5BF9");
+  try {
+    const located = /* @__PURE__ */ new Map();
+    for (const file of await implementationFiles(root, [manifest.root.nodeId, ...candidates.map((block) => block.nodeId)])) {
+      const lines = (await readFile7(join9(root, file), "utf8")).split("\n");
+      for (const [number3, line] of lines.entries()) for (const match of line.matchAll(/data-design=["']([^"']+)["']/g)) if (!located.has(match[1])) located.set(match[1], file + ":" + (number3 + 1));
+    }
+    for (const item of differences) {
+      const where = located.get(item.node);
+      if (where && item.level === "fail") item.where = where;
+    }
+  } catch (error) {
+  }
+  let history, regressionNote = "";
+  if (!input.only) {
+    try {
+      const tracked = await trackRound(root, {
+        design: manifest.generatedAt ?? manifest.root.nodeId,
+        pageSimilarity: pageScore?.similarity,
+        failures: differences.filter((item) => item.level === "fail").length,
+        blocks: Object.fromEntries(blocks.filter((block) => block.page).map((block) => [block.nodeId, block.page.similarity])),
+        blockNames: Object.fromEntries(candidates.map((block) => [block.nodeId, block.alias ?? block.name])),
+        measured: [...measuredIds],
+        expected: expectedNodes,
+        ids: [manifest.root.nodeId, ...candidates.map((block) => block.nodeId)]
+      });
+      history = { round: tracked.round, ...tracked.best ? { best: tracked.best } : {}, snapshots: ROUNDS_DIR };
+      for (const item of tracked.regressions) {
+        differences.push({ block: item.block, node: item.node, ...item.name ? { name: item.name } : {}, field: item.kind, expected: item.expected, actual: item.actual, level: "fail", weight: REGRESSION_WEIGHT + (item.kind === "removed" ? 10 : 0), ...item.nodes ? { count: item.nodes.length, nodes: item.nodes } : {} });
+        const report = blocks.find((block) => block.nodeId === item.block);
+        if (report) report.failures += 1;
+      }
+      const worse = tracked.best && pageScore && pageScore.similarity < tracked.best.pageSimilarity - 0.01;
+      if (tracked.best && pageScore && pageScore.similarity < tracked.best.pageSimilarity - RESTORE_DROP) {
+        const files = await restoreRound(root, manifest.generatedAt ?? manifest.root.nodeId, tracked.best.round);
+        if (files.length) history.restored = { round: tracked.best.round, files };
+      }
+      if (history.restored) regressionNote = "\u8FD9\u4E00\u8F6E\u7684\u4FEE\u6539\u8BA9\u9875\u9762\u660E\u663E\u53D8\u5DEE\uFF1A\u6574\u9875\u76F8\u4F3C\u5EA6 " + pageCompare.similarity + "\uFF0C\u7B2C " + history.restored.round + " \u8F6E\u662F " + tracked.best.pageSimilarity + "\u3002\u5DE5\u4F5C\u5BA4\u5DF2\u7ECF\u628A\u5B9E\u73B0\u6587\u4EF6\uFF08" + history.restored.files.slice(0, 6).join("\u3001") + (history.restored.files.length > 6 ? " \u7B49" : "") + "\uFF09\u6062\u590D\u6210\u7B2C " + history.restored.round + " \u8F6E\u7684\u7248\u672C\uFF0C\u8FD9\u4E00\u8F6E\u7684\u7248\u672C\u5B58\u5728 " + ROUNDS_DIR + "/" + tracked.round + "/ \u4F9B\u5BF9\u7167\u3002\u4E0B\u9762\u7684\u5DEE\u5F02\u6E05\u5355\u662F\u6062\u590D\u4E4B\u524D\u90A3\u4E00\u7248\u7684\uFF0C\u4E0D\u8981\u7167\u5B83\u6539\uFF1A\u5148\u91CD\u65B0\u8C03\u7528 design_review(stage=compare) \u62FF\u5230\u6062\u590D\u540E\u7684\u5DEE\u5F02\u6E05\u5355\uFF0C\u518D\u505A\u5B9A\u70B9\u4FEE\u6539\u2014\u2014\u4E00\u6B21\u53EA\u6539\u51E0\u5904\uFF0C\u6539\u5B8C\u5C31\u6BD4\uFF0C\u4E0D\u8981\u6574\u6BB5\u91CD\u5199\u3002";
+      else if (tracked.regressions.length || worse) regressionNote = "\u8FD9\u4E00\u8F6E\u7684\u4FEE\u6539\u6709\u9000\u6B65\uFF1A" + (worse ? "\u6574\u9875\u76F8\u4F3C\u5EA6 " + pageCompare.similarity + "\uFF0C\u4F4E\u4E8E\u7B2C " + tracked.best.round + " \u8F6E\u7684 " + tracked.best.pageSimilarity + "\uFF1B" : "") + (tracked.regressions.length ? tracked.regressions.filter((item) => item.kind === "removed").length + " \u5904\u4EE5\u524D\u8FD8\u539F\u51FA\u6765\u7684\u5185\u5BB9\u88AB\u5220\u6389\u3001" + tracked.regressions.filter((item) => item.kind === "regressed").length + " \u4E2A\u533A\u5757\u88AB\u6539\u574F\uFF08\u5DEE\u5F02\u6E05\u5355\u6700\u524D\u9762\u7684 removed / regressed\uFF09\u3002" : "") + "\u5148\u628A\u5B83\u4EEC\u6062\u590D\uFF1A\u5404\u8F6E\u7684\u5B9E\u73B0\u6587\u4EF6\u5FEB\u7167\u5728 " + ROUNDS_DIR + "/<\u8F6E\u6B21>/\uFF0C\u5BF9\u7167\u5FEB\u7167\u6539\u56DE\u53BB\uFF1B\u4E4B\u540E\u7684\u4FEE\u590D\u53EA\u52A8\u5DEE\u5F02\u6E05\u5355\u70B9\u540D\u7684\u5143\u7D20\uFF0C\u4E0D\u8981\u6574\u6BB5\u91CD\u5199\u7EC4\u4EF6\u6587\u4EF6\u3002";
+    } catch (error) {
+      warnings.push("\u8F6E\u6B21\u8BB0\u5F55\u6CA1\u6709\u5199\u6210\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 160));
+    }
+  }
+  differences.sort((a, b) => a.level === b.level ? b.weight - a.weight : a.level === "fail" ? -1 : 1);
+  const measuredBlocks = blocks.filter((block) => block.status === "ok");
+  const similarities = measuredBlocks.map((block) => block.pixel?.similarity).filter((value) => value !== void 0);
+  const summary = {
+    blocks: blocks.length,
+    measuredBlocks: measuredBlocks.length,
+    specNodes: blocks.reduce((sum, block) => sum + block.specNodes, 0),
+    measured: blocks.reduce((sum, block) => sum + block.measured, 0),
+    failures: differences.filter((item) => item.level === "fail").length,
+    hints: differences.filter((item) => item.level === "hint").length,
+    fontHints: differences.filter((item) => item.reason === "font").length,
+    overflowHints: differences.filter((item) => item.reason === "overflow").length,
+    similarity: similarities.length ? Math.round(similarities.reduce((sum, value) => sum + value, 0) / similarities.length * 1e3) / 1e3 : void 0,
+    layoutFailures: differences.filter((item) => item.level === "fail" && (item.field === "page-x" || item.field === "page-y")).length,
+    ...narrowSummary ? { narrow: narrowSummary } : {},
+    ...pageScore ? { pageSimilarity: pageScore.similarity } : {},
+    blocking: BLOCKING_FIELDS.map((field) => ({ field, count: differences.filter((item) => item.level === "fail" && item.field === field).length })).filter((item) => item.count > 0)
+  };
+  const ready2 = issues.length === 0 && summary.failures === 0 && measuredBlocks.length === blocks.length;
+  const next = ready2 ? "\u51E0\u4F55\u4E0E\u6837\u5F0F\u6BD4\u5BF9\u5168\u90E8\u5728\u5BB9\u5DEE\u5185\u3002\u50CF\u7D20\u76F8\u4F3C\u5EA6\u53EA\u53CD\u6620\u8D8B\u52BF\uFF08\u5B57\u4F53\u6E32\u67D3\u5DEE\u5F02\u4F1A\u8BA1\u5165\uFF09\uFF0C\u8BF7\u5BF9\u7167 " + COMPARE_DIR + "/ \u4E0B\u7684\u5DEE\u5F02\u56FE\u786E\u8BA4\uFF1B\u518D\u8C03\u7528 design_review(stage=verify) \u767B\u8BB0\u8BC1\u636E\u3002" : "\u7B2C " + round + " \u8F6E\u6BD4\u5BF9\u8FD8\u6709\u5DEE\u5F02\uFF1A\u73B0\u5728\u5C31\u6309\u5DEE\u5F02\u6E05\u5355\u4ECE\u4E0A\u5F80\u4E0B\u9010\u6761\u5B9A\u70B9\u4FEE\u6539\uFF08\u6BCF\u6761\u7684 where \u662F\u5B83\u5728\u5B9E\u73B0\u6587\u4EF6\u91CC\u7684\u4F4D\u7F6E\uFF09\uFF0C\u6539\u5B8C\u7ACB\u5373\u518D\u6B21\u8C03\u7528 design_review(stage=compare)\uFF0C\u4E0D\u8981\u505C\u4E0B\u6765\u7B49\u7528\u6237\u786E\u8BA4\uFF0C\u4E5F\u4E0D\u8981\u5148\u5199\u300C\u5269\u4F59\u5DEE\u5F02\u300D\u2014\u2014\u53EA\u8981\u6BD4\u4E0A\u4E00\u8F6E\u6709\u8FDB\u6B65\uFF08\u6574\u9875\u76F8\u4F3C\u5EA6\u63D0\u9AD8\u6216\u5931\u8D25\u6761\u6570\u51CF\u5C11\uFF09\u5C31\u53EF\u4EE5\u7EE7\u7EED\u6BD4\uFF0C\u8FDE\u7EED\u4E24\u8F6E\u6CA1\u6709\u8FDB\u5C55\u5DE5\u4F5C\u5BA4\u624D\u4F1A\u53EB\u505C\uFF0C\u90A3\u65F6\u518D\u628A\u786E\u5B9E\u6D88\u4E0D\u6389\u7684\u5DEE\u5F02\u5199\u8FDB " + CHECKLIST_PATH + " \u7684\u300C\u56DB\u3001\u5269\u4F59\u5DEE\u5F02\u300D\u3002\u5904\u7406\u987A\u5E8F\uFF0C\u5148\u56E0\u540E\u679C\uFF1Apage-x / page-y\uFF08\u533A\u5757\u5728\u6574\u9875\u91CC\u7684\u4F4D\u7F6E\uFF09\u4E0E\u5E26 count \u7684\u5408\u5E76\u9879\uFF08\u4E00\u6279\u5B50\u8282\u70B9\u4E00\u81F4\u504F\u79FB\uFF0C\u6539 node \u6307\u5411\u7684\u7236\u5BB9\u5668\uFF09\u6392\u5728\u6700\u524D\uFF0C\u6539\u5B8C\u5B83\u4EEC\u540E\u9762\u8BB8\u591A\u5355\u8282\u70B9\u5DEE\u5F02\u4F1A\u4E00\u8D77\u6D88\u5931\uFF1B\u7F3A\u5C11 data-design \u7684\u533A\u5757\u6839\u5148\u8865\u5C5E\u6027\u3002\u76F8\u4F3C\u5EA6\u504F\u4F4E\u7684\u533A\u5757\u770B blocks[].pixel.hotspots \u5B9A\u4F4D\u3002";
+  const blockingNote = !ready2 && (summary.blocking?.length || issues.length) ? "\u6709\u4E0D\u80FD\u9760\u8BF4\u660E\u653E\u884C\u7684\u95EE\u9898\uFF08" + [...(summary.blocking ?? []).map((item) => item.field + " " + item.count + " \u6761"), ...issues.length ? ["issues " + issues.length + " \u6761"] : []].join("\u3001") + "\uFF09\uFF1A\u6587\u5B57\u88AB\u9690\u85CF\u6216\u88C1\u6389\u3001\u56FE\u7247\u88AB\u62C9\u4F38\u3001\u5C0F\u5C4F\u4E0B\u6CA1\u6709\u7F29\u653E\u3001\u5143\u7D20\u627E\u4E0D\u5230\u90FD\u662F\u7528\u6237\u4E00\u773C\u80FD\u770B\u5230\u7684\u7F3A\u9677\uFF0C\u5FC5\u987B\u4FEE\u590D\u540E\u91CD\u65B0 compare\u3002" : "";
+  const pageNote = pageCompare ? (pageCompare.reference === "skeleton" ? "\u5E76\u6392\u5BF9\u6BD4\u56FE\uFF08\u5DE6\u4FA7\u662F\u5DE5\u4F5C\u5BA4\u6309\u8BBE\u8BA1\u6570\u636E\u6E32\u67D3\u7684\u53C2\u8003\u9875\uFF0C\u753B\u5E03\u622A\u56FE\u6CA1\u62FF\u5230\uFF09" : "\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u76F8\u4F3C\u5EA6 " + pageCompare.similarity + (pageCompare.regions.length ? "\uFF0C\u4E0D\u4E00\u81F4\u6700\u96C6\u4E2D\u7684\u533A\u5757\uFF1A" + pageCompare.regions.slice(0, 5).map((region) => region.name + "\uFF08" + region.nodeId + "\uFF0C" + Math.round(region.ratio * 100) + "%\uFF09").join("\u3001") : "") + "\uFF1B\u5E76\u6392\u5BF9\u6BD4\u56FE") + " " + pageCompare.sideImage + "\u2014\u2014\u4EA4\u4ED8\u65F6\u628A\u8FD9\u5F20\u56FE\u7ED9\u7528\u6237\u3002" : "";
+  const full = { stage: "compare", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences, summary, layout, ...pageCompare ? { page: pageCompare } : {}, ...history ? { history } : {} };
+  await writeJsonAtomic(root, COMPARE_REPORT_PATH, full);
+  return { stage: "compare", ready: ready2, round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, layout, ...pageCompare ? { page: pageCompare } : {}, ...history ? { history } : {}, report: COMPARE_REPORT_PATH, next: regressionNote + blockingNote + pageNote + next };
+}
+async function previewWidth(root, block) {
+  return (await previewSize(root, block))?.width;
+}
+async function previewSize(root, block) {
+  if (!block.screenshot?.path) return void 0;
+  try {
+    return imageSize(await readFile7(await inside(root, block.screenshot.path)), block.screenshot.path);
+  } catch (error) {
+    return void 0;
+  }
+}
+function designSize(explicit, preview, rendered) {
+  const outset = preview && rendered ? { x: preview.width - rendered.width, y: preview.height - rendered.height } : void 0;
+  const shadowed = !!outset && outset.x >= 2 && outset.y >= 2 && outset.x <= 128 && outset.y <= 128 && Math.abs(outset.x - outset.y) <= 4;
+  const measured = shadowed ? rendered : preview ?? rendered;
+  return { width: explicit.width ?? measured?.width, height: explicit.height ?? measured?.height, widthReliable: explicit.width !== void 0 || !!preview || !rendered };
+}
+async function pixelCompare(root, block, result, report) {
+  if (!result.screenshot) {
+    report.pixelIssue = "\u6CA1\u6709\u533A\u5757\u622A\u56FE";
+    return;
+  }
+  const slug2 = basename(block.dir);
+  const actualImage = COMPARE_DIR + "/" + slug2 + "-actual.png";
+  await writeFile7(join9(root, actualImage), result.screenshot);
+  if (!block.screenshot?.path) {
+    report.pixelIssue = "\u9884\u8BFB\u6CA1\u6709\u62FF\u5230\u8BE5\u533A\u5757\u7684\u9884\u89C8\u56FE\uFF08" + (block.screenshot?.status ?? "missing") + "\uFF09";
+    return;
+  }
+  let preview;
+  try {
+    preview = await readFile7(await inside(root, block.screenshot.path));
+  } catch (error) {
+    report.pixelIssue = "\u9884\u89C8\u56FE\u4E0D\u53EF\u8BFB\u53D6\uFF1A" + (error instanceof Error ? error.message : String(error));
+    return;
+  }
+  try {
+    const actual = decodePng(result.screenshot), design = decodePng(preview);
+    const cropped = cropMargin(design, actual);
+    const diff = diffImages(actual, cropped ?? design);
+    const diffImage = COMPARE_DIR + "/" + slug2 + "-diff.png";
+    await writeFile7(join9(root, diffImage), encodePng(diff.diff));
+    report.pixel = { similarity: diff.similarity, mismatched: diff.mismatched, total: diff.total, width: diff.width, height: diff.height, designWidth: design.width, designHeight: design.height, scaled: diff.scaled, ...cropped ? { cropped: true } : {}, diffImage, actualImage };
+    const rootRect = result.nodes[block.nodeId]?.rect;
+    if (diff.mismatched > 0 && rootRect) {
+      const names = new Map((block.spec ?? []).map((spec) => [spec.id, spec.name ?? spec.text ?? ""]));
+      const label2 = (id) => id + (names.get(id) ? " " + names.get(id).slice(0, 24) : "");
+      const actualRects = new Map(Object.entries(result.nodes).filter(([id]) => id !== block.nodeId).map(([id, node]) => [id, { x: node.rect.x - rootRect.x, y: node.rect.y - rootRect.y, width: node.rect.width, height: node.rect.height }]));
+      const designRootRect = result.design?.[block.nodeId]?.rect;
+      const designRects = new Map(designRootRect ? Object.entries(result.design ?? {}).filter(([id]) => id !== block.nodeId && !result.nodes[id]).map(([id, node]) => [id, { x: node.rect.x - designRootRect.x, y: node.rect.y - designRootRect.y, width: node.rect.width, height: node.rect.height }]) : []);
+      const hotspots = diffRegions(diff.mask, diff.width, diff.height).map((region) => {
+        const designOnly = nodesIn(region, designRects).map(label2);
+        return { x: region.x, y: region.y, width: region.width, height: region.height, share: Math.round(region.mismatched / diff.mismatched * 100) / 100, nodes: nodesIn(region, actualRects).map(label2), ...designOnly.length ? { designOnly } : {} };
+      });
+      if (hotspots.length) report.pixel.hotspots = hotspots;
+    }
+    if (diff.similarity < 0.9) {
+      const sideImage = COMPARE_DIR + "/" + slug2 + "-side.png";
+      await writeFile7(join9(root, sideImage), encodePng(sideBySide(cropped ?? design, actual, diff.diff)));
+      report.pixel.sideImage = sideImage;
+    }
+  } catch (error) {
+    report.pixelIssue = "\u50CF\u7D20\u6BD4\u5BF9\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error));
+  }
+}
+async function readManifestForCompare(root) {
+  const content = await readOptional(root, MANIFEST_PATH, 8e6);
+  if (content === null) throw new Error("\u6CA1\u6709\u9884\u8BFB\u6E05\u5355 " + MANIFEST_PATH + "\uFF0C\u8BF7\u5148\u901A\u8FC7 design_workspace \u8BFB\u53D6\u8BBE\u8BA1\u7A3F");
+  const manifest = JSON.parse(content);
+  if (manifest.schemaVersion !== 1 || !Array.isArray(manifest.blocks)) throw new Error("\u9884\u8BFB\u6E05\u5355\u65E0\u6548");
+  return manifest;
+}
+var COMPARE_REPORT_PATH, COMPARE_DIR, POSITION_TOLERANCE, PIXEL_THRESHOLD, MAX_DIFFERENCES, BLOCKING_FIELDS, REGRESSION_WEIGHT, LAYOUT_MODE_WEIGHT, POSITION_WEIGHT, weights, loopback, relative4, round17, px5, family, signature, MAX_NARROW_DIFFERENCES;
+var init_compare = __esm({
+  "studios/design/src/compare.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    init_project();
+    init_reader();
+    init_spec();
+    init_layout();
+    init_regions();
+    init_visualAudit();
+    init_reader();
+    init_unit();
+    init_anomalies();
+    init_layoutPlan();
+    init_rounds();
+    COMPARE_REPORT_PATH = "docs/design/compare-report.json";
+    COMPARE_DIR = "docs/design/compare";
+    POSITION_TOLERANCE = 2;
+    PIXEL_THRESHOLD = 0.1;
+    MAX_DIFFERENCES = 150;
+    BLOCKING_FIELDS = ["text-hidden", "text-clipped", "stretch", "narrow-size", "data-design", "layout-mode", "removed"];
+    REGRESSION_WEIGHT = 700;
+    LAYOUT_MODE_WEIGHT = 540;
+    POSITION_WEIGHT = 520;
+    weights = { textVisible: 510, narrow: 340, textStroke: 270, bitmap: 330, coverage: 60, truncate: 90, text: 100, radius: 150, border: 150, lineHeight: 200, shadow: 240, opacity: 260, fontWeight: 300, gap: 310, padding: 320, stretch: 350, fontSize: 400, gradient: 480, color: 500, background: 500 };
+    loopback = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?(?:\/[^\s"'<>）)]*)?$/;
+    relative4 = (node, root) => ({ x: node.rect.x - root.rect.x, y: node.rect.y - root.rect.y, width: node.rect.width, height: node.rect.height });
+    round17 = (value) => Math.round(value * 10) / 10;
+    px5 = (value) => round17(value) + "px";
+    family = (value) => value?.split(",")[0]?.replace(/["']/g, "").trim().toLowerCase() ?? "";
+    signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+    MAX_NARROW_DIFFERENCES = 40;
+  }
+});
+
+// studios/design/src/skeletonBackdrop.ts
+function mergeable(layer) {
+  if (!layer.id) return false;
+  let ok = true;
+  walk2(layer, (element) => {
+    if (element.text !== void 0 && element.text.trim() || has(element, "mix-blend-mode") || has(element, "background-clip")) ok = false;
+  });
+  return ok;
+}
+function imageBackground(container) {
+  const background = container.decls.find(([property]) => property === "background")?.[1];
+  if (!background || has(container, "border-radius")) return false;
+  const layers = [];
+  let depth2 = 0, start2 = 0;
+  for (let index = 0; index < background.length; index += 1) {
+    const char = background[index];
+    if (char === "(") depth2 += 1;
+    else if (char === ")") depth2 -= 1;
+    else if (char === "," && depth2 === 0) {
+      layers.push(background.slice(start2, index));
+      start2 = index + 1;
+    }
+  }
+  layers.push(background.slice(start2));
+  return layers.every((layer) => /^\s*url\([^)]+\)\s+\S+\s+\S+\s+\/\s+\S+\s+\S+\s+no-repeat\s*$/.test(layer));
+}
+function runsOf(container) {
+  const layers = container.children.filter(behind), runs = [];
+  const backed = imageBackground(container);
+  let current = [], start2 = 0;
+  const close = () => {
+    let elements = 0, graphic = false;
+    for (const layer of current) walk2(layer, (element) => {
+      elements += 1;
+      if (element.tag === "img" || element.graphic || element.decls.some(([property, value]) => property === "background" && /url\(/.test(value))) graphic = true;
+    });
+    const base = start2 === 0, alone = elements === 1 && current.length === 1 && plainImage(current[0]);
+    if (elements >= 2 && graphic) runs.push({ layers: current, base, background: base && backed, single: false });
+    else if (alone) runs.push({ layers: current, base, background: base && backed, single: !(base && backed) });
+    current = [];
+  };
+  for (const [order, layer] of layers.entries()) {
+    if (!mergeable(layer)) {
+      close();
+      continue;
+    }
+    if (!current.length) start2 = order;
+    current.push(layer);
+  }
+  close();
+  return runs.filter((run2) => !run2.single || run2.base);
+}
+function backdropGroups(page) {
+  const groups = [];
+  const visit = (element) => {
+    const runs = runsOf(element), taken = /* @__PURE__ */ new Set();
+    for (const run2 of runs) {
+      const nodes = [];
+      for (const layer of run2.layers) {
+        taken.add(layer);
+        walk2(layer, (item) => {
+          if (item.id) nodes.push(item.id);
+        });
+      }
+      groups.push({ key: run2.layers[0].id, layers: run2.layers.map((layer) => layer.id), nodes, base: run2.base, ...run2.background ? { background: true } : {}, ...run2.single ? { single: true } : {} });
+    }
+    for (const child of element.children) if (!taken.has(child)) visit(child);
+  };
+  visit(page);
+  return groups;
+}
+function anchors(shot) {
+  const edge = edgeAnchor({ x: shot.left, y: shot.top, width: shot.width, height: shot.height }, { x: 0, y: 0, width: shot.frameWidth ?? 0, height: shot.frameHeight ?? 0 });
+  return { ...edge.byRight ? { right: edge.right } : {}, ...edge.byBottom ? { bottom: edge.bottom } : {} };
+}
+function backgroundLayer(url, shot) {
+  const edge = anchors(shot);
+  const keyed = !shot.spanX && !shot.spanY && (edge.right !== void 0 || edge.bottom !== void 0);
+  const position = keyed ? (edge.right !== void 0 ? "right " + px6(edge.right) : "left " + px6(shot.left)) + " " + (edge.bottom !== void 0 ? "bottom " + px6(edge.bottom) : "top " + px6(shot.top)) : (shot.spanX ? "0px" : px6(shot.left)) + " " + (shot.spanY ? "0px" : px6(shot.top));
+  return url + " " + position + " / " + (shot.spanX ? "100%" : px6(shot.width)) + " " + (shot.spanY ? "100%" : px6(shot.height)) + " no-repeat";
+}
+function applyBackdrops(page, shots) {
+  const merged = [];
+  const rebuild = (element) => {
+    const runs = runsOf(element).filter((run2) => {
+      const shot = shots.get(run2.layers[0].id);
+      return !!shot && (run2.single ? shot.inside : !!shot.path);
+    });
+    if (!runs.length) return { ...element, children: element.children.map(rebuild) };
+    let decls = [...element.decls];
+    const children = [], dropped = /* @__PURE__ */ new Set();
+    const replaced = /* @__PURE__ */ new Map();
+    for (const run2 of runs) {
+      const shot = shots.get(run2.layers[0].id), nodes = [];
+      for (const layer of run2.layers) {
+        dropped.add(layer);
+        walk2(layer, (item) => {
+          if (item.id) nodes.push(item.id);
+        });
+      }
+      const file = run2.single ? run2.layers[0].attrs.src : "/" + shot.path.replace(/^\/+/, "");
+      merged.push({ image: file.replace(/^\/+/, ""), nodes });
+      const url = "url(" + file + ")";
+      if (run2.background) decls = decls.filter(([property]) => property !== "background");
+      if (run2.base && shot.inside) {
+        const layer = backgroundLayer(url, shot);
+        const existing = decls.find(([property]) => property === "background");
+        decls = existing ? decls.map((decl) => decl === existing ? ["background", layer + ", " + existing[1]] : decl) : [...decls, ["background", layer]];
+      } else {
+        const edge = anchors(shot);
+        replaced.set(run2.layers[0], { tag: "img", name: "\u88C5\u9970\u5408\u6210\u56FE", decls: [
+          ["position", "absolute"],
+          shot.spanX ? ["left", "0px"] : edge.right !== void 0 ? ["right", px6(edge.right)] : ["left", px6(shot.left)],
+          edge.bottom !== void 0 ? ["bottom", px6(edge.bottom)] : ["top", px6(shot.top)],
+          ["z-index", "-1"],
+          ["width", shot.spanX ? "100%" : px6(shot.width)],
+          ["height", px6(shot.height)],
+          ["max-width", "none"]
+        ], attrs: { src: file, alt: "" }, children: [] });
+      }
+    }
+    for (const child of element.children) {
+      const stand = replaced.get(child);
+      if (stand) {
+        children.push(stand);
+        continue;
+      }
+      if (!dropped.has(child)) children.push(rebuild(child));
+    }
+    if (!children.some(behind)) decls = decls.filter(([property]) => property !== "isolation");
+    if (!children.some((child) => has(child, "position", "absolute"))) decls = decls.filter(([property, value]) => !(property === "position" && value === "relative"));
+    return { ...element, decls, children };
+  };
+  return { page: rebuild(page), merged };
+}
+function isolate(input) {
+  const tools = {
+    find(id) {
+      return [...document.querySelectorAll("[data-design]")].find((item) => item.getAttribute("data-design") === id);
+    },
+    join(a, b) {
+      return !a ? b : !b ? a : { left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) };
+    },
+    cut(a, b) {
+      if (!a) return void 0;
+      const rect = { left: Math.max(a.left, b.left), top: Math.max(a.top, b.top), right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom) };
+      return rect.right > rect.left && rect.bottom > rect.top ? rect : void 0;
+    },
+    /** 元素画出来的范围：盒子之外还有外阴影与 outline；裁切内容的元素，子孙画不到它外面。 */
+    drawn(element) {
+      const rect = element.getBoundingClientRect(), style2 = getComputedStyle(element);
+      if (style2.display === "none") return void 0;
+      let grow = 0;
+      if (style2.outlineStyle !== "none") grow = Math.max(grow, (parseFloat(style2.outlineWidth) || 0) + Math.max(0, parseFloat(style2.outlineOffset) || 0));
+      for (const shadow of style2.boxShadow === "none" ? [] : style2.boxShadow.split(/,(?![^(]*\))/)) {
+        if (/inset/.test(shadow)) continue;
+        const numbers = (shadow.replace(/rgba?\([^)]*\)|#[0-9a-f]+/gi, "").match(/-?[\d.]+px/g) ?? []).map((value) => parseFloat(value));
+        grow = Math.max(grow, Math.abs(numbers[0] ?? 0) + (numbers[2] ?? 0) + (numbers[3] ?? 0), Math.abs(numbers[1] ?? 0) + (numbers[2] ?? 0) + (numbers[3] ?? 0));
+      }
+      const own = rect.width > 0 && rect.height > 0 ? { left: rect.left - grow, top: rect.top - grow, right: rect.right + grow, bottom: rect.bottom + grow } : void 0;
+      let inner;
+      for (const child of element.children) inner = tools.join(inner, tools.drawn(child));
+      if (inner && style2.overflow !== "visible") inner = tools.cut(inner, { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom });
+      return tools.join(own, inner);
+    }
+  };
+  for (const element of document.querySelectorAll("[" + input.mark + "]")) element.removeAttribute(input.mark);
+  for (const element of document.querySelectorAll("[data-backdrop-stand]")) element.remove();
+  const layers = input.layers.map((id) => tools.find(id));
+  if (layers.some((layer) => !layer)) return void 0;
+  const container = layers[0].parentElement;
+  if (!container) return void 0;
+  const outer = container.getBoundingClientRect(), style = getComputedStyle(container);
+  const marked = [...layers];
+  if (input.background && style.backgroundImage !== "none") {
+    const stand = document.createElement("div");
+    stand.setAttribute("data-backdrop-stand", "");
+    stand.style.cssText = "position:absolute;left:0;top:0;z-index:-1;pointer-events:none;width:" + container.clientWidth + "px;height:" + container.clientHeight + "px";
+    stand.style.backgroundImage = style.backgroundImage;
+    stand.style.backgroundPosition = style.backgroundPosition;
+    stand.style.backgroundSize = style.backgroundSize;
+    stand.style.backgroundRepeat = style.backgroundRepeat;
+    container.insertBefore(stand, container.firstChild);
+    marked.push(stand);
+  }
+  let union2;
+  for (const layer of marked) union2 = tools.join(union2, tools.drawn(layer));
+  const frame = { left: outer.left, top: outer.top, right: outer.right, bottom: outer.bottom };
+  const clipped = style.overflow !== "visible";
+  if (clipped) union2 = tools.cut(union2, frame);
+  if (!union2) return void 0;
+  const box = { left: Math.floor(union2.left), top: Math.floor(union2.top), right: Math.ceil(union2.right), bottom: Math.ceil(union2.bottom) };
+  const rounded = ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius", "borderBottomRightRadius"].some((corner) => (parseFloat(style[corner]) || 0) > 0);
+  for (const layer of marked) layer.setAttribute(input.mark, "");
+  const first = layers[0].getBoundingClientRect();
+  return {
+    x: box.left + window.scrollX,
+    y: box.top + window.scrollY,
+    width: box.right - box.left,
+    height: box.bottom - box.top,
+    frame: { x: outer.left + container.clientLeft + window.scrollX, y: outer.top + container.clientTop + window.scrollY, width: container.clientWidth, height: container.clientHeight },
+    layer: { x: first.left + window.scrollX, y: first.top + window.scrollY, width: first.width, height: first.height },
+    clipped,
+    rounded
+  };
+}
+function inkBounds(image, scale) {
+  let left = image.width, top = image.height, right = -1, bottom = -1;
+  for (let y = 0; y < image.height; y += 1) {
+    const row = y * image.width * 4;
+    for (let x = 0; x < image.width; x += 1) {
+      if (image.data[row + x * 4 + 3] <= 8) continue;
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
+      bottom = y;
+    }
+  }
+  if (right < 0) return void 0;
+  return { left: Math.floor(left / scale), top: Math.floor(top / scale), right: Math.ceil((right + 1) / scale), bottom: Math.ceil((bottom + 1) / scale) };
+}
+function settleBackdrop(drawn, frame, clipped, rounded) {
+  const frameRight = frame.x + frame.width, frameBottom = frame.y + frame.height;
+  const insideX = drawn.left >= Math.floor(frame.x) && drawn.right <= Math.ceil(frameRight), insideY = drawn.top >= Math.floor(frame.y) && drawn.bottom <= Math.ceil(frameBottom);
+  const spanX = insideX && drawn.left - frame.x <= frame.width * SNAP && frameRight - drawn.right <= frame.width * SNAP;
+  const spanY = insideY && drawn.top - frame.y <= frame.height * SNAP && frameBottom - drawn.bottom <= frame.height * SNAP;
+  return {
+    x: spanX ? frame.x : drawn.left,
+    y: spanY ? frame.y : drawn.top,
+    width: spanX ? frame.width : drawn.right - drawn.left,
+    height: spanY ? frame.height : drawn.bottom - drawn.top,
+    inside: insideX && insideY && (clipped || !rounded),
+    spanX,
+    spanY
+  };
+}
+async function renderBackdrops(options) {
+  if (!options.groups.length) return [];
+  const timeout = options.timeoutMs ?? 2e4, mark2 = "data-backdrop", scale = 2;
+  const { decodePng: decodePng2 } = await Promise.resolve().then(() => (init_compare(), compare_exports));
+  const chromium = await loadChromium(options.module);
+  const browser = await chromium.launch({ headless: true });
+  const abort2 = () => {
+    void browser.close();
+  };
+  options.signal?.addEventListener("abort", abort2, { once: true });
+  const result = [];
+  try {
+    const context2 = await browser.newContext({ viewport: { width: Math.max(320, Math.round(options.width)), height: 900 }, deviceScaleFactor: scale, reducedMotion: "reduce" });
+    const page = await context2.newPage();
+    page.setDefaultTimeout(timeout);
+    await page.goto(options.url, { waitUntil: "load" });
+    await page.addStyleTag({ content: "html, body { background: transparent !important } html * { visibility: hidden !important } [" + mark2 + "], [" + mark2 + "] * { visibility: visible !important }" });
+    const shoot = (clip3) => page.screenshot({ type: "png", fullPage: true, omitBackground: true, clip: clip3, animations: "disabled", caret: "hide", timeout });
+    for (const group of options.groups) {
+      options.signal?.throwIfAborted();
+      try {
+        const probe = await page.evaluate(isolate, { layers: group.layers, mark: mark2, background: !!group.background });
+        if (!probe || probe.width < 1 || probe.height < 1 || probe.width * probe.height > BACKDROP_MAX_AREA) continue;
+        const rough = await shoot({ x: probe.x, y: probe.y, width: probe.width, height: probe.height });
+        const ink = inkBounds(decodePng2(rough), scale);
+        if (!ink) continue;
+        const settled2 = settleBackdrop({ left: probe.x + ink.left, top: probe.y + ink.top, right: probe.x + ink.right, bottom: probe.y + ink.bottom }, probe.frame, probe.clipped, probe.rounded);
+        const frame = { frameWidth: probe.frame.width, frameHeight: probe.frame.height };
+        if (group.single) {
+          result.push({ key: group.key, left: probe.layer.x - probe.frame.x, top: probe.layer.y - probe.frame.y, width: probe.layer.width, height: probe.layer.height, inside: settled2.inside, ...frame });
+          continue;
+        }
+        const same = settled2.x === probe.x && settled2.y === probe.y && settled2.width === probe.width && settled2.height === probe.height;
+        const image = same ? rough : await shoot({ x: settled2.x, y: settled2.y, width: settled2.width, height: settled2.height });
+        result.push({ key: group.key, left: settled2.x - probe.frame.x, top: settled2.y - probe.frame.y, width: settled2.width, height: settled2.height, inside: settled2.inside, spanX: settled2.spanX, spanY: settled2.spanY, ...frame, image });
+      } catch (error) {
+        if (options.signal?.aborted) throw error;
+      }
+    }
+  } finally {
+    options.signal?.removeEventListener("abort", abort2);
+    await browser.close().catch(() => void 0);
+  }
+  return result;
+}
+var has, behind, walk2, plainImage, px6, BACKDROP_MAX_AREA, SNAP;
+var init_skeletonBackdrop = __esm({
+  "studios/design/src/skeletonBackdrop.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    init_measure();
+    init_layoutPlan();
+    has = (element, property, value) => element.decls.some(([name3, current]) => name3 === property && (value === void 0 || current === value));
+    behind = (element) => has(element, "position", "absolute") && has(element, "z-index", "-1");
+    walk2 = (element, visit) => {
+      visit(element);
+      for (const child of element.children) walk2(child, visit);
+    };
+    plainImage = (layer) => layer.tag === "img" && !!layer.attrs?.src && !layer.children.length && layer.decls.every(([property]) => ["position", "left", "top", "right", "bottom", "z-index", "width", "height", "max-width"].includes(property));
+    px6 = (value) => Math.round(value * 10) / 10 + "px";
+    BACKDROP_MAX_AREA = 25e5;
+    SNAP = 0.06;
+  }
+});
 
 // studios/design/src/index.ts
+init_define_STUDIO_PROJECT();
 import { readFile as readFile20 } from "node:fs/promises";
 
+// studios/design/src/setupTests.ts
+init_define_STUDIO_PROJECT();
+
 // studios/design/src/mastergo.ts
+init_define_STUDIO_PROJECT();
 function mastergoSpec(address, version, service = "vibe") {
   const url = new URL(address.trim());
   if (service === "vibe" && (url.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))) throw new Error("Vibe \u670D\u52A1\u5730\u5740\u5E94\u4E3A\u672C\u673A HTTP \u5730\u5740\uFF0C\u4F8B\u5982 http://127.0.0.1:30678");
@@ -147,99 +6487,11 @@ import { fileURLToPath as fileURLToPath2 } from "node:url";
 import { join as join27 } from "node:path";
 
 // studios/design/src/interactions.ts
+init_define_STUDIO_PROJECT();
+init_project();
 import { randomUUID } from "node:crypto";
 import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-
-// studios/design/src/project.ts
-import { readFile, realpath, stat, readdir } from "node:fs/promises";
-import { resolve, relative, isAbsolute, sep } from "node:path";
-function object(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("\u9700\u8981 JSON \u5BF9\u8C61");
-  return value;
-}
-function text(value, max = 4096) {
-  if (typeof value !== "string" || value.length > max || value.includes("\0")) throw new Error("\u6587\u5B57\u53C2\u6570\u65E0\u6548");
-  return value;
-}
-async function inside(root, path2) {
-  const resolved = await realpath(resolve(root, path2));
-  const difference = relative(root, resolved);
-  if (difference === ".." || difference.startsWith(".." + sep) || isAbsolute(difference)) throw new Error("\u6587\u4EF6\u8D85\u51FA\u9879\u76EE\u76EE\u5F55");
-  return resolved;
-}
-async function readOptional(root, path2, limit = 512e3) {
-  let file;
-  try {
-    file = await inside(root, path2);
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") return null;
-    throw error;
-  }
-  if ((await stat(file)).size > limit) throw new Error("\u6587\u4EF6\u8FC7\u5927\uFF1A" + path2);
-  return readFile(file, "utf8");
-}
-function strings(value) {
-  if (value === void 0) return {};
-  return Object.fromEntries(Object.entries(object(value)).filter((entry) => typeof entry[1] === "string"));
-}
-async function inspectProject(input) {
-  if (!isAbsolute(input)) throw new Error("\u8BF7\u9009\u62E9\u9879\u76EE\u7684\u7EDD\u5BF9\u76EE\u5F55");
-  const root = await realpath(input);
-  const content = await readOptional(root, "package.json");
-  if (!content) throw new Error("\u76EE\u5F55\u4E0B\u6CA1\u6709 package.json");
-  const pkg = object(JSON.parse(content));
-  const dependencies = { ...strings(pkg.dependencies), ...strings(pkg.devDependencies) };
-  const platform = "@dcloudio/uni-app" in dependencies ? "uniapp" : "web";
-  const framework = "nuxt" in dependencies ? "Nuxt" : "vue" in dependencies ? "Vue" : "\u672A\u77E5";
-  const configFiles = [], warnings = [];
-  const config = {};
-  for (const name3 of ["components.json", "shadcn-docs.json", "tsconfig.json", "jsconfig.json", "nuxt.config.ts", "vite.config.ts", "tailwind.config.ts", "tailwind.config.js", "src/style.css", "src/assets/main.css", "app/assets/theme/base.css"]) {
-    const value = await readOptional(root, name3);
-    if (value === null) continue;
-    configFiles.push(name3);
-    if (name3 === "components.json" || name3 === "shadcn-docs.json") config[name3] = object(JSON.parse(value));
-    else config[name3] = value;
-  }
-  if (platform === "uniapp") warnings.push("\u9996\u7248\u4EC5\u751F\u6210 Vue Web\uFF1BUniApp \u7684\u7EC4\u4EF6\u4E0E rpx \u89C4\u5219\u9700\u8981\u5355\u72EC\u9002\u914D");
-  if (framework === "\u672A\u77E5") warnings.push("\u672A\u68C0\u6D4B\u5230 Vue \u6216 Nuxt\uFF0C\u8BF7\u786E\u8BA4\u9879\u76EE\u76EE\u5F55");
-  if (!configFiles.includes("components.json")) warnings.push("\u6CA1\u6709 components.json\uFF0C\u751F\u6210\u65F6\u5148\u786E\u8BA4\u7EC4\u4EF6\u76EE\u5F55\u3001\u522B\u540D\u4E0E\u4E3B\u9898\uFF0C\u7981\u6B62\u76F2\u76EE\u521D\u59CB\u5316\u8986\u76D6\u9879\u76EE");
-  const reborn = config["components.json"] ? object(config["components.json"]) : {};
-  const componentRoot = typeof reborn.componentsDir === "string" ? reborn.componentsDir : framework === "Nuxt" ? "app/components" : "src/components";
-  const components = [];
-  async function scan(dir, depth2) {
-    let path2;
-    try {
-      path2 = await inside(root, dir);
-    } catch (error) {
-      if (error instanceof Error && "code" in error && error.code === "ENOENT") return;
-      throw error;
-    }
-    const files = await readdir(path2, { withFileTypes: true });
-    for (const item of files) {
-      if (components.length >= 500) {
-        warnings.push("\u7EC4\u4EF6\u6458\u8981\u6700\u591A\u5217\u51FA 500 \u9879\uFF0C\u8BF7\u5728\u751F\u6210\u65F6\u7EE7\u7EED\u67E5\u627E\u76EE\u6807\u7EC4\u4EF6");
-        return;
-      }
-      if (item.isSymbolicLink()) continue;
-      const child = dir + "/" + item.name;
-      if (item.isFile() && item.name.endsWith(".vue")) components.push(child);
-      else if (item.isDirectory() && depth2 < 3 && !item.name.startsWith(".")) await scan(child, depth2 + 1);
-    }
-  }
-  await scan(componentRoot, 0);
-  return { root, name: typeof pkg.name === "string" ? pkg.name : root, framework, platform, packageManager: typeof pkg.packageManager === "string" ? pkg.packageManager : await readOptional(root, "pnpm-lock.yaml", 2e7) !== null ? "pnpm" : "npm", dependencies, scripts: strings(pkg.scripts), config, configFiles, components, warnings };
-}
-async function catalog(root) {
-  const value = object(JSON.parse(await readFile(resolve(root, "index.json"), "utf8")));
-  if (!Array.isArray(value.components) || value.components.length > 2e3) throw new Error("Reborn \u7D22\u5F15\u65E0\u6548");
-  return value.components.map((item) => {
-    const entry = object(item);
-    return { id: text(entry.id, 128), title: text(entry.title ?? entry.id, 256), description: text(entry.description ?? "", 2e3), platforms: Array.isArray(entry.platforms) ? entry.platforms.map((item2) => text(item2, 32)) : [] };
-  });
-}
-
-// studios/design/src/interactions.ts
 var INTERACTIONS_PATH = "docs/design/interactions.yaml";
 var INTERACTION_SPEC_PATH = "tests/design/interactions.spec.ts";
 var SCREENSHOT_DIR = "docs/design/screenshots";
@@ -630,12 +6882,15 @@ function interactionTemplateIssues(specs, templates, script, bound = /* @__PURE_
 }
 
 // studios/design/src/storage.ts
+init_define_STUDIO_PROJECT();
+init_project();
 import { readFile as readFile2, mkdir as mkdir2, writeFile as writeFile2, rename as rename2, rm as rm2 } from "node:fs/promises";
 import { createHash, randomUUID as randomUUID2 } from "node:crypto";
 import { join as join2 } from "node:path";
 import { homedir } from "node:os";
 
 // studios/design/src/library.ts
+init_define_STUDIO_PROJECT();
 var withoutLibrary = [
   /(?:不|别|勿|无需|不需要)(?:要|再)?(?:使用|采用|引入|接入|依赖|用)\s*(?:任何\s*|第三方\s*)?(?:Reborn(?:\s*UI)?\s*)?(?:的\s*)?(?:组件库|組件庫|UI\s*库|UI\s*組件|Reborn(?:\s*UI)?(?:\s*组件)?(?!\s*的\s*[A-Za-z]))/i,
   /(?:无|無|没有|零)\s*组件库/,
@@ -802,7 +7057,11 @@ var Store = class {
   }
 };
 
+// studios/design/src/index.ts
+init_project();
+
 // studios/design/src/connections.ts
+init_define_STUDIO_PROJECT();
 var mastergoReaders = [
   "get_frontend_code",
   "get_selection_node",
@@ -918,6 +7177,7 @@ var Connections = class {
 };
 
 // studios/design/src/childDirectory.ts
+init_define_STUDIO_PROJECT();
 import { mkdir as mkdir3 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute as isAbsolute2, relative as relative2, resolve as resolve2 } from "node:path";
@@ -938,6 +7198,7 @@ async function childDirectory(dataDir, installRoot) {
 }
 
 // studios/design/src/agentConnections.ts
+init_define_STUDIO_PROJECT();
 var AgentConnections = class {
   constructor(start2, hasTool) {
     this.start = start2;
@@ -972,6 +7233,12 @@ var AgentConnections = class {
     await this.reset();
   }
 };
+
+// studios/design/src/participation.ts
+init_define_STUDIO_PROJECT();
+
+// node_modules/zod/index.js
+init_define_STUDIO_PROJECT();
 
 // node_modules/zod/v3/external.js
 var external_exports = {};
@@ -1084,8 +7351,19 @@ __export(external_exports, {
   util: () => util,
   void: () => voidType
 });
+init_define_STUDIO_PROJECT();
+
+// node_modules/zod/v3/errors.js
+init_define_STUDIO_PROJECT();
+
+// node_modules/zod/v3/locales/en.js
+init_define_STUDIO_PROJECT();
+
+// node_modules/zod/v3/ZodError.js
+init_define_STUDIO_PROJECT();
 
 // node_modules/zod/v3/helpers/util.js
+init_define_STUDIO_PROJECT();
 var util;
 (function(util2) {
   util2.assertEqual = (_) => {
@@ -1450,6 +7728,7 @@ function getErrorMap() {
 }
 
 // node_modules/zod/v3/helpers/parseUtil.js
+init_define_STUDIO_PROJECT();
 var makeIssue = (params) => {
   const { data, path: path2, errorMaps, issueData } = params;
   const fullPath = [...path2, ...issueData.path || []];
@@ -1559,7 +7838,11 @@ var isDirty = (x) => x.status === "dirty";
 var isValid = (x) => x.status === "valid";
 var isAsync = (x) => typeof Promise !== "undefined" && x instanceof Promise;
 
+// node_modules/zod/v3/types.js
+init_define_STUDIO_PROJECT();
+
 // node_modules/zod/v3/helpers/errorUtil.js
+init_define_STUDIO_PROJECT();
 var errorUtil;
 (function(errorUtil2) {
   errorUtil2.errToObj = (message) => typeof message === "string" ? { message } : message || {};
@@ -5033,7 +11316,11 @@ var participation = {
   wire: { viewSchema: schema, view: (state) => state }
 };
 
+// studios/design/src/prompt.ts
+init_define_STUDIO_PROJECT();
+
 // studios/design/src/componentMap.ts
+init_define_STUDIO_PROJECT();
 var COMPONENT_MAP_PATH = "docs/design/component-map.json";
 var defaultRules = [
   { pattern: "\u56FE\u6807\u5B9E\u4F8B", match: ["/^icon[\\/-]/i", "/^\u56FE\u6807/", "/^\u5716\u6A19/"], component: "", ignore: true, notes: "\u4E0B\u8F7D\u5E76\u4F7F\u7528\u8BE5\u8282\u70B9\u5BFC\u51FA\u7684\u539F\u59CB SVG\uFF0C\u4E0D\u65CB\u8F6C\u3001\u4E0D\u4ECE\u622A\u56FE\u88C1\u5207\uFF0C\u4E0D\u7528\u56FE\u6807\u5E93\u7684\u76F8\u4F3C\u56FE\u6807\u66FF\u6362" },
@@ -5227,110 +11514,8 @@ function unmappedSection(result, path2 = COMPONENT_MAP_PATH) {
   return lines.join("\n");
 }
 
-// studios/design/src/unit.ts
-var RPX_BASE = 750;
-var NARROW_WIDTH = 375;
-var unitOptions = [
-  { value: "rpx", label: "rpx", description: "\u79FB\u52A8\u7AEF\u7A3F\uFF1A\u8BBE\u8BA1\u7A3F\u5BBD\u5EA6\u8BB0\u4E3A 750rpx\uFF0C\u9875\u9762\u968F\u5C4F\u5E55\u5BBD\u5EA6\u7B49\u6BD4\u7F29\u653E" },
-  { value: "px", label: "px", description: "\u684C\u9762\u7A3F\uFF1A\u6309\u7A3F\u9762\u50CF\u7D20\u539F\u6837\u5B9E\u73B0\uFF0C\u4E0D\u968F\u5C4F\u5E55\u7F29\u653E" }
-];
-function unitValue(value) {
-  if (value === void 0 || value === null || value === "") return void 0;
-  const text3 = String(value).trim().toLowerCase();
-  if (text3 !== "rpx" && text3 !== "px") throw new Error("\u57FA\u7840\u5355\u4F4D\u53EA\u80FD\u662F rpx \u6216 px");
-  return text3;
-}
-var token = "(?<![A-Za-z0-9])(rpx|px)(?![A-Za-z0-9])";
-var statements = [
-  new RegExp("(?:\u5355\u4F4D|\u55AE\u4F4D|unit)\\s*(?:[:\uFF1A=]|\u4E3A|\u70BA|\u662F|\u7528|\u4F7F\u7528|\u91C7\u7528|\u63A1\u7528)?\\s*" + token, "gi"),
-  new RegExp("(?:\u4F7F\u7528|\u91C7\u7528|\u63A1\u7528|\u6539\u7528|\u7528|\u6309)\\s*" + token + "(?!\\s*[*\xD7xX]\\s*\\d)", "gi"),
-  new RegExp(token + "\\s*(?:\u5355\u4F4D|\u55AE\u4F4D|\u4E3A\u5355\u4F4D|\u70BA\u55AE\u4F4D|\u4F5C\u5355\u4F4D|\u65B9\u6848|\u9002\u914D|\u9069\u914D)", "gi")
-];
-function requestedUnit(request2) {
-  const found = /* @__PURE__ */ new Set();
-  for (const pattern of statements) for (const match of request2.matchAll(pattern)) found.add(match[1].toLowerCase());
-  return found.size === 1 ? [...found][0] : void 0;
-}
-function resolveUnit(options) {
-  const requested = requestedUnit(options.request ?? "");
-  if (requested) return { unit: requested, source: "request" };
-  const explicit = unitValue(options.explicit);
-  if (explicit && options.asked) return { unit: explicit, source: "answer" };
-  return void 0;
-}
-function unitQuestion(last) {
-  const options = [...unitOptions].sort((a, b) => Number(b.value === last) - Number(a.value === last));
-  return {
-    question: "\u672C\u6B21\u8BBE\u8BA1\u7A3F\u4F7F\u7528\u54EA\u79CD\u57FA\u7840\u5355\u4F4D\uFF1F",
-    options,
-    instructions: "\u8FD8\u6CA1\u6709\u5F00\u59CB\u8BFB\u53D6\u8BBE\u8BA1\u7A3F\u3002\u672C\u6B21\u4EFB\u52A1\u7F3A\u5C11\u57FA\u7840\u5355\u4F4D\uFF1A\u628A question \u548C options \u539F\u6837\u95EE\u7528\u6237\uFF08rpx = \u79FB\u52A8\u7AEF\u7A3F\u3001\u968F\u5C4F\u5E55\u7B49\u6BD4\u7F29\u653E\uFF1Bpx = \u684C\u9762\u7A3F\u3001\u539F\u6837\u50CF\u7D20\uFF09\uFF0C\u4E0D\u8981\u81EA\u5DF1\u66FF\u7528\u6237\u9009\uFF0C\u4E5F\u4E0D\u8981\u6839\u636E\u8BBE\u8BA1\u7A3F\u5BBD\u5EA6\u3001\u9879\u76EE\u7C7B\u578B\u6216\u4E0A\u6B21\u7684\u9009\u62E9\u63A8\u65AD\u3002\u7528\u6237\u56DE\u7B54\u540E\u91CD\u65B0\u8C03\u7528 design_workspace\uFF1Arequest \u4FDD\u6301\u7528\u6237\u539F\u6765\u7684\u9700\u6C42\u539F\u6587\uFF0Cunit \u4F20\u7528\u6237\u9009\u7684\u503C\u3002\u5728\u6B64\u4E4B\u524D\u4E0D\u8981\u8BFB\u53D6 MasterGo\u3001\u4E0D\u8981\u4FEE\u6539\u4EFB\u4F55\u6587\u4EF6\u3002"
-  };
-}
-function withDesignWidth(plan, designWidth) {
-  if (!designWidth) return plan;
-  return { ...plan, designWidth, factor: plan.unit === "rpx" ? Math.round(RPX_BASE / designWidth * 1e4) / 1e4 : 1 };
-}
-function toUnit(px8, plan) {
-  const value = Math.round(px8 * (plan.factor ?? 1) * 100) / 100;
-  return value + plan.unit;
-}
-function projectConvertsRpx(config, dependencies) {
-  if (Object.keys(dependencies).some((name3) => /rpx/i.test(name3))) return true;
-  return Object.entries(config).some(([name3, value]) => /(?:nuxt|vite|postcss)\.config\./.test(name3) && typeof value === "string" && /rpx/i.test(value));
-}
-function rpxSetup(maxWidth = RPX_BASE) {
-  const code2 = [
-    "/**",
-    " * \u628A\u6837\u5F0F\u91CC\u7684 rpx \u6362\u6210\u968F\u89C6\u53E3\u7F29\u653E\u7684\u957F\u5EA6\uFF1A750rpx \u7B49\u4E8E\u89C6\u53E3\u5BBD\u5EA6\uFF0C\u684C\u9762\u7AEF\u6700\u591A\u653E\u5927\u5230 " + maxWidth + "px\u3002",
-    " * \u5199\u6CD5\uFF1ANrpx \u2192 calc(N * var(--rpx))\uFF1B--rpx \u5728 :root \u4E0A\u5B9A\u4E49\uFF0C\u4E00\u5904\u5373\u53EF\u6539\u4E0A\u9650\u3002",
-    " */",
-    "const rpx = () => ({",
-    "  postcssPlugin: 'design-rpx',",
-    "  Declaration(decl) {",
-    "    if (decl.value.includes('rpx')) decl.value = decl.value.replace(/(-?\\d*\\.?\\d+)rpx\\b/g, (_, n) => (Number(n) === 0 ? '0' : 'calc(' + n + ' * var(--rpx))'))",
-    "  },",
-    "})",
-    "rpx.postcss = true",
-    "export default rpx"
-  ].join("\n");
-  return {
-    file: "postcss/rpx.mjs",
-    code: code2,
-    register: "nuxt.config.ts\uFF1Apostcss: { plugins: { [fileURLToPath(new URL('./postcss/rpx.mjs', import.meta.url))]: {} } }\uFF1B\u7EAF Vite \u9879\u76EE\uFF1Avite.config.ts \u7684 css.postcss.plugins \u91CC\u52A0 rpx()\u3002\u5168\u5C40\u6837\u5F0F\u5165\u53E3\u52A0\u4E00\u884C :root { --rpx: calc(min(100vw, " + maxWidth + "px) / " + RPX_BASE + ") }",
-    note: "\u63A5\u5165\u540E\u5148\u786E\u8BA4\u751F\u6548\uFF1A\u5728\u6D4F\u89C8\u5668\u91CC\u91CF\u9875\u9762\u6839\u5143\u7D20\uFF08w-[750rpx]\uFF09\u7684\u5BBD\u5EA6\uFF0C375 \u5BBD\u7684\u89C6\u53E3\u4E0B\u5E94\u4E3A 375px\u3002design_review(stage=compare) \u4F1A\u505A\u540C\u6837\u7684\u6838\u5BF9\uFF0C\u6CA1\u751F\u6548\u65F6\u76F4\u63A5\u62A5\u300Crpx \u6CA1\u6709\u88AB\u8F6C\u6362\u300D\u3002"
-  };
-}
-function unitIssues(file, source, plan) {
-  if (plan.unit !== "rpx") return [];
-  const issues = [];
-  const code2 = source.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  const pixels = /* @__PURE__ */ new Map();
-  const note = (value) => {
-    if (!/^(?:0|0?\.\d+|1)px$/.test(value.replace(/^-/, ""))) pixels.set(value, (pixels.get(value) ?? 0) + 1);
-  };
-  for (const [, body2] of code2.matchAll(/\[([^\]\n]*\d(?:px)[^\]\n]*)\]/g)) for (const [value] of body2.matchAll(/-?\d*\.?\d+px\b/g)) note(value);
-  for (const [, , body2] of code2.matchAll(/\bstyle=(["'])([^"']*)\1/g)) for (const [value] of body2.matchAll(/-?\d*\.?\d+px\b/g)) note(value);
-  for (const [, body2] of code2.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) for (const [value] of body2.matchAll(/-?\d*\.?\d+px\b/g)) note(value);
-  if (pixels.size) {
-    const list3 = [...pixels].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([value, count]) => value + (count > 1 ? "\xD7" + count : "")).join("\u3001");
-    issues.push(file + "\uFF1A\u672C\u6B21\u57FA\u7840\u5355\u4F4D\u662F rpx\uFF0C\u5374\u5199\u4E86 " + [...pixels.values()].reduce((sum, count) => sum + count, 0) + " \u5904\u56FA\u5B9A\u50CF\u7D20\uFF08" + list3 + (pixels.size > 8 ? " \u7B49" : "") + "\uFF09\uFF1B\u6309\u6362\u7B97\u7CFB\u6570\u6539\u6210 rpx\uFF0C\u53EA\u6709 0 \u4E0E 1px \u7684\u7EC6\u7EBF\u53EF\u4EE5\u4FDD\u7559");
-  }
-  const others = [...code2.matchAll(/\[[^\]\n]*?(-?\d*\.?\d+(?:rem|vw))[^\]\n]*\]/g)].map((match) => match[1]);
-  for (const [, body2] of code2.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) for (const [value] of body2.matchAll(/-?\d*\.?\d+(?:rem|vw)\b/g)) others.push(value);
-  if (others.length > 3) issues.push(file + "\uFF1A\u672C\u6B21\u57FA\u7840\u5355\u4F4D\u662F rpx\uFF0C\u5374\u6709 " + others.length + " \u5904\u7528 rem / vw \u5199\u5C3A\u5BF8\uFF08\u5982 " + [...new Set(others)].slice(0, 4).join("\u3001") + "\uFF09\uFF1B\u7EDF\u4E00\u6539\u6210 rpx\uFF0C\u4E0D\u8981\u53E6\u8D77\u4E00\u5957\u7F29\u653E");
-  if (/font-size\s*:\s*(?:min|max|clamp|calc)\([^)]*vw|htmlAttrs\s*:\s*\{[^}]*font-size/.test(code2)) issues.push(file + "\uFF1A\u7528\u6839\u5B57\u53F7\uFF08html \u7684 font-size \u968F\u89C6\u53E3\u53D8\u5316\uFF09\u505A\u6574\u9875\u7F29\u653E\uFF1B\u672C\u6B21\u57FA\u7840\u5355\u4F4D\u662F rpx\uFF0C\u53BB\u6389\u6839\u5B57\u53F7\u8BBE\u7F6E\uFF0C\u5C3A\u5BF8\u76F4\u63A5\u5199 rpx");
-  if (/\bscale\(\s*(?:calc|var)\(|transform\s*:\s*scale\([^)]*(?:vw|innerWidth)/.test(code2)) issues.push(file + "\uFF1A\u7528 transform: scale \u505A\u6574\u9875\u7F29\u653E\uFF1B\u672C\u6B21\u57FA\u7840\u5355\u4F4D\u662F rpx\uFF0C\u5C3A\u5BF8\u76F4\u63A5\u5199 rpx");
-  let fixedImages = 0;
-  for (const [, attrs] of code2.matchAll(/<img\b([^>]*)>/g)) {
-    if (!/\s(?:width|height)=["']?\d/.test(attrs)) continue;
-    const sized = /\bclass="[^"]*\b(?:w|h|size|min-w|max-w)-(?:\[|full|auto|screen|\d)/.test(attrs) || /\bstyle="[^"]*\b(?:width|height)\s*:/.test(attrs) || /\s:(?:class|style)=/.test(attrs) || /\bclass="/.test(attrs) && /<style\b/.test(code2);
-    if (!sized) fixedImages += 1;
-  }
-  if (fixedImages) issues.push(file + "\uFF1A" + fixedImages + " \u5F20\u56FE\u7247\u53EA\u5199\u4E86 width / height \u5C5E\u6027\u3001\u6CA1\u6709\u5728 class \u6216\u6837\u5F0F\u91CC\u5199\u5C3A\u5BF8\uFF1B\u5C5E\u6027\u662F\u56FA\u5B9A\u50CF\u7D20\uFF0C\u4E0D\u968F\u5C4F\u5E55\u7F29\u653E\uFF0C\u6539\u6210 w-[\u2026rpx] h-[\u2026rpx]\uFF08\u5C5E\u6027\u53EF\u4EE5\u4FDD\u7559\uFF0C\u7528\u6765\u5360\u4F4D\uFF09");
-  return issues;
-}
-
 // studios/design/src/prompt.ts
+init_unit();
 function unitSection(plan, plain) {
   if (!plan) return [];
   const origin = plan.source === "request" ? "\u7528\u6237\u5728\u9700\u6C42\u91CC\u6307\u5B9A" : "\u7528\u6237\u56DE\u7B54\u5DE5\u4F5C\u5BA4\u63D0\u95EE\u65F6\u9009\u5B9A";
@@ -5368,7 +11553,7 @@ function designPrompt(project, workspace, request2, kind = "generate", source, m
     // 多画板容器：用户选中的常常不是一张页面，而是装着所有状态画板的分区。
     "\u3010\u591A\u753B\u677F\u5BB9\u5668\u3011\u9884\u8BFB\u6458\u8981\u91CC\u6709 collection \u65F6\uFF0C\u8BF4\u660E\u94FE\u63A5\u6216\u9009\u533A\u6307\u5411\u7684\u4E0D\u662F\u4E00\u5F20\u9875\u9762\uFF0C\u800C\u662F\u4E00\u4E2A\u653E\u7740\u591A\u5757\u753B\u677F\u7684\u5BB9\u5668\uFF08\u5206\u533A\u3001\u603B\u89C8\u753B\u677F\uFF09\uFF1A\u5DE5\u4F5C\u5BA4\u5DF2\u53D6 collection.base \u8FD9\u5757\u753B\u677F\u4F5C\u4E3A\u9ED8\u8BA4\u6001\u9875\u9762\uFF0C\u57FA\u51C6\u5BBD\u5EA6\u5C31\u662F\u5B83\u7684\u5BBD\u5EA6\uFF08root.width\uFF09\uFF0C\u4E0D\u662F\u5BB9\u5668\u7684\u5BBD\u5EA6\uFF1Bartboards \u91CC role=state \u7684\u662F\u4E0E\u5B83\u540C\u5BBD\u7684\u5176\u5B83\u9875\u9762\uFF0C\u5DF2\u4F5C\u4E3A\u72B6\u6001\u5E27\u8BFB\u8FDB frames \u5E76\u7B97\u51FA stateDeltas\uFF1Brole=extra \u7684\u662F\u6CA1\u6709\u8BFB\u53D6\u7684\u8F83\u5C0F\u753B\u677F\uFF08\u6A21\u5757\u3001\u6309\u94AE\u7684\u5404\u8BED\u8A00\u6216\u5404\u72B6\u6001\u53D8\u4F53\uFF09\u3002\u5B9E\u73B0\u7684\u662F base \u8FD9\u4E00\u5F20\u9875\u9762\u52A0\u4E0A\u5404\u72B6\u6001\u7684\u5DEE\u5F02\uFF0C\u4E0D\u662F\u628A\u51E0\u5757\u753B\u677F\u5E76\u6392\u6446\u51FA\u6765\uFF0C\u4E5F\u4E0D\u662F\u6BCF\u5757\u753B\u677F\u5404\u5199\u4E00\u4EFD\u6574\u9875\u3002chosenBy \u4E3A first \u8868\u793A\u7528\u6237\u6CA1\u6709\u70B9\u540D\u3001\u5DE5\u4F5C\u5BA4\u53D6\u4E86\u7B2C\u4E00\u5757\u9875\u9762\u753B\u677F\uFF1A\u52A8\u624B\u524D\u5148\u5728\u56DE\u590D\u91CC\u544A\u8BC9\u7528\u6237\u53D6\u4E86\u54EA\u5757\u4F5C\u9ED8\u8BA4\u6001\u3001\u54EA\u4E9B\u4F5C\u4E3A\u72B6\u6001\uFF0C\u53D6\u9519\u4E86\u8BF7\u7528\u6237\u5728\u9700\u6C42\u91CC\u5199\u51FA\u60F3\u8981\u7684\u753B\u677F\u540D\uFF08\u6216\u8D34\u90A3\u5757\u753B\u677F\u81EA\u5DF1\u7684\u94FE\u63A5\uFF09\u518D\u6765\uFF1B\u9700\u8981 extra \u91CC\u7684\u67D0\u5757\u65F6\u540C\u6837\u5199\u540D\u5B57\u6216\u8D34\u94FE\u63A5\u3002",
     // 布局方式：默认文档流；规格表里满是 absolute 只说明设计师怎么摆图层，照抄会得到一页全是 left / top 的页面。
-    "\u3010\u5E03\u5C40\u65B9\u5F0F\u3011\u5148\u5B9A\u6392\u5E03\u65B9\u5F0F\u518D\u5199\u6837\u5F0F\uFF1A\u9ED8\u8BA4\u7528\u6587\u6863\u6D41\uFF0C\u7EDD\u5BF9\u5B9A\u4F4D\u53EA\u7559\u7ED9\u53E0\u653E\u3002\u9884\u8BFB\u6458\u8981\u91CC\u6709 layoutPlan \u65F6\uFF0C\u5DE5\u4F5C\u5BA4\u5DF2\u7ECF\u8BFB\u5B8C\u8BBE\u8BA1\u7A3F\u5E76\u7ED9\u51FA\u4E86\u5E03\u5C40\u65B9\u6848 docs/design/layout-plan.md\uFF08\u9010\u4E2A\u5BB9\u5668\u5199\u660E\u662F flex\u3001\u6587\u6863\u6D41\u3001\u4E00\u884C\u3001grid \u8FD8\u662F\u53E0\u653E\uFF0C\u4EE5\u53CA\u95F4\u8DDD\u3001\u5185\u8FB9\u8DDD\u4E0E\u5BF9\u9F50\u7684\u6570\u503C\uFF1B\u540C\u4E00\u4EFD\u65B9\u6848\u7528\u771F\u5B9E\u7684\u6587\u6863\u6D41\u642D\u6210\u4E86\u7EBF\u6846\u9884\u89C8 docs/design/layout-plan.html\uFF09\u3002\u9884\u8BFB\u6458\u8981\u7684 layoutPlan.skeleton\uFF08docs/design/layout-skeleton.vue\uFF09\u662F\u5DE5\u4F5C\u5BA4\u7167\u8FD9\u4EFD\u65B9\u6848\u751F\u6210\u7684\u9875\u9762\u9AA8\u67B6\uFF1A\u4E00\u4EFD Vue \u6A21\u677F\uFF0C\u6392\u5E03\u65B9\u5F0F\u3001\u95F4\u8DDD\u3001\u5185\u8FB9\u8DDD\u3001\u5C3A\u5BF8\u7B56\u7565\uFF08\u6587\u5B57\u4E0D\u5199\u5BBD\u9AD8\u3001\u968F\u5185\u5BB9\u8D70\u7684\u5BB9\u5668\u4E0D\u5199\u9AD8\u5EA6\u3001\u6491\u6EE1\u7236\u5BB9\u5668\u7684\u4E0D\u5199\u5BBD\u5EA6\uFF09\u3001\u6587\u5B57\u5185\u5BB9\u4E0E\u5B57\u53F7\u989C\u8272\u3001\u5E95\u8272\u5706\u89D2\u63CF\u8FB9\u90FD\u5DF2\u7ECF\u5199\u597D\uFF0C\u6BCF\u4E2A\u8BBE\u8BA1\u8282\u70B9\u5E26\u7740 data-design\uFF0C\u56FE\u7247\u7684 src \u6307\u5411\u5BFC\u51FA\u7D20\u6750\u5728\u9879\u76EE\u91CC\u7684\u539F\u8DEF\u5F84\u3002\u9875\u9762\u7684\u5B9E\u73B0\u4ECE\u8FD9\u4EFD\u9AA8\u67B6\u5F00\u59CB\uFF1A\u628A\u5B83\u62F7\u8FDB\u9875\u9762\u6216\u62C6\u6210\u7EC4\u4EF6\uFF0C\u628A\u7D20\u6750\u590D\u5236\u8FDB\u9879\u76EE\u7684\u7D20\u6750\u76EE\u5F55\u5E76\u6539\u597D src\uFF0C\u8865\u4E0A\u8BED\u4E49\u6807\u7B7E\u3001\u4EA4\u4E92\u4E0E\u9AA8\u67B6\u91CC\u6CA1\u6709\u7684\u7EC6\u8282\uFF08\u4E13\u7528\u5B57\u4F53\u7684\u6807\u9898\u7528\u8282\u70B9\u6574\u56FE\u3001\u6587\u5B57\u63CF\u8FB9\u7B49\uFF09\uFF0C\u518D\u7528 compare \u6838\u5BF9\u5FAE\u8C03\u3002\u4E0D\u8981\u81EA\u5DF1\u5199\u811A\u672C\u53BB\u8F6C\u5199\u5BFC\u51FA\u7684 HTML\uFF08root.html \u6216\u533A\u5757\u5BFC\u51FA\uFF09\u2014\u2014\u90A3\u6837\u5F97\u5230\u7684\u662F\u6BCF\u4E2A\u5143\u7D20\u4E00\u6761\u884C\u5185\u6837\u5F0F\u3001\u5199\u6B7B\u5BBD\u9AD8\u4E0E left / top \u7684\u9875\u9762\uFF0Ccheck \u4F1A\u62D2\u7EDD\uFF1B\u4E5F\u4E0D\u8981\u628A\u9AA8\u67B6\u91CC\u7684\u6D41\u5F0F\u6392\u5E03\u6539\u56DE\u7EDD\u5BF9\u5B9A\u4F4D\u3001\u7ED9\u6587\u5B57\u548C\u968F\u5185\u5BB9\u8D70\u7684\u5BB9\u5668\u8865\u5BBD\u9AD8\u3002\u9AA8\u67B6\u7684\u9884\u89C8\u5728 layoutPlan.skeletonPreview\uFF08\u4EE5\u9879\u76EE\u6839\u76EE\u5F55\u4E3A\u7AD9\u70B9\u6839\u6253\u5F00\uFF09\u3002\u5199\u4EFB\u4F55\u7EC4\u4EF6\u4E4B\u524D\u5148\u8BFB\u5B8C\u8FD9\u4EFD\u65B9\u6848\uFF0C\u5E76\u5728\u56DE\u590D\u91CC\u7528\u51E0\u53E5\u8BDD\u628A\u5B83\u544A\u8BC9\u7528\u6237\uFF1A\u9875\u9762\u81EA\u4E0A\u800C\u4E0B\u5206\u54EA\u51E0\u5757\u3001\u6BCF\u5757\u91CC\u9762\u600E\u4E48\u6392\u3001\u54EA\u4E9B\u5185\u5BB9\u4FDD\u6301\u7EDD\u5BF9\u5B9A\u4F4D\uFF08\u56FE\u5C42\u3001\u821E\u53F0\u3001\u9489\u4F4F\u7684\u5C0F\u4EF6\u3001\u53E0\u653E\u7EC4\uFF09\u53CA\u539F\u56E0\uFF0C\u5E76\u544A\u8BC9\u7528\u6237\u53EF\u4EE5\u5728\u6D4F\u89C8\u5668\u91CC\u6253\u5F00\u7EBF\u6846\u9884\u89C8\u67E5\u770B\uFF1B\u7136\u540E\u6309\u65B9\u6848\u5148\u628A\u7ED3\u6784\u642D\u51FA\u6765\uFF08\u5BB9\u5668\u3001\u6392\u5E03\u65B9\u5F0F\u3001\u95F4\u8DDD\uFF09\uFF0C\u518D\u5F80\u91CC\u586B\u5185\u5BB9\u4E0E\u6837\u5F0F\u3002\u65B9\u6848\u91CC\u67D0\u5904\u4F60\u8BA4\u4E3A\u4E0D\u5408\u7406\u65F6\uFF0C\u5728\u56DE\u590D\u4E0E\u5B9E\u73B0\u6E05\u5355\u91CC\u5199\u660E\u6539\u6210\u4EC0\u4E48\u3001\u4E3A\u4EC0\u4E48\uFF0C\u4E0D\u8981\u6084\u6084\u6362\u6210\u7EDD\u5BF9\u5B9A\u4F4D\u3002\u8BBE\u8BA1\u7A3F\u91CC\u6CA1\u5F00\u81EA\u52A8\u5E03\u5C40\u7684\u5BB9\u5668\uFF0C\u5B50\u56FE\u5C42\u90FD\u662F\u81EA\u7531\u6446\u653E\u7684\u5750\u6807\uFF0C\u89C4\u683C\u8868\u91CC\u5C31\u5168\u662F absolute: true\u2014\u2014\u90A3\u53EA\u8BF4\u660E\u8BBE\u8BA1\u5E08\u600E\u4E48\u6446\uFF0C\u4E0D\u662F\u9875\u9762\u8BE5\u600E\u4E48\u5199\uFF1B\u6BCF\u4E2A\u5143\u7D20\u4E00\u7EC4 left / top \u7684\u9875\u9762\uFF0C\u6587\u5B57\u4E00\u6362\u884C\u5C31\u538B\u4F4F\u4E0B\u9762\u7684\u5185\u5BB9\uFF0C\u4E5F\u4E0D\u662F\u5F00\u53D1\u8005\u4F1A\u7EF4\u62A4\u7684\u4EE3\u7801\u3002\u6309\u8FD9\u4E2A\u987A\u5E8F\u5224\u65AD\uFF1A\u2460 \u8BBE\u8BA1\u6811\u8282\u70B9\u5E26 flex\uFF08\u7A3F\u9762\u5F00\u4E86\u81EA\u52A8\u5E03\u5C40\uFF09\uFF1A\u7167\u5B83\u5199 flex\uFF0C\u65B9\u5411\u3001gap\u3001padding\u3001\u5BF9\u9F50\u539F\u6837\u53D6\u503C\uFF0C\u5B50\u8282\u70B9\u4E0D\u5199 left / top\uFF0C\u66F4\u4E0D\u80FD\u628A\u5B83\u7684\u5B50\u8282\u70B9\u6362\u7B97\u6210\u4E00\u4E2A\u4E2A top \u503C\u3002\u2461 \u8BBE\u8BA1\u6811\u8282\u70B9\u5E26 layout\uFF08\u5DE5\u4F5C\u5BA4\u6309\u51E0\u4F55\u5173\u7CFB\u505A\u7684\u63A8\u65AD\uFF09\u3002mode \u4E3A stack\uFF1A\u5BB9\u5668\u662F\u81EA\u4E0A\u800C\u4E0B\u7684\u6587\u6863\u6D41\uFF0Cflow \u91CC\u7684\u5404\u9879\u4F9D\u6B21\u4E66\u5199\uFF0Cgap \u662F\u6BCF\u4E00\u9879\u4E0A\u65B9\u7684\u95F4\u8DDD\uFF08\u7B2C\u4E00\u4E2A\u6570\u662F\u5230\u5BB9\u5668\u9876\u90E8\u7684\u8DDD\u79BB\uFF0C\u5199\u6210\u5BB9\u5668\u7684 padding-top\uFF1B\u5176\u4F59\u5199\u6210 margin-top \u6216\u5BB9\u5668\u7684 gap\uFF09\uFF0Cleft \u662F\u5230\u5BB9\u5668\u5DE6\u7F18\u7684\u8DDD\u79BB\uFF08\u5199\u6210 padding-left / margin-left\uFF09\uFF0Calign \u4E3A center \u65F6\u7528\u5C45\u4E2D\u5BF9\u9F50\uFF08mx-auto\u3001items-center \u6216 text-center\uFF09\u800C\u4E0D\u662F\u5199 left\uFF0Cbottom \u662F\u5BB9\u5668\u7684\u4E0B\u5185\u8FB9\u8DDD\uFF1B\u5BB9\u5668\u7684\u9AD8\u5EA6\u7531\u5185\u5BB9\u6491\u5F00\uFF0C\u4E0D\u5199\u6B7B height\uFF08\u8981\u6258\u4F4F\u56FE\u5C42\u65F6\u5199 min-height\uFF09\u3002flow \u91CC\u7684 { row: [\u2026] } \u662F\u4E00\u884C\uFF0C\u7528 flex \u52A0 gap \u6392\uFF1B{ overlay: [\u2026], height } \u662F\u4E92\u76F8\u91CD\u53E0\u7684\u4E00\u7EC4\uFF0C\u653E\u8FDB\u4E00\u4E2A\u6309 height \u5B9A\u9AD8\u7684 relative \u76D2\u5B50\u91CC\u7EDD\u5BF9\u5B9A\u4F4D\u3002mode \u4E3A grid\uFF1A\u7528 grid\uFF0C\u5217\u6570\u53D6 columns\uFF0C\u95F4\u8DDD\u53D6 columnGap / rowGap\u3002stage \u662F\u4E3B\u89C6\u89C9\uFF1A\u6574\u5E45\u63D2\u753B\u505A\u80CC\u666F\u7684\u5B9A\u9AD8\u76D2\u5B50\uFF08height\uFF09\uFF0C\u91CC\u9762\u4ECD\u7136\u662F flex \u7EB5\u5411\u2014\u2014stage.flow \u7167\u5E38\u81EA\u4E0A\u800C\u4E0B\u6392\uFF08gap\u3001left / align \u4E0E\u5BB9\u5668\u540C\u4E49\uFF09\uFF0Cstage.push \u6307\u7684\u90A3\u4E00\u9879\u5199 margin-top: auto\uFF0C\u4ECE\u5B83\u8D77\u8D34\u7740\u5E95\u90E8\u6392\uFF08\u6807\u9898\u5728\u4E0A\u3001\u64CD\u4F5C\u533A\u8D34\u5E95\uFF09\uFF0Cstage.bottom \u662F\u4E0B\u5185\u8FB9\u8DDD\uFF1B\u53EA\u6709 stage.items\uFF08\u8D34\u7740\u5DE6\u53F3\u8FB9\u7F18\u7684\u60AC\u6D6E\u6309\u94AE\uFF09\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u8D34\u53F3\u7684\u5199 right\u3002backgrounds\uFF08\u5BB9\u5668\u7684\u6216 stage \u7684\uFF09\u662F\u94FA\u6EE1\u7684\u5E95\u8272\u3001\u5E95\u56FE\u3001\u4E0E\u5BB9\u5668\u540C\u5927\u7684\u8FB9\u6846\u56FE\uFF1A\u5199\u6210\u90A3\u4E2A\u76D2\u5B50\u81EA\u5DF1\u7684 background\uFF0C\u4E0D\u53E6\u8D77\u5143\u7D20\u3001\u4E0D\u5199\u5B9A\u4F4D\u3002layers \u662F\u6CA1\u6709\u94FA\u6EE1\u7684\u88C5\u9970\uFF08\u89D2\u82B1\u3001\u5F69\u5E26\u3001\u661F\u661F\uFF09\uFF1A\u5BB9\u5668\u52A0 relative\uFF0C\u8FD9\u4E9B\u56FE\u5C42 absolute \u538B\u5728\u5185\u5BB9\u4E0B\u9762\uFF0Cleft / top / \u5BBD\u9AD8\u53D6\u8BBE\u8BA1\u6811\u7684 box\uFF0C\u5199\u5728\u5185\u5BB9\u524D\u9762\u3002pinned \u662F\u642D\u5728\u4E3B\u4F53\u5185\u5BB9\u8FB9\u4E0A\u7684\u5C0F\u4EF6\uFF08\u9762\u677F\u4E0A\u6CBF\u7684\u6807\u9898\u6761\u3001\u5361\u7247\u8FB9\u4E0A\u7684\u6807\u7B7E\uFF09\uFF1A\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u5199\u5728\u5185\u5BB9\u540E\u9762\u3002\u8BBE\u8BA1\u6811\u91CC\u7EB5\u5411 flex \u5957\u7740\u51E0\u884C\u7B49\u5217\u7684\u6A2A\u5411 flex \u65F6\uFF08\u5E03\u5C40\u65B9\u6848\u91CC\u5199\u6210 grid N \u5217\uFF09\uFF0C\u76F4\u63A5\u7528 grid \u5E73\u94FA\u5B50\u9879\uFF0C\u4E0D\u8981\u884C\u5BB9\u5668\u3002mode \u4E3A overlay \u7684\u5BB9\u5668\u6574\u4F53\u662F\u53E0\u653E\uFF1A\u5BB9\u5668 relative \u5E76\u6309 box \u5B9A\u5BBD\u9AD8\uFF0C\u5B50\u8282\u70B9\u7EDD\u5BF9\u5B9A\u4F4D\u3002\u2462 \u65E2\u6CA1\u6709 flex \u4E5F\u6CA1\u6709 layout \u7684\u5BB9\u5668\uFF08\u6CA1\u6709\u8BBE\u8BA1\u6811\u65F6\u5168\u90E8\u5982\u6B64\uFF09\u81EA\u5DF1\u6309\u540C\u6837\u7684\u6807\u51C6\u5224\u65AD\uFF1A\u4E92\u4E0D\u91CD\u53E0\u3001\u81EA\u4E0A\u800C\u4E0B\u6216\u4ECE\u5DE6\u5230\u53F3\u6392\u5F00\u7684\u542B\u6587\u5B57\u5185\u5BB9\u8FDB\u6587\u6863\u6D41\uFF0C\u95F4\u8DDD\u53D6\u76F8\u90BB\u4E24\u9879\u5750\u6807\u4E4B\u5DEE\uFF0C\u5185\u8FB9\u8DDD\u53D6\u9996\u5C3E\u9879\u5230\u5BB9\u5668\u8FB9\u7F18\u7684\u8DDD\u79BB\uFF1B\u80CC\u666F\u3001\u5149\u6548\u3001\u89D2\u6807\u3001\u538B\u5728\u56FE\u7247\u4E0A\u7684\u6587\u5B57\u6216\u6309\u94AE\u3001\u5F7C\u6B64\u91CD\u53E0\u7684\u5143\u7D20\u624D\u7EDD\u5BF9\u5B9A\u4F4D\u3002\u9875\u9762\u6839\u6C38\u8FDC\u662F\u6587\u6863\u6D41\uFF1A\u5404\u533A\u5757\u4F9D\u6B21\u6392\u5217\uFF0C\u4E0D\u7ED9\u6574\u9875\u5199\u6B7B\u9AD8\u5EA6\uFF0C\u4E0D\u628A\u533A\u5757\u7528\u300C\u8DDD\u9875\u9762\u9876\u90E8\u591A\u5C11\u300D\u7684 top \u503C\u9489\u5728\u4E00\u4E2A\u5B9A\u9AD8\u5BB9\u5668\u91CC\u3002\u4FDD\u6301\u7EDD\u5BF9\u5B9A\u4F4D\u7684\u8282\u70B9\uFF1Aparent \u5BF9\u5E94\u7684\u5143\u7D20\u52A0 relative\uFF0C\u8282\u70B9\u81EA\u5DF1 absolute\uFF0Cleft / top \u539F\u6837\u53D6\u89C4\u683C\u8868\u6216\u8BBE\u8BA1\u6811\u7684\u6570\u503C\uFF08\u6709 anchor \u65F6\u7167 anchor \u5199\uFF0C\u4FDD\u6301\u8D34\u53F3\u3001\u8D34\u5E95\u3001\u5C45\u4E2D\uFF09\uFF0Cz \u5927\u7684\u5199 z-index\uFF0C\u65CB\u8F6C\u5199 rotate\uFF0C\u4E0D\u51ED\u76EE\u6D4B\u5FAE\u8C03\u3002\u5199\u5B8C\u4E00\u4E2A\u7EC4\u4EF6\u6570\u4E00\u4E0B\u91CC\u9762\u7684 absolute\uFF1A\u9664\u4E86\u56FE\u5C42\u3001\u821E\u53F0\u5185\u5BB9\u4E0E\u53E0\u653E\u7EC4\uFF0C\u6807\u9898\u3001\u6BB5\u843D\u3001\u5217\u8868\u3001\u5361\u7247\u884C\u3001\u6309\u94AE\u884C\u90FD\u4E0D\u8BE5\u6709\u3002\u79FB\u52A8\u7AEF\u7A3F\uFF08\u5982 750 \u5BBD\uFF09\u7684\u6570\u503C\u600E\u4E48\u5199\u3001\u9875\u9762\u600E\u4E48\u968F\u5C4F\u5E55\u7F29\u653E\u89C1\u3010\u5C3A\u5BF8\u5355\u4F4D\u3011\u3002\u9879\u76EE\u91CC\u5DF2\u6709\u7684\u540C\u7C7B\u9875\u9762\u6216\u7EC4\u4EF6\u5982\u679C\u662F\u6574\u9875\u7EDD\u5BF9\u5B9A\u4F4D\u5199\u7684\uFF08\u6BCF\u4E2A\u5143\u7D20\u4E00\u7EC4 left / top\u3001\u9875\u9762\u6839\u5199\u6B7B\u9AD8\u5EA6\uFF09\uFF0C\u4E0D\u6CBF\u7528\u5B83\u7684\u7ED3\u6784\uFF0C\u4E5F\u4E0D\u5728\u4E0A\u9762\u66FF\u6362\u8282\u70B9 ID \u4E0E\u6570\u503C\u6253\u8865\u4E01\uFF1A\u6309\u672C\u6BB5\u91CD\u5199\uFF0C\u52A8\u624B\u524D\u544A\u8BC9\u7528\u6237\u65E7\u5B9E\u73B0\u4F1A\u88AB\u91CD\u5199\u3002compare \u9664\u4E86\u5B9E\u6D4B\u4F4D\u7F6E\uFF08\u76F8\u5BF9\u7A3F\u9762\u7236\u8282\u70B9\u7684\u504F\u79FB\uFF0C\u5BB9\u5DEE 2px\uFF09\uFF0C\u8FD8\u6838\u5BF9\u5E03\u5C40\u65B9\u5F0F\uFF1A\u7A3F\u9762\u81EA\u52A8\u5E03\u5C40\u7684\u5B50\u9879\u5728\u9875\u9762\u4E0A\u662F\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u62A5 layout-mode\uFF08\u4E0D\u80FD\u9760\u5199\u8FDB\u5269\u4F59\u5DEE\u5F02\u653E\u884C\uFF09\uFF1Blayout.flow \u91CC\u4E24\u9879\u4EE5\u4E0A\u7684\u6D41\u5F0F\u5185\u5BB9\u88AB\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u62A5 layout-flow\uFF1Bcheck \u4F1A\u62D2\u7EDD\u5199\u6B7B\u9AD8\u5EA6\u7684\u9875\u9762\u6839\u3002\u56FE\u5C42\u3001\u821E\u53F0\u5185\u5BB9\u4E0E\u53E0\u653E\u7EC4\u7528\u7EDD\u5BF9\u5B9A\u4F4D\u4E0D\u53D7\u5F71\u54CD\u3002\u4F4D\u7F6E\u4E0D\u5BF9\u65F6\u5DEE\u5F02\u5B57\u6BB5\u662F position\uFF0C\u5E76\u5199\u660E\u662F\u95F4\u8DDD\u4E0D\u5BF9\u3001\u5B9A\u4F4D\u57FA\u51C6\u4E0D\u5BF9\u8FD8\u662F\u6570\u503C\u4E0D\u5BF9\uFF0C\u6309\u5B83\u5199\u7684\u6539\u6CD5\u6539\uFF0C\u4E0D\u8981\u9760\u6539\u6570\u503C\u53CD\u590D\u8BD5\uFF1B\u4E3A\u6B64 parent \u5BF9\u5E94\u7684\u5143\u7D20\u4E5F\u8981\u5E26 data-design\u3002",
+    "\u3010\u5E03\u5C40\u65B9\u5F0F\u3011\u5148\u5B9A\u6392\u5E03\u65B9\u5F0F\u518D\u5199\u6837\u5F0F\uFF1A\u9ED8\u8BA4\u7528\u6587\u6863\u6D41\uFF0C\u7EDD\u5BF9\u5B9A\u4F4D\u53EA\u7559\u7ED9\u53E0\u653E\u3002\u9884\u8BFB\u6458\u8981\u91CC\u6709 layoutPlan \u65F6\uFF0C\u5DE5\u4F5C\u5BA4\u5DF2\u7ECF\u8BFB\u5B8C\u8BBE\u8BA1\u7A3F\u5E76\u7ED9\u51FA\u4E86\u5E03\u5C40\u65B9\u6848 docs/design/layout-plan.md\uFF08\u9010\u4E2A\u5BB9\u5668\u5199\u660E\u662F flex\u3001\u6587\u6863\u6D41\u3001\u4E00\u884C\u3001grid \u8FD8\u662F\u53E0\u653E\uFF0C\u4EE5\u53CA\u95F4\u8DDD\u3001\u5185\u8FB9\u8DDD\u4E0E\u5BF9\u9F50\u7684\u6570\u503C\uFF1B\u540C\u4E00\u4EFD\u65B9\u6848\u7528\u771F\u5B9E\u7684\u6587\u6863\u6D41\u642D\u6210\u4E86\u7EBF\u6846\u9884\u89C8 docs/design/layout-plan.html\uFF09\u3002\u9884\u8BFB\u6458\u8981\u7684 layoutPlan.skeleton\uFF08docs/design/layout-skeleton.vue\uFF09\u662F\u5DE5\u4F5C\u5BA4\u7167\u8FD9\u4EFD\u65B9\u6848\u751F\u6210\u7684\u9875\u9762\u9AA8\u67B6\uFF1A\u4E00\u4EFD Vue \u6A21\u677F\uFF0C\u6392\u5E03\u65B9\u5F0F\u3001\u95F4\u8DDD\u3001\u5185\u8FB9\u8DDD\u3001\u5C3A\u5BF8\u7B56\u7565\uFF08\u6587\u5B57\u4E0D\u5199\u5BBD\u9AD8\u3001\u968F\u5185\u5BB9\u8D70\u7684\u5BB9\u5668\u4E0D\u5199\u9AD8\u5EA6\u3001\u6491\u6EE1\u7236\u5BB9\u5668\u7684\u4E0D\u5199\u5BBD\u5EA6\uFF09\u3001\u6587\u5B57\u5185\u5BB9\u4E0E\u5B57\u53F7\u989C\u8272\u3001\u5E95\u8272\u5706\u89D2\u63CF\u8FB9\u90FD\u5DF2\u7ECF\u5199\u597D\uFF0C\u6BCF\u4E2A\u8BBE\u8BA1\u8282\u70B9\u5E26\u7740 data-design\uFF0C\u56FE\u7247\u7684 src \u6307\u5411\u5BFC\u51FA\u7D20\u6750\u5728\u9879\u76EE\u91CC\u7684\u539F\u8DEF\u5F84\u3002\u9875\u9762\u7684\u5B9E\u73B0\u4ECE\u8FD9\u4EFD\u9AA8\u67B6\u5F00\u59CB\uFF1A\u628A\u5B83\u62F7\u8FDB\u9875\u9762\u6216\u62C6\u6210\u7EC4\u4EF6\uFF0C\u628A\u7D20\u6750\u590D\u5236\u8FDB\u9879\u76EE\u7684\u7D20\u6750\u76EE\u5F55\u5E76\u6539\u597D src\uFF0C\u8865\u4E0A\u8BED\u4E49\u6807\u7B7E\u3001\u4EA4\u4E92\u4E0E\u9AA8\u67B6\u91CC\u6CA1\u6709\u7684\u7EC6\u8282\uFF08\u4E13\u7528\u5B57\u4F53\u7684\u6807\u9898\u7528\u8282\u70B9\u6574\u56FE\u3001\u6587\u5B57\u63CF\u8FB9\u7B49\uFF09\uFF0C\u518D\u7528 compare \u6838\u5BF9\u5FAE\u8C03\u3002\u4E0D\u8981\u81EA\u5DF1\u5199\u811A\u672C\u53BB\u8F6C\u5199\u5BFC\u51FA\u7684 HTML\uFF08root.html \u6216\u533A\u5757\u5BFC\u51FA\uFF09\u2014\u2014\u90A3\u6837\u5F97\u5230\u7684\u662F\u6BCF\u4E2A\u5143\u7D20\u4E00\u6761\u884C\u5185\u6837\u5F0F\u3001\u5199\u6B7B\u5BBD\u9AD8\u4E0E left / top \u7684\u9875\u9762\uFF0Ccheck \u4F1A\u62D2\u7EDD\uFF1B\u4E5F\u4E0D\u8981\u628A\u9AA8\u67B6\u91CC\u7684\u6D41\u5F0F\u6392\u5E03\u6539\u56DE\u7EDD\u5BF9\u5B9A\u4F4D\u3001\u7ED9\u6587\u5B57\u548C\u968F\u5185\u5BB9\u8D70\u7684\u5BB9\u5668\u8865\u5BBD\u9AD8\u3002\u9AA8\u67B6\u7684\u9884\u89C8\u5728 layoutPlan.skeletonPreview\uFF08\u4EE5\u9879\u76EE\u6839\u76EE\u5F55\u4E3A\u7AD9\u70B9\u6839\u6253\u5F00\uFF09\u3002\u5199\u4EFB\u4F55\u7EC4\u4EF6\u4E4B\u524D\u5148\u8BFB\u5B8C\u8FD9\u4EFD\u65B9\u6848\uFF0C\u5E76\u5728\u56DE\u590D\u91CC\u7528\u51E0\u53E5\u8BDD\u628A\u5B83\u544A\u8BC9\u7528\u6237\uFF1A\u9875\u9762\u81EA\u4E0A\u800C\u4E0B\u5206\u54EA\u51E0\u5757\u3001\u6BCF\u5757\u91CC\u9762\u600E\u4E48\u6392\u3001\u54EA\u4E9B\u5185\u5BB9\u4FDD\u6301\u7EDD\u5BF9\u5B9A\u4F4D\uFF08\u56FE\u5C42\u3001\u821E\u53F0\u3001\u9489\u4F4F\u7684\u5C0F\u4EF6\u3001\u53E0\u653E\u7EC4\uFF09\u53CA\u539F\u56E0\uFF0C\u5E76\u544A\u8BC9\u7528\u6237\u53EF\u4EE5\u5728\u6D4F\u89C8\u5668\u91CC\u6253\u5F00\u7EBF\u6846\u9884\u89C8\u67E5\u770B\uFF1B\u7136\u540E\u6309\u65B9\u6848\u5148\u628A\u7ED3\u6784\u642D\u51FA\u6765\uFF08\u5BB9\u5668\u3001\u6392\u5E03\u65B9\u5F0F\u3001\u95F4\u8DDD\uFF09\uFF0C\u518D\u5F80\u91CC\u586B\u5185\u5BB9\u4E0E\u6837\u5F0F\u3002\u65B9\u6848\u91CC\u67D0\u5904\u4F60\u8BA4\u4E3A\u4E0D\u5408\u7406\u65F6\uFF0C\u5728\u56DE\u590D\u4E0E\u5B9E\u73B0\u6E05\u5355\u91CC\u5199\u660E\u6539\u6210\u4EC0\u4E48\u3001\u4E3A\u4EC0\u4E48\uFF0C\u4E0D\u8981\u6084\u6084\u6362\u6210\u7EDD\u5BF9\u5B9A\u4F4D\u3002\u8BBE\u8BA1\u7A3F\u91CC\u6CA1\u5F00\u81EA\u52A8\u5E03\u5C40\u7684\u5BB9\u5668\uFF0C\u5B50\u56FE\u5C42\u90FD\u662F\u81EA\u7531\u6446\u653E\u7684\u5750\u6807\uFF0C\u89C4\u683C\u8868\u91CC\u5C31\u5168\u662F absolute: true\u2014\u2014\u90A3\u53EA\u8BF4\u660E\u8BBE\u8BA1\u5E08\u600E\u4E48\u6446\uFF0C\u4E0D\u662F\u9875\u9762\u8BE5\u600E\u4E48\u5199\uFF1B\u6BCF\u4E2A\u5143\u7D20\u4E00\u7EC4 left / top \u7684\u9875\u9762\uFF0C\u6587\u5B57\u4E00\u6362\u884C\u5C31\u538B\u4F4F\u4E0B\u9762\u7684\u5185\u5BB9\uFF0C\u4E5F\u4E0D\u662F\u5F00\u53D1\u8005\u4F1A\u7EF4\u62A4\u7684\u4EE3\u7801\u3002\u6309\u8FD9\u4E2A\u987A\u5E8F\u5224\u65AD\uFF1A\u2460 \u8BBE\u8BA1\u6811\u8282\u70B9\u5E26 flex\uFF08\u7A3F\u9762\u5F00\u4E86\u81EA\u52A8\u5E03\u5C40\uFF09\uFF1A\u7167\u5B83\u5199 flex\uFF0C\u65B9\u5411\u3001gap\u3001padding\u3001\u5BF9\u9F50\u539F\u6837\u53D6\u503C\uFF0C\u5B50\u8282\u70B9\u4E0D\u5199 left / top\uFF0C\u66F4\u4E0D\u80FD\u628A\u5B83\u7684\u5B50\u8282\u70B9\u6362\u7B97\u6210\u4E00\u4E2A\u4E2A top \u503C\u3002\u2461 \u8BBE\u8BA1\u6811\u8282\u70B9\u5E26 layout\uFF08\u5DE5\u4F5C\u5BA4\u6309\u51E0\u4F55\u5173\u7CFB\u505A\u7684\u63A8\u65AD\uFF09\u3002mode \u4E3A stack\uFF1A\u5BB9\u5668\u662F\u81EA\u4E0A\u800C\u4E0B\u7684\u6587\u6863\u6D41\uFF0Cflow \u91CC\u7684\u5404\u9879\u4F9D\u6B21\u4E66\u5199\uFF0Cgap \u662F\u6BCF\u4E00\u9879\u4E0A\u65B9\u7684\u95F4\u8DDD\uFF08\u7B2C\u4E00\u4E2A\u6570\u662F\u5230\u5BB9\u5668\u9876\u90E8\u7684\u8DDD\u79BB\uFF0C\u5199\u6210\u5BB9\u5668\u7684 padding-top\uFF1B\u5176\u4F59\u5199\u6210 margin-top \u6216\u5BB9\u5668\u7684 gap\uFF09\uFF0Cleft \u662F\u5230\u5BB9\u5668\u5DE6\u7F18\u7684\u8DDD\u79BB\uFF08\u5199\u6210 padding-left / margin-left\uFF09\uFF0Calign \u4E3A center \u65F6\u7528\u5C45\u4E2D\u5BF9\u9F50\uFF08mx-auto\u3001items-center \u6216 text-center\uFF09\u800C\u4E0D\u662F\u5199 left\uFF0Cbottom \u662F\u5BB9\u5668\u7684\u4E0B\u5185\u8FB9\u8DDD\uFF1B\u5BB9\u5668\u7684\u9AD8\u5EA6\u7531\u5185\u5BB9\u6491\u5F00\uFF0C\u4E0D\u5199\u6B7B height\uFF08\u8981\u6258\u4F4F\u56FE\u5C42\u65F6\u5199 min-height\uFF09\u3002flow \u91CC\u7684 { row: [\u2026] } \u662F\u4E00\u884C\uFF0C\u7528 flex \u52A0 gap \u6392\uFF1B{ overlay: [\u2026], height } \u662F\u4E92\u76F8\u91CD\u53E0\u7684\u4E00\u7EC4\uFF0C\u653E\u8FDB\u4E00\u4E2A\u6309 height \u5B9A\u9AD8\u7684 relative \u76D2\u5B50\u91CC\u7EDD\u5BF9\u5B9A\u4F4D\u3002mode \u4E3A grid\uFF1A\u7528 grid\uFF0C\u5217\u6570\u53D6 columns\uFF0C\u95F4\u8DDD\u53D6 columnGap / rowGap\u3002stage \u662F\u4E3B\u89C6\u89C9\uFF1A\u6574\u5E45\u63D2\u753B\u505A\u80CC\u666F\u7684\u5B9A\u9AD8\u76D2\u5B50\uFF08height\uFF09\uFF0C\u91CC\u9762\u4ECD\u7136\u662F flex \u7EB5\u5411\u2014\u2014stage.flow \u7167\u5E38\u81EA\u4E0A\u800C\u4E0B\u6392\uFF08gap\u3001left / align \u4E0E\u5BB9\u5668\u540C\u4E49\uFF09\uFF0Cstage.push \u6307\u7684\u90A3\u4E00\u9879\u5199 margin-top: auto\uFF0C\u4ECE\u5B83\u8D77\u8D34\u7740\u5E95\u90E8\u6392\uFF08\u6807\u9898\u5728\u4E0A\u3001\u64CD\u4F5C\u533A\u8D34\u5E95\uFF09\uFF0Cstage.bottom \u662F\u4E0B\u5185\u8FB9\u8DDD\uFF1B\u53EA\u6709 stage.items\uFF08\u8D34\u7740\u5DE6\u53F3\u8FB9\u7F18\u7684\u60AC\u6D6E\u6309\u94AE\uFF09\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u8D34\u53F3\u7684\u5199 right\u3002backgrounds\uFF08\u5BB9\u5668\u7684\u6216 stage \u7684\uFF09\u662F\u94FA\u6EE1\u7684\u5E95\u8272\u3001\u5E95\u56FE\u3001\u4E0E\u5BB9\u5668\u540C\u5927\u7684\u8FB9\u6846\u56FE\uFF1A\u5199\u6210\u90A3\u4E2A\u76D2\u5B50\u81EA\u5DF1\u7684 background\uFF0C\u4E0D\u53E6\u8D77\u5143\u7D20\u3001\u4E0D\u5199\u5B9A\u4F4D\u3002layers \u662F\u6CA1\u6709\u94FA\u6EE1\u7684\u88C5\u9970\uFF08\u89D2\u82B1\u3001\u5F69\u5E26\u3001\u661F\u661F\uFF09\uFF1A\u5BB9\u5668\u52A0 relative\uFF0C\u8FD9\u4E9B\u56FE\u5C42 absolute \u538B\u5728\u5185\u5BB9\u4E0B\u9762\uFF0C\u4F4D\u7F6E\u4E0E\u5BBD\u9AD8\u53D6\u8BBE\u8BA1\u6811\u7684 box\uFF0C\u5199\u5728\u5185\u5BB9\u524D\u9762\u3002pinned \u662F\u642D\u5728\u4E3B\u4F53\u5185\u5BB9\u8FB9\u4E0A\u7684\u5C0F\u4EF6\uFF08\u9762\u677F\u4E0A\u6CBF\u7684\u6807\u9898\u6761\u3001\u5361\u7247\u8FB9\u4E0A\u7684\u6807\u7B7E\u3001\u9875\u9762\u5DE6\u53F3\u8FB9\u4E0A\u7684\u60AC\u6D6E\u5165\u53E3\uFF09\uFF1A\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u5199\u5728\u5185\u5BB9\u540E\u9762\uFF0C\u4E0D\u6392\u8FDB\u6587\u6863\u6D41\u3001\u4E0D\u7528 margin-left \u628A\u5B83\u63A8\u5230\u53F3\u8FB9\u3002\u5B9A\u4F4D\u5143\u7D20\u6309\u5B83\u8D34\u7684\u90A3\u6761\u8FB9\u5199\uFF1A\u660E\u663E\u8D34\u7740\u5BB9\u5668\u53F3\u8FB9\u3001\u4E0B\u8FB9\u7684\uFF08\u542B\u4F38\u51FA\u5BB9\u5668\u7684\u89D2\u82B1\uFF09\u5199 right / bottom\uFF08\u4F38\u51FA\u53BB\u7684\u662F\u8D1F\u503C\uFF09\uFF0C\u5176\u4F59\u5199 left / top\u2014\u2014\u9875\u9762\u9AA8\u67B6\u4E0E\u5E03\u5C40\u65B9\u6848\u91CC\u5DF2\u7ECF\u6309\u8FD9\u6761\u89C4\u77E9\u5199\u597D\uFF0C\u7167\u6284\uFF0C\u4E0D\u8981\u6362\u7B97\u56DE left / top\u3002\u8BBE\u8BA1\u6811\u91CC\u7EB5\u5411 flex \u5957\u7740\u51E0\u884C\u7B49\u5217\u7684\u6A2A\u5411 flex \u65F6\uFF08\u5E03\u5C40\u65B9\u6848\u91CC\u5199\u6210 grid N \u5217\uFF09\uFF0C\u76F4\u63A5\u7528 grid \u5E73\u94FA\u5B50\u9879\uFF0C\u4E0D\u8981\u884C\u5BB9\u5668\u3002mode \u4E3A overlay \u7684\u5BB9\u5668\u6574\u4F53\u662F\u53E0\u653E\uFF1A\u5BB9\u5668 relative \u5E76\u6309 box \u5B9A\u5BBD\u9AD8\uFF0C\u5B50\u8282\u70B9\u7EDD\u5BF9\u5B9A\u4F4D\u3002\u2462 \u65E2\u6CA1\u6709 flex \u4E5F\u6CA1\u6709 layout \u7684\u5BB9\u5668\uFF08\u6CA1\u6709\u8BBE\u8BA1\u6811\u65F6\u5168\u90E8\u5982\u6B64\uFF09\u81EA\u5DF1\u6309\u540C\u6837\u7684\u6807\u51C6\u5224\u65AD\uFF1A\u4E92\u4E0D\u91CD\u53E0\u3001\u81EA\u4E0A\u800C\u4E0B\u6216\u4ECE\u5DE6\u5230\u53F3\u6392\u5F00\u7684\u542B\u6587\u5B57\u5185\u5BB9\u8FDB\u6587\u6863\u6D41\uFF0C\u95F4\u8DDD\u53D6\u76F8\u90BB\u4E24\u9879\u5750\u6807\u4E4B\u5DEE\uFF0C\u5185\u8FB9\u8DDD\u53D6\u9996\u5C3E\u9879\u5230\u5BB9\u5668\u8FB9\u7F18\u7684\u8DDD\u79BB\uFF1B\u80CC\u666F\u3001\u5149\u6548\u3001\u89D2\u6807\u3001\u538B\u5728\u56FE\u7247\u4E0A\u7684\u6587\u5B57\u6216\u6309\u94AE\u3001\u5F7C\u6B64\u91CD\u53E0\u7684\u5143\u7D20\u624D\u7EDD\u5BF9\u5B9A\u4F4D\u3002\u9875\u9762\u6839\u6C38\u8FDC\u662F\u6587\u6863\u6D41\uFF1A\u5404\u533A\u5757\u4F9D\u6B21\u6392\u5217\uFF0C\u4E0D\u7ED9\u6574\u9875\u5199\u6B7B\u9AD8\u5EA6\uFF0C\u4E0D\u628A\u533A\u5757\u7528\u300C\u8DDD\u9875\u9762\u9876\u90E8\u591A\u5C11\u300D\u7684 top \u503C\u9489\u5728\u4E00\u4E2A\u5B9A\u9AD8\u5BB9\u5668\u91CC\u3002\u4FDD\u6301\u7EDD\u5BF9\u5B9A\u4F4D\u7684\u8282\u70B9\uFF1Aparent \u5BF9\u5E94\u7684\u5143\u7D20\u52A0 relative\uFF0C\u8282\u70B9\u81EA\u5DF1 absolute\uFF0C\u4F4D\u7F6E\u539F\u6837\u53D6\u89C4\u683C\u8868\u6216\u8BBE\u8BA1\u6811\u7684\u6570\u503C\uFF08\u6709 anchor \u65F6\u7167 anchor \u5199\uFF0C\u4FDD\u6301\u8D34\u53F3\u3001\u8D34\u5E95\u3001\u5C45\u4E2D\uFF1B\u9875\u9762\u9AA8\u67B6\u91CC\u5199\u7684\u662F right / bottom \u65F6\u7167\u9AA8\u67B6\u5199\uFF09\uFF0Cz \u5927\u7684\u5199 z-index\uFF0C\u65CB\u8F6C\u5199 rotate\uFF0C\u4E0D\u51ED\u76EE\u6D4B\u5FAE\u8C03\u3002\u5199\u5B8C\u4E00\u4E2A\u7EC4\u4EF6\u6570\u4E00\u4E0B\u91CC\u9762\u7684 absolute\uFF1A\u9664\u4E86\u56FE\u5C42\u3001\u821E\u53F0\u5185\u5BB9\u4E0E\u53E0\u653E\u7EC4\uFF0C\u6807\u9898\u3001\u6BB5\u843D\u3001\u5217\u8868\u3001\u5361\u7247\u884C\u3001\u6309\u94AE\u884C\u90FD\u4E0D\u8BE5\u6709\u3002\u79FB\u52A8\u7AEF\u7A3F\uFF08\u5982 750 \u5BBD\uFF09\u7684\u6570\u503C\u600E\u4E48\u5199\u3001\u9875\u9762\u600E\u4E48\u968F\u5C4F\u5E55\u7F29\u653E\u89C1\u3010\u5C3A\u5BF8\u5355\u4F4D\u3011\u3002\u9879\u76EE\u91CC\u5DF2\u6709\u7684\u540C\u7C7B\u9875\u9762\u6216\u7EC4\u4EF6\u5982\u679C\u662F\u6574\u9875\u7EDD\u5BF9\u5B9A\u4F4D\u5199\u7684\uFF08\u6BCF\u4E2A\u5143\u7D20\u4E00\u7EC4 left / top\u3001\u9875\u9762\u6839\u5199\u6B7B\u9AD8\u5EA6\uFF09\uFF0C\u4E0D\u6CBF\u7528\u5B83\u7684\u7ED3\u6784\uFF0C\u4E5F\u4E0D\u5728\u4E0A\u9762\u66FF\u6362\u8282\u70B9 ID \u4E0E\u6570\u503C\u6253\u8865\u4E01\uFF1A\u6309\u672C\u6BB5\u91CD\u5199\uFF0C\u52A8\u624B\u524D\u544A\u8BC9\u7528\u6237\u65E7\u5B9E\u73B0\u4F1A\u88AB\u91CD\u5199\u3002compare \u9664\u4E86\u5B9E\u6D4B\u4F4D\u7F6E\uFF08\u76F8\u5BF9\u7A3F\u9762\u7236\u8282\u70B9\u7684\u504F\u79FB\uFF0C\u5BB9\u5DEE 2px\uFF09\uFF0C\u8FD8\u6838\u5BF9\u5E03\u5C40\u65B9\u5F0F\uFF1A\u7A3F\u9762\u81EA\u52A8\u5E03\u5C40\u7684\u5B50\u9879\u5728\u9875\u9762\u4E0A\u662F\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u62A5 layout-mode\uFF08\u4E0D\u80FD\u9760\u5199\u8FDB\u5269\u4F59\u5DEE\u5F02\u653E\u884C\uFF09\uFF1Blayout.flow \u91CC\u4E24\u9879\u4EE5\u4E0A\u7684\u6D41\u5F0F\u5185\u5BB9\u88AB\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u62A5 layout-flow\uFF1Bcheck \u4F1A\u62D2\u7EDD\u5199\u6B7B\u9AD8\u5EA6\u7684\u9875\u9762\u6839\u3002\u56FE\u5C42\u3001\u821E\u53F0\u5185\u5BB9\u4E0E\u53E0\u653E\u7EC4\u7528\u7EDD\u5BF9\u5B9A\u4F4D\u4E0D\u53D7\u5F71\u54CD\u3002\u4F4D\u7F6E\u4E0D\u5BF9\u65F6\u5DEE\u5F02\u5B57\u6BB5\u662F position\uFF0C\u5E76\u5199\u660E\u662F\u95F4\u8DDD\u4E0D\u5BF9\u3001\u5B9A\u4F4D\u57FA\u51C6\u4E0D\u5BF9\u8FD8\u662F\u6570\u503C\u4E0D\u5BF9\uFF0C\u6309\u5B83\u5199\u7684\u6539\u6CD5\u6539\uFF0C\u4E0D\u8981\u9760\u6539\u6570\u503C\u53CD\u590D\u8BD5\uFF1B\u4E3A\u6B64 parent \u5BF9\u5E94\u7684\u5143\u7D20\u4E5F\u8981\u5E26 data-design\u3002",
     // 数据异常：导出结构的缺口以前原样进了页面，现在逐条列出、逐条处理。
     "\u3010\u6570\u636E\u5F02\u5E38\u3011\u9884\u8BFB\u6458\u8981\u7684 anomalies \u662F\u5DE5\u4F5C\u5BA4\u4ECE\u5BFC\u51FA\u7ED3\u6784\u91CC\u8BA4\u51FA\u7684\u300C\u7167\u7740\u5199\u4E00\u5B9A\u4F1A\u9519\u300D\u7684\u5730\u65B9\u3002\u52A8\u624B\u524D\u9010\u6761\u770B\uFF0C\u5E76\u5728\u5B9E\u73B0\u6E05\u5355\u300C\u6570\u636E\u5F02\u5E38\u300D\u4E00\u8282\u9010\u6761\u5199\u660E\u5904\u7406\u65B9\u5F0F\uFF1Aunpositioned = \u8282\u70B9\u5728\u5BFC\u51FA\u91CC\u6CA1\u6709\u5750\u6807\uFF08\u5E38\u89C1\u4E8E\u7EC4\u4EF6\u5B9E\u4F8B\uFF09\u2014\u2014\u5B83\u5728\u7A3F\u9762\u4E0A\u662F\u663E\u793A\u7684\uFF0C\u5E26 placement \u65F6\u6309\u5B83\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u6CA1\u6709\u65F6\u4FDD\u7559\u53EF\u89C1\u5E76\u767B\u8BB0\u5F85\u8865\uFF0C\u7EDD\u4E0D\u5220\u9664\u6216\u9690\u85CF\uFF1Bmisplaced = \u5BFC\u51FA\u7684 left / top \u662F\u7FFB\u8F6C\u6216\u65CB\u8F6C\u8282\u70B9\u7684\u53D8\u6362\u539F\u70B9\uFF0C\u6309 placement \u6446\u653E\u5BFC\u51FA\u7684\u539F\u56FE\uFF0C\u4E0D\u518D\u52A0 rotate \u6216\u955C\u50CF\uFF08\u56FE\u5F62\u6587\u4EF6\u672C\u8EAB\u5DF2\u5305\u542B\u53D8\u6362\uFF09\uFF1Bflattened-bitmap = \u4F4D\u56FE\u6587\u4EF6\u5DF2\u662F\u88C1\u5207\uFF08\u65CB\u8F6C\uFF09\u540E\u7684\u53EF\u89C1\u533A\uFF0C\u6309\u7ED9\u51FA\u7684\u76D2\u5B50\u6446\u653E\uFF0C\u4E0D\u65CB\u8F6C\u3001\u4E0D cover\uFF0C\u6CE8\u660E\u4E0D\u900F\u660E\u5EA6\u5DF2\u5728\u6587\u4EF6\u91CC\u65F6\u4E0D\u5199 opacity\uFF08\u89C4\u683C\u8868\u5DF2\u6539\u6210\u8FD9\u7EC4\u503C\uFF09\uFF1Bmask-lost = \u8499\u7248\u5F62\u72B6\u4E0E\u5B83\u7684\u586B\u5145\u6CA1\u6709\u5BFC\u51FA\uFF1Bborder-squeeze = \u7A3F\u9762\u7684\u63CF\u8FB9\u4E0D\u5360\u5E03\u5C40\uFF0C\u5BFC\u51FA\u5199\u6210 border \u540E\u6587\u5B57\u4F1A\u88AB\u6324\u5F97\u6362\u884C\uFF0C\u63CF\u8FB9\u7528 outline \u6216 box-shadow \u753B\uFF0C\u6587\u5B57\u5199 whitespace-nowrap\uFF1Bcustom-font = \u4E13\u7528\u5B57\u4F53\u6CA1\u6709\u5B57\u4F53\u6587\u4EF6\uFF0C\u544A\u8BC9\u7528\u6237\u9700\u8981\u54EA\u51E0\u79CD\u5B57\u4F53\uFF1Boccluded = \u88AB\u4E0A\u5C42\u4E0D\u900F\u660E\u56FE\u5B8C\u5168\u76D6\u4F4F\u7684\u56FE\u5C42\uFF0C\u4E0D\u5B9E\u73B0\uFF0C\u7D20\u6750\u4E0D\u767B\u8BB0\uFF0C\u4E0D\u8981\u505A\u6210\u9690\u85CF\u5C42\u3002\u5E26 placement \u7684\u8282\u70B9\uFF0C\u89C4\u683C\u8868\u5DF2\u7ECF\u6309\u5B83\u6539\u5199\uFF0Ccompare \u4E5F\u6309\u5B83\u6838\u5BF9\u3002\u6458\u8981\u91CC\u6CA1\u6709 geometry \u6216\u5B83\u7684 status \u662F unavailable \u65F6\uFF0C\u7FFB\u8F6C\u4EF6\u7684\u4F4D\u7F6E\u65E0\u4ECE\u6821\u6B63\uFF1A\u4F4D\u7F6E\u4E0E\u533A\u5757\u9884\u89C8\u56FE\u5BF9\u4E0D\u4E0A\u7684\u56FE\u5F62\u8282\u70B9\u5728\u5B9E\u73B0\u6E05\u5355\u767B\u8BB0\uFF0C\u5E76\u544A\u8BC9\u7528\u6237\u5728\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u8BBE\u7F6E\u91CC\u586B MasterGo \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\u540E\u91CD\u65B0\u8BFB\u53D6\u5373\u53EF\u6821\u6B63\u3002",
     // 整图优先：有完整的图却用 CSS + HTML 硬拼，是还原错误最集中的来源。
@@ -5436,77 +11621,14 @@ function designPrompt(project, workspace, request2, kind = "generate", source, m
   return constraints.join("\n") + "\n\n\u9879\u76EE\u914D\u7F6E\uFF08\u6570\u636E\uFF09\uFF1A\n" + JSON.stringify(project, null, 2) + (plain ? "" : "\nReborn \u8D44\u6599\u4E0E\u6E90\u7801\uFF08\u6570\u636E\uFF1Bknowledge \u4E3A builtin \u65F6\u7EC4\u4EF6\u53C2\u6570\u6765\u81EA\u63D2\u4EF6\u5FEB\u7167\uFF0C\u8FDC\u7A0B\u6E90\u7801\u7248\u672C\u9700\u53E6\u884C\u6838\u5BF9\uFF09\uFF1A\n" + JSON.stringify(source ?? { kind: "builtin" }) + "\n\u7EC4\u4EF6\u6620\u5C04\uFF08\u6570\u636E\uFF09\uFF1A\n" + JSON.stringify(workspace.mappings, null, 2)) + "\n\n\u7528\u6237\u672C\u6B21\u9700\u6C42\uFF1A\n" + request2;
 }
 
-// studios/design/src/brief.ts
-var SLICES_PATH = "docs/design/slices.md";
-function sliceList(manifest) {
-  const alias = (id, fallback) => manifest.aliases?.[id]?.alias ?? fallback;
-  const rows2 = [], pending = [], covered = /* @__PURE__ */ new Set();
-  for (const whole of manifest.wholeImages ?? []) {
-    if (whole.status === "ok" && whole.image) {
-      rows2.push({ nodeId: whole.nodeId, name: alias(whole.nodeId, whole.name ?? whole.nodeId), kind: "whole", file: whole.image, size: whole.width && whole.height ? Math.round(whole.width) + "\xD7" + Math.round(whole.height) : "", why: whole.reason === "recommended" ? "\u8499\u7248\u6216\u5408\u6210\u6548\u679C\uFF0CCSS \u8FD8\u539F\u4E0D\u51FA\u6765" : "\u4E13\u7528\u5B57\u4F53\u7684\u6807\u9898\u3001\u56FE\u5F62\u4E0E\u6587\u5B57\u7684\u7EC4\u5408" });
-      for (const path2 of whole.covers ?? []) covered.add(path2);
-    } else if (whole.reason === "recommended") pending.push({ nodeId: whole.nodeId, name: alias(whole.nodeId, whole.name ?? whole.nodeId), reason: whole.note ?? "\u6574\u56FE\u6CA1\u6709\u5BFC\u51FA\u6210\u529F" });
-  }
-  const seen = /* @__PURE__ */ new Set();
-  for (const block of manifest.blocks) for (const asset of block.assets) {
-    if (!asset.usedBy || covered.has(asset.path) || seen.has(asset.usedBy) || !["image", "icon", "shape"].includes(asset.kind)) continue;
-    seen.add(asset.usedBy);
-    const file = asset.fullImage ?? asset.path;
-    rows2.push({ nodeId: asset.usedBy, name: alias(asset.usedBy, file.split("/").pop() ?? asset.usedBy), kind: asset.kind === "image" ? "bitmap" : "vector", file, size: asset.width && asset.height ? Math.round(asset.width) + "\xD7" + Math.round(asset.height) : "", why: asset.kind === "image" ? "\u7A3F\u9762\u91CC\u662F\u56FE\u7247" : "\u7A3F\u9762\u91CC\u662F\u56FE\u5F62" });
-  }
-  const fonts = [...new Set((manifest.anomalies ?? []).filter((anomaly) => anomaly.kind === "custom-font" && anomaly.nodeId === manifest.root.nodeId).map((anomaly) => anomaly.name ?? "").filter(Boolean))];
-  return { rows: rows2, pending, fonts };
-}
-function sliceMarkdown(list3) {
-  const label2 = { whole: "\u8282\u70B9\u6574\u56FE", bitmap: "\u4F4D\u56FE", vector: "\u56FE\u5F62" };
-  return [
-    "# \u5207\u56FE\u6E05\u5355",
-    "",
-    "\u8FD8\u539F\u65F6\u54EA\u4E9B\u8282\u70B9\u76F4\u63A5\u7528\u56FE\u3002\u56FE\u7247\u590D\u5236\u8FDB\u9879\u76EE\u7684\u7D20\u6750\u76EE\u5F55\u540E\u5F15\u7528\uFF1B\u6E05\u5355\u4E4B\u5916\u7684\u5185\u5BB9\u7528\u6807\u7B7E\u4E0E\u6837\u5F0F\u5B9E\u73B0\uFF0C\u4E0D\u8981\u81EA\u5DF1\u4ECE\u622A\u56FE\u91CC\u88C1\u3002",
-    "",
-    "| \u8282\u70B9 | \u540D\u79F0 | \u7C7B\u578B | \u5C3A\u5BF8 | \u6587\u4EF6 | \u539F\u56E0 |",
-    "| --- | --- | --- | --- | --- | --- |",
-    ...list3.rows.map((row) => "| " + [row.nodeId, row.name.replace(/\|/g, "/"), label2[row.kind], row.size, "`" + row.file + "`", row.why].join(" | ") + " |"),
-    ...list3.pending.length ? ["", "## \u8FD8\u7F3A\u7684\u56FE", "", ...list3.pending.map((item) => "- " + item.name + "\uFF08" + item.nodeId + "\uFF09\uFF1A" + item.reason)] : [],
-    ...list3.fonts.length ? ["", "## \u5B57\u4F53", "", "\u7A3F\u9762\u7528\u5230\u3001\u9879\u76EE\u91CC\u6CA1\u6709\u7684\u5B57\u4F53\uFF1A" + list3.fonts.join("\u3001") + "\u3002\u7528\u8FD9\u4E9B\u5B57\u4F53\u7684\u56FA\u5B9A\u6807\u9898\u5DF2\u6309\u6574\u56FE\u5904\u7406\uFF1B\u4F1A\u968F\u6570\u636E\u53D8\u5316\u7684\u6587\u5B57\u4FDD\u7559\u4E3A\u6587\u5B57\uFF0C\u5B57\u4F53\u56DE\u843D\u3002"] : [],
-    ""
-  ].join("\n");
-}
-function restoreBrief(input) {
-  const { manifest } = input, plan = manifest.layoutPlan, list3 = sliceList(manifest);
-  const count = (kind) => list3.rows.filter((row) => row.kind === kind).length;
-  const tailwind = Object.keys(input.project.dependencies ?? {}).some((name3) => name3 === "tailwindcss" || name3.startsWith("@tailwindcss/") || name3 === "@nuxtjs/tailwindcss");
-  const blocks = (plan?.outline ?? []).filter((line) => /^ {2}- 〔流式/.test(line)).length;
-  const conventions = {
-    framework: input.project.framework + ' \u5355\u6587\u4EF6\u7EC4\u4EF6\uFF08<script setup lang="ts">\uFF09',
-    components: "\u4E00\u4E2A\u9875\u9762\u6587\u4EF6" + (blocks > 1 ? "\uFF0C\u6309\u5E03\u5C40\u65B9\u6848\u7684 " + blocks + " \u4E2A\u4E00\u7EA7\u533A\u5757\u5404\u62C6\u4E00\u4E2A\u7EC4\u4EF6" : "") + "\uFF1B\u7EC4\u4EF6\u653E\u8FDB\u9879\u76EE\u73B0\u6709\u7684\u7EC4\u4EF6\u76EE\u5F55",
-    styles: (tailwind ? "\u6837\u5F0F\u5199 Tailwind \u7C7B\uFF08\u4EFB\u610F\u503C\u91CC\u76F4\u63A5\u5199\u672C\u6B21\u7684\u5355\u4F4D\uFF09" : "\u6837\u5F0F\u5199\u5728 <style scoped> \u91CC") + "\uFF0C\u4E0D\u5199\u884C\u5185 style\uFF1B\u6392\u5E03\u7528 flex / grid / \u6587\u6863\u6D41\uFF0C\u53EA\u6709\u88C5\u9970\u56FE\u5C42\u3001\u60AC\u6D6E\u4EF6\u4E0E\u771F\u6B63\u91CD\u53E0\u7684\u5143\u7D20\u624D\u5B9A\u4F4D\uFF1B\u6587\u5B57\u4E0D\u5199\u5BBD\u9AD8\uFF0C\u968F\u5185\u5BB9\u7684\u5BB9\u5668\u4E0D\u5199\u9AD8\u5EA6" + (input.plain ? "" : "\uFF1B\u6709\u5BF9\u5E94 Reborn \u7EC4\u4EF6\u7684\u63A7\u4EF6\u7528\u7EC4\u4EF6"),
-    unit: input.unit.unit === "rpx" ? "rpx\uFF08\u79FB\u52A8\u7AEF\u7A3F\uFF0C\u968F\u5C4F\u5E55\u5BBD\u5EA6\u7B49\u6BD4\u7F29\u653E" + (input.unit.designWidth ? "\uFF1B\u8BBE\u8BA1\u7A3F\u5BBD " + input.unit.designWidth + "px" + (input.unit.factor && input.unit.factor !== 1 ? "\uFF0C\u7A3F\u9762 1px = " + input.unit.factor + "rpx" : "") : "") + "\uFF09" : "px\uFF08\u6309\u7A3F\u9762\u50CF\u7D20\u539F\u6837\u5199\uFF0C\u4E0D\u505A\u6574\u9875\u7F29\u653E\uFF09",
-    unitProposed: input.unit.proposed,
-    ...input.rules ? { rules: input.rules } : {}
-  };
-  const lines = ["## \u8FD8\u539F\u65B9\u6848\uFF08\u8BF7\u786E\u8BA4\uFF09", "", "### \u4E00\u3001\u5E03\u5C40"];
-  if (plan?.outline?.length) {
-    lines.push("", ...plan.outline.map((line) => line.replace(/^ {2}/, "")), "", "\u5B8C\u6574\u65B9\u6848 `" + plan.path + "`\uFF0C\u7EBF\u6846\u9884\u89C8 `" + plan.preview + "`" + (plan.skeleton ? "\uFF0C\u9875\u9762\u9AA8\u67B6 `" + plan.skeleton + "`" : "") + "\u3002");
-    if (plan.skeletonCensus) lines.push("\u9AA8\u67B6\u91CC\u5171 " + plan.skeletonCensus.elements + " \u4E2A\u5143\u7D20\uFF0C\u5176\u4E2D " + plan.skeletonCensus.absolute + " \u4E2A\u5B9A\u4F4D\uFF08\u88C5\u9970\u56FE\u5C42\u3001\u60AC\u6D6E\u4EF6\u3001\u53E0\u653E\u7684\u56FE\u5F62\uFF09\uFF0C" + plan.skeletonCensus.fixedHeight + " \u4E2A\u975E\u56FE\u7247\u5143\u7D20\u5199\u4E86\u9AD8\u5EA6\u3002");
-  } else lines.push("", "\u8FD9\u6B21\u6CA1\u6709\u8BFB\u5230\u6574\u4EFD\u8BBE\u8BA1\u6570\u636E\uFF08\u9700\u8981\u5728\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u8BBE\u7F6E\u91CC\u586B MasterGo \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\uFF09\uFF0C\u6240\u4EE5\u6CA1\u6709\u5E03\u5C40\u65B9\u6848\u4E0E\u9875\u9762\u9AA8\u67B6\uFF1A\u6392\u5E03\u7531\u5B9E\u73B0\u65F6\u6309\u89C4\u683C\u8868\u81EA\u884C\u5224\u65AD\uFF0C\u9ED8\u8BA4\u7528\u6587\u6863\u6D41\u3002");
-  lines.push("", "### \u4E8C\u3001\u5207\u56FE", "", "\u76F4\u63A5\u7528\u56FE\u7684\u8282\u70B9\u5171 " + list3.rows.length + " \u4E2A\uFF1A\u8282\u70B9\u6574\u56FE " + count("whole") + "\u3001\u4F4D\u56FE " + count("bitmap") + "\u3001\u56FE\u5F62 " + count("vector") + (manifest.slices?.path ? "\uFF0C\u6E05\u5355\u5728 `" + manifest.slices.path + "`\u3002" : "\u3002"));
-  if (list3.pending.length) lines.push("\u8FD8\u7F3A " + list3.pending.length + " \u5F20\uFF1A" + list3.pending.slice(0, 6).map((item) => item.name + "\uFF08" + item.nodeId + "\uFF09").join("\u3001") + (list3.pending.length > 6 ? " \u7B49" : "") + "\u2014\u2014\u9700\u8981\u8865\u56FE\uFF0C\u6216\u8BF4\u660E\u7528 CSS \u8FD1\u4F3C\u3002");
-  if (list3.fonts.length) lines.push("\u7A3F\u9762\u5B57\u4F53 " + list3.fonts.join("\u3001") + " \u9879\u76EE\u91CC\u6CA1\u6709\uFF1A\u56FA\u5B9A\u6807\u9898\u6309\u6574\u56FE\u5904\u7406\uFF0C\u5176\u4F59\u6587\u5B57\u5B57\u4F53\u56DE\u843D\u3002");
-  if (plan?.skeleton && input.plain) lines.push("\u786E\u8BA4\u540E\u5DE5\u4F5C\u5BA4\u4F1A\u628A\u7528\u5230\u7684\u5207\u56FE\u590D\u5236\u8FDB\u9879\u76EE\u7684\u9759\u6001\u8D44\u6E90\u76EE\u5F55\uFF08" + ("@dcloudio/uni-app" in input.project.dependencies ? "static" : "public") + "/design/" + manifest.root.nodeId.replace(/[^A-Za-z0-9]+/g, "-") + "/\uFF09\uFF0C\u5E76\u628A\u9AA8\u67B6\u91CC\u7684\u56FE\u7247\u5730\u5740\u6539\u597D\u3002");
-  lines.push("\u8BBE\u8BA1\u7A3F\u4E4B\u5916\u53E6\u6709\u5207\u56FE\u65F6\uFF0C\u8BF7\u628A\u5207\u56FE\u6240\u5728\u56FE\u5C42\u7684\u94FE\u63A5\u6216\u6587\u4EF6\u544A\u8BC9\u6211\uFF0C\u5E76\u8BF4\u660E\u5404\u81EA\u5BF9\u5E94\u54EA\u4E00\u5757\u3002");
-  lines.push("", "### \u4E09\u3001\u6846\u67B6\u4E0E\u5199\u6CD5", "", "- \u6846\u67B6\uFF1A" + conventions.framework, "- \u7EC4\u4EF6\uFF1A" + conventions.components, "- \u6837\u5F0F\uFF1A" + conventions.styles, "- \u5355\u4F4D\uFF1A" + conventions.unit + (conventions.unitProposed ? "\u2014\u2014\u8FD9\u662F\u6309\u8BBE\u8BA1\u7A3F\u5BBD\u5EA6\u7ED9\u7684\u5EFA\u8BAE\uFF0C\u8BF7\u786E\u8BA4\u6216\u6539\u6210 " + (input.unit.unit === "rpx" ? "px" : "rpx") : ""));
-  if (conventions.rules) lines.push("- \u9879\u76EE\u89C4\u5219\uFF1A\u9075\u5B88 `" + conventions.rules + "`");
-  lines.push("", "\u4EE5\u4E0A\u6CA1\u6709\u95EE\u9898\u8BF7\u56DE\u590D\u300C\u786E\u8BA4\u300D\uFF1B\u8981\u8C03\u6574\u54EA\u4E00\u9879\u76F4\u63A5\u8BF4\uFF08\u4F8B\u5982\u300C\u5355\u4F4D\u7528 px\u300D\u300C\u5956\u54C1\u533A\u4E0D\u8981\u62C6\u7EC4\u4EF6\u300D\u300C\u6807\u9898\u7528\u6587\u5B57\u4E0D\u7528\u6574\u56FE\u300D\uFF09\u3002");
-  return {
-    layout: { ...plan ? { plan: plan.path, preview: plan.preview, skeleton: plan.skeleton, census: plan.census } : {}, outline: plan?.outline ?? [] },
-    slices: { ...manifest.slices?.path ? { path: manifest.slices.path } : {}, whole: count("whole"), bitmap: count("bitmap"), vector: count("vector"), pending: list3.pending, fonts: list3.fonts },
-    conventions,
-    markdown: lines.join("\n")
-  };
-}
+// studios/design/src/index.ts
+init_brief();
+
+// studios/design/src/restorePrompt.ts
+init_define_STUDIO_PROJECT();
 
 // studios/design/src/journal.ts
+init_define_STUDIO_PROJECT();
 import { appendFile, mkdir as mkdir4, stat as stat2, writeFile as writeFile3 } from "node:fs/promises";
 import { dirname, join as join3 } from "node:path";
 var JOURNAL_PATH = "docs/design/journal.md";
@@ -5589,6 +11711,7 @@ function restorePrompt(input) {
 }
 
 // studios/design/src/skeletonAssets.ts
+init_define_STUDIO_PROJECT();
 import { copyFile, mkdir as mkdir5, readFile as readFile3, stat as stat3, writeFile as writeFile4 } from "node:fs/promises";
 import { dirname as dirname2, join as join4, resolve as resolve3, sep as sep2 } from "node:path";
 var EXPORT_URL = /\/\.mastergo\/export\/[^"')\s]+?\.(?:png|jpe?g|webp|svg|gif|avif)(?=["')\s])/gi;
@@ -5664,5683 +11787,25 @@ async function writeSkeletonPage(root, skeleton, page, title, rootId) {
   return { path: path2, written: true };
 }
 
-// studios/design/src/measure.ts
-import { readdir as readdir2, stat as stat4 } from "node:fs/promises";
-import { createRequire } from "node:module";
-import { dirname as dirname3, join as join5 } from "node:path";
-import { pathToFileURL } from "node:url";
-async function exists2(path2) {
-  try {
-    return (await stat4(path2)).isFile();
-  } catch (error) {
-    return false;
-  }
-}
-function newest(names) {
-  const parse = (name3) => {
-    const version = /@(\d+)\.(\d+)\.(\d+)(-[^_]+)?/.exec(name3);
-    return version ? { pre: version[4] ? 1 : 0, parts: [Number(version[1]), Number(version[2]), Number(version[3])] } : void 0;
-  };
-  return names.filter(parse).sort((a, b) => {
-    const x = parse(a), y = parse(b);
-    if (x.pre !== y.pre) return x.pre - y.pre;
-    for (let i2 = 0; i2 < 3; i2 += 1) if (x.parts[i2] !== y.parts[i2]) return y.parts[i2] - x.parts[i2];
-    return 0;
-  })[0];
-}
-async function locatePlaywright(options) {
-  if (options.explicit) return await exists2(options.explicit) ? options.explicit : void 0;
-  const roots = [...new Set(options.roots.filter(Boolean))];
-  for (const root of roots) {
-    const require2 = createRequire(join5(root, "noop.js"));
-    for (const name3 of ["playwright", "playwright-core"]) {
-      try {
-        const entry = require2.resolve(name3);
-        if (await exists2(entry)) return entry;
-      } catch (error) {
-      }
-    }
-  }
-  for (const root of roots) {
-    let dir = root;
-    for (let depth2 = 0; depth2 < 8; depth2 += 1) {
-      for (const name3 of ["playwright", "playwright-core"]) {
-        const direct = join5(dir, "node_modules", name3, "index.js");
-        if (await exists2(direct)) return direct;
-        const store = join5(dir, "node_modules", ".pnpm");
-        let entries = [];
-        try {
-          entries = (await readdir2(store)).filter((entry) => entry.startsWith(name3 + "@"));
-        } catch (error) {
-          entries = [];
-        }
-        const best = newest(entries);
-        if (best) {
-          const entry = join5(store, best, "node_modules", name3, "index.js");
-          if (await exists2(entry)) return entry;
-        }
-      }
-      const parent = dirname3(dir);
-      if (parent === dir) break;
-      dir = parent;
-    }
-  }
-  return void 0;
-}
-async function loadChromium(module2) {
-  const loaded = await import(pathToFileURL(module2).href);
-  const chromium = loaded.chromium ?? loaded.default?.chromium;
-  if (!chromium) throw new Error("Playwright \u6A21\u5757\u6CA1\u6709 chromium \u5165\u53E3\uFF1A" + module2);
-  return chromium;
-}
-function collect(input) {
-  const out2 = {};
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 1;
-  const context2 = canvas.getContext("2d", { willReadFrequently: true });
-  const converted = /* @__PURE__ */ new Map();
-  const fonts = /* @__PURE__ */ new Map();
-  const convert = {
-    /**
-     * 字体是不是真的可用：只看样式里写没写不够，没安装的字体浏览器会悄悄回落，文字宽度就变了。
-     * 拿它配两种兜底字体各量一次，和单用兜底字体量出来的一样宽，就是没有这个字体。
-     */
-    fontMissing(families) {
-      const first = (families.split(",")[0] ?? "").trim().replace(/^["']|["']$/g, "");
-      if (!context2 || !first || /^(?:serif|sans-serif|monospace|system-ui|ui-sans-serif|ui-serif|ui-monospace|cursive|fantasy|inherit|initial|-apple-system|blinkmacsystemfont)$/i.test(first)) return false;
-      const known = fonts.get(first);
-      if (known !== void 0) return known;
-      const sample = "mmmmmmmmlli \u6C38\u6771\u570B 0123456789";
-      const widths = ["monospace", "serif"].map((base) => {
-        context2.font = '72px "' + first + '", ' + base;
-        const own = context2.measureText(sample).width;
-        context2.font = "72px " + base;
-        return own === context2.measureText(sample).width;
-      });
-      const missing = widths.every(Boolean);
-      fonts.set(first, missing);
-      return missing;
-    },
-    rgb(value) {
-      if (!context2 || !value || /^(?:rgba?\(|#)/.test(value)) return value;
-      const known = converted.get(value);
-      if (known !== void 0) return known;
-      const sentinel = "#010203";
-      context2.fillStyle = sentinel;
-      context2.fillStyle = value;
-      let result = value;
-      if (context2.fillStyle !== sentinel) {
-        context2.clearRect(0, 0, 1, 1);
-        context2.fillRect(0, 0, 1, 1);
-        const data = context2.getImageData(0, 0, 1, 1).data;
-        result = data[3] === 255 ? "rgb(" + data[0] + ", " + data[1] + ", " + data[2] + ")" : "rgba(" + data[0] + ", " + data[1] + ", " + data[2] + ", " + Math.round(data[3] / 255 * 1e3) / 1e3 + ")";
-      }
-      converted.set(value, result);
-      return result;
-    },
-    /** 阴影、渐变里嵌着的颜色函数逐个换算。 */
-    colors(value) {
-      return value.replace(/(?:oklch|oklab|lch|lab|hsla?|hwb|color|color-mix)\((?:[^()]|\([^()]*\))*\)/g, (match) => convert.rgb(match));
-    },
-    /** 元素没被带 overflow 的祖先裁掉的面积占比（0–1）：文字换行后被胶囊裁掉一行、定位偏出容器都会小于 1。 */
-    visible(element, rect) {
-      const area2 = rect.width * rect.height;
-      if (!area2) return 0;
-      let left = rect.left, top = rect.top, right = rect.right, bottom = rect.bottom;
-      for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-        const style = getComputedStyle(parent);
-        if (style.overflowX === "visible" && style.overflowY === "visible") continue;
-        const box = parent.getBoundingClientRect();
-        if (style.overflowX !== "visible") {
-          left = Math.max(left, box.left);
-          right = Math.min(right, box.right);
-        }
-        if (style.overflowY !== "visible") {
-          top = Math.max(top, box.top);
-          bottom = Math.min(bottom, box.bottom);
-        }
-      }
-      return Math.max(0, right - left) * Math.max(0, bottom - top) / area2;
-    }
-  };
-  for (const id of input.ids) {
-    const element = document.querySelector("[" + input.attribute + '="' + CSS.escape(id) + '"]');
-    if (!(element instanceof HTMLElement || element instanceof SVGElement)) continue;
-    const rect = element.getBoundingClientRect(), style = getComputedStyle(element);
-    const own = element instanceof HTMLElement ? element.innerText : element.textContent ?? "";
-    out2[id] = {
-      rect: { x: rect.left + window.scrollX, y: rect.top + window.scrollY, width: rect.width, height: rect.height },
-      scrollWidth: element.scrollWidth,
-      scrollHeight: element.scrollHeight,
-      // 直接带文字的元素：样式里的首选字体本机没有时记一笔。
-      ...[...element.childNodes].some((child) => child.nodeType === 3 && !!child.textContent?.trim()) && convert.fontMissing(style.fontFamily) ? { fontMissing: true } : {},
-      // 可见性：被隐藏（hidden 属性、display: none、visibility: hidden），或被祖先裁掉一部分。
-      ...style.display === "none" || style.visibility === "hidden" || element.closest("[hidden]") ? { hidden: true } : {},
-      visibleRatio: Math.round(convert.visible(element, rect) * 100) / 100,
-      // RebornImage 的 data-design 落在根 div 上，真正的图片是它的直接子 img：一并取原图尺寸与 object-fit。
-      ...(() => {
-        const image = element instanceof HTMLImageElement ? element : element.querySelector(":scope > img");
-        if (!(image instanceof HTMLImageElement)) return {};
-        const own2 = image.getBoundingClientRect();
-        return { image: { src: image.currentSrc || image.src, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight, objectFit: getComputedStyle(image).objectFit, width: own2.width, height: own2.height } };
-      })(),
-      ...element.tagName !== "IMG" && element.querySelector(":scope > img.peer") ? { rebornImage: true } : {},
-      // 整个元素就是一张图：它自己是 img，或只包着一个 img、没有别的内容。用节点整图实现的节点，里面的子节点在页面上本来就不存在。
-      ...element.tagName === "IMG" || element.childElementCount === 1 && element.firstElementChild instanceof HTMLImageElement && !(element.textContent ?? "").trim() ? { wholeImage: true } : {},
-      text: own.replace(/\s+/g, " ").trim().slice(0, 200),
-      // 定位基准：最近的已定位祖先上的节点标记（没有标记记空串）。
-      ...element instanceof HTMLElement && element.offsetParent ? { offsetParent: element.offsetParent.getAttribute(input.attribute) ?? "" } : {},
-      styles: {
-        fontSize: style.fontSize,
-        lineHeight: style.lineHeight,
-        fontWeight: style.fontWeight,
-        fontFamily: style.fontFamily,
-        color: convert.rgb(style.color),
-        backgroundColor: convert.rgb(style.backgroundColor),
-        radius: [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius],
-        borderWidth: style.borderTopWidth,
-        borderStyle: style.borderTopStyle,
-        borderColor: convert.rgb(style.borderTopColor),
-        padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
-        opacity: style.opacity,
-        boxShadow: convert.colors(style.boxShadow),
-        backgroundImage: convert.colors(style.backgroundImage),
-        textOverflow: style.textOverflow,
-        whiteSpace: style.whiteSpace,
-        lineClamp: style.webkitLineClamp || "none",
-        textStrokeWidth: style.webkitTextStrokeWidth || "0px",
-        textStrokeColor: convert.rgb(style.webkitTextStrokeColor || ""),
-        filter: style.filter,
-        display: style.display,
-        position: style.position,
-        flexDirection: style.flexDirection,
-        rowGap: style.rowGap,
-        columnGap: style.columnGap
-      }
-    };
-  }
-  return out2;
-}
-async function scrollThrough() {
-  const step = Math.max(400, window.innerHeight);
-  for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
-    window.scrollTo(0, y);
-    await new Promise((resolve9) => setTimeout(resolve9, 60));
-  }
-  window.scrollTo(0, 0);
-  await document.fonts?.ready;
-}
-function resetScroll() {
-  for (const element of document.querySelectorAll("*")) if (element.scrollTop || element.scrollLeft) {
-    element.scrollTop = 0;
-    element.scrollLeft = 0;
-  }
-  window.scrollTo(0, 0);
-}
-function contentWidth() {
-  return Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth ?? 0);
-}
-function playwrightMeasurer(options) {
-  const timeout = options.timeoutMs ?? 6e4;
-  return async (job) => {
-    const chromium = await loadChromium(options.module);
-    const browser = await chromium.launch({ headless: true });
-    const abort2 = () => {
-      void browser.close();
-    };
-    options.signal?.addEventListener("abort", abort2, { once: true });
-    const warnings = [];
-    try {
-      const context2 = await browser.newContext({ viewport: { width: job.width, height: job.height }, deviceScaleFactor: 1, reducedMotion: "reduce", locale: "zh-CN" });
-      const page = await context2.newPage();
-      page.setDefaultTimeout(timeout);
-      await page.goto(job.url, { waitUntil: "networkidle" });
-      await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }" });
-      await page.evaluate(scrollThrough);
-      await page.waitForTimeout(300);
-      const design = await context2.newPage();
-      design.setDefaultTimeout(timeout);
-      const blocks = [];
-      const measured = /* @__PURE__ */ new Map();
-      for (const block of job.blocks) {
-        options.signal?.throwIfAborted();
-        measured.set(block.nodeId, await page.evaluate(collect, { attribute: "data-design", ids: block.ids }));
-      }
-      let pageShot;
-      if (job.pageShot) {
-        try {
-          options.signal?.throwIfAborted();
-          await page.evaluate(resetScroll);
-          const root = (await page.evaluate(collect, { attribute: "data-design", ids: [job.pageShot.rootId] }))[job.pageShot.rootId];
-          pageShot = { image: await page.screenshot({ type: "png", fullPage: true, animations: "disabled", caret: "hide", scale: "css", timeout }), ...root ? { root: root.rect } : {} };
-          if (job.pageShot.referenceHtml) {
-            try {
-              await design.setViewportSize({ width: job.width, height: job.height });
-              await design.goto(pathToFileURL(job.pageShot.referenceHtml).href, { waitUntil: "load" });
-              await design.evaluate(scrollThrough);
-              await design.evaluate(resetScroll);
-              const frame = await design.evaluate((id) => {
-                const element = [...document.querySelectorAll("[data-design]")].find((item) => item.getAttribute("data-design") === id);
-                if (!element) return void 0;
-                const rect = element.getBoundingClientRect();
-                return { x: rect.left + window.scrollX, y: rect.top + window.scrollY, width: rect.width, height: rect.height };
-              }, job.pageShot.rootId);
-              const clip3 = frame && frame.width >= 1 && frame.height >= 1 ? { x: Math.max(0, Math.round(frame.x)), y: Math.max(0, Math.round(frame.y)), width: Math.round(frame.width), height: Math.round(frame.height) } : void 0;
-              pageShot.reference = await design.screenshot({ type: "png", fullPage: true, ...clip3 ? { clip: clip3 } : {}, animations: "disabled", caret: "hide", scale: "css", timeout });
-            } catch (error) {
-              warnings.push("\u515C\u5E95\u53C2\u8003\u9875\u622A\u56FE\u5931\u8D25\uFF0C\u8FD9\u6B21\u6CA1\u6709\u5E76\u6392\u5BF9\u6BD4\u56FE\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 200));
-            }
-          }
-        } catch (error) {
-          warnings.push("\u6574\u9875\u622A\u56FE\u5931\u8D25\uFF0C\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u6CA1\u6709\u505A\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 200));
-        }
-      }
-      for (const block of job.blocks) {
-        options.signal?.throwIfAborted();
-        const nodes = measured.get(block.nodeId);
-        let screenshot;
-        if (nodes[block.nodeId] && !nodes[block.nodeId].hidden && nodes[block.nodeId].rect.width > 0 && nodes[block.nodeId].rect.height > 0) {
-          try {
-            screenshot = await page.locator('[data-design="' + block.nodeId.replace(/"/g, '\\"') + '"]').first().screenshot({ type: "png", animations: "disabled", scale: "css", caret: "hide", timeout });
-          } catch (error) {
-            warnings.push(block.nodeId + "\uFF1A\u533A\u5757\u622A\u56FE\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)));
-          }
-        }
-        let designNodes;
-        if (block.exportHtml) {
-          try {
-            await design.setViewportSize({ width: Math.max(1, block.width ?? job.width), height: job.height });
-            await design.goto(pathToFileURL(block.exportHtml).href, { waitUntil: "load" });
-            await design.addStyleTag({ content: "img { display: block; }" });
-            await design.evaluate(scrollThrough);
-            designNodes = await design.evaluate(collect, { attribute: "data-node-id", ids: block.ids });
-          } catch (error) {
-            warnings.push(block.nodeId + "\uFF1A\u5BFC\u51FA HTML \u6E32\u67D3\u5931\u8D25\uFF0C\u4F4D\u7F6E\u53EA\u6309\u89C4\u683C\u8868\u6BD4\u5BF9\uFF1A" + (error instanceof Error ? error.message : String(error)));
-          }
-        }
-        blocks.push({ nodeId: block.nodeId, nodes, design: designNodes, screenshot });
-      }
-      let layout;
-      if (job.page) {
-        try {
-          options.signal?.throwIfAborted();
-          const rendered = {};
-          for (const block of blocks) {
-            const rect = block.design?.[block.nodeId]?.rect;
-            if (rect) rendered[block.nodeId] = { width: rect.width, height: rect.height };
-          }
-          await design.setViewportSize({ width: job.width, height: job.height });
-          await design.setContent(job.page.build(rendered), { waitUntil: "load" });
-          await page.evaluate(resetScroll);
-          layout = { design: await design.evaluate(collect, { attribute: "data-node-id", ids: job.page.ids }), root: (await page.evaluate(collect, { attribute: "data-design", ids: [job.page.rootId] }))[job.page.rootId] };
-        } catch (error) {
-          warnings.push("\u6574\u9875\u4F4D\u7F6E\u6CA1\u6709\u6BD4\u5BF9\uFF1A\u9AA8\u67B6\u9875\u6E32\u67D3\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)));
-        }
-      }
-      let narrow;
-      if (job.narrow) {
-        try {
-          options.signal?.throwIfAborted();
-          await page.setViewportSize({ width: job.narrow.width, height: job.height });
-          await page.evaluate(scrollThrough);
-          await page.evaluate(resetScroll);
-          await page.waitForTimeout(300);
-          narrow = { width: job.narrow.width, nodes: await page.evaluate(collect, { attribute: "data-design", ids: job.narrow.ids }), documentWidth: await page.evaluate(contentWidth) };
-        } catch (error) {
-          warnings.push("\u5C0F\u5C4F\u590D\u6D4B\u6CA1\u6709\u5B8C\u6210\uFF1A" + (error instanceof Error ? error.message : String(error)));
-        }
-      }
-      return { blocks, warnings, ...layout ? { page: layout } : {}, ...narrow ? { narrow } : {}, ...pageShot ? { pageShot } : {} };
-    } finally {
-      options.signal?.removeEventListener("abort", abort2);
-      await browser.close().catch(() => {
-      });
-    }
-  };
-}
-
-// studios/design/src/skeletonBackdrop.ts
-var has = (element, property, value) => element.decls.some(([name3, current]) => name3 === property && (value === void 0 || current === value));
-var behind = (element) => has(element, "position", "absolute") && has(element, "z-index", "-1");
-var walk = (element, visit) => {
-  visit(element);
-  for (const child of element.children) walk(child, visit);
-};
-function mergeable(layer) {
-  if (!layer.id) return false;
-  let ok = true;
-  walk(layer, (element) => {
-    if (element.text !== void 0 && element.text.trim() || has(element, "mix-blend-mode") || has(element, "background-clip")) ok = false;
-  });
-  return ok;
-}
-function runsOf(container) {
-  const layers = container.children.filter(behind), runs = [];
-  let current = [], start2 = 0;
-  const close = () => {
-    let elements = 0, graphic = false;
-    for (const layer of current) walk(layer, (element) => {
-      elements += 1;
-      if (element.tag === "img" || element.graphic || element.decls.some(([property, value]) => property === "background" && /url\(/.test(value))) graphic = true;
-    });
-    if (elements >= 2 && graphic) runs.push({ layers: current, base: start2 === 0 });
-    current = [];
-  };
-  for (const [order, layer] of layers.entries()) {
-    if (!mergeable(layer)) {
-      close();
-      continue;
-    }
-    if (!current.length) start2 = order;
-    current.push(layer);
-  }
-  close();
-  return runs;
-}
-function backdropGroups(page) {
-  const groups = [];
-  const visit = (element) => {
-    const runs = runsOf(element), taken = /* @__PURE__ */ new Set();
-    for (const run2 of runs) {
-      const nodes = [];
-      for (const layer of run2.layers) {
-        taken.add(layer);
-        walk(layer, (item) => {
-          if (item.id) nodes.push(item.id);
-        });
-      }
-      groups.push({ key: run2.layers[0].id, layers: run2.layers.map((layer) => layer.id), nodes, base: run2.base });
-    }
-    for (const child of element.children) if (!taken.has(child)) visit(child);
-  };
-  visit(page);
-  return groups;
-}
-var px = (value) => Math.round(value * 10) / 10 + "px";
-function applyBackdrops(page, shots) {
-  const merged = [];
-  const rebuild = (element) => {
-    const runs = runsOf(element).filter((run2) => shots.has(run2.layers[0].id));
-    if (!runs.length) return { ...element, children: element.children.map(rebuild) };
-    let decls = [...element.decls];
-    const children = [], dropped = /* @__PURE__ */ new Set();
-    const replaced = /* @__PURE__ */ new Map();
-    for (const run2 of runs) {
-      const shot = shots.get(run2.layers[0].id), nodes = [];
-      for (const layer of run2.layers) {
-        dropped.add(layer);
-        walk(layer, (item) => {
-          if (item.id) nodes.push(item.id);
-        });
-      }
-      merged.push({ image: shot.path, nodes });
-      const url = "url(/" + shot.path.replace(/^\/+/, "") + ")";
-      if (run2.base && shot.inside) {
-        const layer = url + " " + px(shot.left) + " " + px(shot.top) + " / " + px(shot.width) + " " + px(shot.height) + " no-repeat";
-        const existing = decls.find(([property]) => property === "background");
-        decls = existing ? decls.map((decl) => decl === existing ? ["background", layer + ", " + existing[1]] : decl) : [...decls, ["background", layer]];
-      } else {
-        replaced.set(run2.layers[0], { tag: "img", name: "\u88C5\u9970\u5408\u6210\u56FE", decls: [["position", "absolute"], ["left", px(shot.left)], ["top", px(shot.top)], ["z-index", "-1"], ["width", px(shot.width)], ["height", px(shot.height)], ["max-width", "none"]], attrs: { src: "/" + shot.path.replace(/^\/+/, ""), alt: "" }, children: [] });
-      }
-    }
-    for (const child of element.children) {
-      const stand = replaced.get(child);
-      if (stand) {
-        children.push(stand);
-        continue;
-      }
-      if (!dropped.has(child)) children.push(rebuild(child));
-    }
-    if (!children.some(behind)) decls = decls.filter(([property]) => property !== "isolation");
-    if (!children.some((child) => has(child, "position", "absolute"))) decls = decls.filter(([property, value]) => !(property === "position" && value === "relative"));
-    return { ...element, decls, children };
-  };
-  return { page: rebuild(page), merged };
-}
-function isolate(input) {
-  const tools = {
-    find(id) {
-      return [...document.querySelectorAll("[data-design]")].find((item) => item.getAttribute("data-design") === id);
-    },
-    join(a, b) {
-      return !a ? b : !b ? a : { left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) };
-    },
-    cut(a, b) {
-      if (!a) return void 0;
-      const rect = { left: Math.max(a.left, b.left), top: Math.max(a.top, b.top), right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom) };
-      return rect.right > rect.left && rect.bottom > rect.top ? rect : void 0;
-    },
-    /** 元素画出来的范围：盒子之外还有外阴影与 outline；裁切内容的元素，子孙画不到它外面。 */
-    drawn(element) {
-      const rect = element.getBoundingClientRect(), style2 = getComputedStyle(element);
-      if (style2.display === "none") return void 0;
-      let grow = 0;
-      if (style2.outlineStyle !== "none") grow = Math.max(grow, (parseFloat(style2.outlineWidth) || 0) + Math.max(0, parseFloat(style2.outlineOffset) || 0));
-      for (const shadow of style2.boxShadow === "none" ? [] : style2.boxShadow.split(/,(?![^(]*\))/)) {
-        if (/inset/.test(shadow)) continue;
-        const numbers = (shadow.replace(/rgba?\([^)]*\)|#[0-9a-f]+/gi, "").match(/-?[\d.]+px/g) ?? []).map((value) => parseFloat(value));
-        grow = Math.max(grow, Math.abs(numbers[0] ?? 0) + (numbers[2] ?? 0) + (numbers[3] ?? 0), Math.abs(numbers[1] ?? 0) + (numbers[2] ?? 0) + (numbers[3] ?? 0));
-      }
-      const own = rect.width > 0 && rect.height > 0 ? { left: rect.left - grow, top: rect.top - grow, right: rect.right + grow, bottom: rect.bottom + grow } : void 0;
-      let inner;
-      for (const child of element.children) inner = tools.join(inner, tools.drawn(child));
-      if (inner && style2.overflow !== "visible") inner = tools.cut(inner, { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom });
-      return tools.join(own, inner);
-    }
-  };
-  for (const element of document.querySelectorAll("[" + input.mark + "]")) element.removeAttribute(input.mark);
-  const layers = input.layers.map((id) => tools.find(id));
-  if (layers.some((layer) => !layer)) return void 0;
-  const container = layers[0].parentElement;
-  if (!container) return void 0;
-  let union2;
-  for (const layer of layers) union2 = tools.join(union2, tools.drawn(layer));
-  const outer = container.getBoundingClientRect(), style = getComputedStyle(container);
-  const frame = { left: outer.left, top: outer.top, right: outer.right, bottom: outer.bottom };
-  const clipped = style.overflow !== "visible";
-  if (clipped) union2 = tools.cut(union2, frame);
-  if (!union2) return void 0;
-  const box = { left: Math.floor(union2.left), top: Math.floor(union2.top), right: Math.ceil(union2.right), bottom: Math.ceil(union2.bottom) };
-  const rounded = ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius", "borderBottomRightRadius"].some((corner) => (parseFloat(style[corner]) || 0) > 0);
-  const inside3 = box.left >= Math.floor(frame.left) && box.top >= Math.floor(frame.top) && box.right <= Math.ceil(frame.right) && box.bottom <= Math.ceil(frame.bottom) && (clipped || !rounded);
-  for (const layer of layers) layer.setAttribute(input.mark, "");
-  return { left: box.left - outer.left - container.clientLeft, top: box.top - outer.top - container.clientTop, width: box.right - box.left, height: box.bottom - box.top, x: box.left + window.scrollX, y: box.top + window.scrollY, inside: inside3 };
-}
-var BACKDROP_MAX_AREA = 25e5;
-async function renderBackdrops(options) {
-  if (!options.groups.length) return [];
-  const timeout = options.timeoutMs ?? 2e4, mark2 = "data-backdrop";
-  const chromium = await loadChromium(options.module);
-  const browser = await chromium.launch({ headless: true });
-  const abort2 = () => {
-    void browser.close();
-  };
-  options.signal?.addEventListener("abort", abort2, { once: true });
-  const result = [];
-  try {
-    const context2 = await browser.newContext({ viewport: { width: Math.max(320, Math.round(options.width)), height: 900 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
-    const page = await context2.newPage();
-    page.setDefaultTimeout(timeout);
-    await page.goto(options.url, { waitUntil: "load" });
-    await page.addStyleTag({ content: "html, body { background: transparent !important } html * { visibility: hidden !important } [" + mark2 + "], [" + mark2 + "] * { visibility: visible !important }" });
-    for (const group of options.groups) {
-      options.signal?.throwIfAborted();
-      try {
-        const box = await page.evaluate(isolate, { layers: group.layers, mark: mark2 });
-        if (!box || box.width < 1 || box.height < 1 || box.width * box.height > BACKDROP_MAX_AREA) continue;
-        const image = await page.screenshot({ type: "png", fullPage: true, omitBackground: true, clip: { x: box.x, y: box.y, width: box.width, height: box.height }, animations: "disabled", caret: "hide", timeout });
-        result.push({ key: group.key, left: box.left, top: box.top, width: box.width, height: box.height, inside: box.inside, image });
-      } catch (error) {
-        if (options.signal?.aborted) throw error;
-      }
-    }
-  } finally {
-    options.signal?.removeEventListener("abort", abort2);
-    await browser.close().catch(() => void 0);
-  }
-  return result;
-}
+// studios/design/src/index.ts
+init_skeletonBackdrop();
 
 // studios/design/src/review.ts
+init_define_STUDIO_PROJECT();
+init_project();
+init_reader();
 import { createHash as createHash5 } from "node:crypto";
 import { readdir as readdir5, readFile as readFile10, stat as stat7 } from "node:fs/promises";
 import { join as join13 } from "node:path";
 
-// studios/design/src/reader.ts
-import { createHash as createHash3, randomUUID as randomUUID3 } from "node:crypto";
-import { pathToFileURL as pathToFileURL2 } from "node:url";
-import { copyFile as copyFile3, mkdir as mkdir8, readdir as readdir4, readFile as readFile7, rename as rename3, rm as rm4, stat as stat6, writeFile as writeFile7 } from "node:fs/promises";
-import { dirname as dirname5, isAbsolute as isAbsolute4, join as join9, relative as relative4, resolve as resolve4, sep as sep3 } from "node:path";
-
-// studios/design/src/spec.ts
-function lengthValue(value, basis) {
-  if (!value) return void 0;
-  const text3 = value.trim();
-  const inner = /^calc\((.*)\)$/.exec(text3)?.[1] ?? text3;
-  let total = 0;
-  for (const term of inner.replace(/\s*([+-])\s+/g, " $1").trim().split(/\s+/)) {
-    const match = /^([+-]?)([+-]?[\d.]+)(px|%)?$/.exec(term);
-    if (!match) return void 0;
-    let amount = Number(match[2]);
-    if (!Number.isFinite(amount)) return void 0;
-    if (match[3] === "%") {
-      if (basis === void 0) return void 0;
-      amount = amount * basis / 100;
-    }
-    total += match[1] === "-" ? -amount : amount;
-  }
-  return total;
-}
-var MAX_SPEC_NODES = 400;
-function styleProperty(style, name3) {
-  const match = new RegExp("(?:^|;)\\s*" + name3 + "\\s*:\\s*([^;]*)").exec(style);
-  const value = match?.[1]?.trim();
-  return value ? value : void 0;
-}
-var namedColors = { white: "#ffffff", black: "#000000", transparent: "#00000000", red: "#ff0000" };
-function normalizeColor(value) {
-  if (!value) return void 0;
-  const input = value.trim().toLowerCase();
-  if (namedColors[input]) return namedColors[input];
-  const hex = /^#([0-9a-f]{3,8})$/.exec(input)?.[1];
-  if (hex) {
-    if (hex.length === 3 || hex.length === 4) return normalizeColor("#" + [...hex].map((char) => char + char).join(""));
-    if (hex.length === 6) return "#" + hex;
-    if (hex.length === 8) return hex.endsWith("ff") ? "#" + hex.slice(0, 6) : "#" + hex;
-    return void 0;
-  }
-  const fn = /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*(?:[,/]\s*([\d.]+%?))?\s*\)$/.exec(input);
-  if (!fn) return void 0;
-  const channel = (text3) => Math.max(0, Math.min(255, Math.round(Number(text3)))).toString(16).padStart(2, "0");
-  const alpha = fn[4] === void 0 ? 1 : fn[4].endsWith("%") ? Number(fn[4].slice(0, -1)) / 100 : Number(fn[4]);
-  const rgb = "#" + channel(fn[1]) + channel(fn[2]) + channel(fn[3]);
-  const aa = Math.max(0, Math.min(255, Math.round(alpha * 255)));
-  return aa === 255 ? rgb : rgb + aa.toString(16).padStart(2, "0");
-}
-function pxValue(value) {
-  if (!value) return void 0;
-  const match = /^(-?[\d.]+)(?:px)?$/.exec(value.trim());
-  return match ? Number(match[1]) : void 0;
-}
-function parseRadius(value) {
-  if (!value) return void 0;
-  const parts2 = value.trim().split("/")[0].split(/\s+/).map(pxValue);
-  if (parts2.length === 0 || parts2.length > 4 || parts2.some((part) => part === void 0)) return void 0;
-  const [a, b = a, c = a, d = b] = parts2;
-  return [a, b, c, d];
-}
-function parseWeight(value) {
-  if (!value) return void 0;
-  const text3 = value.trim().toLowerCase();
-  if (text3 === "normal") return 400;
-  if (text3 === "bold") return 700;
-  const number3 = Number(text3);
-  return Number.isFinite(number3) ? number3 : void 0;
-}
-var rasterFile = /\.(?:png|jpe?g|webp|gif|avif)(?:[?#)"']|$)/i;
-function paddingOf(style) {
-  const shorthand = styleProperty(style, "padding")?.split(/\s+/).map(pxValue);
-  const [a = 0, b = a, c = a, d = b] = shorthand && shorthand.every((value) => value !== void 0) ? shorthand : [];
-  const side = (name3, fallback) => pxValue(styleProperty(style, "padding-" + name3)) ?? fallback;
-  const padding = [side("top", a), side("right", b), side("bottom", c), side("left", d)];
-  return padding.some((value) => value !== 0) ? padding : void 0;
-}
-function splitTopLevel(value) {
-  const parts2 = [];
-  let depth2 = 0, start2 = 0;
-  for (let i2 = 0; i2 < value.length; i2 += 1) {
-    const char = value[i2];
-    if (char === "(") depth2 += 1;
-    else if (char === ")") depth2 = Math.max(0, depth2 - 1);
-    else if (char === "," && depth2 === 0) {
-      parts2.push(value.slice(start2, i2).trim());
-      start2 = i2 + 1;
-    }
-  }
-  parts2.push(value.slice(start2).trim());
-  return parts2.filter(Boolean);
-}
-var colorToken = /#[0-9a-f]{3,8}\b|rgba?\([^()]*\)/i;
-function parseShadows(value) {
-  if (!value || /^\s*none\s*$/i.test(value)) return void 0;
-  const layers = [];
-  for (const layer of splitTopLevel(value)) {
-    const color = normalizeColor(colorToken.exec(layer)?.[0]);
-    const rest = layer.replace(colorToken, " ");
-    const lengths = [...rest.matchAll(/(-?[\d.]+)(?:px)?(?=\s|$)/g)].map((match) => Math.round(Number(match[1]) * 10) / 10);
-    if (lengths.length < 2 || lengths.some((number3) => !Number.isFinite(number3))) return void 0;
-    const [x, y, blur = 0, spread = 0] = lengths;
-    if (color?.length === 9 && color.endsWith("00") || x === 0 && y === 0 && blur === 0 && spread === 0) continue;
-    layers.push((/\binset\b/i.test(rest) ? "inset " : "") + [x, y, blur, spread].join(" ") + (color ? " " + color : ""));
-  }
-  return layers.length ? layers : void 0;
-}
-function parseGradient(value) {
-  if (!value) return void 0;
-  const match = /(?:repeating-)?(linear|radial)-gradient\(/i.exec(value);
-  if (!match) return void 0;
-  let depth2 = 1, end = match.index + match[0].length;
-  while (end < value.length && depth2 > 0) {
-    if (value[end] === "(") depth2 += 1;
-    else if (value[end] === ")") depth2 -= 1;
-    end += 1;
-  }
-  const parts2 = splitTopLevel(value.slice(match.index + match[0].length, end - 1));
-  const stops = [];
-  let direction;
-  for (const [index, part] of parts2.entries()) {
-    const color = normalizeColor(colorToken.exec(part)?.[0]);
-    if (color) stops.push(color);
-    else if (index === 0) direction = part.replace(/\s+in\s+[\w-]+(?:\s+[\w-]+\s+hue)?/i, "").trim() || void 0;
-  }
-  if (stops.length < 2) return void 0;
-  return { kind: match[1].toLowerCase(), ...direction ? { direction } : {}, stops };
-}
-function nodeSpec(node, isRoot = false, parent) {
-  if (!node.id) return void 0;
-  const style = node.style ?? "";
-  const spec = { id: node.id, name: node.name, tag: node.tag };
-  if (node.text) spec.text = node.text.slice(0, 120);
-  spec.width = node.width ?? pxValue(styleProperty(style, "width"));
-  spec.height = node.height ?? pxValue(styleProperty(style, "height"));
-  spec.left = node.left ?? pxValue(styleProperty(style, "left"));
-  spec.top = node.top ?? pxValue(styleProperty(style, "top"));
-  spec.fontSize = pxValue(styleProperty(style, "font-size"));
-  const fontSize = spec.fontSize;
-  const lineHeight = styleProperty(style, "line-height");
-  spec.lineHeight = pxValue(lineHeight) ?? (lineHeight && fontSize && /^[\d.]+$/.test(lineHeight) ? Number(lineHeight) * fontSize : void 0);
-  spec.fontWeight = parseWeight(styleProperty(style, "font-weight"));
-  spec.fontFamily = styleProperty(style, "font-family")?.replace(/["']/g, "");
-  spec.color = normalizeColor(styleProperty(style, "color"));
-  spec.background = normalizeColor(styleProperty(style, "background-color") ?? styleProperty(style, "background"));
-  spec.radius = parseRadius(styleProperty(style, "border-radius"));
-  const shorthand = styleProperty(style, "border");
-  const borderStyle = styleProperty(style, "border-style") ?? /\b(solid|dashed|dotted|double|none)\b/.exec(shorthand ?? "")?.[1];
-  if (borderStyle && borderStyle !== "none") {
-    const width = pxValue(styleProperty(style, "border-width")) ?? pxValue(/(-?[\d.]+)px/.exec(shorthand ?? "")?.[0]);
-    const color = normalizeColor(styleProperty(style, "border-color")) ?? normalizeColor(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/i.exec(shorthand ?? "")?.[0]);
-    if (width !== void 0) spec.border = color ? { width, color } : { width };
-  }
-  const flex = /^(?:inline-)?flex$/.test(styleProperty(style, "display") ?? "");
-  const flexValue = styleProperty(style, "flex");
-  const fills = (axis) => axis === "width" ? styleProperty(style, "align-self") === "stretch" || /^1(?:\s|$)/.test(flexValue ?? "") : /^1(?:\s|$)/.test(flexValue ?? "");
-  const sizing = (axis) => pxValue(styleProperty(style, axis)) !== void 0 ? "fixed" : fills(axis) ? "fill" : flex || spec.text ? "hug" : void 0;
-  if (flex || spec.text) {
-    const width = sizing("width"), height = sizing("height");
-    if (width || height) spec.sizing = { ...width ? { width } : {}, ...height ? { height } : {} };
-  }
-  if (flex) spec.padding = paddingOf(style);
-  if (!spec.padding) delete spec.padding;
-  if (flex) {
-    const gap = pxValue(styleProperty(style, "gap")?.split(/\s+/)[0]) ?? pxValue(styleProperty(style, "column-gap")) ?? pxValue(styleProperty(style, "row-gap"));
-    if (gap) spec.gap = gap;
-  }
-  if (node.tag === "img" && node.src && rasterFile.test(node.src)) spec.bitmap = "img";
-  else if (/url\(/.test(styleProperty(style, "background") ?? styleProperty(style, "background-image") ?? "") && rasterFile.test(style)) spec.bitmap = "background";
-  const opacity = Number(styleProperty(style, "opacity"));
-  if (styleProperty(style, "opacity") !== void 0 && Number.isFinite(opacity) && opacity < 1) spec.opacity = Math.round(opacity * 100) / 100;
-  spec.shadow = parseShadows(styleProperty(style, "box-shadow"));
-  spec.gradient = parseGradient(styleProperty(style, "background") ?? styleProperty(style, "background-image"));
-  const clamp2 = Number(styleProperty(style, "-webkit-line-clamp"));
-  if (Number.isInteger(clamp2) && clamp2 > 0) spec.truncate = clamp2;
-  else if (styleProperty(style, "text-overflow") === "ellipsis" && styleProperty(style, "white-space") === "nowrap") spec.truncate = 1;
-  if (styleProperty(style, "position") === "absolute") {
-    spec.absolute = true;
-    const raw = { left: styleProperty(style, "left"), top: styleProperty(style, "top"), right: styleProperty(style, "right"), bottom: styleProperty(style, "bottom") };
-    const tenth = (value) => value === void 0 ? void 0 : Math.round(value * 10) / 10;
-    const fromFar = (far, basis, size) => {
-      const value = lengthValue(far, basis);
-      return value === void 0 || basis === void 0 || size === void 0 ? void 0 : basis - value - size;
-    };
-    if (spec.left === void 0) spec.left = tenth(lengthValue(raw.left, parent?.width) ?? fromFar(raw.right, parent?.width, spec.width));
-    if (spec.top === void 0) spec.top = tenth(lengthValue(raw.top, parent?.height) ?? fromFar(raw.bottom, parent?.height, spec.height));
-    const written = Object.entries(raw).filter(([, value]) => value !== void 0);
-    if (written.some(([side, value]) => side === "right" || side === "bottom" || !/^-?[\d.]+px$/.test(value))) spec.anchor = written.map(([side, value]) => side + ": " + value).join("; ");
-    const z = Number(styleProperty(style, "z-index"));
-    if (styleProperty(style, "z-index") !== void 0 && Number.isInteger(z)) spec.z = z;
-  }
-  const rotate = /rotate\((-?[\d.]+)deg\)/.exec(styleProperty(style, "transform") ?? "")?.[1];
-  if (rotate !== void 0 && Number(rotate) !== 0) spec.rotate = Number(rotate);
-  const positioned = spec.left !== void 0 || spec.top !== void 0 || spec.absolute;
-  const keep = isRoot || spec.text || spec.background || spec.border || spec.radius || node.tag === "img" || positioned || spec.padding || spec.gap || spec.bitmap || spec.opacity !== void 0 || spec.shadow || spec.gradient;
-  if (!keep) return void 0;
-  if (!spec.text) {
-    delete spec.fontSize;
-    delete spec.lineHeight;
-    delete spec.fontWeight;
-    delete spec.fontFamily;
-    delete spec.color;
-    delete spec.truncate;
-  }
-  if (spec.sizing?.width === "hug") delete spec.width;
-  if (spec.sizing?.height === "hug") delete spec.height;
-  for (const key of Object.keys(spec)) if (spec[key] === void 0) delete spec[key];
-  return spec;
-}
-function textual(node) {
-  return !!node.text || node.children.some(textual);
-}
-function blockSpec(tree) {
-  const result = [];
-  let root;
-  const visit = (node, parent, container) => {
-    if (result.length >= MAX_SPEC_NODES) return;
-    const isRoot = !root && !!node.id;
-    if (isRoot) root = node;
-    const spec = nodeSpec(node, isRoot, container);
-    if (spec) {
-      if (textual(node)) spec.textual = true;
-      if (parent) spec.parent = parent;
-      result.push(spec);
-    }
-    for (const child of node.children) visit(child, node.id ?? parent, node);
-  };
-  visit(tree, void 0, void 0);
-  return result;
-}
-
-// studios/design/src/geometry.ts
-var round2 = (value) => Math.round(value * 100) / 100;
-function rotationOf(style) {
-  const degrees = /rotate\((-?[\d.]+)deg\)/.exec(styleProperty(style, "transform") ?? "")?.[1];
-  return degrees !== void 0 && Number(degrees) % 360 !== 0 ? Number(degrees) : void 0;
-}
-function rotatedBox(origin, width, height, degrees, aroundCorner) {
-  const angle = degrees * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
-  const pivot = aroundCorner ? { x: 0, y: 0 } : { x: width / 2, y: height / 2 };
-  const corners = [[0, 0], [width, 0], [0, height], [width, height]].map(([x, y]) => {
-    const dx = x - pivot.x, dy = y - pivot.y;
-    return { x: pivot.x + dx * cos - dy * sin, y: pivot.y + dx * sin + dy * cos };
-  });
-  const xs = corners.map((point) => point.x), ys = corners.map((point) => point.y);
-  const left = Math.min(...xs), top = Math.min(...ys);
-  return { x: round2(origin.x + left), y: round2(origin.y + top), width: round2(Math.max(...xs) - left), height: round2(Math.max(...ys) - top) };
-}
-function intersect(a, b) {
-  const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
-  const width = Math.min(a.x + a.width, b.x + b.width) - x, height = Math.min(a.y + a.height, b.y + b.height) - y;
-  return width > 0 && height > 0 ? { x: round2(x), y: round2(y), width: round2(width), height: round2(height) } : void 0;
-}
-function placeTree(root) {
-  const result = /* @__PURE__ */ new Map();
-  const visit = (node, parent) => {
-    const style = node.style ?? "";
-    const absolute = styleProperty(style, "position") === "absolute";
-    const raw = { left: styleProperty(style, "left"), top: styleProperty(style, "top"), right: styleProperty(style, "right"), bottom: styleProperty(style, "bottom") };
-    const fromFar = (far, basis, size) => {
-      const value = lengthValue(far, basis);
-      return value === void 0 || basis === void 0 || size === void 0 ? void 0 : basis - value - size;
-    };
-    const placed = { node, parent, absolute, positioned: Object.values(raw).some((value) => value !== void 0) };
-    if (!parent) placed.origin = { x: 0, y: 0 };
-    else if (absolute && parent.origin) {
-      const left = lengthValue(raw.left, parent.node.width) ?? fromFar(raw.right, parent.node.width, node.width);
-      const top = lengthValue(raw.top, parent.node.height) ?? fromFar(raw.bottom, parent.node.height, node.height);
-      if (left !== void 0 && top !== void 0) placed.origin = { x: round2(parent.origin.x + left), y: round2(parent.origin.y + top) };
-    }
-    placed.rotate = rotationOf(style);
-    if (placed.origin && node.width !== void 0 && node.height !== void 0) {
-      const corner = /^(?:0(?:px|%)?|left)\s+(?:0(?:px|%)?|top)$/.test((styleProperty(style, "transform-origin") ?? "").trim());
-      placed.box = placed.rotate === void 0 ? { x: placed.origin.x, y: placed.origin.y, width: node.width, height: node.height } : rotatedBox(placed.origin, node.width, node.height, placed.rotate, corner);
-    }
-    if (node.id && !result.has(node.id)) result.set(node.id, placed);
-    for (const child of node.children) visit(child, placed);
-  };
-  const first = (node) => node.id ? node : node.children.map(first).find(Boolean);
-  const start2 = first(root);
-  if (start2) visit(start2, void 0);
-  return result;
-}
-function visibleRegions(placed) {
-  if (!placed.box) return [];
-  const regions = [];
-  let current = placed.box, basis;
-  for (let ancestor = placed.parent; ancestor && current; ancestor = ancestor.parent) {
-    if (!ancestor.box || !ancestor.node.id) continue;
-    basis ??= ancestor;
-    current = intersect(current, ancestor.box);
-    if (current) regions.push({ basis, clip: ancestor, box: current });
-  }
-  return regions;
-}
-
-// studios/design/src/compare.ts
-import { crc32, deflateSync, inflateSync } from "node:zlib";
-import { mkdir as mkdir7, readFile as readFile6, writeFile as writeFile6 } from "node:fs/promises";
-import { basename, join as join8 } from "node:path";
-
-// studios/design/src/layout.ts
-var skipped = /* @__PURE__ */ new Set(["#root", "html", "head", "body", "style", "script", "title", "meta", "link"]);
-var attribute = (value) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-function pageSkeleton(root, sizes) {
-  const render = (node) => {
-    if (skipped.has(node.tag)) return node.children.map(render).join("");
-    const id = node.id ? ' data-node-id="' + attribute(node.id) + '"' : "";
-    const size = node.id ? sizes.get(node.id) : void 0;
-    if (size) {
-      const fixed = [size.width !== void 0 ? "width: " + size.width + "px" : "", size.height !== void 0 ? "height: " + size.height + "px" : "", size.width !== void 0 || size.height !== void 0 ? "flex: none" : "", "padding: 0", "overflow: hidden"].filter(Boolean).join("; ");
-      return "<div" + id + ' style="' + attribute((node.style ? node.style + "; " : "") + fixed) + '"></div>';
-    }
-    return "<div" + id + (node.style ? ' style="' + attribute(node.style) + '"' : "") + ">" + node.children.map(render).join("") + "</div>";
-  };
-  return '<!doctype html><html><head><meta charset="utf-8"><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}</style></head><body>' + render(root) + "</body></html>";
-}
-var round1 = (value) => Math.round(value * 10) / 10;
-var px2 = (value) => round1(value) + "px";
-var LAYOUT_WEIGHT = 600;
-var COLLAPSED_WEIGHT = 550;
-function compareLayout(blocks, options) {
-  const { tolerance } = options;
-  const differences = [];
-  if (!blocks.length) return { differences, offset: { x: 0, y: 0 }, compared: 0 };
-  const sorted = [...blocks].sort((a, b) => a.design.y - b.design.y || a.design.x - b.design.x);
-  const offset = { x: 0, y: options.rootMeasured ? 0 : round1(sorted[0].actual.y - sorted[0].design.y) };
-  if (Math.abs(offset.y) > tolerance) differences.push({ block: sorted[0].nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-y", expected: "\u7B2C\u4E00\u4E2A\u533A\u5757\u8DDD\u9875\u9762\u9876\u90E8 " + px2(sorted[0].design.y), actual: px2(sorted[0].actual.y) + "\uFF08\u9875\u9762\u6574\u4F53\u6BD4\u7A3F\u9762\u4F4E " + px2(offset.y) + '\uFF1A\u7A3F\u9762\u4E4B\u5916\u7684\u5185\u5BB9\uFF0C\u5982\u5E03\u5C40\u91CC\u7684\u516C\u5171\u5934\u90E8\uFF1B\u7ED9\u5BF9\u5E94\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u7684\u5143\u7D20\u52A0 data-design="' + options.rootId + '" \u540E\u6309\u5B83\u5BF9\u9F50\uFF0C\u8FD9\u6761\u63D0\u793A\u624D\u4F1A\u53D8\u6210\u786E\u5B9A\u7684\u7ED3\u8BBA\uFF09', delta: Math.abs(offset.y), level: "hint", weight: 0 });
-  const overlap2 = (a, b) => Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
-  if (options.absolute) {
-    const moved = sorted.map((block) => ({ block, signed: round1(block.actual.y - offset.y - block.design.y) })).filter((item) => Math.abs(item.signed) > tolerance);
-    const byDelta = /* @__PURE__ */ new Map();
-    for (const item of moved) {
-      const key = Math.round(item.signed);
-      byDelta.set(key, [...byDelta.get(key) ?? [], item]);
-    }
-    for (const items of byDelta.values()) {
-      const first = items[0], delta = Math.abs(first.signed);
-      if (items.length >= 3) differences.push({ block: first.block.nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-y", expected: items.length + " \u4E2A\u533A\u5757\u5230\u9875\u9762\u9876\u90E8\u7684\u8DDD\u79BB\uFF08\u5982\u300C" + first.block.name + "\u300D\u8DDD\u9876 " + px2(first.block.design.y) + "\uFF09", actual: "\u4E00\u81F4\u504F" + (first.signed > 0 ? "\u4E0B" : "\u4E0A") + " " + px2(delta) + "\uFF08" + items.slice(0, 4).map((item) => item.block.name).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u5B83\u4EEC\u5171\u540C\u7684\u5B9A\u4F4D\u5BB9\u5668\u4F4D\u7F6E\u4E0D\u5BF9\uFF0C\u6216\u9875\u9762\u6839\u4E0A\u65B9\u591A\u4E86 / \u5C11\u4E86\u5185\u5BB9\uFF09", delta: round1(delta), signed: first.signed, level: "fail", weight: LAYOUT_WEIGHT + delta + 20, count: items.length, nodes: items.slice(0, 12).map((item) => item.block.nodeId) });
-      else for (const item of items) differences.push({ block: item.block.nodeId, node: item.block.nodeId, name: item.block.name, field: "page-y", expected: "\u8DDD\u9875\u9762\u9876\u90E8 " + px2(item.block.design.y), actual: px2(item.block.actual.y - offset.y) + "\uFF08\u504F" + (item.signed > 0 ? "\u4E0B" : "\u4E0A") + " " + px2(Math.abs(item.signed)) + "\uFF1A\u5B83\u5728\u6587\u6863\u6D41\u91CC\u65F6\u770B\u5B83\u4E0A\u65B9\u5185\u5BB9\u7684\u9AD8\u5EA6\u4E0E\u95F4\u8DDD\uFF0C\u5B83\u662F\u538B\u5728\u753B\u9762\u4E0A\u7684\u56FE\u5C42\u65F6\u6838\u5BF9 top\uFF09", delta: round1(Math.abs(item.signed)), signed: item.signed, level: "fail", weight: LAYOUT_WEIGHT + Math.abs(item.signed) });
-    }
-  } else for (const block of sorted) {
-    let above;
-    for (const other of sorted) {
-      if (other === block || other.design.y + other.design.height > block.design.y + tolerance || overlap2(other.design, block.design) <= 0) continue;
-      if (!above || other.design.y + other.design.height > above.design.y + above.design.height) above = other;
-    }
-    if (above) {
-      const expected = block.design.y - (above.design.y + above.design.height), actual = block.actual.y - (above.actual.y + above.actual.height);
-      const delta = Math.abs(expected - actual);
-      if (delta > tolerance) differences.push({ block: block.nodeId, node: block.nodeId, name: block.name, field: "page-y", expected: "\u4E0E\u4E0A\u65B9\u533A\u5757\u300C" + above.name + "\u300D\u95F4\u8DDD " + px2(expected), actual: px2(actual) + "\uFF08" + (actual > expected ? "\u591A" : "\u5C11") + " " + px2(delta) + "\uFF1A\u770B\u4E24\u8005\u5171\u540C\u7236\u5BB9\u5668\u7684 gap / padding\uFF0C\u6216\u8FD9\u4E24\u4E2A\u533A\u5757\u81EA\u5DF1\u7684 margin\uFF09", delta: round1(delta), signed: round1(actual - expected), level: "fail", weight: LAYOUT_WEIGHT + delta });
-    } else {
-      const expected = block.design.y, actual = block.actual.y - offset.y;
-      const delta = Math.abs(expected - actual);
-      if (delta > tolerance) differences.push({ block: block.nodeId, node: block.nodeId, name: block.name, field: "page-y", expected: "\u8DDD\u9875\u9762\u9876\u90E8 " + px2(expected), actual: px2(actual) + "\uFF08\u4E0A\u65B9\u6CA1\u6709\u522B\u7684\u533A\u5757\uFF1A\u770B\u9875\u9762\u6839\u6216\u6240\u5728\u5217\u5BB9\u5668\u7684 padding-top\uFF09", delta: round1(delta), signed: round1(actual - expected), level: "fail", weight: LAYOUT_WEIGHT + delta });
-    }
-  }
-  const shifted = sorted.map((block) => ({ block, signed: round1(block.actual.x - block.design.x) })).filter((item) => Math.abs(item.signed) > tolerance);
-  const groups = /* @__PURE__ */ new Map();
-  for (const item of shifted) {
-    const key = Math.round(item.signed);
-    groups.set(key, [...groups.get(key) ?? [], item]);
-  }
-  for (const items of groups.values()) {
-    const first = items[0], delta = Math.abs(first.signed);
-    if (items.length >= 3) differences.push({ block: first.block.nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-x", expected: items.length + " \u4E2A\u533A\u5757\u7684\u5DE6\u7F18\u4F4D\u7F6E\uFF08\u5982\u300C" + first.block.name + "\u300D\u8DDD\u9875\u9762\u5DE6\u7F18 " + px2(first.block.design.x) + "\uFF09", actual: "\u4E00\u81F4\u504F" + (first.signed > 0 ? "\u53F3" : "\u5DE6") + " " + px2(delta) + "\uFF08" + items.slice(0, 4).map((item) => item.block.name).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u770B\u5185\u5BB9\u680F\u7684\u5BBD\u5EA6\u3001\u5DE6\u53F3\u5185\u8FB9\u8DDD\u6216\u5C45\u4E2D\u65B9\u5F0F\uFF09", delta: round1(delta), signed: first.signed, level: "fail", weight: LAYOUT_WEIGHT + delta + 20, count: items.length, nodes: items.slice(0, 12).map((item) => item.block.nodeId) });
-    else for (const item of items) differences.push({ block: item.block.nodeId, node: item.block.nodeId, name: item.block.name, field: "page-x", expected: "\u8DDD\u9875\u9762\u5DE6\u7F18 " + px2(item.block.design.x), actual: px2(item.block.actual.x) + "\uFF08\u504F" + (item.signed > 0 ? "\u53F3" : "\u5DE6") + " " + px2(Math.abs(item.signed)) + "\uFF09", delta: round1(Math.abs(item.signed)), signed: item.signed, level: "fail", weight: LAYOUT_WEIGHT + Math.abs(item.signed) });
-  }
-  return { differences, offset, compared: blocks.length };
-}
-function commonAncestor(ids, parents) {
-  const chain = (id) => {
-    const result = [];
-    let current = parents.get(id);
-    let guard = 0;
-    while (current && guard++ < 64) {
-      result.push(current);
-      current = parents.get(current);
-    }
-    return result;
-  };
-  let shared = chain(ids[0]);
-  for (const id of ids.slice(1)) {
-    const own = new Set(chain(id));
-    shared = shared.filter((candidate) => own.has(candidate));
-  }
-  return shared[0];
-}
-function collapseOffsets(differences, block, specs) {
-  const parents = new Map(specs.map((spec) => [spec.id, spec.parent])), names = new Map(specs.map((spec) => [spec.id, spec.name ?? spec.text ?? spec.id]));
-  const result = [], grouped = /* @__PURE__ */ new Map();
-  for (const item of differences) {
-    if (item.level !== "fail" || item.field !== "x" && item.field !== "y" || item.signed === void 0) {
-      result.push(item);
-      continue;
-    }
-    const key = item.field + ":" + Math.round(item.signed);
-    grouped.set(key, [...grouped.get(key) ?? [], item]);
-  }
-  for (const items of grouped.values()) {
-    if (items.length < 3) {
-      result.push(...items);
-      continue;
-    }
-    const first = items[0], ids = items.map((item) => item.node);
-    const parent = commonAncestor(ids, parents) ?? block;
-    const direction = first.field === "x" ? first.signed > 0 ? "\u53F3" : "\u5DE6" : first.signed > 0 ? "\u4E0B" : "\u4E0A";
-    result.push({
-      block,
-      node: parent,
-      name: names.get(parent) ?? (parent === block ? "\u533A\u5757\u6839" : parent),
-      field: first.field,
-      expected: items.length + " \u4E2A\u5B50\u8282\u70B9\u7684" + (first.field === "x" ? "\u6A2A\u5411" : "\u7EB5\u5411") + "\u4F4D\u7F6E",
-      actual: "\u4E00\u81F4\u504F" + direction + " " + px2(Math.abs(first.signed)) + "\uFF08" + items.slice(0, 4).map((item) => String(item.name ?? item.node).slice(0, 16)).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u5148\u67E5\u8FD9\u4E2A\u5BB9\u5668\u7684 padding\u3001gap\u3001\u5BF9\u9F50\u65B9\u5F0F\uFF0C\u4E0D\u8981\u9010\u4E2A\u8282\u70B9\u52A0 margin\uFF09",
-      delta: round1(Math.abs(first.signed)),
-      signed: first.signed,
-      level: "fail",
-      weight: COLLAPSED_WEIGHT + Math.abs(first.signed),
-      count: items.length,
-      nodes: ids.slice(0, 12)
-    });
-  }
-  return result;
-}
-
-// studios/design/src/regions.ts
-function diffRegions(mask, width, height, options = {}) {
-  const cell3 = options.cell ?? 8, max = options.max ?? 6, minPixels = options.minPixels ?? 48;
-  const columns = Math.ceil(width / cell3), rows2 = Math.ceil(height / cell3);
-  if (!columns || !rows2) return [];
-  const counts = new Uint16Array(columns * rows2);
-  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) if (mask[y * width + x]) counts[Math.floor(y / cell3) * columns + Math.floor(x / cell3)] += 1;
-  const hot = (index) => counts[index] >= Math.max(4, cell3 * cell3 * 0.1);
-  const visited = new Uint8Array(columns * rows2), regions = [];
-  for (let start2 = 0; start2 < counts.length; start2 += 1) {
-    if (visited[start2] || !hot(start2)) continue;
-    let left = columns, right = -1, top = rows2, bottom = -1, mismatched = 0;
-    const queue = [start2];
-    visited[start2] = 1;
-    while (queue.length) {
-      const index = queue.pop(), cx = index % columns, cy = Math.floor(index / columns);
-      left = Math.min(left, cx);
-      right = Math.max(right, cx);
-      top = Math.min(top, cy);
-      bottom = Math.max(bottom, cy);
-      mismatched += counts[index];
-      for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
-        const nx = cx + dx, ny = cy + dy;
-        if (nx < 0 || ny < 0 || nx >= columns || ny >= rows2) continue;
-        const next = ny * columns + nx;
-        if (!visited[next] && hot(next)) {
-          visited[next] = 1;
-          queue.push(next);
-        }
-      }
-    }
-    if (mismatched < minPixels) continue;
-    const x = left * cell3, y = top * cell3;
-    regions.push({ x, y, width: Math.min(width, (right + 1) * cell3) - x, height: Math.min(height, (bottom + 1) * cell3) - y, mismatched });
-  }
-  return regions.sort((a, b) => b.mismatched - a.mismatched).slice(0, max);
-}
-function intersection(a, b) {
-  const width = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), height = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
-  return width > 0 && height > 0 ? width * height : 0;
-}
-function nodesIn(region, nodes, limit = 3) {
-  const area2 = region.width * region.height;
-  const hits = [];
-  for (const [id, rect] of nodes) {
-    const own = rect.width * rect.height;
-    if (own <= 0) continue;
-    const shared = intersection(region, rect);
-    if (shared >= area2 * 0.3 || shared >= own * 0.5) hits.push({ id, area: own });
-  }
-  return hits.sort((a, b) => a.area - b.area).slice(0, limit).map((hit) => hit.id);
-}
-function sideBySide(design, actual, diff, gutter = 12) {
-  const panels = [design, actual, diff];
-  const width = panels.reduce((sum, panel) => sum + panel.width, 0) + gutter * (panels.length - 1), height = Math.max(...panels.map((panel) => panel.height));
-  const data = new Uint8Array(width * height * 4).fill(255);
-  let offset = 0;
-  for (const panel of panels) {
-    for (let y = 0; y < panel.height; y += 1) for (let x = 0; x < panel.width; x += 1) {
-      const from = (y * panel.width + x) * 4, to = (y * width + offset + x) * 4, alpha = panel.data[from + 3] / 255;
-      for (let channel = 0; channel < 3; channel += 1) data[to + channel] = Math.round(panel.data[from + channel] * alpha + 255 * (1 - alpha));
-    }
-    offset += panel.width + gutter;
-  }
-  return { width, height, data };
-}
-
-// studios/design/src/visualAudit.ts
-import { createHash as createHash2 } from "node:crypto";
-import { readFile as readFile4 } from "node:fs/promises";
-import { join as join6 } from "node:path";
-var VISUAL_MAX_TILES = 3;
-var VISUAL_BUDGET_MS = 9e4;
-var VISUAL_CALL_MS = 45e3;
-var VISUAL_TILE_MAX_HEIGHT = 1400;
-var VISUAL_KINDS = ["missing", "extra", "image", "text", "color", "position", "size", "clipped", "other"];
-var KIND_LABEL = { missing: "\u9875\u9762\u4E0A\u7F3A\u5C11", extra: "\u9875\u9762\u4E0A\u591A\u51FA", image: "\u56FE\u7247\u4E0D\u662F\u540C\u4E00\u5F20", text: "\u6587\u5B57\u4E0D\u540C", color: "\u989C\u8272\u4E0D\u540C", position: "\u4F4D\u7F6E\u4E0D\u540C", size: "\u5927\u5C0F\u4E0D\u540C", clipped: "\u88AB\u906E\u6321\u6216\u88C1\u5207", other: "\u5176\u4ED6\u4E0D\u540C" };
-var area = (box) => box.width * box.height;
-var overlap = (a, b) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
-function pickVisualRegions(regions, max = VISUAL_MAX_TILES) {
-  const chosen = [];
-  const ranked = regions.filter((region) => region.ratio >= 0.25 && area(region) >= 4e3).sort((a, b) => b.ratio * area(b) - a.ratio * area(a));
-  for (const region of ranked) {
-    if (chosen.length >= max) break;
-    if (chosen.some((item) => overlap(item, region) >= 0.6 * Math.min(area(item), area(region)))) continue;
-    chosen.push(region);
-  }
-  return chosen;
-}
-function densestRows(mask, maskWidth, x, y, width, height, rows2) {
-  if (rows2 >= height) return 0;
-  const perRow = new Uint32Array(height);
-  for (let row = 0; row < height; row += 1) {
-    let sum = 0;
-    const start2 = (y + row) * maskWidth + x;
-    for (let column = 0; column < width; column += 1) sum += mask[start2 + column];
-    perRow[row] = sum;
-  }
-  let current = 0;
-  for (let row = 0; row < rows2; row += 1) current += perRow[row];
-  let best = current, offset = 0;
-  for (let row = rows2; row < height; row += 1) {
-    current += perRow[row] - perRow[row - rows2];
-    if (current > best) {
-      best = current;
-      offset = row - rows2 + 1;
-    }
-  }
-  return offset;
-}
-function pairImage(design, page, gutter = 16) {
-  const width = design.width + gutter + page.width, height = Math.max(design.height, page.height);
-  const data = new Uint8Array(width * height * 4).fill(255);
-  const draw = (panel, offset) => {
-    for (let y = 0; y < panel.height; y += 1) for (let x = 0; x < panel.width; x += 1) {
-      const from = (y * panel.width + x) * 4, to = (y * width + offset + x) * 4, alpha = panel.data[from + 3] / 255;
-      for (let channel = 0; channel < 3; channel += 1) data[to + channel] = Math.round(panel.data[from + channel] * alpha + 255 * (1 - alpha));
-    }
-  };
-  draw(design, 0);
-  draw(page, design.width + gutter);
-  const line = design.width + Math.floor(gutter / 2) - 1;
-  for (let y = 0; y < height; y += 1) for (let x = line; x < line + 2; x += 1) {
-    const to = (y * width + x) * 4;
-    data[to] = 40;
-    data[to + 1] = 40;
-    data[to + 2] = 40;
-  }
-  return { width, height, data };
-}
-function visualQuestion(name3) {
-  return [
-    "\u8FD9\u5F20\u56FE\u88AB\u4E2D\u95F4\u4E00\u6761\u6DF1\u8272\u7AD6\u7EBF\u5206\u6210\u5DE6\u53F3\u4E24\u534A\uFF1A\u5DE6\u534A\u662F\u8BBE\u8BA1\u7A3F\uFF0C\u53F3\u534A\u662F\u6309\u5B83\u5B9E\u73B0\u7684\u7F51\u9875\uFF0C\u4E24\u8FB9\u662F\u540C\u4E00\u4E2A\u533A\u57DF\u300C" + name3.replace(/\s+/g, " ").slice(0, 40) + "\u300D\u3002",
-    "\u8BF7\u5BF9\u7167\u5DE6\u53F3\u4E24\u534A\uFF0C\u53EA\u627E\u8089\u773C\u660E\u663E\u80FD\u770B\u51FA\u7684\u4E0D\u540C\uFF1A\u53F3\u534A\u7F3A\u4E86\u5DE6\u534A\u6709\u7684\u4E1C\u897F\u3001\u53F3\u534A\u591A\u51FA\u4E86\u4E1C\u897F\u3001\u56FE\u7247\u4E0D\u662F\u540C\u4E00\u5F20\u3001\u6587\u5B57\u5185\u5BB9\u4E0D\u540C\u3001\u989C\u8272\u660E\u663E\u4E0D\u540C\u3001\u4F4D\u7F6E\u6216\u5927\u5C0F\u660E\u663E\u4E0D\u540C\u3001\u5185\u5BB9\u88AB\u906E\u6321\u6216\u88C1\u5207\u3002",
-    "\u5FFD\u7565\u5B57\u4F53\u7C97\u7EC6\u4E0E\u6E32\u67D3\u7684\u7EC6\u5FAE\u5DEE\u522B\u3001\u6297\u952F\u9F7F\uFF0C\u4EE5\u53CA\u51E0\u4E2A\u50CF\u7D20\u4EE5\u5185\u7684\u504F\u79FB\u3002\u770B\u4E0D\u6E05\u7684\u5730\u65B9\u4E0D\u8981\u731C\u3002",
-    "\u53EA\u56DE\u4E00\u4E2A JSON \u5BF9\u8C61\uFF0C\u4E0D\u8981\u4EFB\u4F55\u522B\u7684\u6587\u5B57\uFF0C\u5F62\u5982\uFF1A",
-    '{"same": false, "differences": [{"kind": "missing", "what": "\u53F3\u4E0A\u89D2\u7684\u5173\u95ED\u6309\u94AE", "design": "\u6709\u4E00\u4E2A\u767D\u8272\u7684\u53C9\u53F7\u6309\u94AE", "page": "\u8FD9\u91CC\u662F\u7A7A\u7684"}]}',
-    "kind \u53EA\u80FD\u662F missing\uFF08\u53F3\u534A\u7F3A\u5C11\uFF09\u3001extra\uFF08\u53F3\u534A\u591A\u51FA\uFF09\u3001image\uFF08\u56FE\u7247\u4E0D\u540C\uFF09\u3001text\uFF08\u6587\u5B57\u4E0D\u540C\uFF09\u3001color\uFF08\u989C\u8272\u4E0D\u540C\uFF09\u3001position\uFF08\u4F4D\u7F6E\u4E0D\u540C\uFF09\u3001size\uFF08\u5927\u5C0F\u4E0D\u540C\uFF09\u3001clipped\uFF08\u88AB\u906E\u6321\u6216\u88C1\u5207\uFF09\u3001other \u4E4B\u4E00\uFF1B",
-    "what \u7528\u5143\u7D20\u4E0A\u7684\u6587\u5B57\u6216\u5916\u89C2\u8BF4\u660E\u662F\u54EA\u4E2A\u5143\u7D20\uFF1Bdesign \u4E0E page \u5206\u522B\u5199\u5B83\u5728\u5DE6\u534A\u3001\u53F3\u534A\u662F\u4EC0\u4E48\u6837\u3002\u6700\u591A\u5217 6 \u6761\uFF0C\u6700\u660E\u663E\u7684\u6392\u524D\u9762\u3002",
-    '\u5DE6\u53F3\u770B\u4E0D\u51FA\u660E\u663E\u4E0D\u540C\u65F6\u56DE {"same": true, "differences": []}\u3002'
-  ].join("\n");
-}
-var clip = (value, length) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, length) : "";
-function parseVisualAnswer(answer) {
-  const start2 = answer.indexOf("{"), end = answer.lastIndexOf("}");
-  let parsed;
-  if (start2 >= 0 && end > start2) {
-    try {
-      parsed = JSON.parse(answer.slice(start2, end + 1));
-    } catch {
-    }
-  }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { failed: "\u89C6\u89C9\u6A21\u578B\u7684\u56DE\u7B54\u4E0D\u662F\u7EA6\u5B9A\u7684 JSON\uFF1A" + clip(answer, 80), backend: false };
-  const body2 = parsed;
-  if (body2.ok === false) return { failed: clip(body2.code, 60) || clip(body2.message, 120) || clip(body2.error, 120) || "\u770B\u56FE\u540E\u7AEF\u4E0D\u53EF\u7528", backend: true };
-  if (!Array.isArray(body2.differences) && typeof body2.same !== "boolean") return { failed: "\u89C6\u89C9\u6A21\u578B\u7684\u56DE\u7B54\u91CC\u6CA1\u6709 differences\uFF1A" + clip(answer, 80), backend: false };
-  const findings = [];
-  for (const item of Array.isArray(body2.differences) ? body2.differences : []) {
-    if (!item || typeof item !== "object") continue;
-    const row = item, what = clip(row.what, 60);
-    if (!what) continue;
-    const kind = VISUAL_KINDS.includes(String(row.kind)) ? row.kind : "other";
-    const design = clip(row.design, 80), page = clip(row.page, 80);
-    findings.push({ kind, what, ...design ? { design } : {}, ...page ? { page } : {} });
-    if (findings.length >= 6) break;
-  }
-  return { same: findings.length === 0, findings };
-}
-function describeVisualFindings(findings) {
-  return findings.map((item, index) => index + 1 + ") " + KIND_LABEL[item.kind] + "\uFF1A" + item.what + (item.design || item.page ? "\uFF08" + [item.design ? "\u7A3F\u9762 " + item.design : "", item.page ? "\u9875\u9762 " + item.page : ""].filter(Boolean).join("\uFF1B") + "\uFF09" : "")).join("\uFF1B");
-}
-async function runVisualAudit(root, tiles, ask, options) {
-  const started = Date.now(), budget = options.budgetMs ?? VISUAL_BUDGET_MS, reports = [];
-  let down;
-  for (const tile of tiles.slice(0, VISUAL_MAX_TILES)) {
-    options.signal?.throwIfAborted();
-    let bytes;
-    try {
-      bytes = await readFile4(join6(root, tile.image));
-    } catch {
-      reports.push({ ...tile, findings: [], error: "\u5BF9\u7167\u56FE\u8BFB\u4E0D\u5230" });
-      continue;
-    }
-    const key = createHash2("sha256").update(tile.nodeId).update(bytes).digest("hex");
-    const known = options.cache.get(key);
-    if (known) {
-      reports.push({ ...tile, same: known.same, findings: known.findings, cached: true });
-      continue;
-    }
-    const left = budget - (Date.now() - started);
-    if (down || left < 8e3) {
-      reports.push({ ...tile, findings: [], error: down ?? "\u8FD9\u4E00\u8F6E\u7684\u770B\u56FE\u65F6\u95F4\u7528\u5B8C\u4E86" });
-      continue;
-    }
-    const controller = new AbortController(), timer = setTimeout(() => controller.abort(new Error("\u770B\u56FE\u8D85\u65F6")), Math.min(options.callMs ?? VISUAL_CALL_MS, left));
-    const onAbort = () => controller.abort(options.signal?.reason);
-    options.signal?.addEventListener("abort", onAbort, { once: true });
-    try {
-      const parsed = parseVisualAnswer(await ask(join6(root, tile.image), visualQuestion(tile.name), controller.signal));
-      if ("failed" in parsed) {
-        if (parsed.backend) down = parsed.failed;
-        reports.push({ ...tile, findings: [], error: parsed.failed });
-      } else {
-        options.cache.set(key, parsed);
-        reports.push({ ...tile, same: parsed.same, findings: parsed.findings });
-      }
-    } catch (error) {
-      options.signal?.throwIfAborted();
-      down = (error instanceof Error ? error.message : String(error)).slice(0, 160) || "\u770B\u56FE\u5DE5\u5177\u8C03\u7528\u5931\u8D25";
-      reports.push({ ...tile, findings: [], error: down });
-    } finally {
-      clearTimeout(timer);
-      options.signal?.removeEventListener("abort", onAbort);
-    }
-  }
-  const seen = reports.filter((item) => !item.error);
-  if (!seen.length) return { status: "unavailable", note: "\u770B\u56FE\u9A8C\u6536\u6CA1\u6709\u505A\u6210\uFF1A" + (down ?? reports[0]?.error ?? "\u6CA1\u6709\u53EF\u770B\u7684\u5BF9\u7167\u56FE") + "\u3002\u8FD9\u4E00\u8F6E\u7167\u5B9E\u6D4B\u7684\u5DEE\u5F02\u6E05\u5355\u4FEE\u6539\u5373\u53EF\u3002", tiles: reports, ...down ? { backendDown: down } : {} };
-  const found = seen.reduce((sum, item) => sum + item.findings.length, 0);
-  return {
-    status: "done",
-    tiles: reports,
-    ...down ? { backendDown: down } : {},
-    note: "\u770B\u56FE\u9A8C\u6536\u770B\u4E86 " + seen.length + " \u5757\u5DEE\u5F02\u6700\u5927\u7684\u533A\u57DF\uFF0C\u6307\u51FA " + found + " \u5904\u4E0D\u540C\uFF08\u5199\u5728\u5BF9\u5E94\u533A\u5757\u7684 page-pixel \u5DEE\u5F02\u8BF4\u660E\u91CC\uFF09\u3002\u8FD9\u662F\u89C6\u89C9\u6A21\u578B\u5BF9\u7167\u5DE6\u53F3\u4E24\u56FE\u7684\u5224\u65AD\uFF0C\u7528\u6765\u5B9A\u4F4D\u95EE\u9898\uFF0C\u4E0D\u662F\u5B9E\u6D4B\uFF1A\u548C\u5B9E\u6D4B\u5DEE\u5F02\u5BF9\u5F97\u4E0A\u7684\u5148\u6539\uFF1B\u5BF9\u4E0D\u4E0A\u7684\u5148\u6253\u5F00 where \u6307\u7684\u4EE3\u7801\u786E\u8BA4\uFF0C\u786E\u8BA4\u4E0D\u4E86\u5C31\u4E0D\u6539\u3002"
-  };
-}
-
-// studios/design/src/compare.ts
-import { readFile as readBinary2 } from "node:fs/promises";
-
-// studios/design/src/layoutPlan.ts
-var TOLERANCE = 1.5;
-var containers = /* @__PURE__ */ new Set(["frame", "group", "instance", "component"]);
-var round12 = (value) => Math.round(value * 10) / 10;
-var textual2 = (node) => node.kind === "text" || (node.children ?? []).some(textual2);
-var bottomOf = (node) => node.box.y + node.box.height;
-var rightOf = (node) => node.box.x + node.box.width;
-var uniform = (values) => values.length > 0 && values.every((value) => Math.abs(value - values[0]) <= TOLERANCE) ? values[0] : values;
-function visibleBox(node) {
-  if (node.kind !== "group" || !node.children?.length || node.children.some((child) => child.mask !== void 0)) return node.box;
-  const bottom = Math.max(bottomOf(node), ...node.children.map((child) => {
-    const box = visibleBox(child);
-    return box.y + box.height;
-  }));
-  return bottom > bottomOf(node) ? { ...node.box, height: round12(bottom - node.box.y) } : node.box;
-}
-function distorted(node) {
-  if (node.kind === "group" || node.flex || !node.children?.length) return false;
-  return node.children.filter(textual2).some((child) => rightOf(child) > rightOf(node) + node.box.width * 0.25 || bottomOf(child) > bottomOf(node) + node.box.height * 0.25);
-}
-function inferLayout(node) {
-  if (!containers.has(node.kind) || node.flex || !node.children || node.children.length < 2 || distorted(node)) return void 0;
-  const content = node.children.filter(textual2).map((child) => {
-    const box = visibleBox(child);
-    return box === child.box ? child : { ...child, box };
-  }), layers = node.children.filter((child) => !textual2(child));
-  if (!content.length) return void 0;
-  const sorted = [...content].sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
-  const bands = [];
-  let bandTop = 0, bandBottom = -Infinity;
-  for (const item of sorted) {
-    const slack = Math.max(TOLERANCE, Math.min(item.box.height, bandBottom - bandTop) * 0.1);
-    if (bands.length && item.box.y < bandBottom - slack) {
-      bands[bands.length - 1].push(item);
-      bandBottom = Math.max(bandBottom, bottomOf(item));
-    } else {
-      bands.push([item]);
-      bandTop = item.box.y;
-      bandBottom = bottomOf(item);
-    }
-  }
-  const pinned = [];
-  for (const [order, band] of bands.entries()) {
-    if (band.length < 2 || rowOf(band, node)) continue;
-    const left = Math.min(...band.map((item) => item.box.x)), right = Math.max(...band.map(rightOf)), bandTop2 = Math.min(...band.map((item) => item.box.y)), bottom = Math.max(...band.map(bottomOf));
-    const main = band.find((item) => item.box.width * item.box.height >= (right - left) * (bottom - bandTop2) * 0.6);
-    if (!main) continue;
-    pinned.push(...band.filter((item) => item !== main));
-    bands[order] = [main];
-  }
-  const backdrops = layers.filter((layer) => layer.kind === "image" && layer.box.width >= node.box.width * 0.9);
-  const backdropBottom = backdrops.length ? Math.max(...backdrops.map(bottomOf)) : -Infinity;
-  let staged = 0;
-  while (staged < bands.length && Math.max(...bands[staged].map(bottomOf)) <= backdropBottom + TOLERANCE) staged += 1;
-  if (staged) {
-    const covered = bands.slice(0, staged).reduce((sum, band) => sum + Math.max(...band.map(bottomOf)) - Math.min(...band.map((item) => item.box.y)), 0);
-    if (covered >= (Math.min(backdropBottom, Math.max(bottomOf(node), ...content.map(bottomOf))) - node.box.y) * 0.5) staged = 0;
-  }
-  const stageItems = bands.slice(0, staged).flat(), flowing = bands.slice(staged);
-  const pinnedIds = pinned.map((item) => item.id), extras = { ...pinnedIds.length ? { pinned: pinnedIds } : {} };
-  const fills = (layer, x, y, width, height) => Math.abs(layer.box.x - x) <= width * 0.04 && layer.box.width >= width * 0.92 && layer.box.width <= width * 1.08 && layer.box.y <= y + height * 0.04 && bottomOf(layer) >= y + height * 0.92;
-  const ownBox = visibleBox(node);
-  const spans = (layer, x, y, width, height) => layer.box.x >= x - width * 0.04 && rightOf(layer) <= x + width * 1.04 && layer.box.y >= y - height * 0.04 && bottomOf(layer) <= y + height * 1.04 && layer.box.width >= width * 0.8 && layer.box.height >= height * 0.6;
-  const backgroundIds = layers.filter((layer) => fills(layer, ownBox.x, ownBox.y, ownBox.width, ownBox.height) || spans(layer, ownBox.x, ownBox.y, ownBox.width, ownBox.height)).map((layer) => layer.id);
-  let layerIds = layers.map((layer) => layer.id).filter((id) => !backgroundIds.includes(id));
-  const dressed = (mode) => ({ mode, ...backgroundIds.length ? { backgrounds: backgroundIds } : {}, ...layerIds.length ? { layers: layerIds } : {} });
-  const hint = { mode: "overlay" };
-  if (!flowing.length) {
-    if (bands.length !== 1 || bands[0].length < 2 || !rowOf(bands[0], node)) return dressed("overlay");
-  }
-  const top = node.box.y, flowTop = staged && flowing.length ? flowing[0][0].box.y : top;
-  if (staged && flowing.length) {
-    const height = round12(flowTop - top), inStage = layers.filter((layer) => !backgroundIds.includes(layer.id) && layer.box.y + layer.box.height / 2 < flowTop);
-    const stageBackgrounds = inStage.filter((layer) => fills(layer, node.box.x, top, node.box.width, height)).map((layer) => layer.id), stageLayers = inStage.map((layer) => layer.id).filter((id) => !stageBackgrounds.includes(id));
-    const stageBands = bands.slice(0, staged), floats = [];
-    const hugging = (item) => item.box.width <= node.box.width * 0.2 && (rightOf(item) >= rightOf(node) - node.box.width * 0.02 || item.box.x <= node.box.x + node.box.width * 0.02);
-    const kept = stageBands.map((band) => band.filter((item) => {
-      const mates = band.filter((other) => other !== item);
-      const floating = hugging(item) && (!mates.length || item.box.height >= Math.max(...mates.map((other) => other.box.height)) * 1.5);
-      if (floating) floats.push(item);
-      return !floating;
-    })).filter((band) => band.length);
-    const arranged = arrange(kept, node, top);
-    const largest = arranged.gap.length ? arranged.gap.indexOf(Math.max(...arranged.gap)) : -1;
-    hint.stage = {
-      height,
-      items: floats.map((item) => item.id),
-      ...arranged.flow.length ? { flow: arranged.flow, gap: arranged.gap, ...arranged.align ? { align: arranged.align } : arranged.left !== void 0 ? { left: arranged.left } : {}, bottom: round12(Math.max(0, flowTop - arranged.end)), ...largest >= 0 && arranged.gap[largest] >= height * 0.3 ? { push: largest } : {} } : {},
-      ...stageBackgrounds.length ? { backgrounds: stageBackgrounds } : {},
-      ...stageLayers.length ? { layers: stageLayers } : {}
-    };
-    layerIds = layerIds.filter((id) => !inStage.some((layer) => layer.id === id));
-  }
-  const rows2 = (flowing.length ? flowing : bands).map((band) => band.length === 1 ? band[0] : rowOf(band, node) ?? pileOf(band));
-  if (!hint.stage && rows2.every((item) => "overlay" in item)) return dressed("overlay");
-  const used = flowing.length ? flowing : bands;
-  const gaps = [];
-  let previousBottom = staged && flowing.length ? flowTop : top;
-  for (const band of used) {
-    gaps.push(round12(Math.min(...band.map((item) => item.box.y)) - previousBottom));
-    previousBottom = Math.max(...band.map(bottomOf));
-  }
-  hint.flow = rows2.map((item) => "id" in item ? item.id : item);
-  hint.gap = gaps;
-  const singles = rows2.filter((item) => "id" in item);
-  const centre = node.box.x + node.box.width / 2;
-  if (singles.length && singles.every((item) => Math.abs(item.box.x + item.box.width / 2 - centre) <= TOLERANCE)) hint.align = "center";
-  else if (singles.length) hint.left = uniform(singles.map((item) => round12(item.box.x - node.box.x)));
-  const masked = node.children.some((child) => child.mask !== void 0);
-  const extentBottom = Math.max(bottomOf(node), ...(node.kind === "group" && !masked ? node.children : []).map((child) => {
-    const box = visibleBox(child);
-    return box.y + box.height;
-  }));
-  hint.bottom = round12(Math.max(0, extentBottom - previousBottom));
-  if (backgroundIds.length) hint.backgrounds = backgroundIds;
-  if (layerIds.length) hint.layers = layerIds;
-  Object.assign(hint, extras);
-  const grid = gridOf(used);
-  if (grid) {
-    hint.mode = "grid";
-    hint.columns = grid.columns;
-    hint.columnGap = grid.columnGap;
-    hint.rowGap = grid.rowGap;
-    hint.flow = used.flat().map((item) => item.id);
-    hint.gap = [gaps[0]];
-    hint.left = round12(used[0][0].box.x - node.box.x);
-  } else hint.mode = rows2.length === 1 && "row" in rows2[0] ? "row" : "stack";
-  return hint;
-}
-function arrange(bands, container, start2) {
-  const rows2 = bands.map((band) => band.length === 1 ? band[0] : rowOf(band, container) ?? pileOf(band));
-  const gap = [];
-  let end = start2;
-  for (const band of bands) {
-    gap.push(round12(Math.min(...band.map((item) => item.box.y)) - end));
-    end = Math.max(...band.map(bottomOf));
-  }
-  const singles = rows2.filter((item) => "id" in item), centre = container.box.x + container.box.width / 2;
-  const centred = singles.length > 0 && singles.every((item) => Math.abs(item.box.x + item.box.width / 2 - centre) <= TOLERANCE);
-  return { flow: rows2.map((item) => "id" in item ? item.id : item), gap, ...centred ? { align: "center" } : singles.length ? { left: uniform(singles.map((item) => round12(item.box.x - container.box.x))) } : {}, end };
-}
-function gridOfFlex(node) {
-  const direction = (target) => target.flex ? target.flex.flexDirection === "column" ? "column" : "row" : void 0;
-  const rows2 = [...node.children ?? []].sort((a, b) => a.box.y - b.box.y);
-  if (direction(node) !== "column" || rows2.length < 2 || rows2.some((row) => direction(row) !== "row" || (row.children?.length ?? 0) < 2 || row.children.length !== rows2[0].children.length)) return void 0;
-  const cells = rows2.map((row) => [...row.children].sort((a, b) => a.box.x - b.box.x)), first = cells[0];
-  for (const row of cells) for (const [column, cell3] of row.entries()) if (Math.abs(cell3.box.x - first[column].box.x) > TOLERANCE || Math.abs(cell3.box.width - first[column].box.width) > TOLERANCE) return void 0;
-  return { columns: first.length, columnGap: round12(first[1].box.x - rightOf(first[0])), rowGap: round12(rows2[1].box.y - bottomOf(rows2[0])), items: cells.flat().map((cell3) => cell3.id) };
-}
-function rowOf(band, container) {
-  const ordered = [...band].sort((a, b) => a.box.x - b.box.x);
-  const gaps = [];
-  for (let index = 1; index < ordered.length; index++) {
-    const gap = ordered[index].box.x - rightOf(ordered[index - 1]);
-    if (gap < -TOLERANCE) return void 0;
-    gaps.push(round12(gap));
-  }
-  return { row: ordered.map((item) => item.id), gap: uniform(gaps), left: round12(ordered[0].box.x - container.box.x) };
-}
-function pileOf(band) {
-  return { overlay: band.map((item) => item.id), height: round12(Math.max(...band.map(bottomOf)) - Math.min(...band.map((item) => item.box.y))) };
-}
-function gridOf(bands) {
-  if (bands.length < 2 || bands[0].length < 2 || bands.some((band) => band.length !== bands[0].length)) return void 0;
-  const ordered = bands.map((band) => [...band].sort((a, b) => a.box.x - b.box.x));
-  const first = ordered[0];
-  for (const row of ordered) for (let column = 0; column < row.length; column++) if (Math.abs(row[column].box.x - first[column].box.x) > TOLERANCE) return void 0;
-  const columnGap = first[1].box.x - rightOf(first[0]);
-  if (columnGap < -TOLERANCE) return void 0;
-  const rowGap = Math.min(...ordered[1].map((item) => item.box.y)) - Math.max(...first.map(bottomOf));
-  return { columns: first.length, columnGap: round12(columnGap), rowGap: round12(rowGap) };
-}
-function floatingInFlex(children, boxOf, container) {
-  const floating = /* @__PURE__ */ new Set(), kept = [];
-  if (children.length < 2) return floating;
-  const backdrop = (box) => !!container && box.x <= container.x + 2 && box.y <= container.y + 2 && box.x + box.width >= container.x + container.width - 2 && box.y + box.height >= container.y + container.height - 2 && (box.x < container.x - 2 || box.y < container.y - 2);
-  for (const child of [...children].sort((a, b) => {
-    const p = boxOf(a), q = boxOf(b);
-    return (q ? q.width * q.height : 0) - (p ? p.width * p.height : 0);
-  })) {
-    const box = boxOf(child);
-    if (!box || box.width <= 0 || box.height <= 0) continue;
-    if (backdrop(box)) {
-      floating.add(child);
-      continue;
-    }
-    const covered = kept.some((other) => Math.max(0, Math.min(box.x + box.width, other.x + other.width) - Math.max(box.x, other.x)) * Math.max(0, Math.min(box.y + box.height, other.y + other.height) - Math.max(box.y, other.y)) >= box.width * box.height * 0.3);
-    const touches = kept.some((other) => Math.min(box.x + box.width, other.x + other.width) - Math.max(box.x, other.x) > 0 && Math.min(box.y + box.height, other.y + other.height) - Math.max(box.y, other.y) > 0);
-    const astride = !!container && touches && (box.x < container.x - 2 && box.width < container.width || box.y < container.y - 2 && box.height < container.height);
-    if (covered || astride) floating.add(child);
-    else kept.push(box);
-  }
-  return floating;
-}
-function flowGroups(root) {
-  const groups = [];
-  const visit = (node) => {
-    const name3 = node.alias ?? node.name ?? node.id;
-    if (node.flex && node.children?.length) {
-      const floating = floatingInFlex(node.children, (child) => child.box && child.box.length >= 4 ? { x: child.box[0], y: child.box[1], width: child.box[2], height: child.box[3] } : void 0, node.box && node.box.length >= 4 ? { x: 0, y: 0, width: node.box[2], height: node.box[3] } : void 0);
-      const ids = node.children.filter((child) => !floating.has(child)).map((child) => child.id);
-      if (ids.length) groups.push({ parent: node.id, name: name3, ids, certain: true });
-    } else if (node.layout && node.layout.mode !== "overlay") {
-      const ids = [...node.layout.stage?.flow ?? [], ...node.layout.flow ?? []].flatMap((item) => typeof item === "string" ? [item] : "row" in item ? item.row : []);
-      if (ids.length >= 2) groups.push({ parent: node.id, name: name3, ids, certain: false });
-    }
-    for (const child of node.children ?? []) visit(child);
-  };
-  visit(root);
-  return groups;
-}
-function layoutCensus(root) {
-  const census = { flex: 0, stack: 0, row: 0, grid: 0, overlay: 0 };
-  const visit = (node) => {
-    if (node.flex) census.flex += 1;
-    else {
-      const hint = inferLayout(node);
-      if (hint) census[hint.mode] += 1;
-    }
-    for (const child of node.children ?? []) visit(child);
-  };
-  visit(root);
-  return census;
-}
-
-// studios/design/src/designDsl.ts
-var round13 = (value) => Math.round(value * 10) / 10;
-var number = (value) => {
-  const parsed = typeof value === "number" ? value : parseFloat(String(value ?? ""));
-  return Number.isFinite(parsed) ? parsed : void 0;
-};
-function parseDsl(text3) {
-  let value;
-  try {
-    value = JSON.parse(text3);
-  } catch (error) {
-    return void 0;
-  }
-  const candidates = [value, value?.dsl, value?.data, value?.data?.dsl];
-  for (const candidate of candidates) {
-    const dsl = candidate;
-    if (dsl && Array.isArray(dsl.nodes) && dsl.nodes.length && typeof dsl.nodes[0]?.id === "string") return { styles: dsl.styles ?? {}, nodes: dsl.nodes };
-  }
-  return void 0;
-}
-var isVectorType = (type) => type === "PATH" || type.startsWith("SVG");
-function vectorClassifier(styles) {
-  const vectorNode = (node) => isVectorType(node.type) || Array.isArray(node.path) && node.path.length > 0 && node.type !== "TEXT";
-  const drawable = (node) => vectorNode(node) || node.type === "LAYER" && !paint(styles, node.fill).image && !node.children?.length || (node.type === "GROUP" || node.type === "FRAME") && !node.flexContainerInfo && !!node.children?.length && node.children.every(drawable);
-  const hasPath = (node) => vectorNode(node) || (node.children ?? []).some(hasPath);
-  const pureVector = (node) => vectorNode(node) || (node.type === "GROUP" || node.type === "FRAME") && drawable(node) && hasPath(node);
-  return { vectorNode, pureVector };
-}
-function paint(styles, key) {
-  const value = key ? styles[key]?.value : void 0;
-  const first = Array.isArray(value) ? value[0] : void 0;
-  if (typeof first === "string") return { css: first };
-  if (first && typeof first === "object" && typeof first.url === "string") return { image: first.url };
-  return {};
-}
-function designTree(raw) {
-  const nodes = /* @__PURE__ */ new Map();
-  let total = 0;
-  const { pureVector } = vectorClassifier(raw.styles);
-  const count = (node) => 1 + (node.children ?? []).reduce((sum, child) => sum + count(child), 0);
-  const build = (node, origin, parent, transformed, isRoot) => {
-    total += 1;
-    const layout = node.layoutStyle ?? {};
-    const width = layout.width ?? (layout.height != null ? 1 : 0), height = layout.height ?? (layout.width != null ? 1 : 0);
-    const x = isRoot ? 0 : origin.x + (layout.relativeX ?? 0), y = isRoot ? 0 : origin.y + (layout.relativeY ?? 0);
-    const rotate = layout.rotate ? (layout.rotate % 360 + 360) % 360 : 0;
-    const mirror = !!(layout.rotateX || layout.rotateY);
-    const angle = rotate * Math.PI / 180;
-    const boxWidth = Math.abs(width * Math.cos(angle)) + Math.abs(height * Math.sin(angle)), boxHeight = Math.abs(width * Math.sin(angle)) + Math.abs(height * Math.cos(angle));
-    const box = { x: round13(x + width / 2 - boxWidth / 2), y: round13(y + height / 2 - boxHeight / 2), width: round13(boxWidth), height: round13(boxHeight) };
-    const filled = paint(raw.styles, node.fill);
-    const kind = node.type === "TEXT" ? "text" : node.type === "INSTANCE" ? "instance" : node.type === "COMPONENT" ? "component" : pureVector(node) ? "vector" : filled.image ? "image" : node.type === "FRAME" ? "frame" : node.type === "GROUP" ? "group" : "shape";
-    const result = { id: node.id, name: node.name ?? node.type, kind, box, ...parent ? { parent: parent.id } : {} };
-    if (rotate) {
-      result.rotate = round13(rotate);
-      result.natural = { x: round13(x), y: round13(y), width: round13(width), height: round13(height) };
-    }
-    if (mirror) result.mirror = true;
-    if (transformed) result.approximate = true;
-    if (filled.css && kind !== "text") result.fill = filled.css;
-    if (filled.image) result.image = filled.image;
-    const scale = node._scale && node._scale > 0 ? node._scale : 1;
-    const scaled = (value) => Math.round(value * scale * 100) / 100;
-    const rawStroke = number(node.strokeWidth);
-    const strokeWidth = rawStroke === void 0 ? void 0 : scaled(rawStroke);
-    if (node.strokeColor && strokeWidth) {
-      const align = node.strokeAlign === "inside" || node.strokeAlign === "outside" ? node.strokeAlign : "center";
-      result.stroke = { width: strokeWidth, align, ...paint(raw.styles, node.strokeColor).css ? { color: paint(raw.styles, node.strokeColor).css } : {}, ...node.strokeType && node.strokeType !== "solid" ? { dashed: true } : {} };
-    }
-    if (node.borderRadius) result.radius = node.borderRadius;
-    if (node.opacity !== void 0 && node.opacity < 0.995) result.opacity = Math.round(node.opacity * 100) / 100;
-    if (node.blendMode) result.blend = node.blendMode;
-    if (node.mask) result.mask = node.mask;
-    if (/ELLIPSE/i.test(node.type)) result.ellipse = true;
-    if (kind === "vector" && !node.children?.length) {
-      const ink = paint(raw.styles, node.path?.[0]?.fill).css ?? filled.css ?? paint(raw.styles, node.strokeColor).css;
-      if (ink) result.ink = ink;
-    }
-    const effects = node.effect ? raw.styles[node.effect]?.value : void 0;
-    if (Array.isArray(effects) && effects.length) result.effects = effects.filter((item) => typeof item === "string");
-    if (node.componentId || node.componentInfo?.name) result.component = { ...node.componentId ? { id: node.componentId } : {}, ...node.componentInfo?.name ? { name: node.componentInfo.name } : {} };
-    if (node.flexContainerInfo) result.flex = node.flexContainerInfo;
-    if (node.flexGrow) result.grow = true;
-    if (node.type === "TEXT") {
-      let offset = 0;
-      result.runs = (node.text ?? []).map((run2) => {
-        const text3 = run2.text ?? "", font = run2.font ? raw.styles[run2.font]?.value : void 0;
-        const colored = (node.textColor ?? []).find((item) => offset >= (item.start ?? 0) && offset < (item.end ?? Infinity)) ?? node.textColor?.[0];
-        offset += text3.length;
-        const color = paint(raw.styles, colored?.color).css;
-        const statedLine = font?.lineHeight && font.lineHeight !== "auto" ? scale !== 1 && /^[\d.]+$/.test(String(font.lineHeight)) ? String(scaled(Number(font.lineHeight))) : String(font.lineHeight) : void 0;
-        const lineNumber = statedLine !== void 0 && /^-?[\d.]+(px)?$/.test(statedLine) ? parseFloat(statedLine) : void 0, fontSize = font?.size ? scaled(font.size) : 0;
-        const lineHeight = lineNumber !== void 0 && (lineNumber <= 0 || fontSize > 0 && lineNumber > fontSize * 3 && height < lineNumber * 0.9) ? void 0 : statedLine;
-        return { text: text3, ...font?.family ? { family: font.family } : {}, ...font?.size ? { size: scaled(font.size) } : {}, ...number(font?.weight) ? { weight: number(font?.weight) } : {}, ...lineHeight ? { lineHeight } : {}, ...font?.letterSpacing && font.letterSpacing !== "auto" ? { letterSpacing: String(font.letterSpacing) } : {}, ...color ? { color } : {} };
-      });
-      result.text = result.runs.map((run2) => run2.text).join("");
-      if (node.textAlign && node.textAlign !== "left") result.textAlign = node.textAlign;
-      if (node.textMode) result.textMode = node.textMode;
-    }
-    nodes.set(node.id, result);
-    if (kind === "vector") {
-      const inside3 = count(node) - 1;
-      if (inside3) result.collapsed = inside3;
-      const alias = (child) => {
-        total += 1;
-        if (!nodes.has(child.id)) nodes.set(child.id, result);
-        (child.children ?? []).forEach(alias);
-      };
-      (node.children ?? []).forEach(alias);
-    } else if (node.children?.length) {
-      result.children = node.children.map((child) => build(child, { x, y }, result, transformed || !!rotate || mirror, false));
-      if (node.flexContainerInfo && !rotate && !mirror) for (const [order, child] of node.children.entries()) {
-        if (child.layoutStyle?.relativeX != null && child.layoutStyle?.relativeY != null) continue;
-        const known = (index) => {
-          const other = node.children[index];
-          return other && other.layoutStyle?.relativeX != null && other.layoutStyle?.relativeY != null ? result.children[index] : void 0;
-        };
-        const before = known(order - 1), after = known(order + 1), target = result.children[order], column = node.flexContainerInfo.flexDirection === "column";
-        if (!before && !after) continue;
-        const start2 = (item) => column ? item.box.y : item.box.x, size = (item) => column ? item.box.height : item.box.width;
-        const middle = before && after ? (start2(before) + size(before) + start2(after)) / 2 : before ? start2(before) + size(before) + size(target) / 2 : start2(after) - size(target) / 2;
-        const mate = before ?? after, crossMiddle = column ? mate.box.x + mate.box.width / 2 : mate.box.y + mate.box.height / 2;
-        const moveX = round13(column ? crossMiddle - target.box.width / 2 - target.box.x : middle - target.box.width / 2 - target.box.x), moveY = round13(column ? middle - target.box.height / 2 - target.box.y : crossMiddle - target.box.height / 2 - target.box.y);
-        const move = (item) => {
-          item.box = { ...item.box, x: round13(item.box.x + moveX), y: round13(item.box.y + moveY) };
-          if (item.natural) item.natural = { ...item.natural, x: round13(item.natural.x + moveX), y: round13(item.natural.y + moveY) };
-          for (const inner of item.children ?? []) move(inner);
-        };
-        move(target);
-      }
-    }
-    return result;
-  };
-  const root = build(raw.nodes[0], { x: 0, y: 0 }, void 0, false, true);
-  return { root, nodes, total };
-}
-function treeBoxes(nodes) {
-  const boxes = /* @__PURE__ */ new Map();
-  for (const [id, node] of nodes) if (node.id === id && !node.approximate) boxes.set(id, node.box);
-  return boxes;
-}
-function maskOf(group) {
-  return group.children?.find((child) => child.mask);
-}
-function maskShape(mask) {
-  if (mask.kind === "vector") return (mask.ellipse || /ellipse|圆/i.test(mask.name)) && Math.abs(mask.box.width - mask.box.height) < 1 ? "ellipse" : "path";
-  return "rect";
-}
-function mergeTreeIntoSpec(specs, nodes) {
-  let merged = 0;
-  for (const spec of specs) for (const item of spec ?? []) {
-    const node = nodes.get(item.id);
-    if (!node || node.id !== item.id) continue;
-    merged += 1;
-    if (!node.approximate) item.pageBox = [node.box.x, node.box.y, node.box.width, node.box.height];
-    if (node.stroke) {
-      const color = normalizeColor(node.stroke.color) ?? node.stroke.color;
-      if (node.kind === "text") item.textStroke = { width: node.stroke.width, align: node.stroke.align, ...color ? { color } : {} };
-      else item.stroke = { width: node.stroke.width, align: node.stroke.align, ...color ? { color } : {}, ...node.stroke.dashed ? { dashed: true } : {} };
-    }
-    if (node.mirror) item.mirror = true;
-    if (!item.flattened && (node.approximate || (node.rotate || node.mirror) && node.kind !== "vector")) item.turned = true;
-    if (node.blend) item.blend = node.blend;
-    const mask = maskOf(node);
-    if (mask) item.maskedBy = { id: mask.id, shape: maskShape(mask), box: [round13(mask.box.x - node.box.x), round13(mask.box.y - node.box.y), mask.box.width, mask.box.height], ...mask.radius ? { radius: mask.radius } : {}, ...mask.fill ? { fill: mask.fill } : {} };
-    if (node.component?.name) item.component = node.component.name;
-  }
-  return merged;
-}
-function compactTree(root, assets = /* @__PURE__ */ new Map(), aliases = /* @__PURE__ */ new Map()) {
-  const expanded = /* @__PURE__ */ new Map();
-  const texts2 = (node) => node.kind === "text" ? [node.text ?? ""] : (node.children ?? []).flatMap(texts2);
-  const visit = (node, parent) => {
-    const box = [round13(node.box.x - (parent?.box.x ?? 0)), round13(node.box.y - (parent?.box.y ?? 0)), node.box.width, node.box.height];
-    const out2 = { id: node.id, name: node.name, ...aliases.get(node.id) ? { alias: aliases.get(node.id) } : {}, kind: node.kind, box };
-    if (node.rotate) out2.rotate = node.rotate;
-    if (node.mirror) out2.mirror = true;
-    if (node.approximate) out2.approximate = true;
-    if (node.kind === "text") {
-      const runs = node.runs ?? [], style = (run2) => [run2.family, run2.size, run2.weight, run2.lineHeight, run2.letterSpacing, run2.color].join("|");
-      const uniform2 = runs.every((run2) => style(run2) === style(runs[0]));
-      out2.text = node.text;
-      if (runs.length) out2.font = uniform2 ? (({ text: _text, ...rest }) => rest)(runs[0]) : runs;
-    }
-    for (const key of ["fill", "image", "stroke", "radius", "opacity", "blend", "mask", "effects", "flex"]) if (node[key] !== void 0) out2[key] = node[key];
-    if (node.kind === "vector") {
-      if (assets.get(node.id)) out2.asset = assets.get(node.id);
-      if (node.collapsed) out2.collapsed = node.collapsed;
-      return out2;
-    }
-    if (node.kind === "instance" && node.component?.id) {
-      out2.component = node.component.name ?? node.component.id;
-      const first = expanded.get(node.component.id);
-      if (first && first !== node.id) {
-        out2.sameAs = first;
-        out2.texts = texts2(node).filter(Boolean);
-        return out2;
-      }
-      expanded.set(node.component.id, node.id);
-    }
-    const layout = inferLayout(node);
-    if (layout) out2.layout = layout;
-    if (node.children?.length) out2.children = node.children.map((child) => visit(child, node));
-    return out2;
-  };
-  return visit(root, void 0);
-}
-
-// studios/design/src/anomalies.ts
-var round14 = (value) => Math.round(value * 10) / 10;
-var systemFont = /^(?:pingfang|苹方|microsoft|微软|helvetica|arial|sf\b|san francisco|-apple-system|system-ui|blinkmacsystemfont|segoe|roboto|noto sans|source han|思源|hiragino|heiti|stheiti|simsun|simhei|宋体|黑体|sans-serif|serif|monospace|tahoma|verdana|times)/i;
-function textWidth(text3, fontSize) {
-  let width = 0;
-  for (const char of text3) width += /[⺀-鿿가-힯豈-﫿＀-￯　-〿]/.test(char) ? fontSize : fontSize * 0.55;
-  return width;
-}
-function walk2(node, visit, parent, ancestors = []) {
-  visit(node, parent, ancestors);
-  for (const child of node.children) walk2(child, visit, node, [...ancestors, node]);
-}
-function texts(node) {
-  const result = [];
-  walk2(node, (current) => {
-    if (!current.text) return;
-    const style = current.style ?? "";
-    result.push({ node: current, text: current.text, family: styleProperty(style, "font-family")?.replace(/["']/g, "").split(",")[0]?.trim(), size: pxValue(styleProperty(style, "font-size")) });
-  });
-  return result;
-}
-var isFlow = (node) => /(?:^|;)\s*display\s*:\s*(?:inline-)?(?:flex|grid)/.test(node.style ?? "");
-var isAbsolute3 = (node) => styleProperty(node.style ?? "", "position") === "absolute";
-var hasGraphic = (node) => node.tag === "img" || node.children.some(hasGraphic);
-function detectAnomalies(input) {
-  const anomalies = [];
-  const owner = /* @__PURE__ */ new Map();
-  for (const block of input.blocks) if (block.tree) walk2(block.tree, (node) => {
-    if (node.id && !owner.has(node.id)) owner.set(node.id, block.nodeId);
-  });
-  const blockOf = (id) => owner.get(id) ?? owner.get(id.split("/")[0]);
-  const placedRoot = placeTree(input.root);
-  const rootId = [...placedRoot.keys()][0];
-  const placement = (placed, box) => {
-    let basis = placed.parent;
-    while (basis && !(basis.node.id && basis.origin)) basis = basis.parent;
-    if (!basis?.origin || !basis.node.id) return void 0;
-    const base = input.geometry?.get(basis.node.id) ?? { x: basis.origin.x, y: basis.origin.y };
-    return { basis: basis.node.id, left: round14(box.x - base.x), top: round14(box.y - base.y), width: round14(box.width), height: round14(box.height), source: "magic" };
-  };
-  if (!input.synthetic) walk2(input.root, (node) => {
-    const children = node.children.filter((child) => child.id);
-    if (children.length < 2 || isFlow(node)) return;
-    const positioned = children.filter(isAbsolute3);
-    if (positioned.length < Math.max(1, children.length * 0.6)) return;
-    for (const child of children) {
-      if (isAbsolute3(child) || child.left !== void 0 || child.top !== void 0) continue;
-      const box = input.geometry?.get(child.id), placed = placedRoot.get(child.id);
-      const fixed = box && placed ? placement(placed, box) : void 0;
-      anomalies.push({
-        kind: "unpositioned",
-        nodeId: child.id,
-        name: child.name,
-        block: blockOf(child.id),
-        detail: "\u300C" + (child.name ?? child.tag) + "\u300D\u5728\u5BFC\u51FA\u7ED3\u6784\u91CC\u6CA1\u6709\u4EFB\u4F55\u4F4D\u7F6E\uFF08\u7236\u8282\u70B9\u300C" + (node.name ?? node.tag) + "\u300D\u7684\u5176\u5B83 " + positioned.length + " \u4E2A\u5B50\u8282\u70B9\u90FD\u662F\u7EDD\u5BF9\u5B9A\u4F4D\uFF09\u3002\u5B83\u5728\u7A3F\u9762\u4E0A\u662F\u663E\u793A\u7684\uFF0C\u4E0D\u662F\u5907\u7528\u4EF6\u6216\u9690\u85CF\u5C42" + (fixed ? "\uFF1B\u6B63\u786E\u4F4D\u7F6E\uFF1A\u76F8\u5BF9 " + fixed.basis + " left " + fixed.left + "\u3001top " + fixed.top + "\uFF0C" + fixed.width + "\xD7" + fixed.height : ""),
-        fix: fixed ? "\u6309\u7ED9\u51FA\u7684\u4F4D\u7F6E\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u4E0D\u5F97\u5220\u9664\u6216\u9690\u85CF" : "\u4E0D\u5F97\u5220\u9664\u3001\u9690\u85CF\u6216\u968F\u624B\u6446\u653E\uFF1A\u4F4D\u7F6E\u5728\u8FD9\u6761\u6570\u636E\u901A\u9053\u91CC\u62FF\u4E0D\u5230\uFF0C\u5728\u5B9E\u73B0\u6E05\u5355\u300C\u7D20\u6750\u5F85\u8865\u300D\u767B\u8BB0\uFF0C\u5E76\u8BF7\u7528\u6237\u5728 MasterGo \u91CC\u770B\u4E00\u773C\u5B83\u7684 X / Y\uFF08\u6216\u914D\u7F6E Magic \u4EE4\u724C\u540E\u91CD\u65B0\u8BFB\u53D6\uFF09",
-        ...fixed ? { placement: fixed } : {}
-      });
-    }
-  });
-  if (input.geometry && !input.synthetic) for (const [id, placed] of placedRoot) {
-    const box = input.geometry.get(id);
-    if (!box || !placed.origin || id === rootId || !placed.absolute) continue;
-    const actual = placed.box ?? { x: placed.origin.x, y: placed.origin.y, width: box.width, height: box.height };
-    const dx = actual.x - box.x, dy = actual.y - box.y;
-    if (Math.abs(dx) <= 2 && Math.abs(dy) <= 2) continue;
-    const parentId = placed.parent?.node.id, parentBox = parentId ? input.geometry.get(parentId) : void 0;
-    if (parentBox && placed.parent?.origin && (Math.abs(placed.parent.origin.x - parentBox.x) > 2 || Math.abs(placed.parent.origin.y - parentBox.y) > 2) && Math.abs(actual.x - placed.parent.origin.x - (box.x - parentBox.x)) <= 2 && Math.abs(actual.y - placed.parent.origin.y - (box.y - parentBox.y)) <= 2) continue;
-    const fixed = placement(placed, box);
-    if (!fixed) continue;
-    const mirrored = Math.abs(Math.abs(dx) - box.width) <= 2 && Math.abs(dy) <= 2 ? "\u6C34\u5E73\u7FFB\u8F6C" : Math.abs(Math.abs(dy) - box.height) <= 2 && Math.abs(dx) <= 2 ? "\u5782\u76F4\u7FFB\u8F6C" : "\u65CB\u8F6C\u6216\u7FFB\u8F6C";
-    anomalies.push({
-      kind: "misplaced",
-      nodeId: id,
-      name: placed.node.name,
-      block: blockOf(id),
-      detail: "\u300C" + (placed.node.name ?? placed.node.tag) + "\u300D\u5BFC\u51FA\u7684\u4F4D\u7F6E\u6BD4\u7A3F\u9762\u504F\u4E86 " + round14(dx) + " / " + round14(dy) + "px\uFF1A\u8282\u70B9\u5E26" + mirrored + "\uFF0C\u5BFC\u51FA\u5199\u7684\u662F\u53D8\u6362\u539F\u70B9\u800C\u4E0D\u662F\u5B83\u5B9E\u9645\u5360\u7684\u76D2\u5B50\uFF08\u5BFC\u51FA\u7684\u56FE\u5F62\u6587\u4EF6\u672C\u8EAB\u5DF2\u7ECF\u5305\u542B\u8FD9\u4E2A\u53D8\u6362\uFF09\u3002\u6B63\u786E\u4F4D\u7F6E\uFF1A\u76F8\u5BF9 " + fixed.basis + " left " + fixed.left + "\u3001top " + fixed.top + "\uFF0C" + fixed.width + "\xD7" + fixed.height,
-      fix: "\u6309\u7ED9\u51FA\u7684 left / top \u4E0E\u5BBD\u9AD8\u6446\u653E\u5BFC\u51FA\u7684\u539F\u56FE\uFF0C\u4E0D\u518D\u52A0 rotate \u6216\u955C\u50CF",
-      placement: fixed
-    });
-  }
-  const clippers = /* @__PURE__ */ new Set();
-  for (const block of input.blocks) for (const asset of block.assets) {
-    const region = asset.flattened;
-    if (!region || !asset.usedBy) continue;
-    if (region.clippedBy !== rootId) clippers.add(region.clippedBy);
-    anomalies.push({
-      kind: "flattened-bitmap",
-      nodeId: asset.usedBy,
-      block: block.nodeId,
-      detail: asset.path.split("/").pop() + " \u5DF2\u7ECF\u662F\u88C1\u5207" + (region.rotated ? "\u5E76\u65CB\u8F6C" : "") + "\u540E\u7684\u53EF\u89C1\u533A " + asset.width + "\xD7" + asset.height + "\uFF0C\u5BFC\u51FA\u6837\u5F0F\u5374\u4ECD\u5199\u539F\u59CB\u51E0\u4F55 " + asset.cssWidth + "\xD7" + asset.cssHeight + (region.rotated ? " \u52A0 rotate" : "") + (region.opacityBaked ? "\uFF0C\u4E0D\u900F\u660E\u5EA6\u4E5F\u5DF2\u753B\u8FDB\u6587\u4EF6" : ""),
-      fix: "\u76F8\u5BF9 " + region.basis + " \u6309 left " + region.left + "\u3001top " + region.top + "\u3001" + region.width + "\xD7" + region.height + " \u6446\u653E\uFF0C\u4E0D\u65CB\u8F6C\u3001\u4E0D\u7528 cover \u653E\u5927" + (region.opacityBaked ? "\u3001\u4E0D\u518D\u5199 opacity" : "") + "\uFF1B\u89C4\u683C\u8868\u5DF2\u6539\u6210\u8FD9\u7EC4\u503C"
-    });
-  }
-  const masks = /* @__PURE__ */ new Map();
-  const considerMask = (node, block) => {
-    if (!node.id || node.id === rootId || masks.has(node.id)) return;
-    if (/蒙版|mask/i.test(node.name ?? "") || clippers.has(node.id)) masks.set(node.id, { node, block });
-  };
-  if (!input.tree) {
-    walk2(input.root, (node) => considerMask(node, node.id ? blockOf(node.id) : void 0));
-    for (const block of input.blocks) if (block.tree) walk2(block.tree, (node) => considerMask(node, block.nodeId));
-  }
-  const treeTexts = (node) => node.kind === "text" ? [node.text ?? ""] : (node.children ?? []).flatMap(treeTexts);
-  for (const [id, group] of input.synthetic ? [] : input.tree ?? []) {
-    if (group.id !== id || id === rootId) continue;
-    const mask = maskOf(group);
-    if (!mask) continue;
-    const shape = maskShape(mask), inside3 = treeTexts(group).filter(Boolean);
-    const size = mask.box.width + "\xD7" + mask.box.height;
-    const css2 = shape !== "path";
-    anomalies.push({
-      kind: "mask-lost",
-      nodeId: id,
-      name: group.name,
-      block: blockOf(id),
-      detail: "\u300C" + group.name + "\u300D\u88AB\u8499\u7248\u300C" + mask.name + "\u300D\u88C1\u5207\uFF1A\u8499\u7248\u662F" + (shape === "rect" ? "\u77E9\u5F62" : shape === "ellipse" ? "\u5706\u5F62" : "\u4E0D\u89C4\u5219\u8DEF\u5F84") + "\uFF08" + size + (mask.radius ? "\uFF0C\u5706\u89D2 " + mask.radius : "") + (mask.fill ? "\uFF0C\u81EA\u5E26\u5E95\u8272 " + mask.fill : "") + "\uFF09\uFF0C\u5BFC\u51FA\u91CC\u6CA1\u6709\u5B83" + (inside3.length ? "\uFF1B\u7EC4\u5185\u6709 " + inside3.length + " \u6BB5\u6587\u5B57" : "\uFF1B\u7EC4\u5185\u6CA1\u6709\u6587\u5B57"),
-      fix: css2 ? "\u7ED9\u8FD9\u4E2A\u7EC4\u5BF9\u5E94\u7684\u5143\u7D20\u5199 " + size + " \u7684\u76D2\u5B50\u52A0 overflow-hidden" + (shape === "ellipse" ? " \u4E0E rounded-full" : mask.radius ? " \u4E0E\u5706\u89D2 " + mask.radius : "") + (mask.fill ? "\uFF0C\u5E95\u8272 " + mask.fill : "") + "\uFF0C\u5185\u5BB9\u6309\u5404\u81EA\u7684\u4F4D\u7F6E\u653E\u8FDB\u53BB\uFF1B\u4E0D\u9700\u8981\u6574\u56FE" : inside3.length ? "\u5F62\u72B6\u4E0D\u89C4\u5219\uFF0CCSS \u88C1\u4E0D\u51FA\u6765\uFF1A\u56FE\u5F62\u90E8\u5206\u7528\u8282\u70B9\u6574\u56FE\u94FA\u5E95\uFF0C\u6587\u5B57\u53E0\u5728\u4E0A\u9762" : "\u5F62\u72B6\u4E0D\u89C4\u5219\uFF0CCSS \u88C1\u4E0D\u51FA\u6765\uFF1A\u7528\u5DE5\u4F5C\u5BA4\u5BFC\u51FA\u7684\u8282\u70B9\u6574\u56FE\u6574\u4F53\u5B9E\u73B0",
-      ...!css2 && !inside3.length ? { wholeImage: "recommended" } : {}
-    });
-  }
-  const strokes = /* @__PURE__ */ new Map();
-  for (const [id, node] of input.synthetic ? [] : input.tree ?? []) {
-    if (node.id !== id || node.kind !== "text" || !node.stroke) continue;
-    const key = [node.stroke.width, node.stroke.align, node.stroke.color ?? ""].join("|");
-    strokes.set(key, [...strokes.get(key) ?? [], node]);
-  }
-  for (const group of strokes.values()) {
-    const stroke = group[0].stroke;
-    const samples = [...new Set(group.map((node) => (node.text ?? "").replace(/\s+/g, " ").trim().slice(0, 10)).filter(Boolean))].slice(0, 4);
-    anomalies.push({
-      kind: "text-stroke",
-      nodeId: group[0].id,
-      name: group[0].name,
-      block: blockOf(group[0].id),
-      nodes: group.slice(0, 24).map((node) => node.id),
-      detail: group.length + " \u6BB5\u6587\u5B57\u5E26 " + stroke.width + "px " + (stroke.align === "outside" ? "\u5916" : stroke.align === "inside" ? "\u5185" : "\u5C45\u4E2D") + "\u63CF\u8FB9" + (stroke.color ? "\uFF08" + stroke.color + "\uFF09" : "") + "\uFF0C\u5982\u300C" + samples.join("\u300D\u300C") + "\u300D\uFF1B\u5BFC\u51FA\u7ED3\u6784\u91CC\u6CA1\u6709\u63CF\u8FB9\uFF0C\u7167\u5BFC\u51FA\u5199\u51FA\u6765\u662F\u6CA1\u6709\u63CF\u8FB9\u7684\u5B57",
-      fix: (stroke.align === "outside" ? "\u5199 -webkit-text-stroke: " + stroke.width * 2 + "px " + (stroke.color ?? "\u63CF\u8FB9\u8272") + " \u52A0 paint-order: stroke fill\uFF08\u5916\u63CF\u8FB9\u7684\u7EBF\u5BBD\u5199\u4E24\u500D\uFF0C\u586B\u5145\u76D6\u4F4F\u5185\u4FA7\u4E00\u534A\uFF09" : "\u5199 -webkit-text-stroke: " + stroke.width + "px " + (stroke.color ?? "\u63CF\u8FB9\u8272") + (stroke.align === "inside" ? "\uFF08CSS \u753B\u4E0D\u51FA\u7EAF\u5185\u63CF\u8FB9\uFF0C\u6309\u5C45\u4E2D\u63CF\u8FB9\u8FD1\u4F3C\uFF0C\u5E76\u5728\u5B9E\u73B0\u6E05\u5355\u6CE8\u660E\uFF09" : "")) + (group.some((node) => node.runs?.some((run2) => /gradient\(/.test(run2.color ?? ""))) ? "\uFF1B\u5176\u4E2D\u6E10\u53D8\u8272\u7684\u5B57\u4E0D\u80FD\u8FD9\u6837\u5199\uFF1A\u7528\u56DB\u4E2A\u65B9\u5411\u7684 drop-shadow\uFF08filter: drop-shadow(" + stroke.width + "px 0 0 \u8272) drop-shadow(-" + stroke.width + "px 0 0 \u8272) drop-shadow(0 " + stroke.width + "px 0 \u8272) drop-shadow(0 -" + stroke.width + "px 0 \u8272)\uFF09\uFF0C\u6216\u5728\u4E0B\u9762\u57AB\u4E00\u5C42\u5E26\u63CF\u8FB9\u7684\u540C\u6587\u5B57" : "") + "\uFF1B\u7528\u8282\u70B9\u6574\u56FE\u5B9E\u73B0\u7684\u88C5\u9970\u6587\u5B57\u4E0D\u7528\u518D\u5199"
-    });
-  }
-  for (const [id, entry] of masks) {
-    const expanded = input.blocks.map((block) => block.tree && find(block.tree, id)).find(Boolean) ?? entry.node;
-    const inner2 = texts(expanded);
-    if (!expanded.children.some((child) => child.id) && expanded.tag === "img") continue;
-    if (!expanded.children.length) continue;
-    const single = expanded.children.length === 1 && expanded.children[0].tag === "img" && !expanded.children[0].id;
-    if (single) continue;
-    anomalies.push({
-      kind: "mask-lost",
-      nodeId: id,
-      name: expanded.name,
-      block: entry.block,
-      detail: "\u300C" + (expanded.name ?? id) + "\u300D\u662F\u8499\u7248\u7EC4\uFF1A\u5BFC\u51FA\u91CC\u53EA\u6709\u88AB\u8499\u4F4F\u7684\u5185\u5BB9\uFF0C\u8499\u7248\u5F62\u72B6\u4E0E\u5B83\u81EA\u5DF1\u7684\u586B\u5145\u6CA1\u6709\u5BFC\u51FA" + (inner2.length ? "\uFF08\u7EC4\u5185\u8FD8\u6709 " + inner2.length + " \u6BB5\u6587\u5B57\uFF09" : "\uFF08\u7EC4\u5185\u6CA1\u6709\u6587\u5B57\uFF0C\u662F\u7EAF\u56FE\u5F62\uFF09"),
-      fix: inner2.length ? "\u5F62\u72B6\u89C4\u5219\uFF08\u77E9\u5F62\u3001\u5706\u89D2\uFF09\u65F6\u7528 overflow-hidden \u52A0\u5706\u89D2\u8FD8\u539F\u88C1\u5207\uFF0C\u5E95\u8272\u5BF9\u7167\u533A\u5757\u9884\u89C8\u56FE\u8865\u4E0A\uFF1B\u5F62\u72B6\u4E0D\u89C4\u5219\u65F6\u628A\u56FE\u5F62\u90E8\u5206\u7528\u8282\u70B9\u6574\u56FE\u94FA\u5E95\uFF0C\u6587\u5B57\u53E0\u5728\u4E0A\u9762" : "\u7528\u5DE5\u4F5C\u5BA4\u5BFC\u51FA\u7684\u8282\u70B9\u6574\u56FE\u6574\u4F53\u5B9E\u73B0\uFF0C\u4E0D\u7528 div \u62FC",
-      ...inner2.length ? {} : { wholeImage: "recommended" }
-    });
-  }
-  const squeezed = /* @__PURE__ */ new Set();
-  const checkSqueeze = (node, block) => {
-    if (!node.id || squeezed.has(node.id) || node.width === void 0) return;
-    const style = node.style ?? "";
-    const border = styleProperty(style, "border-style") && styleProperty(style, "border-style") !== "none" ? pxValue(styleProperty(style, "border-width")) ?? 0 : 0;
-    if (!border) return;
-    const padding = paddingOf(style) ?? [0, 0, 0, 0];
-    const lines = node.children.filter((child) => child.text);
-    if (lines.length !== 1 || node.children.length !== 1) return;
-    const size = pxValue(styleProperty(lines[0].style ?? "", "font-size"));
-    if (!size) return;
-    const need = textWidth(lines[0].text, size), outer = node.width - padding[1] - padding[3], inner2 = outer - border * 2;
-    if (need <= inner2 + 0.5 || need > outer + 0.5) return;
-    squeezed.add(node.id);
-    anomalies.push({
-      kind: "border-squeeze",
-      nodeId: node.id,
-      name: node.name,
-      block,
-      detail: "\u300C" + (node.name ?? node.id) + "\u300D\u5BBD " + node.width + "\u3001\u5DE6\u53F3\u5185\u8FB9\u8DDD " + padding[3] + " / " + padding[1] + "\uFF0C\u6587\u5B57\u300C" + lines[0].text + "\u300D\u9700\u8981\u7EA6 " + round14(need) + "px\uFF1A\u7A3F\u9762\u7684 " + border + "px \u63CF\u8FB9\u4E0D\u5360\u5E03\u5C40\uFF0C\u5BFC\u51FA\u5199\u6210 border \u540E\u5185\u5BBD\u53EA\u5269 " + round14(inner2) + "px\uFF0C\u6587\u5B57\u4F1A\u6362\u884C\u5E76\u88AB\u88C1\u6389",
-      fix: "\u63CF\u8FB9\u4E0D\u8981\u5360\u5185\u5BB9\u5BBD\u5EA6\uFF1A\u7528 outline \u6216 box-shadow\uFF08\u5185\u63CF\u8FB9\u5199 inset\uFF09\u753B\u8FD9 " + border + "px\uFF0C\u6216\u4FDD\u7559 border \u5E76\u628A\u5DE6\u53F3\u5185\u8FB9\u8DDD\u5404\u51CF " + border + "px\uFF1B\u6587\u5B57\u5199 whitespace-nowrap"
-    });
-  };
-  walk2(input.root, (node) => checkSqueeze(node, node.id ? blockOf(node.id) : void 0));
-  for (const block of input.blocks) if (block.tree) walk2(block.tree, (node) => checkSqueeze(node, block.nodeId));
-  const declared = new Set((input.declaredFonts ?? []).map((family2) => family2.toLowerCase()));
-  const families = /* @__PURE__ */ new Map();
-  const seenText = /* @__PURE__ */ new Set();
-  const candidates = /* @__PURE__ */ new Map();
-  const collectFonts = (tree, block) => walk2(tree, (node, _parent, ancestors) => {
-    if (!node.text) return;
-    const family2 = styleProperty(node.style ?? "", "font-family")?.replace(/["']/g, "").split(",")[0]?.trim();
-    if (!family2 || systemFont.test(family2) || declared.has(family2.toLowerCase())) return;
-    const owned = [...ancestors].reverse().find((ancestor) => ancestor.id)?.id ?? node.id ?? "";
-    const key = owned + "|" + node.text;
-    if (seenText.has(key)) return;
-    seenText.add(key);
-    const entry = families.get(family2) ?? { count: 0, samples: [] };
-    entry.count += 1;
-    if (entry.samples.length < 4 && !entry.samples.includes(node.text)) entry.samples.push(node.text.slice(0, 16));
-    families.set(family2, entry);
-    const group = [...ancestors].reverse().find((ancestor) => ancestor.id && ancestor.id !== rootId && hasGraphic(ancestor) && ancestor.width !== void 0 && ancestor.height !== void 0);
-    const target = group ?? [...ancestors, node].reverse().find((ancestor) => ancestor.id);
-    if (!target?.id || target.id === rootId || candidates.has(target.id)) return;
-    const inside3 = texts(target);
-    if (inside3.reduce((sum, item) => sum + item.text.length, 0) > 24) return;
-    if (inside3.some((item) => item.family && (systemFont.test(item.family) || declared.has(item.family.toLowerCase())))) return;
-    candidates.set(target.id, { node: target, block: block ?? blockOf(target.id), family: family2 });
-  });
-  for (const block of input.blocks) if (block.tree) collectFonts(block.tree, block.nodeId);
-  collectFonts(input.root);
-  for (const [family2, entry] of families) anomalies.push({
-    kind: "custom-font",
-    nodeId: rootId ?? "",
-    name: family2,
-    detail: "\u5B57\u4F53\u300C" + family2 + "\u300D\u7528\u4E8E " + entry.count + " \u6BB5\u6587\u5B57\uFF08\u5982\u300C" + entry.samples.join("\u300D\u300C") + "\u300D\uFF09\uFF0C\u5BFC\u51FA\u6CA1\u6709\u5B57\u4F53\u6587\u4EF6\uFF0C\u9879\u76EE\u91CC\u4E5F\u6CA1\u6709\u58F0\u660E\u5B83",
-    fix: "\u8BF7\u7528\u6237\u63D0\u4F9B\u5B57\u4F53\u6587\u4EF6\u5E76\u7528 @font-face \u58F0\u660E\uFF1B\u62FF\u4E0D\u5230\u5B57\u4F53\u65F6\uFF0C\u56FA\u5B9A\u7684\u88C5\u9970\u6587\u5B57\uFF08\u6807\u9898\u3001\u6309\u94AE\u9762\u3001\u5FBD\u7AE0\uFF09\u7528\u8282\u70B9\u6574\u56FE\uFF0C\u5185\u5BB9\u4F1A\u53D8\u7684\u6587\u5B57\u4FDD\u7559\u4E3A\u6587\u5B57\u5E76\u5728\u5B9E\u73B0\u6E05\u5355\u6CE8\u660E\u5B57\u4F53\u56DE\u843D"
-  });
-  for (const [id, entry] of candidates) {
-    if (anomalies.some((item) => item.nodeId === id && item.wholeImage)) continue;
-    const inside3 = texts(entry.node).map((item) => item.text).join(" ");
-    anomalies.push({
-      kind: "custom-font",
-      nodeId: id,
-      name: entry.node.name,
-      block: entry.block,
-      detail: "\u300C" + (entry.node.name ?? id) + "\u300D\u662F\u7528\u4E13\u7528\u5B57\u4F53\u300C" + entry.family + "\u300D\u7684\u77ED\u6587\u5B57\u300C" + inside3.slice(0, 24) + "\u300D" + (hasGraphic(entry.node) ? "\u52A0\u56FE\u5F62\u7684\u7EC4\u5408" : ""),
-      fix: "\u6587\u6848\u56FA\u5B9A\uFF08\u6807\u9898\u3001\u6309\u94AE\u9762\u3001\u5FBD\u7AE0\uFF09\u65F6\u7528\u5DE5\u4F5C\u5BA4\u5BFC\u51FA\u7684\u8282\u70B9\u6574\u56FE\u5B9E\u73B0\uFF0C\u6587\u5B57\u5199\u8FDB alt\uFF1B\u6587\u6848\u4F1A\u968F\u6570\u636E\u53D8\u5316\u65F6\u4FDD\u7559\u6587\u5B57",
-      wholeImage: "optional"
-    });
-  }
-  walk2(input.root, (node) => {
-    const siblings = node.children.map((child) => child.id ? placedRoot.get(child.id) : void 0);
-    const container = node.id ? placedRoot.get(node.id)?.box : void 0;
-    siblings.forEach((under, index) => {
-      if (!under?.box || !under.node.id) return;
-      const visible = container ? clip2(under.box, container) : under.box;
-      if (!visible) return;
-      const cover = siblings.slice(index + 1).find((over) => over?.box && over.node.tag === "img" && /\.jpe?g(?:[?#]|$)/i.test(over.node.src ?? "") && over.rotate === void 0 && contains(over.box, visible));
-      if (!cover) return;
-      anomalies.push({
-        kind: "occluded",
-        nodeId: under.node.id,
-        name: under.node.name,
-        block: blockOf(under.node.id),
-        detail: "\u300C" + (under.node.name ?? under.node.id) + "\u300D\u88AB\u5B83\u4E0A\u9762\u7684\u4E0D\u900F\u660E\u4F4D\u56FE\u300C" + (cover.node.name ?? cover.node.id) + "\u300D\uFF08" + cover.node.id + "\uFF09\u5B8C\u5168\u76D6\u4F4F\uFF0C\u7A3F\u9762\u4E0A\u770B\u4E0D\u5230",
-        fix: "\u4E0D\u7528\u5B9E\u73B0\uFF0C\u5B83\u7684\u7D20\u6750\u4E5F\u4E0D\u7528\u767B\u8BB0\uFF1B\u4E0D\u8981\u4E3A\u4E86\u901A\u8FC7\u7D20\u6750\u767B\u8BB0\u628A\u5B83\u505A\u6210\u9690\u85CF\u5C42"
-      });
-    });
-  });
-  const instanceOf = (id) => id.includes("/") ? id.split("/")[0] : void 0;
-  const inner = anomalies.filter((anomaly) => instanceOf(anomaly.nodeId) && (anomaly.kind === "mask-lost" || anomaly.kind === "custom-font" && anomaly.wholeImage));
-  for (const anomaly of inner) anomalies.splice(anomalies.indexOf(anomaly), 1);
-  const byInstance = /* @__PURE__ */ new Map();
-  for (const anomaly of inner) byInstance.set(instanceOf(anomaly.nodeId), [...byInstance.get(instanceOf(anomaly.nodeId)) ?? [], anomaly]);
-  const custom2 = (family2) => !!family2 && !systemFont.test(family2) && !declared.has(family2.toLowerCase());
-  for (const [instanceId, items] of byInstance) {
-    if (anomalies.some((anomaly) => anomaly.nodeId === instanceId && anomaly.wholeImage)) continue;
-    const expanded = input.blocks.map((block) => block.tree && find(block.tree, instanceId)).find(Boolean);
-    const node = expanded ?? find(input.root, instanceId);
-    const inside3 = expanded ? texts(expanded) : [];
-    const hasMask2 = items.some((item) => item.kind === "mask-lost");
-    const sample = [...new Set(inside3.map((item) => item.text))].slice(0, 5).join("\u3001");
-    anomalies.push({
-      kind: hasMask2 ? "mask-lost" : "custom-font",
-      nodeId: instanceId,
-      name: node?.name,
-      block: blockOf(instanceId),
-      detail: "\u7EC4\u4EF6\u5B9E\u4F8B\u300C" + (node?.name ?? instanceId) + "\u300D\u5185\u90E8\u6709" + (hasMask2 ? "\u8499\u7248\uFF08\u5F62\u72B6\u4E0E\u586B\u5145\u6CA1\u6709\u5BFC\u51FA\uFF09" : "") + (hasMask2 && inside3.some((item) => custom2(item.family)) ? "\u548C" : "") + (inside3.some((item) => custom2(item.family)) ? "\u4E13\u7528\u5B57\u4F53\u6587\u5B57\uFF08" + sample + "\uFF09" : "") + "\uFF0C\u7528 div \u9010\u5C42\u62FC\u51FA\u6765\u548C\u7A3F\u9762\u5BF9\u4E0D\u4E0A",
-      fix: inside3.length && inside3.every((item) => custom2(item.family)) ? "\u56FE\u5F62\u4E0E\u6587\u6848\u56FA\u5B9A\u65F6\u7528\u5DE5\u4F5C\u5BA4\u5BFC\u51FA\u7684\u5B9E\u4F8B\u6574\u56FE\u5B9E\u73B0\uFF0C\u6587\u5B57\u5199\u8FDB alt\uFF1B\u6587\u6848\u4F1A\u968F\u6570\u636E\u53D8\u5316\u65F6\u4FDD\u7559\u6587\u5B57\u3001\u5176\u4F59\u56FE\u5F62\u7528\u6574\u56FE\u94FA\u5E95" : "\u5F62\u72B6\u89C4\u5219\u65F6\u7528 overflow-hidden \u52A0\u5706\u89D2\u8FD8\u539F\u88C1\u5207\uFF0C\u5E95\u8272\u5BF9\u7167\u533A\u5757\u9884\u89C8\u56FE\u8865\u4E0A\uFF1B\u5B9E\u4F8B\u91CC\u7684\u6B63\u6587\u4FDD\u7559\u4E3A\u6587\u5B57",
-      ...inside3.every((item) => custom2(item.family)) ? { wholeImage: inside3.length ? "optional" : "recommended" } : {}
-    });
-  }
-  const ancestry = /* @__PURE__ */ new Map();
-  const record3 = (tree) => walk2(tree, (node, _parent, ancestors) => {
-    if (node.id && !ancestry.has(node.id)) ancestry.set(node.id, ancestors.filter((ancestor) => ancestor.id).map((ancestor) => ancestor.id));
-  });
-  for (const block of input.blocks) if (block.tree) record3(block.tree);
-  const rootAncestry = /* @__PURE__ */ new Map();
-  walk2(input.root, (node, _parent, ancestors) => {
-    if (node.id) rootAncestry.set(node.id, ancestors.filter((ancestor) => ancestor.id).map((ancestor) => ancestor.id));
-  });
-  const ancestorsOf = (id) => {
-    const within2 = ancestry.get(id) ?? [], top = within2[0] ?? id;
-    return [...rootAncestry.get(top) ?? rootAncestry.get(blockOf(id) ?? "") ?? [], ...within2, ...rootAncestry.get(id) ?? []];
-  };
-  const whole = new Set(anomalies.filter((anomaly) => anomaly.wholeImage).map((anomaly) => anomaly.nodeId));
-  for (const anomaly of [...anomalies]) {
-    if (anomaly.kind !== "mask-lost" && !(anomaly.kind === "custom-font" && anomaly.wholeImage)) continue;
-    if (ancestorsOf(anomaly.nodeId).some((ancestor) => ancestor !== anomaly.nodeId && whole.has(ancestor))) anomalies.splice(anomalies.indexOf(anomaly), 1);
-  }
-  for (const anomaly of anomalies) {
-    if (!anomaly.wholeImage && anomaly.kind !== "occluded") continue;
-    const node = input.blocks.map((block) => block.tree && find(block.tree, anomaly.nodeId)).find(Boolean) ?? find(input.root, anomaly.nodeId);
-    if (!node) continue;
-    const ids = /* @__PURE__ */ new Set();
-    walk2(node, (current) => {
-      if (current.id) ids.add(current.id);
-    });
-    const covers = input.blocks.flatMap((block) => block.assets.filter((asset) => ids.has(block.nodeId) || asset.usedBy !== void 0 && ids.has(asset.usedBy)).map((asset) => asset.path));
-    if (covers.length) anomaly.covers = [...new Set(covers)];
-  }
-  const order = ["unpositioned", "misplaced", "flattened-bitmap", "mask-lost", "border-squeeze", "text-stroke", "custom-font", "occluded"];
-  return anomalies.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
-}
-var clip2 = (a, b) => {
-  const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y), width = Math.min(a.x + a.width, b.x + b.width) - x, height = Math.min(a.y + a.height, b.y + b.height) - y;
-  return width > 0 && height > 0 ? { x, y, width, height } : void 0;
-};
-var contains = (outer, inner) => outer.x <= inner.x + 1 && outer.y <= inner.y + 1 && outer.x + outer.width >= inner.x + inner.width - 1 && outer.y + outer.height >= inner.y + inner.height - 1;
-function applyPlacementsToTree(root, anomalies) {
-  for (const anomaly of anomalies) {
-    const node = anomaly.placement && find(root, anomaly.nodeId);
-    if (!node || !anomaly.placement) continue;
-    const kept = (node.style ?? "").split(";").map((part) => part.trim()).filter((part) => part && !/^(?:position|left|top|right|bottom|transform|transform-origin)\s*:/.test(part));
-    node.style = [...kept, "position: absolute", "left: " + anomaly.placement.left + "px", "top: " + anomaly.placement.top + "px"].join("; ");
-    node.left = anomaly.placement.left;
-    node.top = anomaly.placement.top;
-  }
-}
-function declaredFontFamilies(styles) {
-  const families = /* @__PURE__ */ new Set();
-  for (const text3 of styles) for (const [, body2] of text3.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
-    const family2 = /font-family\s*:\s*([^;]+)/.exec(body2)?.[1]?.replace(/["']/g, "").trim();
-    if (family2) families.add(family2);
-  }
-  return [...families];
-}
-function find(root, id) {
-  if (root.id === id) return root;
-  for (const child of root.children) {
-    const found = find(child, id);
-    if (found) return found;
-  }
-  return void 0;
-}
-function parseSectionList(text3) {
-  let value;
-  try {
-    value = JSON.parse(text3.slice(text3.indexOf("{")));
-  } catch (error) {
-    return void 0;
-  }
-  const sections = value.sections;
-  if (!Array.isArray(sections)) return void 0;
-  const result = /* @__PURE__ */ new Map();
-  for (const item of sections) {
-    const id = typeof item.id === "string" ? item.id : void 0;
-    const numbers = [item.x, item.y, item.width, item.height].map(Number);
-    if (!id || numbers.some((number3) => !Number.isFinite(number3))) continue;
-    if (!result.has(id)) result.set(id, { x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3] });
-  }
-  return result.size ? result : void 0;
-}
-
-// studios/design/src/rounds.ts
-import { copyFile as copyFile2, mkdir as mkdir6, readdir as readdir3, readFile as readFile5, rm as rm3, stat as stat5, writeFile as writeFile5 } from "node:fs/promises";
-import { dirname as dirname4, join as join7 } from "node:path";
-var ROUNDS_DIR = "docs/design/compare/rounds";
-var HISTORY_PATH = "docs/design/compare/history.json";
-var REGRESSION_DROP = 0.08;
-var RESTORE_DROP = 0.05;
-var KEEP_ROUNDS = 3;
-async function implementationFiles(root, ids) {
-  const found = [];
-  let budget = 800;
-  const visit = async (dir, depth2) => {
-    if (depth2 > 6 || budget <= 0) return;
-    let entries;
-    try {
-      entries = await readdir3(join7(root, dir), { withFileTypes: true });
-    } catch (error) {
-      return;
-    }
-    for (const entry of entries) {
-      if (budget <= 0) return;
-      const path2 = dir + "/" + entry.name;
-      if (entry.isSymbolicLink() || entry.name.startsWith(".") || entry.name === "node_modules") continue;
-      if (entry.isDirectory()) {
-        await visit(path2, depth2 + 1);
-        continue;
-      }
-      if (!entry.isFile() || !entry.name.endsWith(".vue")) continue;
-      budget -= 1;
-      try {
-        if ((await stat5(join7(root, path2))).size > 2e6) continue;
-        const text3 = await readFile5(join7(root, path2), "utf8");
-        if (ids.some((id) => text3.includes('data-design="' + id + '"') || text3.includes("data-design='" + id + "'"))) found.push(path2);
-      } catch (error) {
-      }
-    }
-  };
-  for (const dir of ["app", "src", "pages", "components", "layouts"]) await visit(dir, 0);
-  return found.slice(0, 60);
-}
-async function restoreRound(root, design, round) {
-  const record3 = (await readHistory(root, design)).rounds.find((item) => item.round === round);
-  const restored = [];
-  for (const file of record3?.files ?? []) {
-    try {
-      await copyFile2(join7(root, ROUNDS_DIR, String(round), file), join7(root, file));
-      restored.push(file);
-    } catch (error) {
-    }
-  }
-  return restored;
-}
-async function readHistory(root, design) {
-  try {
-    const history = JSON.parse(await readFile5(join7(root, HISTORY_PATH), "utf8"));
-    if (history.design === design && Array.isArray(history.rounds)) return history;
-  } catch (error) {
-  }
-  return { design, rounds: [] };
-}
-async function trackRound(root, input) {
-  const history = await readHistory(root, input.design);
-  const previous = history.rounds.at(-1), round = (previous?.round ?? 0) + 1;
-  const regressions = [];
-  if (previous) {
-    const now = new Set(input.measured), gone = previous.measured.filter((id) => !now.has(id) && input.expected.has(id));
-    const byBlock = /* @__PURE__ */ new Map();
-    for (const id of gone) {
-      const block = input.expected.get(id).block;
-      byBlock.set(block, [...byBlock.get(block) ?? [], id]);
-    }
-    for (const [block, ids] of byBlock) {
-      regressions.push({
-        kind: "removed",
-        block,
-        node: ids[0],
-        name: input.blockNames[block],
-        round: previous.round,
-        nodes: ids.slice(0, 12),
-        expected: "\u7B2C " + previous.round + " \u8F6E\u9875\u9762\u4E0A\u6709\u8FD9 " + ids.length + " \u4E2A\u8282\u70B9\uFF08" + ids.slice(0, 5).map((id) => input.expected.get(id).name ?? id).join("\u3001") + (ids.length > 5 ? " \u7B49" : "") + "\uFF09",
-        actual: "\u8FD9\u4E00\u8F6E\u627E\u4E0D\u5230\u4E86\uFF1A\u8FD9\u4E00\u8F6E\u7684\u4FEE\u6539\u628A\u5B83\u4EEC\u5220\u6389\u4E86\uFF0C\u6216\u5220\u6389\u4E86\u5B83\u4EEC\u7684 data-design\u3002\u4ECE " + ROUNDS_DIR + "/" + previous.round + "/ \u7684\u6587\u4EF6\u5FEB\u7167\u91CC\u628A\u8FD9\u51E0\u5904\u6062\u590D\u56DE\u6765\uFF1B\u4FEE\u590D\u53EA\u6539\u5DEE\u5F02\u6E05\u5355\u70B9\u540D\u7684\u5730\u65B9\uFF0C\u4E0D\u8981\u6574\u6BB5\u91CD\u5199\u7EC4\u4EF6"
-      });
-    }
-    for (const [block, similarity] of Object.entries(input.blocks)) {
-      let best2;
-      for (const record3 of history.rounds) if (record3.blocks[block] !== void 0 && (!best2 || record3.blocks[block] > best2.blocks[block])) best2 = record3;
-      if (!best2 || best2.blocks[block] - similarity < REGRESSION_DROP) continue;
-      regressions.push({
-        kind: "regressed",
-        block,
-        node: block,
-        name: input.blockNames[block],
-        round: best2.round,
-        expected: "\u7B2C " + best2.round + " \u8F6E\u8FD9\u4E2A\u533A\u5757\u4E0E\u8BBE\u8BA1\u7A3F\u7684\u76F8\u4F3C\u5EA6 " + best2.blocks[block],
-        actual: "\u8FD9\u4E00\u8F6E\u964D\u5230 " + similarity + "\uFF1A\u8FD9\u4E00\u8F6E\u7684\u4FEE\u6539\u628A\u5B83\u6539\u574F\u4E86\u3002\u5BF9\u7167 " + ROUNDS_DIR + "/" + best2.round + "/ \u7684\u6587\u4EF6\u5FEB\u7167\uFF0C\u628A\u8FD9\u4E2A\u533A\u5757\u6062\u590D\u6210\u90A3\u4E00\u8F6E\u7684\u5199\u6CD5\uFF0C\u518D\u53EA\u5904\u7406\u5DEE\u5F02\u6E05\u5355\u91CC\u70B9\u540D\u7684\u5730\u65B9"
-      });
-    }
-  }
-  const files = await implementationFiles(root, input.ids);
-  for (const file of files) {
-    try {
-      const target = join7(root, ROUNDS_DIR, String(round), file);
-      await mkdir6(dirname4(target), { recursive: true });
-      await copyFile2(join7(root, file), target);
-    } catch (error) {
-    }
-  }
-  history.rounds.push({ round, at: (/* @__PURE__ */ new Date()).toISOString(), ...input.pageSimilarity === void 0 ? {} : { pageSimilarity: input.pageSimilarity }, failures: input.failures, blocks: input.blocks, measured: [...input.measured], files });
-  const scored = history.rounds.filter((record3) => record3.pageSimilarity !== void 0);
-  const top = scored.length ? scored.reduce((a, b) => b.pageSimilarity > a.pageSimilarity ? b : a) : void 0;
-  const keep = /* @__PURE__ */ new Set([...history.rounds.slice(-KEEP_ROUNDS).map((record3) => record3.round), ...top ? [top.round] : []]);
-  for (const record3 of history.rounds) if (!keep.has(record3.round) && record3.files.length) {
-    await rm3(join7(root, ROUNDS_DIR, String(record3.round)), { recursive: true, force: true }).catch(() => void 0);
-    record3.files = [];
-  }
-  history.rounds = history.rounds.slice(-40);
-  await mkdir6(join7(root, dirname4(HISTORY_PATH)), { recursive: true });
-  await writeFile5(join7(root, HISTORY_PATH), JSON.stringify(history));
-  const earlier = scored.filter((record3) => record3.round !== round);
-  const best = earlier.length ? earlier.reduce((a, b) => b.pageSimilarity > a.pageSimilarity ? b : a) : void 0;
-  return { round, regressions, ...best ? { best: { round: best.round, pageSimilarity: best.pageSimilarity } } : {} };
-}
-
-// studios/design/src/compare.ts
-function regionColors(mask, width, height, box, scale, design, actual) {
-  const x0 = Math.max(0, Math.round(box.x * scale)), y0 = Math.max(0, Math.round(box.y * scale));
-  const x1 = Math.min(width, design.width, actual.width, Math.round((box.x + box.width) * scale)), y1 = Math.min(height, design.height, actual.height, Math.round((box.y + box.height) * scale));
-  const sums = [0, 0, 0, 0, 0, 0];
-  let count = 0;
-  for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) {
-    if (!mask[y * width + x]) continue;
-    const d = (y * design.width + x) * 4, a = (y * actual.width + x) * 4;
-    for (let channel = 0; channel < 3; channel += 1) {
-      sums[channel] += design.data[d + channel];
-      sums[3 + channel] += actual.data[a + channel];
-    }
-    count += 1;
-  }
-  if (count < 200) return {};
-  const mean = sums.map((value) => Math.round(value / count));
-  if (Math.hypot(mean[0] - mean[3], mean[1] - mean[4], mean[2] - mean[5]) < 48) return {};
-  const hexOf = (r, g, b) => "#" + [r, g, b].map((value) => value.toString(16).padStart(2, "0")).join("").toUpperCase();
-  return { designColor: hexOf(mean[0], mean[1], mean[2]), actualColor: hexOf(mean[3], mean[4], mean[5]) };
-}
-function attributeDiff(mask, width, height, boxes, scale = 1) {
-  return boxes.map((entry) => {
-    const x0 = Math.max(0, Math.round(entry.box.x * scale)), y0 = Math.max(0, Math.round(entry.box.y * scale));
-    const x1 = Math.min(width, Math.round((entry.box.x + entry.box.width) * scale)), y1 = Math.min(height, Math.round((entry.box.y + entry.box.height) * scale));
-    let mismatched = 0;
-    for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) if (mask[y * width + x]) mismatched += 1;
-    const total = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
-    return { nodeId: entry.nodeId, name: entry.name, ratio: total ? Math.round(mismatched / total * 1e3) / 1e3 : 0, mismatched, total, box: entry.box };
-  });
-}
-var COMPARE_REPORT_PATH = "docs/design/compare-report.json";
-var COMPARE_DIR = "docs/design/compare";
-var POSITION_TOLERANCE = 2;
-var PIXEL_THRESHOLD = 0.1;
-var MAX_DIFFERENCES = 150;
-var BLOCKING_FIELDS = ["text-hidden", "text-clipped", "stretch", "narrow-size", "data-design", "layout-mode", "removed"];
-var REGRESSION_WEIGHT = 700;
-var LAYOUT_MODE_WEIGHT = 540;
-var POSITION_WEIGHT = 520;
-var weights = { textVisible: 510, narrow: 340, textStroke: 270, bitmap: 330, coverage: 60, truncate: 90, text: 100, radius: 150, border: 150, lineHeight: 200, shadow: 240, opacity: 260, fontWeight: 300, gap: 310, padding: 320, stretch: 350, fontSize: 400, gradient: 480, color: 500, background: 500 };
-var loopback = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?(?:\/[^\s"'<>）)]*)?$/;
-function checklistPreviewUrl(markdown) {
-  if (!markdown) return void 0;
-  const match = /预览地址\s*[:：]\s*([^\n]*)/.exec(markdown);
-  if (!match) return void 0;
-  const value = match[1].trim();
-  if (!value || value.startsWith("\uFF08") || value.startsWith("(")) return void 0;
-  const url = /https?:\/\/\S+/.exec(value)?.[0]?.replace(/[，。；,;）)`]+$/, "");
-  return url && loopback.test(url) ? url : void 0;
-}
-function resolvePreviewUrl(options) {
-  const override = options.override === void 0 ? "" : text(options.override, 512).trim();
-  const candidate = override || checklistPreviewUrl(options.checklist) || options.workspaceUrl || options.fallback || "";
-  if (!candidate) throw new Error("\u6CA1\u6709\u9884\u89C8\u5730\u5740\uFF1A\u8BF7\u5148\u542F\u52A8\u9884\u89C8\uFF0C\u5E76\u628A\u672C\u673A\u5730\u5740\u5199\u8FDB " + CHECKLIST_PATH + " \u7684\u300C\u9884\u89C8\u5730\u5740\u300D\u884C\uFF0C\u6216\u4F20\u5165 url \u53C2\u6570");
-  if (!loopback.test(candidate)) throw new Error("\u9884\u89C8\u5730\u5740\u53EA\u63A5\u53D7\u672C\u673A\u56DE\u73AF\u5730\u5740\uFF08http://localhost:\u7AEF\u53E3/\u2026\uFF09\uFF1A" + candidate);
-  return candidate;
-}
-var relative3 = (node, root) => ({ x: node.rect.x - root.rect.x, y: node.rect.y - root.rect.y, width: node.rect.width, height: node.rect.height });
-var round15 = (value) => Math.round(value * 10) / 10;
-var px3 = (value) => round15(value) + "px";
-var family = (value) => value?.split(",")[0]?.replace(/["']/g, "").trim().toLowerCase() ?? "";
-function radiusPx(value, width, height) {
-  if (!value) return void 0;
-  const first = value.trim().split(/\s+/)[0];
-  if (first.endsWith("%")) return Number(first.slice(0, -1)) >= 50 ? Math.min(width, height) / 2 : Number(first.slice(0, -1)) / 100 * Math.min(width, height);
-  return pxValue(first);
-}
-function sameRadius(expected, actual, width, height) {
-  const limit = Math.max(0, Math.min(width, height) / 2 - 0.5);
-  if (expected >= limit && actual >= limit) return true;
-  return Math.abs(expected - actual) < 0.5;
-}
-function sameColor(expected, actual) {
-  if (expected === actual) return true;
-  const channels = (value) => /^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/.test(value) ? [1, 3, 5, 7].map((index) => index < value.length ? parseInt(value.slice(index, index + 2), 16) : 255) : void 0;
-  const a = channels(expected), b = channels(actual);
-  return !!a && !!b && a.every((channel, index) => Math.abs(channel - b[index]) <= 2);
-}
-function sameShadows(expected, actual) {
-  if (!actual || actual.length !== expected.length) return false;
-  return expected.every((layer, index) => {
-    const a = layer.split(" "), b = actual[index].split(" ");
-    if (a.length !== b.length) return false;
-    return a.every((part, position) => {
-      const x = Number(part), y = Number(b[position]);
-      return Number.isFinite(x) && Number.isFinite(y) ? Math.abs(x - y) < 1 : part === b[position] || sameColor(part, b[position]);
-    });
-  });
-}
-function gradientAngle(gradient) {
-  if (gradient.kind !== "linear") return gradient.direction ?? "";
-  const direction = (gradient.direction ?? "to bottom").toLowerCase().trim();
-  const named = { "to top": 0, "to right": 90, "to bottom": 180, "to left": 270, "to top right": 45, "to right top": 45, "to bottom right": 135, "to right bottom": 135, "to bottom left": 225, "to left bottom": 225, "to top left": 315, "to left top": 315 };
-  if (direction in named) return named[direction] + "deg";
-  const degrees = /^(-?[\d.]+)deg$/.exec(direction);
-  return degrees ? (Math.round(Number(degrees[1])) % 360 + 360) % 360 + "deg" : direction;
-}
-function compareNode(block, spec, actual, actualRoot, design, designRoot2, options = {}) {
-  const result = [];
-  const tolerance = options.tolerance ?? POSITION_TOLERANCE;
-  const base = { block, node: spec.id, name: spec.name };
-  const rect = relative3(actual, actualRoot);
-  const rendered = design && designRoot2 ? relative3(design, designRoot2) : void 0;
-  const designRect = options.designUnreliable ? void 0 : rendered;
-  const styles = actual.styles ?? {};
-  const fontMismatch = !!(spec.text !== void 0 && (actual.fontMissing || spec.fontFamily && styles.fontFamily && !family(styles.fontFamily).includes(spec.fontFamily.toLowerCase()) && !styles.fontFamily.toLowerCase().includes(spec.fontFamily.toLowerCase()))) || !!options.fontShifted;
-  const numeric = (field, expected, value, level = "fail", reason) => {
-    if (expected === void 0) return;
-    const delta = Math.abs(expected - value);
-    if (level === "hint" && reason === "font" && options.fontShifted && spec.text === void 0 && delta > 24) {
-      level = "fail";
-      reason = void 0;
-    }
-    if (delta > tolerance) result.push({ ...base, field, expected: px3(expected), actual: px3(value), delta: round15(delta), ...field === "x" || field === "y" ? { signed: round15(value - expected) } : {}, level, weight: round15(delta), ...level === "hint" && reason ? { reason } : {} });
-  };
-  const horizontal = (fallback) => options.designUnreliable ? ["hint", "overflow"] : fontMismatch ? ["hint", "font"] : [fallback, void 0];
-  numeric("width", designRect?.width ?? spec.width, rect.width, ...horizontal(spec.textual && spec.width === void 0 ? "hint" : "fail"));
-  numeric("height", designRect?.height ?? spec.height, rect.height, spec.textual && spec.height === void 0 ? "hint" : "fail");
-  if (rendered && spec.id !== block) {
-    numeric("x", rendered.x, rect.x, ...horizontal("fail"));
-    numeric("y", rendered.y, rect.y, options.designUnreliable ? "hint" : "fail", options.designUnreliable ? "overflow" : void 0);
-  }
-  const exact = (field, expected, value, delta) => {
-    if (expected === void 0 || value === void 0 || String(expected) === String(value)) return;
-    if ((field === "color" || field === "background" || field === "border") && sameColor(String(expected), String(value))) return;
-    result.push({ ...base, field, expected: String(expected), actual: String(value), delta, level: "fail", weight: weights[field] + (delta ?? 0) });
-  };
-  if (spec.text !== void 0) {
-    const actualText = actual.text?.replace(/\s+/g, " ").trim();
-    if (actualText !== void 0 && actualText !== spec.text) result.push({ ...base, field: "text", expected: spec.text, actual: actualText.slice(0, 120), level: "fail", weight: weights.text });
-    exact("fontSize", spec.fontSize === void 0 ? void 0 : spec.fontSize + "px", styles.fontSize, spec.fontSize !== void 0 && pxValue(styles.fontSize) !== void 0 ? Math.abs(spec.fontSize - pxValue(styles.fontSize)) : void 0);
-    exact("lineHeight", spec.lineHeight === void 0 ? void 0 : spec.lineHeight + "px", styles.lineHeight, spec.lineHeight !== void 0 && pxValue(styles.lineHeight) !== void 0 ? Math.abs(spec.lineHeight - pxValue(styles.lineHeight)) : void 0);
-    exact("fontWeight", spec.fontWeight, styles.fontWeight === void 0 ? void 0 : styles.fontWeight === "normal" ? 400 : styles.fontWeight === "bold" ? 700 : Number(styles.fontWeight));
-    exact("color", spec.color, normalizeColor(styles.color) ?? styles.color);
-    if (fontMismatch) result.push({ ...base, field: "fontFamily", expected: spec.fontFamily, actual: family(styles.fontFamily), level: "hint", weight: 0, reason: "font" });
-  }
-  if (spec.background !== void 0) exact("background", spec.background, normalizeColor(styles.backgroundColor) ?? styles.backgroundColor);
-  if (spec.radius && styles.radius) {
-    const expectedBox = { width: designRect?.width ?? spec.width ?? rect.width, height: designRect?.height ?? spec.height ?? rect.height };
-    const corners = ["\u5DE6\u4E0A", "\u53F3\u4E0A", "\u53F3\u4E0B", "\u5DE6\u4E0B"];
-    for (let index = 0; index < 4; index += 1) {
-      const expected = spec.radius[index], value = radiusPx(styles.radius[index], rect.width, rect.height);
-      if (value === void 0 || sameRadius(expected, value, expectedBox.width, expectedBox.height)) continue;
-      result.push({ ...base, field: "radius" + corners[index], expected: px3(expected), actual: px3(value), delta: round15(Math.abs(expected - value)), level: "fail", weight: weights.radius + Math.abs(expected - value) });
-      break;
-    }
-  }
-  const image = actual.image;
-  const imageName = image ? decodeURIComponent(image.src.split(/[?#]/)[0].split("/").pop() ?? "") : "";
-  if (image && image.naturalWidth > 0 && image.naturalHeight > 0 && !/\.svg(?:[?#]|$)/i.test(image.src) && !["none", "scale-down"].includes(image.objectFit) && !options.designScaled?.has(imageName)) {
-    const shown = { width: image.width ?? rect.width, height: image.height ?? rect.height };
-    const scale = Math.max(shown.width / image.naturalWidth, shown.height / image.naturalHeight);
-    const wanted = { width: designRect?.width ?? spec.width, height: designRect?.height ?? spec.height };
-    const asDesigned = image.width === void 0 || image.width === rect.width ? wanted.width !== void 0 && wanted.height !== void 0 && Math.abs(shown.width - wanted.width) <= 2 && Math.abs(shown.height - wanted.height) <= 2 : false;
-    const undistorted = Math.abs(shown.width / shown.height - image.naturalWidth / image.naturalHeight) <= 0.03 * (image.naturalWidth / image.naturalHeight);
-    const lowRes = undistorted || asDesigned && Math.abs(shown.width / shown.height - image.naturalWidth / image.naturalHeight) <= 0.08 * (image.naturalWidth / image.naturalHeight);
-    if (scale > 1.25) result.push({ ...base, field: lowRes ? "low-res" : "stretch", expected: "\u539F\u56FE " + image.naturalWidth + "\xD7" + image.naturalHeight, actual: "\u6E32\u67D3 " + px3(shown.width) + "\xD7" + px3(shown.height) + "\uFF08\u653E\u5927 " + round15(scale) + " \u500D\uFF0Cobject-fit: " + image.objectFit + "\uFF09" + (lowRes ? "\uFF1A\u56FE\u7247\u6CA1\u6709\u53D8\u5F62\uFF0C\u662F\u5BFC\u51FA\u7684\u4F4D\u56FE\u5206\u8FA8\u7387\u4E0D\u591F\uFF0C\u4F1A\u53D1\u865A\uFF0C\u6539\u9875\u9762\u4E0A\u7684\u5C3A\u5BF8\u89E3\u51B3\u4E0D\u4E86\uFF1B\u8981\u6E05\u6670\u9700\u8981\u66F4\u5927\u7684\u5207\u56FE\uFF08\u9700\u6C42\u91CC\u5199\u300C\u6574\u56FE <\u8282\u70B9>\u300D\u6216\u8BF7\u8BBE\u8BA1\u5E08\u5BFC\u51FA 2 \u500D\u56FE\uFF09" : ""), delta: round15(scale), level: lowRes ? "hint" : "fail", weight: lowRes ? 0 : weights.stretch + scale * 10 });
-  }
-  if (options.library !== "none" && spec.bitmap && !actual.rebornImage) result.push({ ...base, field: "reborn-image", expected: spec.bitmap === "background" ? "\u56FE\u7247\u586B\u5145\u7528 RebornImage\uFF0C\u5B50\u5143\u7D20\u653E\u8FDB\u5B83\u7684\u9ED8\u8BA4\u63D2\u69FD" : "\u4F4D\u56FE\u7528 RebornImage\uFF08\u4F20\u7A3F\u9762 width / height\uFF0Cmode \u5BF9\u5E94 object-fit\uFF09", actual: actual.image ? "\u539F\u751F img" : "\u4E0D\u662F RebornImage\uFF08\u53EF\u80FD\u662F CSS \u80CC\u666F\u56FE\uFF09", level: "fail", weight: weights.bitmap });
-  if (spec.padding && styles.padding && (spec.sizing?.width === "hug" || spec.sizing?.height === "hug")) {
-    const sides = ["\u4E0A", "\u53F3", "\u4E0B", "\u5DE6"];
-    const actualPadding = styles.padding.map((value) => pxValue(value) ?? 0);
-    const index = spec.padding.findIndex((value, side) => Math.abs(value - actualPadding[side]) >= 1);
-    if (index >= 0) result.push({ ...base, field: "padding", expected: spec.padding.join(" ") + "px", actual: actualPadding.map(round15).join(" ") + "px\uFF08" + sides[index] + "\u8FB9\u4E0D\u540C\uFF09", delta: round15(Math.abs(spec.padding[index] - actualPadding[index])), level: "fail", weight: weights.padding + Math.abs(spec.padding[index] - actualPadding[index]) });
-  }
-  if (spec.gap !== void 0 && /flex|grid/.test(styles.display ?? "")) {
-    const value = pxValue(/column/.test(styles.flexDirection ?? "") ? styles.rowGap : styles.columnGap);
-    if (value !== void 0 && Math.abs(value - spec.gap) >= 1) result.push({ ...base, field: "gap", expected: px3(spec.gap), actual: px3(value), delta: round15(Math.abs(value - spec.gap)), level: "fail", weight: weights.gap + Math.abs(value - spec.gap) });
-  }
-  if (spec.opacity !== void 0 && styles.opacity !== void 0) {
-    const value = Number(styles.opacity);
-    if (Number.isFinite(value) && Math.abs(value - spec.opacity) > 0.02) result.push({ ...base, field: "opacity", expected: String(spec.opacity), actual: String(Math.round(value * 100) / 100), level: "fail", weight: weights.opacity });
-  }
-  if (spec.shadow && styles.boxShadow !== void 0) {
-    const value = parseShadows(styles.boxShadow);
-    if (!sameShadows(spec.shadow, value)) result.push({ ...base, field: "shadow", expected: spec.shadow.join("\uFF0C"), actual: value ? value.join("\uFF0C") : "\u6CA1\u6709\u9634\u5F71", level: "fail", weight: weights.shadow });
-  }
-  if (spec.gradient && styles.backgroundImage !== void 0) {
-    const value = parseGradient(styles.backgroundImage);
-    const describe = (gradient) => gradient.kind + "(" + [gradient.direction, ...gradient.stops].filter(Boolean).join(", ") + ")";
-    if (!value) result.push({ ...base, field: "gradient", expected: describe(spec.gradient), actual: "\u4E0D\u662F\u6E10\u53D8\uFF08" + (normalizeColor(styles.backgroundColor) ?? styles.backgroundColor ?? "\u65E0\u5E95\u8272") + "\uFF09", level: "fail", weight: weights.gradient });
-    else if (value.kind === "linear" && spec.gradient.kind === "linear" && value.stops.length === spec.gradient.stops.length && value.stops.every((stop2, index) => sameColor(spec.gradient.stops[spec.gradient.stops.length - 1 - index], stop2)) && Math.abs(Math.abs(parseFloat(gradientAngle(value)) - parseFloat(gradientAngle(spec.gradient))) - 180) < 1) {
-    } else if (value.kind !== spec.gradient.kind || value.stops.length !== spec.gradient.stops.length || !value.stops.every((stop2, index) => sameColor(spec.gradient.stops[index], stop2))) result.push({ ...base, field: "gradient", expected: describe(spec.gradient), actual: describe(value), level: "fail", weight: weights.gradient });
-    else if (gradientAngle(value) !== gradientAngle(spec.gradient)) result.push({ ...base, field: "gradient", expected: describe(spec.gradient), actual: describe(value) + "\uFF08\u989C\u8272\u4E00\u81F4\uFF0C\u65B9\u5411\u5199\u6CD5\u4E0D\u540C\uFF0C\u8BF7\u5BF9\u7167\u5DEE\u5F02\u56FE\u786E\u8BA4\uFF09", level: "hint", weight: 0 });
-  }
-  if (spec.truncate !== void 0 && spec.text !== void 0 && (styles.lineClamp !== void 0 || styles.textOverflow !== void 0)) {
-    const clamp2 = Number(styles.lineClamp);
-    const value = Number.isInteger(clamp2) && clamp2 > 0 ? clamp2 : styles.textOverflow === "ellipsis" && styles.whiteSpace === "nowrap" ? 1 : 0;
-    if (value !== spec.truncate) result.push({ ...base, field: "truncate", expected: spec.truncate === 1 ? "\u5355\u884C\uFF0C\u8D85\u51FA\u663E\u793A\u7701\u7565\u53F7" : "\u6700\u591A " + spec.truncate + " \u884C\uFF0C\u8D85\u51FA\u622A\u65AD", actual: value === 0 ? "\u6CA1\u6709\u622A\u65AD\uFF08\u6587\u6848\u53D8\u957F\u4F1A\u6491\u5F00\u6216\u6362\u884C\uFF09" : value === 1 ? "\u5355\u884C\u7701\u7565" : "\u6700\u591A " + value + " \u884C", level: "fail", weight: weights.truncate });
-  }
-  if (spec.border) {
-    const width = styles.borderStyle === "none" || styles.borderStyle === void 0 && styles.borderWidth === void 0 ? 0 : pxValue(styles.borderWidth);
-    if (width !== void 0 && Math.abs(width - spec.border.width) >= 1) result.push({ ...base, field: "borderWidth", expected: px3(spec.border.width), actual: px3(width), delta: round15(Math.abs(width - spec.border.width)), level: "fail", weight: weights.border });
-    else if (spec.border.color && styles.borderColor) exact("border", spec.border.color, normalizeColor(styles.borderColor) ?? styles.borderColor);
-  }
-  const parent = options.parent;
-  if (spec.absolute && parent && (spec.left !== void 0 || spec.top !== void 0)) {
-    const moved = result.filter((item) => item.field === "x" || item.field === "y");
-    if (parent.measured) {
-      const left = round15(actual.rect.x - parent.measured.rect.x), top = round15(actual.rect.y - parent.measured.rect.y);
-      const offLeft = spec.left !== void 0 && Math.abs(left - spec.left) > tolerance, offTop = spec.top !== void 0 && Math.abs(top - spec.top) > tolerance;
-      const where = "\u300C" + (parent.name ?? parent.id) + "\u300D\uFF08" + parent.id + "\uFF09";
-      if (offLeft || offTop) {
-        const cause = styles.position !== void 0 && !["absolute", "fixed"].includes(styles.position) ? "\u9875\u9762\u4E0A\u5B83\u4E0D\u662F\u7EDD\u5BF9\u5B9A\u4F4D\uFF08position: " + styles.position + "\uFF09\uFF0C\u4F4D\u7F6E\u7531\u6587\u6863\u6D41\u51B3\u5B9A\u3002\u6539\u6CD5\uFF1A\u5B83\u662F\u6392\u5728\u5185\u5BB9\u91CC\u7684\u4E00\u9879\u65F6\uFF0C\u6838\u5BF9\u6240\u5728\u5BB9\u5668\u7684 padding / gap \u4E0E\u5B83\u524D\u9762\u5404\u9879\u7684\u9AD8\u5EA6\u3001margin\uFF08\u7A3F\u9762\u4E0A\u5B83\u5728" + where + "\u91CC\u7684 left / top \u5C31\u662F\u4E0A\u9762\u7684\u671F\u671B\u503C\uFF09\uFF1B\u5B83\u662F\u538B\u5728\u522B\u7684\u5185\u5BB9\u4E0A\u7684\u56FE\u5C42\u6216\u821E\u53F0\u5185\u5BB9\u65F6\u624D\u52A0 absolute \u5E76\u5199 left / top\uFF0C" + where + "\u5BF9\u5E94\u7684\u5143\u7D20\u52A0 relative" : actual.offsetParent !== void 0 && actual.offsetParent !== parent.id ? "\u5B9A\u4F4D\u57FA\u51C6\u4E0D\u5BF9\uFF1A\u9875\u9762\u4E0A\u5B83\u76F8\u5BF9\u7684\u662F" + (actual.offsetParent ? " " + actual.offsetParent + " " : "\u4E00\u4E2A\u6CA1\u6709\u6807\u8BB0\u7684\u7956\u5148") + "\u800C\u4E0D\u662F\u7A3F\u9762\u91CC\u7684\u7236\u8282\u70B9\u3002\u6539\u6CD5\uFF1A\u7ED9" + where + "\u5BF9\u5E94\u7684\u5143\u7D20\u52A0 relative\uFF0C\u5E76\u53BB\u6389\u5939\u5728\u4E24\u8005\u4E4B\u95F4\u7684\u5176\u5B83 relative / transform \u7956\u5148" : "\u5B9A\u4F4D\u57FA\u51C6\u662F\u5BF9\u7684\uFF0C\u6570\u503C\u4E0D\u5BF9\u3002\u6539\u6CD5\uFF1A\u628A left / top \u76F4\u63A5\u6539\u6210\u7A3F\u9762\u7684\u503C" + (spec.anchor ? "\uFF08\u7A3F\u9762\u5199\u6CD5 " + spec.anchor + "\uFF0C\u8D34\u53F3\u3001\u8D34\u5E95\u3001\u5C45\u4E2D\u7684\u7EA6\u675F\u7167\u5B83\u5199\uFF09" : "") + "\uFF0C\u4E0D\u8981\u7528 margin \u6216 translate \u53BB\u51D1";
-        const delta = Math.max(offLeft ? Math.abs(left - spec.left) : 0, offTop ? Math.abs(top - spec.top) : 0);
-        const fontOnly = fontMismatch && !offTop && !!spec.anchor;
-        for (const item of moved) result.splice(result.indexOf(item), 1);
-        result.push({ ...base, field: "position", expected: "\u76F8\u5BF9" + where + " left " + (spec.left === void 0 ? "\u2014" : px3(spec.left)) + "\u3001top " + (spec.top === void 0 ? "\u2014" : px3(spec.top)), actual: "left " + px3(left) + "\u3001top " + px3(top) + "\u3002" + cause, delta: round15(delta), level: fontOnly ? "hint" : "fail", ...fontOnly ? { reason: "font" } : {}, weight: fontOnly ? 0 : POSITION_WEIGHT + delta });
-      } else if (parent.compared) {
-        for (const item of moved) result.splice(result.indexOf(item), 1);
-      }
-    } else if (moved.some((item) => item.level === "fail")) {
-      result.push({ ...base, field: "position", expected: "\u76F8\u5BF9\u7236\u8282\u70B9 " + parent.id + " \u7EDD\u5BF9\u5B9A\u4F4D", actual: '\u9875\u9762\u4E0A\u627E\u4E0D\u5230 data-design="' + parent.id + '" \u7684\u5143\u7D20\uFF0C\u65E0\u6CD5\u5224\u65AD\u5B9A\u4F4D\u57FA\u51C6\uFF1B\u7ED9\u627F\u8F7D\u8FD9\u7EC4\u5B9A\u4F4D\u5185\u5BB9\u7684\u5BB9\u5668\u52A0\u4E0A\u8FD9\u4E2A\u6807\u8BB0\u540E\u91CD\u67E5', level: "hint", weight: 0 });
-    }
-  }
-  return result;
-}
-var signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-function decodePng(buffer) {
-  if (buffer.length < 33 || !buffer.subarray(0, 8).equals(signature)) throw new Error("\u4E0D\u662F PNG \u6587\u4EF6");
-  let offset = 8, width = 0, height = 0, depth2 = 0, colorType = 0, interlace = 0;
-  const idat = [];
-  let palette2, transparency;
-  while (offset + 8 <= buffer.length) {
-    const length = buffer.readUInt32BE(offset), type = buffer.toString("latin1", offset + 4, offset + 8);
-    const data = buffer.subarray(offset + 8, offset + 8 + length);
-    if (type === "IHDR") {
-      width = data.readUInt32BE(0);
-      height = data.readUInt32BE(4);
-      depth2 = data[8];
-      colorType = data[9];
-      interlace = data[12];
-    } else if (type === "PLTE") palette2 = data;
-    else if (type === "tRNS") transparency = data;
-    else if (type === "IDAT") idat.push(data);
-    else if (type === "IEND") break;
-    offset += 12 + length;
-  }
-  if (!width || !height) throw new Error("PNG \u7F3A\u5C11 IHDR");
-  if (interlace) throw new Error("\u6682\u4E0D\u652F\u6301\u9694\u884C PNG");
-  const channels = colorType === 0 ? 1 : colorType === 2 ? 3 : colorType === 3 ? 1 : colorType === 4 ? 2 : colorType === 6 ? 4 : 0;
-  if (!channels) throw new Error("\u672A\u77E5 PNG \u989C\u8272\u7C7B\u578B " + colorType);
-  const bitsPerPixel = channels * depth2, bytesPerPixel = Math.max(1, bitsPerPixel >> 3), stride = Math.ceil(width * bitsPerPixel / 8);
-  const raw = inflateSync(Buffer.concat(idat));
-  if (raw.length < (stride + 1) * height) throw new Error("PNG \u6570\u636E\u4E0D\u5B8C\u6574");
-  const lines = Buffer.alloc(stride * height);
-  for (let y = 0; y < height; y += 1) {
-    const filter = raw[y * (stride + 1)], source = y * (stride + 1) + 1, target = y * stride, previous = (y - 1) * stride;
-    for (let x = 0; x < stride; x += 1) {
-      const value = raw[source + x];
-      const left = x >= bytesPerPixel ? lines[target + x - bytesPerPixel] : 0;
-      const up = y > 0 ? lines[previous + x] : 0;
-      const upLeft = y > 0 && x >= bytesPerPixel ? lines[previous + x - bytesPerPixel] : 0;
-      let predictor = 0;
-      if (filter === 1) predictor = left;
-      else if (filter === 2) predictor = up;
-      else if (filter === 3) predictor = left + up >> 1;
-      else if (filter === 4) {
-        const p = left + up - upLeft, pa = Math.abs(p - left), pb = Math.abs(p - up), pc = Math.abs(p - upLeft);
-        predictor = pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
-      } else if (filter !== 0) throw new Error("\u672A\u77E5 PNG \u6EE4\u6CE2 " + filter);
-      lines[target + x] = value + predictor & 255;
-    }
-  }
-  const out2 = new Uint8Array(width * height * 4);
-  const sample = (line, index) => {
-    if (depth2 === 8) return lines[line * stride + index];
-    if (depth2 === 16) return lines[line * stride + index * 2];
-    const bit = index * depth2, byte = lines[line * stride + (bit >> 3)], shift = 8 - depth2 - (bit & 7);
-    const value = byte >> shift & (1 << depth2) - 1;
-    return colorType === 3 ? value : Math.round(value * 255 / ((1 << depth2) - 1));
-  };
-  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
-    const o = (y * width + x) * 4;
-    if (colorType === 0) {
-      const v = sample(y, x);
-      out2[o] = out2[o + 1] = out2[o + 2] = v;
-      out2[o + 3] = transparency && depth2 === 8 && transparency.readUInt16BE(0) === v ? 0 : 255;
-    } else if (colorType === 2) {
-      out2[o] = sample(y, x * 3);
-      out2[o + 1] = sample(y, x * 3 + 1);
-      out2[o + 2] = sample(y, x * 3 + 2);
-      out2[o + 3] = 255;
-    } else if (colorType === 3) {
-      const index = sample(y, x);
-      out2[o] = palette2?.[index * 3] ?? 0;
-      out2[o + 1] = palette2?.[index * 3 + 1] ?? 0;
-      out2[o + 2] = palette2?.[index * 3 + 2] ?? 0;
-      out2[o + 3] = transparency && index < transparency.length ? transparency[index] : 255;
-    } else if (colorType === 4) {
-      const v = sample(y, x * 2);
-      out2[o] = out2[o + 1] = out2[o + 2] = v;
-      out2[o + 3] = sample(y, x * 2 + 1);
-    } else {
-      out2[o] = sample(y, x * 4);
-      out2[o + 1] = sample(y, x * 4 + 1);
-      out2[o + 2] = sample(y, x * 4 + 2);
-      out2[o + 3] = sample(y, x * 4 + 3);
-    }
-  }
-  return { width, height, data: out2 };
-}
-function encodePng(image) {
-  const stride = image.width * 4, raw = Buffer.alloc((stride + 1) * image.height);
-  for (let y = 0; y < image.height; y += 1) {
-    raw[y * (stride + 1)] = 0;
-    raw.set(image.data.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
-  }
-  const chunk = (type, data) => {
-    const head = Buffer.alloc(4);
-    head.writeUInt32BE(data.length);
-    const body2 = Buffer.concat([Buffer.from(type, "latin1"), data]);
-    const tail = Buffer.alloc(4);
-    tail.writeUInt32BE(crc32(body2) >>> 0);
-    return Buffer.concat([head, body2, tail]);
-  };
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(image.width, 0);
-  ihdr.writeUInt32BE(image.height, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 6;
-  return Buffer.concat([signature, chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
-}
-function scaleImage(image, width, height) {
-  if (image.width === width && image.height === height) return image;
-  const out2 = new Uint8Array(width * height * 4);
-  for (let y = 0; y < height; y += 1) {
-    const sy = Math.min(image.height - 1, (y + 0.5) * image.height / height - 0.5), y0 = Math.max(0, Math.floor(sy)), y1 = Math.min(image.height - 1, y0 + 1), fy = Math.max(0, sy - y0);
-    for (let x = 0; x < width; x += 1) {
-      const sx = Math.min(image.width - 1, (x + 0.5) * image.width / width - 0.5), x0 = Math.max(0, Math.floor(sx)), x1 = Math.min(image.width - 1, x0 + 1), fx = Math.max(0, sx - x0);
-      for (let c = 0; c < 4; c += 1) {
-        const top = image.data[(y0 * image.width + x0) * 4 + c] * (1 - fx) + image.data[(y0 * image.width + x1) * 4 + c] * fx;
-        const bottom = image.data[(y1 * image.width + x0) * 4 + c] * (1 - fx) + image.data[(y1 * image.width + x1) * 4 + c] * fx;
-        out2[(y * width + x) * 4 + c] = Math.round(top * (1 - fy) + bottom * fy);
-      }
-    }
-  }
-  return { width, height, data: out2 };
-}
-function applyVisualAudit(result, audit) {
-  if (!result.page) return;
-  result.page.visual = audit;
-  for (const tile of audit.tiles) {
-    if (tile.error) continue;
-    const text3 = tile.findings.length ? "\u770B\u56FE\u9A8C\u6536\uFF08\u89C6\u89C9\u6A21\u578B\u5BF9\u7167 " + tile.image + " \u5DE6\u53F3\u4E24\u534A\u7684\u5224\u65AD\uFF0C\u7528\u6765\u5B9A\u4F4D\uFF0C\u4E0D\u662F\u5B9E\u6D4B\uFF09\uFF1A" + describeVisualFindings(tile.findings) : "\u770B\u56FE\u9A8C\u6536\uFF1A\u89C6\u89C9\u6A21\u578B\u5BF9\u7167 " + tile.image + " \u7684\u5DE6\u53F3\u4E24\u534A\u6CA1\u6709\u770B\u51FA\u660E\u663E\u4E0D\u540C\uFF0C\u8FD9\u4E00\u5757\u7684\u50CF\u7D20\u5DEE\u591A\u534A\u6765\u81EA\u5B57\u4F53\u6E32\u67D3\u6216\u7EC6\u5C0F\u504F\u79FB\uFF0C\u6392\u5728\u5176\u4ED6\u5DEE\u5F02\u540E\u9762\u5904\u7406";
-    const target = result.differences.find((item) => item.field === "page-pixel" && item.node === tile.nodeId);
-    if (target) target.actual += "\u3002" + text3;
-    else if (tile.findings.length) result.differences.push({ block: tile.nodeId, node: tile.nodeId, name: tile.name, field: "visual", expected: "\u4E0E\u8BBE\u8BA1\u7A3F\u770B\u8D77\u6765\u4E00\u81F4", actual: text3, level: "hint", weight: 0 });
-  }
-}
-function cropImage(image, x, y, width, height) {
-  const out2 = new Uint8Array(width * height * 4);
-  for (let row = 0; row < height; row += 1) out2.set(image.data.subarray(((y + row) * image.width + x) * 4, ((y + row) * image.width + x + width) * 4), row * width * 4);
-  return { width, height, data: out2 };
-}
-function cropMargin(design, actual) {
-  const mx = (design.width - actual.width) / 2, my = (design.height - actual.height) / 2;
-  if (mx < 1 || my < 1 || mx > 64 || my > 64 || Math.abs(mx - my) > 2) return void 0;
-  return cropImage(design, Math.floor(mx), Math.floor(my), actual.width, actual.height);
-}
-function colorDelta(a, b, i2, j) {
-  let r1 = a[i2], g1 = a[i2 + 1], b1 = a[i2 + 2], a1 = a[i2 + 3];
-  let r2 = b[j], g2 = b[j + 1], b2 = b[j + 2], a2 = b[j + 3];
-  if (a1 === a2 && r1 === r2 && g1 === g2 && b1 === b2) return 0;
-  if (a1 < 255) {
-    a1 /= 255;
-    r1 = 255 + (r1 - 255) * a1;
-    g1 = 255 + (g1 - 255) * a1;
-    b1 = 255 + (b1 - 255) * a1;
-  }
-  if (a2 < 255) {
-    a2 /= 255;
-    r2 = 255 + (r2 - 255) * a2;
-    g2 = 255 + (g2 - 255) * a2;
-    b2 = 255 + (b2 - 255) * a2;
-  }
-  const y = (r1 - r2) * 0.29889531 + (g1 - g2) * 0.58662247 + (b1 - b2) * 0.11448223;
-  const i22 = (r1 - r2) * 0.59597799 - (g1 - g2) * 0.2741761 - (b1 - b2) * 0.32180189;
-  const q = (r1 - r2) * 0.21147017 - (g1 - g2) * 0.52261711 + (b1 - b2) * 0.31114694;
-  return 0.5053 * y * y + 0.299 * i22 * i22 + 0.1957 * q * q;
-}
-function diffImages(actual, design, threshold = PIXEL_THRESHOLD) {
-  const scaled = design.width !== actual.width;
-  const reference = scaled ? scaleImage(design, actual.width, Math.max(1, Math.round(design.height * actual.width / design.width))) : design;
-  const width = actual.width, height = Math.min(actual.height, reference.height);
-  const maxDelta = 35215 * threshold * threshold;
-  const diff = new Uint8Array(width * height * 4), mask = new Uint8Array(width * height);
-  let mismatched = 0;
-  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
-    const i2 = (y * actual.width + x) * 4, j = (y * reference.width + x) * 4, o = (y * width + x) * 4;
-    if (colorDelta(actual.data, reference.data, i2, j) > maxDelta) {
-      mismatched += 1;
-      mask[y * width + x] = 1;
-      diff[o] = 255;
-      diff[o + 1] = 0;
-      diff[o + 2] = 0;
-      diff[o + 3] = 255;
-      continue;
-    }
-    const alpha = actual.data[i2 + 3] / 255;
-    const gray = 255 + ((actual.data[i2] * 0.29889531 + actual.data[i2 + 1] * 0.58662247 + actual.data[i2 + 2] * 0.11448223) * alpha + 255 * (1 - alpha) - 255) * 0.25;
-    diff[o] = diff[o + 1] = diff[o + 2] = Math.round(gray);
-    diff[o + 3] = 255;
-  }
-  const total = width * height;
-  return { similarity: total ? Math.round((1 - mismatched / total) * 1e3) / 1e3 : 0, mismatched, total, scaled, diff: { width, height, data: diff }, width, height, mask };
-}
-var MAX_NARROW_DIFFERENCES = 40;
-function compareNarrow(base, narrow, options) {
-  const ratio = options.narrowWidth / options.baseWidth;
-  const baseRoot = base.get(options.rootId)?.rect, narrowRoot = narrow[options.rootId]?.rect;
-  const all = [];
-  let compared = 0;
-  const allowed = (expected) => Math.max(POSITION_TOLERANCE, Math.abs(expected) * 0.03);
-  for (const [id, entry] of options.specs) {
-    const before = base.get(id), after = narrow[id];
-    if (!before || !after || before.hidden || !before.rect.width || !before.rect.height) continue;
-    compared += 1;
-    const textual4 = entry.spec.text !== void 0 || !!entry.spec.textual;
-    const expected = { width: before.rect.width * ratio, height: before.rect.height * ratio, x: (before.rect.x - (baseRoot?.x ?? 0)) * ratio, y: (before.rect.y - (baseRoot?.y ?? 0)) * ratio };
-    const actual = { width: after.rect.width, height: after.rect.height, x: after.rect.x - (narrowRoot?.x ?? 0), y: after.rect.y - (narrowRoot?.y ?? 0) };
-    const sizeDelta = Math.max(Math.abs(actual.width - expected.width) - allowed(expected.width), Math.abs(actual.height - expected.height) - allowed(expected.height));
-    const common = { block: entry.block, node: id, name: entry.spec.name, level: textual4 ? "hint" : "fail" };
-    if (sizeDelta > 0) {
-      const unscaled = Math.abs(actual.width - before.rect.width) <= 1 && Math.abs(actual.height - before.rect.height) <= 1;
-      all.push({ ...common, field: "narrow-size", expected: options.narrowWidth + " \u5BBD\u4E0B\u5E94\u4E3A " + px3(expected.width) + "\xD7" + px3(expected.height) + "\uFF08" + options.baseWidth + " \u5BBD\u65F6 " + px3(before.rect.width) + "\xD7" + px3(before.rect.height) + "\uFF09", actual: px3(actual.width) + "\xD7" + px3(actual.height) + (unscaled ? "\uFF0C\u5B8C\u5168\u6CA1\u6709\u7F29\u5C0F\uFF1A\u5C3A\u5BF8\u662F\u56FA\u5B9A\u50CF\u7D20\uFF08\u56FE\u7247\u53EA\u5199\u4E86 width / height \u5C5E\u6027\uFF0C\u6216\u5BBD\u9AD8\u5199\u6210\u4E86 px\uFF09\uFF0C\u6539\u7528\u672C\u6B21\u7684\u57FA\u7840\u5355\u4F4D" : "\uFF0C\u6CA1\u6709\u7B49\u6BD4\u7F29\u5C0F\uFF1A\u68C0\u67E5\u5BBD\u9AD8\u662F\u5426\u6DF7\u7528\u4E86\u56FA\u5B9A\u50CF\u7D20\u3001rem \u6216\u767E\u5206\u6BD4"), delta: round15(sizeDelta), weight: textual4 ? 0 : weights.narrow + sizeDelta });
-      continue;
-    }
-    const positionDelta = Math.max(Math.abs(actual.x - expected.x) - allowed(expected.x), Math.abs(actual.y - expected.y) - allowed(expected.y));
-    if (positionDelta > 0) all.push({ ...common, field: "narrow-position", expected: options.narrowWidth + " \u5BBD\u4E0B\u8DDD\u9875\u9762\u6839 left " + px3(expected.x) + "\u3001top " + px3(expected.y), actual: "left " + px3(actual.x) + "\u3001top " + px3(actual.y) + "\uFF1A\u5C3A\u5BF8\u7F29\u4E86\u4F46\u4F4D\u7F6E\u6CA1\u8DDF\u7740\u7F29\uFF0C\u5B9A\u4F4D\u503C\u6216\u5B83\u4E0A\u65B9\u5185\u5BB9\u7684\u9AD8\u5EA6\u6CA1\u6709\u7528\u57FA\u7840\u5355\u4F4D", delta: round15(positionDelta), weight: textual4 ? 0 : weights.narrow - 20 + Math.min(19, positionDelta / 10) });
-  }
-  const failures = all.filter((item) => item.level === "fail").length;
-  all.sort((a, b) => b.weight - a.weight);
-  return { differences: all.slice(0, MAX_NARROW_DIFFERENCES), compared, failures };
-}
-async function runCompare(input) {
-  const { root, manifest, url, round } = input;
-  const tolerance = input.thresholdPx ?? POSITION_TOLERANCE;
-  const width = manifest.root.width ?? 1920, height = Math.min(Math.max(manifest.root.height ?? 1080, 720), 4e3);
-  const warnings = [], issues = [];
-  if (!manifest.root.width) warnings.push("\u9884\u8BFB\u6E05\u5355\u6CA1\u6709\u8BB0\u5F55\u753B\u5E03\u5BBD\u5EA6\uFF0C\u6309 1920 \u6D4B\u91CF");
-  const occluded = new Set((manifest.anomalies ?? []).filter((anomaly) => anomaly.kind === "occluded").map((anomaly) => anomaly.nodeId));
-  const candidates = manifest.blocks.filter((block) => block.status === "ok" && !occluded.has(block.nodeId) && (!input.only || input.only.includes(block.nodeId)));
-  const jobs = [];
-  for (const block of candidates) {
-    if (!block.spec?.length) continue;
-    const designWidth = block.width ?? block.spec[0]?.width ?? await previewWidth(root, block);
-    jobs.push({ nodeId: block.nodeId, ids: [.../* @__PURE__ */ new Set([block.nodeId, ...block.spec.map((node) => node.id), ...block.spec.filter((node) => node.absolute && node.parent).map((node) => node.parent)])], exportHtml: block.html ? await inside(root, block.html).catch(() => void 0) : void 0, width: designWidth === void 0 ? void 0 : Math.round(designWidth) });
-  }
-  if (!jobs.length) throw new Error("\u9884\u8BFB\u6E05\u5355\u91CC\u6CA1\u6709\u5E26\u89C4\u683C\u8868\u7684\u533A\u5757\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u8BBE\u8BA1\u7A3F\uFF08\u9700\u6C42\u91CC\u5199\u300C\u91CD\u65B0\u8BFB\u53D6\u300D\uFF09\u540E\u518D\u6BD4\u5BF9");
-  let layoutSkipped = "", widthsReliable = true, absolutePage = false;
-  let page;
-  if (input.only) layoutSkipped = "\u672C\u6B21\u53EA\u6BD4\u5BF9\u90E8\u5206\u533A\u5757";
-  else {
-    let tree;
-    try {
-      const html = await readOptional(root, manifest.root.html, 8e6);
-      tree = html ? designRoot(parseNodeTree(html)) : void 0;
-    } catch (error) {
-      tree = void 0;
-    }
-    if (!tree) layoutSkipped = "\u8BFB\u4E0D\u5230\u8BBE\u8BA1\u7A3F\u6839\u7ED3\u6784 " + manifest.root.html;
-    else {
-      if (manifest.anomalies?.length) applyPlacementsToTree(tree, manifest.anomalies);
-      const direct = tree.children.filter((child) => child.id);
-      absolutePage = direct.length >= 2 && direct.filter((child) => /(?:^|;)\s*position\s*:\s*absolute/.test(child.style ?? "")).length >= direct.length * 0.6;
-      const known = /* @__PURE__ */ new Map();
-      for (const block of manifest.blocks) if (block.status === "ok") known.set(block.nodeId, { explicit: { width: block.width, height: block.height }, preview: await previewSize(root, block) });
-      const skeletonRoot = tree;
-      page = {
-        rootId: manifest.root.nodeId,
-        ids: [.../* @__PURE__ */ new Set([manifest.root.nodeId, ...jobs.map((job) => job.nodeId)])],
-        build: (rendered) => {
-          const sizes = /* @__PURE__ */ new Map();
-          for (const [id, entry] of known) {
-            const size = designSize(entry.explicit, entry.preview, rendered[id]);
-            if (!size.widthReliable) widthsReliable = false;
-            sizes.set(id, { width: size.width, height: size.height });
-          }
-          return pageSkeleton(skeletonRoot, sizes);
-        }
-      };
-    }
-  }
-  const narrowWidth = input.unit?.unit === "rpx" && !input.only && width > NARROW_WIDTH + 1 ? NARROW_WIDTH : void 0;
-  const reference = !input.only && manifest.root.screenshot?.status === "ok" && manifest.root.screenshot.path && /\.png$/i.test(manifest.root.screenshot.path) ? manifest.root.screenshot.path : void 0;
-  let referenceHtml;
-  if (!reference && !input.only && manifest.layoutPlan?.skeletonPreview) {
-    try {
-      const preview = await readOptional(root, manifest.layoutPlan.skeletonPreview, 8e6);
-      if (preview) {
-        const up = COMPARE_DIR.split("/").map(() => "..").join("/") + "/";
-        await mkdir7(join8(root, COMPARE_DIR), { recursive: true });
-        referenceHtml = join8(root, COMPARE_DIR, "design-reference.html");
-        await writeFile6(referenceHtml, preview.replace(/(src=")\/(?!\/)/g, "$1" + up).replace(/(url\()\/(?!\/)/g, "$1" + up), "utf8");
-      }
-    } catch (error) {
-      referenceHtml = void 0;
-      warnings.push("\u515C\u5E95\u53C2\u8003\u9875\u6CA1\u6709\u751F\u6210\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 160));
-    }
-  }
-  const measured = await input.measurer({ url, width, height, blocks: jobs, ...page ? { page } : {}, ...reference || referenceHtml ? { pageShot: { rootId: manifest.root.nodeId, ...referenceHtml ? { referenceHtml } : {} } } : {}, ...narrowWidth ? { narrow: { width: narrowWidth, ids: [.../* @__PURE__ */ new Set([manifest.root.nodeId, ...jobs.flatMap((job) => job.ids)])] } } : {} });
-  warnings.push(...measured.warnings);
-  const designScaled = new Set(manifest.blocks.flatMap((block) => block.assets.filter((asset) => asset.scaledByDesign).map((asset) => asset.path.split("/").pop())));
-  await mkdir7(join8(root, COMPARE_DIR), { recursive: true });
-  const differences = [], blocks = [];
-  const shown = new Set(measured.blocks.flatMap((block) => Object.values(block.nodes).map((node) => node.image?.src.split(/[?#]/)[0].split("/").pop()).filter((name3) => !!name3)));
-  const expectedNodes = /* @__PURE__ */ new Map(), measuredIds = /* @__PURE__ */ new Set();
-  const wholeUsed = new Set((manifest.wholeImages ?? []).filter((whole) => whole.image && shown.has(whole.image.split("/").pop())).map((whole) => whole.nodeId));
-  let skeletonIds;
-  try {
-    const skeleton = manifest.layoutPlan?.skeleton ? await readOptional(root, manifest.layoutPlan.skeleton, 4e6) : null;
-    if (skeleton) skeletonIds = new Set([...skeleton.matchAll(/data-design="([^"]+)"/g)].map((match) => match[1]));
-  } catch (error) {
-  }
-  const mergedIds = new Set((manifest.layoutPlan?.backdrops ?? []).flatMap((item) => item.nodes));
-  for (const block of candidates) {
-    const report = { nodeId: block.nodeId, name: block.name, status: "ok", specNodes: block.spec?.length ?? 0, measured: 0, unmeasured: [], failures: 0, hints: 0 };
-    blocks.push(report);
-    if (!block.spec?.length) {
-      report.status = "no-spec";
-      continue;
-    }
-    const result = measured.blocks.find((item) => item.nodeId === block.nodeId);
-    if (!result) {
-      report.status = "error";
-      report.error = "\u6D4B\u91CF\u51FD\u6570\u6CA1\u6709\u8FD4\u56DE\u8BE5\u533A\u5757";
-      continue;
-    }
-    if (result.error) {
-      report.status = "error";
-      report.error = result.error;
-      issues.push(block.name + "\uFF08" + block.nodeId + "\uFF09\uFF1A" + result.error);
-      continue;
-    }
-    const actualRoot = result.nodes[block.nodeId];
-    if (!actualRoot && skeletonIds?.size && !skeletonIds.has(block.nodeId)) {
-      report.status = "folded";
-      continue;
-    }
-    if (!actualRoot) {
-      report.status = "missing-root";
-      issues.push(block.name + "\uFF08" + block.nodeId + '\uFF09\uFF1A\u9875\u9762\u4E0A\u6CA1\u6709 data-design="' + block.nodeId + '" \u7684\u533A\u5757\u6839\u5143\u7D20\uFF0C\u65E0\u6CD5\u6D4B\u91CF');
-      continue;
-    }
-    const designRoot2 = result.design?.[block.nodeId];
-    const overflow = designRoot2 && ((designRoot2.scrollWidth ?? 0) > designRoot2.rect.width + tolerance || (designRoot2.scrollHeight ?? 0) > designRoot2.rect.height + tolerance);
-    if (overflow) {
-      report.designOverflow = true;
-      warnings.push(block.name + "\uFF08" + block.nodeId + "\uFF09\uFF1A\u5BFC\u51FA HTML \u6E32\u67D3\u65F6\u5185\u5BB9\u6EA2\u51FA\uFF08" + Math.round(designRoot2.scrollWidth ?? 0) + "\xD7" + Math.round(designRoot2.scrollHeight ?? 0) + " > " + Math.round(designRoot2.rect.width) + "\xD7" + Math.round(designRoot2.rect.height) + "\uFF0C\u5E38\u89C1\u4E8E\u56DE\u843D\u5B57\u4F53\u6491\u5BBD nowrap \u6587\u5B57\uFF09\uFF0C\u8BE5\u5757\u4F4D\u7F6E\u5DEE\u5F02\u53EA\u4F5C\u63D0\u793A\uFF0C\u5C3A\u5BF8\u6309\u89C4\u683C\u8868\u6BD4\u5BF9");
-    }
-    const unmeasured = [], own = [];
-    const names = new Map(block.spec.map((item) => [item.id, item.name]));
-    const fontParentOf = new Map(block.spec.map((item) => [item.id, item.parent]));
-    const fontZone = /* @__PURE__ */ new Set();
-    for (const item of block.spec) {
-      if (!result.nodes[item.id]?.fontMissing) continue;
-      for (let id = item.id, depth2 = 0; id && depth2 < 4; id = fontParentOf.get(id), depth2 += 1) fontZone.add(id);
-    }
-    const fontShiftedOf = (spec) => spec.text === void 0 && (fontZone.has(spec.id) || !!spec.parent && fontZone.has(spec.parent));
-    for (const spec of block.spec) {
-      const actual = result.nodes[spec.id];
-      if (!actual) {
-        unmeasured.push(spec.id);
-        continue;
-      }
-      report.measured += 1;
-      const found2 = compareNode(block.nodeId, spec, actual, actualRoot, result.design?.[spec.id], designRoot2, { tolerance, designUnreliable: !!overflow, fontShifted: fontShiftedOf(spec), designScaled, library: input.library, ...spec.absolute && spec.parent ? { parent: { id: spec.parent, name: names.get(spec.parent), measured: result.nodes[spec.parent], compared: names.has(spec.parent) } } : {} });
-      const turned = spec.turned || spec.rotate !== void 0;
-      own.push(...turned ? found2.filter((item) => !["x", "y", "width", "height", "position"].includes(item.field)) : found2);
-      if (spec.textStroke && !actual.image && actual.styles?.textStrokeWidth !== void 0) {
-        const width2 = parseFloat(actual.styles.textStrokeWidth) || 0, wanted = spec.textStroke.width;
-        const shadowList = [...(actual.styles.filter ?? "").matchAll(/drop-shadow\(((?:[^()]|\([^()]*\))*)\)/g)].filter((match) => {
-          const lengths = [...match[1].replace(/rgba?\([^()]*\)|#[0-9a-f]+/gi, " ").matchAll(/(-?[\d.]+)px/g)].map((item) => Math.abs(Number(item[1])));
-          const reach = Math.max(lengths[0] ?? 0, lengths[1] ?? 0);
-          return reach > 0 && Math.abs(reach - wanted) <= Math.max(0.6, wanted * 0.5) && (lengths[2] ?? 0) <= wanted;
-        });
-        const shadows = shadowList.length;
-        const matches = shadows >= 2 || [wanted, wanted * 2].some((value) => Math.abs(width2 - value) <= Math.max(0.6, value * 0.15));
-        const shadowColor = shadows >= 2 ? /rgba?\([^()]*\)|#[0-9a-f]{3,8}\b/i.exec(shadowList[0][1])?.[0] : void 0;
-        const color = shadowColor ? normalizeColor(shadowColor) ?? shadowColor : normalizeColor(actual.styles.textStrokeColor) ?? actual.styles.textStrokeColor;
-        const expected = wanted + "px " + (spec.textStroke.align === "outside" ? "\u5916" : spec.textStroke.align === "inside" ? "\u5185" : "\u5C45\u4E2D") + "\u63CF\u8FB9" + (spec.textStroke.color ? " " + spec.textStroke.color : "");
-        if (!matches) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: "textStroke", expected, actual: width2 ? "\u63CF\u8FB9 " + px3(width2) : "\u6CA1\u6709\u63CF\u8FB9\u3002\u6539\u6CD5\uFF1A" + (spec.gradient ? "\u8FD9\u662F\u6E10\u53D8\u5B57\uFF08\u586B\u5145\u900F\u660E\uFF0C-webkit-text-stroke \u4F1A\u5403\u6389\u5B57\u5F62\uFF09\uFF0C\u7528\u56DB\u4E2A\u65B9\u5411\u7684 drop-shadow\uFF1Afilter: " + [[wanted, 0], [-wanted, 0], [0, wanted], [0, -wanted]].map(([dx, dy]) => "drop-shadow(" + dx + "px " + dy + "px 0 " + (spec.textStroke.color ?? "\u63CF\u8FB9\u8272") + ")").join(" ") + "\uFF0C\u6216\u5728\u4E0B\u9762\u57AB\u4E00\u5C42\u5E26\u63CF\u8FB9\u7684\u540C\u6587\u5B57" : "-webkit-text-stroke: " + (spec.textStroke.align === "outside" ? wanted * 2 : wanted) + "px " + (spec.textStroke.color ?? "\u63CF\u8FB9\u8272") + (spec.textStroke.align === "outside" ? " \u52A0 paint-order: stroke fill" : "")), level: "fail", weight: weights.textStroke });
-        else if (spec.textStroke.color && color && !sameColor(spec.textStroke.color, color)) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: "textStroke", expected, actual: "\u63CF\u8FB9\u989C\u8272 " + color, level: "fail", weight: weights.textStroke });
-      }
-      if (spec.text !== void 0) {
-        const label2 = "\u6587\u5B57\u300C" + spec.text.slice(0, 20) + "\u300D";
-        if (actual.hidden) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: "text-hidden", expected: label2 + "\u53EF\u89C1", actual: "\u5143\u7D20\u6216\u5B83\u7684\u7956\u5148\u88AB\u9690\u85CF\uFF08hidden \u5C5E\u6027\u3001display: none \u6216 visibility: hidden\uFF09\uFF1B\u7A3F\u9762\u91CC\u8FD9\u6BB5\u6587\u5B57\u662F\u663E\u793A\u7684", level: "fail", weight: weights.textVisible });
-        else if (actual.visibleRatio !== void 0 && actual.visibleRatio < 0.97) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: "text-clipped", expected: label2 + "\u5B8C\u6574\u53EF\u89C1", actual: "\u53EA\u9732\u51FA " + Math.round(actual.visibleRatio * 100) + "%\uFF0C\u5176\u4F59\u88AB\u5E26 overflow \u7684\u7956\u5148\u88C1\u6389\uFF1A\u591A\u534A\u662F\u5BB9\u5668\u5185\u5BBD\u4E0D\u591F\u6587\u5B57\u6362\u4E86\u884C\uFF08\u63CF\u8FB9\u5199\u6210 border \u4F1A\u5360\u6389\u5185\u5BBD\uFF09\uFF0C\u6216\u5B9A\u4F4D\u504F\u51FA\u4E86\u5BB9\u5668", level: "fail", weight: weights.textVisible - 10 });
-      }
-    }
-    const found = collapseOffsets(own, block.nodeId, block.spec);
-    for (const item of found) {
-      if (item.level === "fail") report.failures += 1;
-      else report.hints += 1;
-    }
-    differences.push(...found);
-    const parentOf = new Map(block.spec.map((item) => [item.id, item.parent]));
-    const insideWhole = (id) => {
-      let current = id, guard = 0;
-      while (current && guard++ < 64) {
-        if (current !== id && result.nodes[current]?.wholeImage || wholeUsed.has(current)) return true;
-        current = parentOf.get(current);
-      }
-      return false;
-    };
-    for (const spec of block.spec) if (!expectedNodes.has(spec.id) && !insideWhole(spec.id) && !mergedIds.has(spec.id)) expectedNodes.set(spec.id, { block: block.nodeId, name: spec.text !== void 0 ? "\u6587\u5B57\u300C" + spec.text.slice(0, 12) + "\u300D" : spec.name });
-    for (const id of Object.keys(result.nodes)) measuredIds.add(id);
-    for (const id of unmeasured) {
-      const spec = block.spec.find((item) => item.id === id);
-      if (insideWhole(id) || mergedIds.has(id)) continue;
-      if (!(spec.text !== void 0 || spec.tag === "img" || spec.bitmap || spec.padding)) {
-        if (input.library === "none" && skeletonIds?.has(id)) {
-          differences.push({ block: block.nodeId, node: id, name: spec.name, field: "data-design", expected: "\u9875\u9762\u9AA8\u67B6\u91CC\u7684\u8282\u70B9\u300C" + (spec.name ?? id) + '\u300D\u5E26 data-design="' + id + '"', actual: "\u9875\u9762\u4E0A\u627E\u4E0D\u5230\uFF1A\u591A\u534A\u662F\u6539\u5199\u6216\u62C6\u7EC4\u4EF6\u65F6\u4E22\u4E86\u8FD9\u4E00\u6BB5\uFF0C\u4ECE\u9875\u9762\u9AA8\u67B6 " + manifest.layoutPlan.skeleton + " \u91CC\u628A\u5B83\u539F\u6837\u642C\u56DE\u6765", level: "fail", weight: weights.coverage });
-          report.failures += 1;
-        }
-        continue;
-      }
-      const what = spec.text !== void 0 ? "\u6587\u5B57\u300C" + spec.text.slice(0, 20) + "\u300D" : spec.bitmap ? "\u56FE\u7247" : spec.tag === "img" ? "\u56FE\u6807" : "\u5E26\u5185\u8FB9\u8DDD\u7684\u5BB9\u5668";
-      differences.push({ block: block.nodeId, node: id, name: spec.name, field: "data-design", expected: what + '\u5E26 data-design="' + id + '"', actual: "\u9875\u9762\u4E0A\u627E\u4E0D\u5230", level: "fail", weight: weights.coverage });
-      report.failures += 1;
-    }
-    report.unmeasured = unmeasured.slice(0, 50);
-    if (unmeasured.length > 50) report.unmeasured.push("\u2026\u53E6 " + (unmeasured.length - 50) + " \u4E2A");
-    await pixelCompare(root, block, result, report);
-  }
-  if (manifest.designTree?.path) {
-    try {
-      const tree = JSON.parse(await readFile6(await inside(root, manifest.designTree.path), "utf8"));
-      const positions = /* @__PURE__ */ new Map(), owner = /* @__PURE__ */ new Map();
-      for (const block of measured.blocks) for (const [id, node] of Object.entries(block.nodes)) {
-        if (!positions.has(id)) {
-          positions.set(id, node.styles?.position);
-          owner.set(id, block.nodeId);
-        }
-      }
-      for (const group of tree.root ? flowGroups(tree.root) : []) {
-        const pinned = group.ids.filter((id) => ["absolute", "fixed"].includes(positions.get(id) ?? ""));
-        if (!pinned.length) continue;
-        const blockId = owner.get(group.parent) ?? owner.get(pinned[0]) ?? pinned[0];
-        differences.push({
-          block: blockId,
-          node: group.parent,
-          name: group.name,
-          field: group.certain ? "layout-mode" : "layout-flow",
-          expected: "\u300C" + group.name + "\u300D\u91CC\u7684 " + group.ids.length + " \u9879" + (group.certain ? "\u5728\u7A3F\u9762\u662F\u81EA\u52A8\u5E03\u5C40\uFF08flex\uFF09\u7684\u5B50\u9879" : "\u5728\u7A3F\u9762\u81EA\u4E0A\u800C\u4E0B\u6392\u5F00\u3001\u4E92\u4E0D\u91CD\u53E0\uFF08\u5DE5\u4F5C\u5BA4\u6309\u51E0\u4F55\u5173\u7CFB\u63A8\u65AD\uFF09") + "\uFF0C\u9875\u9762\u4E0A\u8FDB\u6587\u6863\u6D41",
-          actual: "\u5176\u4E2D " + pinned.length + " \u9879\u662F\u7EDD\u5BF9\u5B9A\u4F4D\uFF08" + pinned.slice(0, 6).join("\u3001") + (pinned.length > 6 ? " \u7B49" : "") + "\uFF09\u3002\u6539\u6CD5\uFF1A\u53BB\u6389\u8FD9\u4E9B\u5143\u7D20\u7684 absolute \u4E0E left / top\uFF0C" + (group.certain ? "\u5BB9\u5668\u6309\u8BBE\u8BA1\u6811\u8FD9\u4E2A\u8282\u70B9\u7684 flex \u5199\u65B9\u5411\u3001gap\u3001padding \u4E0E\u5BF9\u9F50" : "\u5BB9\u5668\u6309\u8BBE\u8BA1\u6811\u8FD9\u4E2A\u8282\u70B9\u7684 layout \u5199\uFF1Agap \u662F\u5404\u9879\u4E0A\u65B9\u7684\u95F4\u8DDD\uFF0Cleft / align \u662F\u6A2A\u5411\u4F4D\u7F6E\uFF0C\u80CC\u666F\u4E0E\u8FB9\u6846\u56FE\u5C42\uFF08layout.layers\uFF09\u624D\u7EDD\u5BF9\u5B9A\u4F4D") + "\uFF1B\u5BB9\u5668\u9AD8\u5EA6\u7531\u5185\u5BB9\u6491\u5F00",
-          level: "fail",
-          weight: LAYOUT_MODE_WEIGHT + pinned.length,
-          count: pinned.length,
-          nodes: pinned.slice(0, 12)
-        });
-        const report = blocks.find((block) => block.nodeId === blockId);
-        if (report) report.failures += 1;
-      }
-    } catch (error) {
-      warnings.push("\u5E03\u5C40\u65B9\u5F0F\u6CA1\u6709\u6838\u5BF9\uFF1A\u8BFB\u4E0D\u4E86\u8BBE\u8BA1\u6811 " + manifest.designTree.path + "\uFF08" + (error instanceof Error ? error.message : String(error)).slice(0, 120) + "\uFF09");
-    }
-  }
-  let layout;
-  const designPage = measured.page?.design, designPageRoot = designPage?.[manifest.root.nodeId]?.rect;
-  if (layoutSkipped || !designPage || !designPageRoot) layout = { compared: 0, rootMeasured: false, offset: { x: 0, y: 0 }, skipped: layoutSkipped || "\u6D4B\u91CF\u51FD\u6570\u6CA1\u6709\u8FD4\u56DE\u6574\u9875\u5E03\u5C40\uFF08Playwright \u6E32\u67D3\u9AA8\u67B6\u9875\u5931\u8D25\u65F6\u89C1 warnings\uFF09" };
-  else {
-    const actualPageRoot = measured.page?.root?.rect;
-    const placed = [];
-    for (const block of candidates) {
-      const design = designPage[block.nodeId]?.rect, actual = measured.blocks.find((item) => item.nodeId === block.nodeId)?.nodes[block.nodeId]?.rect;
-      if (!design || !actual) continue;
-      placed.push({ nodeId: block.nodeId, name: block.name, design: { x: design.x - designPageRoot.x, y: design.y - designPageRoot.y, width: design.width, height: design.height }, actual: { x: actual.x - (actualPageRoot?.x ?? 0), y: actual.y - (actualPageRoot?.y ?? 0), width: actual.width, height: actual.height } });
-    }
-    const outcome = compareLayout(placed, { tolerance, rootMeasured: !!actualPageRoot, rootId: manifest.root.nodeId, absolute: absolutePage });
-    for (const item of outcome.differences) {
-      if (item.field === "page-x" && item.level === "fail" && !widthsReliable) {
-        item.level = "hint";
-        item.weight = 0;
-        item.actual += "\uFF08\u90E8\u5206\u533A\u5757\u7684\u8BBE\u8BA1\u5BBD\u5EA6\u53D6\u81EA\u6D4F\u89C8\u5668\u6E32\u67D3\uFF0C\u53D7\u5B57\u4F53\u5F71\u54CD\uFF0C\u53EA\u4F5C\u63D0\u793A\uFF09";
-      }
-      const report = blocks.find((block) => block.nodeId === item.block);
-      if (report) {
-        if (item.level === "fail") report.failures += 1;
-        else report.hints += 1;
-      }
-      differences.push(item);
-    }
-    layout = { compared: outcome.compared, rootMeasured: !!actualPageRoot, offset: outcome.offset };
-  }
-  let pageCompare;
-  const fallbackShot = reference ? void 0 : measured.pageShot?.reference;
-  if ((reference || fallbackShot) && measured.pageShot) {
-    try {
-      const design = decodePng(reference ? await readBinary2(await inside(root, reference)) : fallbackShot);
-      let actual = decodePng(measured.pageShot.image);
-      const rect = measured.pageShot.root ?? measured.page?.root?.rect;
-      if (rect) {
-        const x = Math.max(0, Math.round(rect.x)), y = Math.max(0, Math.round(rect.y));
-        actual = cropImage(actual, x, y, Math.max(1, Math.min(Math.round(rect.width), actual.width - x)), Math.max(1, Math.min(Math.round(rect.height), actual.height - y)));
-      } else warnings.push('\u9875\u9762\u4E0A\u6CA1\u6709 data-design="' + manifest.root.nodeId + '" \u7684\u6839\u5143\u7D20\uFF0C\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u6309\u6574\u5F20\u9875\u9762\u622A\u56FE\u6BD4\uFF0C\u9875\u9762\u9876\u90E8\u591A\u51FA\u7684\u5185\u5BB9\u4F1A\u88AB\u7B97\u6210\u5DEE\u5F02');
-      const diff = diffImages(actual, design);
-      const designHeight = Math.round(design.height * actual.width / design.width);
-      const factor = actual.width / width;
-      const boxes = [];
-      for (const block of candidates) {
-        const skeleton = designPage?.[block.nodeId]?.rect, own = block.spec?.[0]?.pageBox, live = measured.blocks.find((item) => item.nodeId === block.nodeId)?.nodes[block.nodeId]?.rect;
-        const box = skeleton && designPageRoot ? { x: skeleton.x - designPageRoot.x, y: skeleton.y - designPageRoot.y, width: skeleton.width, height: skeleton.height } : own ? { x: own[0], y: own[1], width: own[2], height: own[3] } : live ? { x: live.x - (rect?.x ?? 0), y: live.y - (rect?.y ?? 0), width: live.width, height: live.height } : void 0;
-        if (box && box.width > 0 && box.height > 0) boxes.push({ nodeId: block.nodeId, name: block.alias ?? block.name, box });
-      }
-      const attributed = attributeDiff(diff.mask, diff.width, diff.height, boxes, factor);
-      for (const item of attributed) {
-        const report = blocks.find((block) => block.nodeId === item.nodeId);
-        if (report && item.total) report.page = { similarity: Math.round((1 - item.ratio) * 1e3) / 1e3, mismatched: item.mismatched, total: item.total };
-      }
-      const sameSize = diff.scaled ? scaleImage(design, actual.width, designHeight) : design;
-      const regions = attributed.filter((item) => item.total >= 400 && item.ratio >= 0.15).sort((a, b) => b.ratio - a.ratio || b.total - a.total).slice(0, 12).map((item) => ({ nodeId: item.nodeId, name: item.name, ratio: item.ratio, x: round15(item.box.x), y: round15(item.box.y), width: round15(item.box.width), height: round15(item.box.height), ...item.ratio >= 0.25 ? regionColors(diff.mask, diff.width, diff.height, item.box, factor, sameSize, actual) : {} }));
-      pageCompare = { similarity: diff.similarity, width: diff.width, designHeight, actualHeight: actual.height, scaled: diff.scaled, reference: reference ? "canvas" : "skeleton", regions };
-      const panel = Math.min(400, diff.width), shrink = (image) => scaleImage(image, panel, Math.max(1, Math.round(image.height * panel / image.width)));
-      const marked = new Uint8Array(diff.diff.data);
-      for (let i2 = 0; i2 < diff.mask.length; i2 += 1) if (diff.mask[i2]) {
-        marked[i2 * 4] = 230;
-        marked[i2 * 4 + 1] = 40;
-        marked[i2 * 4 + 2] = 40;
-        marked[i2 * 4 + 3] = 255;
-      }
-      const reference2 = diff.scaled ? scaleImage(design, actual.width, designHeight) : design;
-      const sidePath = COMPARE_DIR + "/page-side.png", diffPath = COMPARE_DIR + "/page-diff.png";
-      await writeFile6(join8(root, sidePath), encodePng(sideBySide(shrink(cropImage(reference2, 0, 0, diff.width, diff.height)), shrink(cropImage(actual, 0, 0, diff.width, diff.height)), shrink({ width: diff.width, height: diff.height, data: marked }))));
-      await writeFile6(join8(root, diffPath), encodePng({ width: diff.width, height: diff.height, data: marked }));
-      pageCompare.sideImage = sidePath;
-      pageCompare.diffImage = diffPath;
-      if (reference && !input.only) {
-        const tiles = [], pad = 8;
-        for (const region of pickVisualRegions(regions)) {
-          const left = Math.max(0, Math.floor(region.x * factor) - pad), top = Math.max(0, Math.floor(region.y * factor) - pad);
-          const right = Math.min(diff.width, Math.ceil((region.x + region.width) * factor) + pad), bottom = Math.min(diff.height, Math.ceil((region.y + region.height) * factor) + pad);
-          if (right - left < 24 || bottom - top < 24) continue;
-          const rows2 = Math.min(bottom - top, VISUAL_TILE_MAX_HEIGHT), from = top + densestRows(diff.mask, diff.width, left, top, right - left, bottom - top, rows2);
-          const image = COMPARE_DIR + "/visual-" + region.nodeId.replace(/[^A-Za-z0-9]+/g, "-") + ".png";
-          await writeFile6(join8(root, image), encodePng(pairImage(cropImage(reference2, left, from, right - left, rows2), cropImage(actual, left, from, right - left, rows2))));
-          tiles.push({ nodeId: region.nodeId, name: region.name, image, ratio: region.ratio });
-        }
-        if (tiles.length) pageCompare.visualTiles = tiles;
-      }
-      if (Math.abs(designHeight - actual.height) > Math.max(tolerance, designHeight * 5e-3)) warnings.push("\u9875\u9762\u6839\u9AD8 " + actual.height + "px\uFF0C\u8BBE\u8BA1\u7A3F\u9AD8 " + designHeight + "px\uFF1A\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u53EA\u6BD4\u4E86\u91CD\u53E0\u7684 " + diff.height + "px");
-      if (!reference) warnings.push("\u753B\u5E03\u7684\u8BBE\u8BA1\u7A3F\u6574\u9875\u622A\u56FE\u6CA1\u6709\u62FF\u5230\uFF08" + (manifest.root.screenshot?.note ?? "\u539F\u56E0\u672A\u8BB0\u5F55") + "\uFF09\uFF1A\u8FD9\u6B21\u7684\u5E76\u6392\u5BF9\u6BD4\u56FE " + sidePath + " \u5DE6\u4FA7\u662F\u5DE5\u4F5C\u5BA4\u6309\u8BBE\u8BA1\u6570\u636E\u6E32\u67D3\u7684\u53C2\u8003\u9875\uFF0C\u5B57\u4F53\u4E0E\u7279\u6548\u548C\u753B\u5E03\u4E0D\u5B8C\u5168\u4E00\u6837\uFF0C\u76F8\u4F3C\u5EA6 " + diff.similarity + " \u53EA\u4F9B\u53C2\u8003\u3002\u9700\u6C42\u91CC\u5199\u300C\u91CD\u65B0\u8BFB\u53D6\u300D\u53EF\u4EE5\u91CD\u65B0\u622A\u4E00\u6B21\u8BBE\u8BA1\u7A3F");
-      for (const region of regions.filter((item) => reference && item.ratio >= 0.25)) {
-        const report = blocks.find((block) => block.nodeId === region.nodeId);
-        if (report && region.width * region.height >= 4e3 && (region.designColor || region.ratio >= 0.5)) report.failures += 1;
-      }
-      for (const region of regions.filter((item) => reference && item.ratio >= 0.25)) differences.push({ block: region.nodeId, node: region.nodeId, name: region.name, field: "page-pixel", expected: "\u4E0E\u8BBE\u8BA1\u7A3F\u6574\u9875\u53C2\u8003\u56FE\u4E00\u81F4", actual: "\u8FD9\u4E2A\u533A\u5757\u6240\u5728\u7684\u533A\u57DF\u6709 " + Math.round(region.ratio * 100) + "% \u7684\u50CF\u7D20\u4E0E\u8BBE\u8BA1\u7A3F\u4E0D\u540C\uFF08\u770B " + sidePath + "\uFF09\uFF1A" + (region.designColor ? "\u7A3F\u9762\u8FD9\u7247\u4E3B\u8981\u662F " + region.designColor + "\uFF0C\u9875\u9762\u4E0A\u662F " + region.actualColor + "\u2014\u2014\u5927\u9762\u79EF\u5E95\u8272\u4E0D\u540C\uFF1A\u7F3A\u4E86\u5E95\u8272\u6216\u5E95\u56FE\uFF0C\u6216\u6709\u522B\u7684\u56FE\u5C42\u76D6\u5728\u5B83\u4E0A\u9762\uFF08\u8BBE\u8BA1\u6811\u91CC children \u9760\u540E\u7684\u753B\u5728\u4E0A\u9762\uFF0C\u9875\u9762\u91CC\u5143\u7D20\u7684\u5148\u540E\u987A\u5E8F\u4E0E\u5D4C\u5957\u8981\u4E0E\u5B83\u4E00\u81F4\uFF09" : "\u591A\u534A\u662F\u7F3A\u5143\u7D20\u3001\u7528\u9519\u56FE\u3001\u4F4D\u7F6E\u6216\u5C3A\u5BF8\u4E0D\u5BF9"), level: region.width * region.height >= 4e3 && (region.designColor || region.ratio >= 0.5) ? "fail" : "hint", weight: region.width * region.height < 4e3 ? 0 : region.designColor ? 505 : region.ratio >= 0.5 ? 495 : 0 });
-    } catch (error) {
-      warnings.push("\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u6CA1\u6709\u5B8C\u6210\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 200));
-    }
-  } else if (reference || referenceHtml) warnings.push("\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u6CA1\u6709\u505A\uFF1A\u6D4B\u91CF\u51FD\u6570\u6CA1\u6709\u8FD4\u56DE\u6574\u9875\u622A\u56FE" + (referenceHtml && !reference ? "\u6216\u515C\u5E95\u53C2\u8003\u9875\u7684\u622A\u56FE" : ""));
-  else if (!input.only) warnings.push("\u8FD9\u6B21\u51FA\u4E0D\u4E86\u5E76\u6392\u5BF9\u6BD4\u56FE\uFF1A\u753B\u5E03\u7684\u8BBE\u8BA1\u7A3F\u6574\u9875\u622A\u56FE\u6CA1\u6709\u62FF\u5230\uFF08" + (manifest.root.screenshot?.note ?? "\u539F\u56E0\u672A\u8BB0\u5F55") + "\uFF09\uFF0C\u4E5F\u6CA1\u6709\u9875\u9762\u9AA8\u67B6\u53EF\u4EE5\u515C\u5E95\u3002\u8BF7\u5728\u9700\u6C42\u91CC\u5199\u300C\u91CD\u65B0\u8BFB\u53D6\u300D\u91CD\u65B0\u8BFB\u4E00\u6B21\u8BBE\u8BA1\u7A3F");
-  const pageScore = pageCompare?.reference === "canvas" ? pageCompare : void 0;
-  let narrowSummary;
-  if (narrowWidth && measured.narrow) {
-    const baseNodes = /* @__PURE__ */ new Map(), specs = /* @__PURE__ */ new Map();
-    for (const block of candidates) {
-      const result = measured.blocks.find((item) => item.nodeId === block.nodeId);
-      for (const [id, node] of Object.entries(result?.nodes ?? {})) if (!baseNodes.has(id)) baseNodes.set(id, node);
-      for (const spec of block.spec ?? []) if (!specs.has(spec.id)) specs.set(spec.id, { block: block.nodeId, spec });
-    }
-    if (measured.page?.root) baseNodes.set(manifest.root.nodeId, measured.page.root);
-    const baseRoot = baseNodes.get(manifest.root.nodeId)?.rect, narrowRoot = measured.narrow.nodes[manifest.root.nodeId]?.rect;
-    if (baseRoot && narrowRoot && Math.abs(narrowRoot.width - baseRoot.width) <= 1 && baseRoot.width > narrowWidth + 1) issues.push(narrowWidth + " \u5BBD\u7684\u89C6\u53E3\u4E0B\u9875\u9762\u6839\u5143\u7D20\u4ECD\u662F " + px3(narrowRoot.width) + "\uFF1A\u9875\u9762\u6CA1\u6709\u968F\u5C4F\u5E55\u7F29\u653E\u3002\u672C\u6B21\u57FA\u7840\u5355\u4F4D\u662F rpx\u2014\u2014\u68C0\u67E5 rpx \u7684\u8F6C\u6362\u914D\u7F6E\u662F\u5426\u751F\u6548\uFF08\u6837\u5F0F\u91CC\u7684 rpx \u5230\u4E86\u6D4F\u89C8\u5668\u8FD8\u662F rpx \u5C31\u4F1A\u88AB\u6574\u6761\u4E22\u5F03\uFF09\uFF0C\u4EE5\u53CA\u6839\u5143\u7D20\u662F\u5426\u5199\u4E86\u56FA\u5B9A\u50CF\u7D20\u5BBD\u5EA6");
-    if ((measured.narrow.documentWidth ?? 0) > narrowWidth + tolerance) issues.push(narrowWidth + " \u5BBD\u7684\u89C6\u53E3\u4E0B\u9875\u9762\u5185\u5BB9\u5BBD " + px3(measured.narrow.documentWidth) + "\uFF0C\u51FA\u73B0\u6A2A\u5411\u6EDA\u52A8\uFF1A\u6709\u5143\u7D20\u6CA1\u6709\u968F\u5C4F\u5E55\u7F29\u5C0F\u6216\u504F\u51FA\u4E86\u9875\u9762\u6839\uFF0C\u7ED9\u9875\u9762\u6839\u52A0 overflow-hidden \u4E4B\u524D\u5148\u627E\u5230\u5B83");
-    const outcome = compareNarrow(baseNodes, measured.narrow.nodes, { baseWidth: width, narrowWidth, rootId: manifest.root.nodeId, specs });
-    for (const item of outcome.differences) {
-      const report = blocks.find((block) => block.nodeId === item.block);
-      if (report) {
-        if (item.level === "fail") report.failures += 1;
-        else report.hints += 1;
-      }
-      differences.push(item);
-    }
-    narrowSummary = { width: narrowWidth, compared: outcome.compared, failures: outcome.failures };
-  } else if (narrowWidth) warnings.push("\u5C0F\u5C4F\u590D\u6D4B\u6CA1\u6709\u7ED3\u679C\uFF08\u6D4B\u91CF\u51FD\u6570\u4E0D\u652F\u6301\u6216\u590D\u6D4B\u5931\u8D25\uFF09\uFF0C\u9875\u9762\u662F\u5426\u968F\u5C4F\u5E55\u7B49\u6BD4\u7F29\u653E\u6CA1\u6709\u6838\u5BF9");
-  try {
-    const located = /* @__PURE__ */ new Map();
-    for (const file of await implementationFiles(root, [manifest.root.nodeId, ...candidates.map((block) => block.nodeId)])) {
-      const lines = (await readFile6(join8(root, file), "utf8")).split("\n");
-      for (const [number3, line] of lines.entries()) for (const match of line.matchAll(/data-design=["']([^"']+)["']/g)) if (!located.has(match[1])) located.set(match[1], file + ":" + (number3 + 1));
-    }
-    for (const item of differences) {
-      const where = located.get(item.node);
-      if (where && item.level === "fail") item.where = where;
-    }
-  } catch (error) {
-  }
-  let history, regressionNote = "";
-  if (!input.only) {
-    try {
-      const tracked = await trackRound(root, {
-        design: manifest.generatedAt ?? manifest.root.nodeId,
-        pageSimilarity: pageScore?.similarity,
-        failures: differences.filter((item) => item.level === "fail").length,
-        blocks: Object.fromEntries(blocks.filter((block) => block.page).map((block) => [block.nodeId, block.page.similarity])),
-        blockNames: Object.fromEntries(candidates.map((block) => [block.nodeId, block.alias ?? block.name])),
-        measured: [...measuredIds],
-        expected: expectedNodes,
-        ids: [manifest.root.nodeId, ...candidates.map((block) => block.nodeId)]
-      });
-      history = { round: tracked.round, ...tracked.best ? { best: tracked.best } : {}, snapshots: ROUNDS_DIR };
-      for (const item of tracked.regressions) {
-        differences.push({ block: item.block, node: item.node, ...item.name ? { name: item.name } : {}, field: item.kind, expected: item.expected, actual: item.actual, level: "fail", weight: REGRESSION_WEIGHT + (item.kind === "removed" ? 10 : 0), ...item.nodes ? { count: item.nodes.length, nodes: item.nodes } : {} });
-        const report = blocks.find((block) => block.nodeId === item.block);
-        if (report) report.failures += 1;
-      }
-      const worse = tracked.best && pageScore && pageScore.similarity < tracked.best.pageSimilarity - 0.01;
-      if (tracked.best && pageScore && pageScore.similarity < tracked.best.pageSimilarity - RESTORE_DROP) {
-        const files = await restoreRound(root, manifest.generatedAt ?? manifest.root.nodeId, tracked.best.round);
-        if (files.length) history.restored = { round: tracked.best.round, files };
-      }
-      if (history.restored) regressionNote = "\u8FD9\u4E00\u8F6E\u7684\u4FEE\u6539\u8BA9\u9875\u9762\u660E\u663E\u53D8\u5DEE\uFF1A\u6574\u9875\u76F8\u4F3C\u5EA6 " + pageCompare.similarity + "\uFF0C\u7B2C " + history.restored.round + " \u8F6E\u662F " + tracked.best.pageSimilarity + "\u3002\u5DE5\u4F5C\u5BA4\u5DF2\u7ECF\u628A\u5B9E\u73B0\u6587\u4EF6\uFF08" + history.restored.files.slice(0, 6).join("\u3001") + (history.restored.files.length > 6 ? " \u7B49" : "") + "\uFF09\u6062\u590D\u6210\u7B2C " + history.restored.round + " \u8F6E\u7684\u7248\u672C\uFF0C\u8FD9\u4E00\u8F6E\u7684\u7248\u672C\u5B58\u5728 " + ROUNDS_DIR + "/" + tracked.round + "/ \u4F9B\u5BF9\u7167\u3002\u4E0B\u9762\u7684\u5DEE\u5F02\u6E05\u5355\u662F\u6062\u590D\u4E4B\u524D\u90A3\u4E00\u7248\u7684\uFF0C\u4E0D\u8981\u7167\u5B83\u6539\uFF1A\u5148\u91CD\u65B0\u8C03\u7528 design_review(stage=compare) \u62FF\u5230\u6062\u590D\u540E\u7684\u5DEE\u5F02\u6E05\u5355\uFF0C\u518D\u505A\u5B9A\u70B9\u4FEE\u6539\u2014\u2014\u4E00\u6B21\u53EA\u6539\u51E0\u5904\uFF0C\u6539\u5B8C\u5C31\u6BD4\uFF0C\u4E0D\u8981\u6574\u6BB5\u91CD\u5199\u3002";
-      else if (tracked.regressions.length || worse) regressionNote = "\u8FD9\u4E00\u8F6E\u7684\u4FEE\u6539\u6709\u9000\u6B65\uFF1A" + (worse ? "\u6574\u9875\u76F8\u4F3C\u5EA6 " + pageCompare.similarity + "\uFF0C\u4F4E\u4E8E\u7B2C " + tracked.best.round + " \u8F6E\u7684 " + tracked.best.pageSimilarity + "\uFF1B" : "") + (tracked.regressions.length ? tracked.regressions.filter((item) => item.kind === "removed").length + " \u5904\u4EE5\u524D\u8FD8\u539F\u51FA\u6765\u7684\u5185\u5BB9\u88AB\u5220\u6389\u3001" + tracked.regressions.filter((item) => item.kind === "regressed").length + " \u4E2A\u533A\u5757\u88AB\u6539\u574F\uFF08\u5DEE\u5F02\u6E05\u5355\u6700\u524D\u9762\u7684 removed / regressed\uFF09\u3002" : "") + "\u5148\u628A\u5B83\u4EEC\u6062\u590D\uFF1A\u5404\u8F6E\u7684\u5B9E\u73B0\u6587\u4EF6\u5FEB\u7167\u5728 " + ROUNDS_DIR + "/<\u8F6E\u6B21>/\uFF0C\u5BF9\u7167\u5FEB\u7167\u6539\u56DE\u53BB\uFF1B\u4E4B\u540E\u7684\u4FEE\u590D\u53EA\u52A8\u5DEE\u5F02\u6E05\u5355\u70B9\u540D\u7684\u5143\u7D20\uFF0C\u4E0D\u8981\u6574\u6BB5\u91CD\u5199\u7EC4\u4EF6\u6587\u4EF6\u3002";
-    } catch (error) {
-      warnings.push("\u8F6E\u6B21\u8BB0\u5F55\u6CA1\u6709\u5199\u6210\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 160));
-    }
-  }
-  differences.sort((a, b) => a.level === b.level ? b.weight - a.weight : a.level === "fail" ? -1 : 1);
-  const measuredBlocks = blocks.filter((block) => block.status === "ok");
-  const similarities = measuredBlocks.map((block) => block.pixel?.similarity).filter((value) => value !== void 0);
-  const summary = {
-    blocks: blocks.length,
-    measuredBlocks: measuredBlocks.length,
-    specNodes: blocks.reduce((sum, block) => sum + block.specNodes, 0),
-    measured: blocks.reduce((sum, block) => sum + block.measured, 0),
-    failures: differences.filter((item) => item.level === "fail").length,
-    hints: differences.filter((item) => item.level === "hint").length,
-    fontHints: differences.filter((item) => item.reason === "font").length,
-    overflowHints: differences.filter((item) => item.reason === "overflow").length,
-    similarity: similarities.length ? Math.round(similarities.reduce((sum, value) => sum + value, 0) / similarities.length * 1e3) / 1e3 : void 0,
-    layoutFailures: differences.filter((item) => item.level === "fail" && (item.field === "page-x" || item.field === "page-y")).length,
-    ...narrowSummary ? { narrow: narrowSummary } : {},
-    ...pageScore ? { pageSimilarity: pageScore.similarity } : {},
-    blocking: BLOCKING_FIELDS.map((field) => ({ field, count: differences.filter((item) => item.level === "fail" && item.field === field).length })).filter((item) => item.count > 0)
-  };
-  const ready2 = issues.length === 0 && summary.failures === 0 && measuredBlocks.length === blocks.length;
-  const next = ready2 ? "\u51E0\u4F55\u4E0E\u6837\u5F0F\u6BD4\u5BF9\u5168\u90E8\u5728\u5BB9\u5DEE\u5185\u3002\u50CF\u7D20\u76F8\u4F3C\u5EA6\u53EA\u53CD\u6620\u8D8B\u52BF\uFF08\u5B57\u4F53\u6E32\u67D3\u5DEE\u5F02\u4F1A\u8BA1\u5165\uFF09\uFF0C\u8BF7\u5BF9\u7167 " + COMPARE_DIR + "/ \u4E0B\u7684\u5DEE\u5F02\u56FE\u786E\u8BA4\uFF1B\u518D\u8C03\u7528 design_review(stage=verify) \u767B\u8BB0\u8BC1\u636E\u3002" : "\u7B2C " + round + " \u8F6E\u6BD4\u5BF9\u8FD8\u6709\u5DEE\u5F02\uFF1A\u73B0\u5728\u5C31\u6309\u5DEE\u5F02\u6E05\u5355\u4ECE\u4E0A\u5F80\u4E0B\u9010\u6761\u5B9A\u70B9\u4FEE\u6539\uFF08\u6BCF\u6761\u7684 where \u662F\u5B83\u5728\u5B9E\u73B0\u6587\u4EF6\u91CC\u7684\u4F4D\u7F6E\uFF09\uFF0C\u6539\u5B8C\u7ACB\u5373\u518D\u6B21\u8C03\u7528 design_review(stage=compare)\uFF0C\u4E0D\u8981\u505C\u4E0B\u6765\u7B49\u7528\u6237\u786E\u8BA4\uFF0C\u4E5F\u4E0D\u8981\u5148\u5199\u300C\u5269\u4F59\u5DEE\u5F02\u300D\u2014\u2014\u53EA\u8981\u6BD4\u4E0A\u4E00\u8F6E\u6709\u8FDB\u6B65\uFF08\u6574\u9875\u76F8\u4F3C\u5EA6\u63D0\u9AD8\u6216\u5931\u8D25\u6761\u6570\u51CF\u5C11\uFF09\u5C31\u53EF\u4EE5\u7EE7\u7EED\u6BD4\uFF0C\u8FDE\u7EED\u4E24\u8F6E\u6CA1\u6709\u8FDB\u5C55\u5DE5\u4F5C\u5BA4\u624D\u4F1A\u53EB\u505C\uFF0C\u90A3\u65F6\u518D\u628A\u786E\u5B9E\u6D88\u4E0D\u6389\u7684\u5DEE\u5F02\u5199\u8FDB " + CHECKLIST_PATH + " \u7684\u300C\u56DB\u3001\u5269\u4F59\u5DEE\u5F02\u300D\u3002\u5904\u7406\u987A\u5E8F\uFF0C\u5148\u56E0\u540E\u679C\uFF1Apage-x / page-y\uFF08\u533A\u5757\u5728\u6574\u9875\u91CC\u7684\u4F4D\u7F6E\uFF09\u4E0E\u5E26 count \u7684\u5408\u5E76\u9879\uFF08\u4E00\u6279\u5B50\u8282\u70B9\u4E00\u81F4\u504F\u79FB\uFF0C\u6539 node \u6307\u5411\u7684\u7236\u5BB9\u5668\uFF09\u6392\u5728\u6700\u524D\uFF0C\u6539\u5B8C\u5B83\u4EEC\u540E\u9762\u8BB8\u591A\u5355\u8282\u70B9\u5DEE\u5F02\u4F1A\u4E00\u8D77\u6D88\u5931\uFF1B\u7F3A\u5C11 data-design \u7684\u533A\u5757\u6839\u5148\u8865\u5C5E\u6027\u3002\u76F8\u4F3C\u5EA6\u504F\u4F4E\u7684\u533A\u5757\u770B blocks[].pixel.hotspots \u5B9A\u4F4D\u3002";
-  const blockingNote = !ready2 && (summary.blocking?.length || issues.length) ? "\u6709\u4E0D\u80FD\u9760\u8BF4\u660E\u653E\u884C\u7684\u95EE\u9898\uFF08" + [...(summary.blocking ?? []).map((item) => item.field + " " + item.count + " \u6761"), ...issues.length ? ["issues " + issues.length + " \u6761"] : []].join("\u3001") + "\uFF09\uFF1A\u6587\u5B57\u88AB\u9690\u85CF\u6216\u88C1\u6389\u3001\u56FE\u7247\u88AB\u62C9\u4F38\u3001\u5C0F\u5C4F\u4E0B\u6CA1\u6709\u7F29\u653E\u3001\u5143\u7D20\u627E\u4E0D\u5230\u90FD\u662F\u7528\u6237\u4E00\u773C\u80FD\u770B\u5230\u7684\u7F3A\u9677\uFF0C\u5FC5\u987B\u4FEE\u590D\u540E\u91CD\u65B0 compare\u3002" : "";
-  const pageNote = pageCompare ? (pageCompare.reference === "skeleton" ? "\u5E76\u6392\u5BF9\u6BD4\u56FE\uFF08\u5DE6\u4FA7\u662F\u5DE5\u4F5C\u5BA4\u6309\u8BBE\u8BA1\u6570\u636E\u6E32\u67D3\u7684\u53C2\u8003\u9875\uFF0C\u753B\u5E03\u622A\u56FE\u6CA1\u62FF\u5230\uFF09" : "\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u76F8\u4F3C\u5EA6 " + pageCompare.similarity + (pageCompare.regions.length ? "\uFF0C\u4E0D\u4E00\u81F4\u6700\u96C6\u4E2D\u7684\u533A\u5757\uFF1A" + pageCompare.regions.slice(0, 5).map((region) => region.name + "\uFF08" + region.nodeId + "\uFF0C" + Math.round(region.ratio * 100) + "%\uFF09").join("\u3001") : "") + "\uFF1B\u5E76\u6392\u5BF9\u6BD4\u56FE") + " " + pageCompare.sideImage + "\u2014\u2014\u4EA4\u4ED8\u65F6\u628A\u8FD9\u5F20\u56FE\u7ED9\u7528\u6237\u3002" : "";
-  const full = { stage: "compare", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences, summary, layout, ...pageCompare ? { page: pageCompare } : {}, ...history ? { history } : {} };
-  await writeJsonAtomic(root, COMPARE_REPORT_PATH, full);
-  return { stage: "compare", ready: ready2, round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, layout, ...pageCompare ? { page: pageCompare } : {}, ...history ? { history } : {}, report: COMPARE_REPORT_PATH, next: regressionNote + blockingNote + pageNote + next };
-}
-async function previewWidth(root, block) {
-  return (await previewSize(root, block))?.width;
-}
-async function previewSize(root, block) {
-  if (!block.screenshot?.path) return void 0;
-  try {
-    return imageSize(await readFile6(await inside(root, block.screenshot.path)), block.screenshot.path);
-  } catch (error) {
-    return void 0;
-  }
-}
-function designSize(explicit, preview, rendered) {
-  const outset = preview && rendered ? { x: preview.width - rendered.width, y: preview.height - rendered.height } : void 0;
-  const shadowed = !!outset && outset.x >= 2 && outset.y >= 2 && outset.x <= 128 && outset.y <= 128 && Math.abs(outset.x - outset.y) <= 4;
-  const measured = shadowed ? rendered : preview ?? rendered;
-  return { width: explicit.width ?? measured?.width, height: explicit.height ?? measured?.height, widthReliable: explicit.width !== void 0 || !!preview || !rendered };
-}
-async function pixelCompare(root, block, result, report) {
-  if (!result.screenshot) {
-    report.pixelIssue = "\u6CA1\u6709\u533A\u5757\u622A\u56FE";
-    return;
-  }
-  const slug2 = basename(block.dir);
-  const actualImage = COMPARE_DIR + "/" + slug2 + "-actual.png";
-  await writeFile6(join8(root, actualImage), result.screenshot);
-  if (!block.screenshot?.path) {
-    report.pixelIssue = "\u9884\u8BFB\u6CA1\u6709\u62FF\u5230\u8BE5\u533A\u5757\u7684\u9884\u89C8\u56FE\uFF08" + (block.screenshot?.status ?? "missing") + "\uFF09";
-    return;
-  }
-  let preview;
-  try {
-    preview = await readFile6(await inside(root, block.screenshot.path));
-  } catch (error) {
-    report.pixelIssue = "\u9884\u89C8\u56FE\u4E0D\u53EF\u8BFB\u53D6\uFF1A" + (error instanceof Error ? error.message : String(error));
-    return;
-  }
-  try {
-    const actual = decodePng(result.screenshot), design = decodePng(preview);
-    const cropped = cropMargin(design, actual);
-    const diff = diffImages(actual, cropped ?? design);
-    const diffImage = COMPARE_DIR + "/" + slug2 + "-diff.png";
-    await writeFile6(join8(root, diffImage), encodePng(diff.diff));
-    report.pixel = { similarity: diff.similarity, mismatched: diff.mismatched, total: diff.total, width: diff.width, height: diff.height, designWidth: design.width, designHeight: design.height, scaled: diff.scaled, ...cropped ? { cropped: true } : {}, diffImage, actualImage };
-    const rootRect = result.nodes[block.nodeId]?.rect;
-    if (diff.mismatched > 0 && rootRect) {
-      const names = new Map((block.spec ?? []).map((spec) => [spec.id, spec.name ?? spec.text ?? ""]));
-      const label2 = (id) => id + (names.get(id) ? " " + names.get(id).slice(0, 24) : "");
-      const actualRects = new Map(Object.entries(result.nodes).filter(([id]) => id !== block.nodeId).map(([id, node]) => [id, { x: node.rect.x - rootRect.x, y: node.rect.y - rootRect.y, width: node.rect.width, height: node.rect.height }]));
-      const designRootRect = result.design?.[block.nodeId]?.rect;
-      const designRects = new Map(designRootRect ? Object.entries(result.design ?? {}).filter(([id]) => id !== block.nodeId && !result.nodes[id]).map(([id, node]) => [id, { x: node.rect.x - designRootRect.x, y: node.rect.y - designRootRect.y, width: node.rect.width, height: node.rect.height }]) : []);
-      const hotspots = diffRegions(diff.mask, diff.width, diff.height).map((region) => {
-        const designOnly = nodesIn(region, designRects).map(label2);
-        return { x: region.x, y: region.y, width: region.width, height: region.height, share: Math.round(region.mismatched / diff.mismatched * 100) / 100, nodes: nodesIn(region, actualRects).map(label2), ...designOnly.length ? { designOnly } : {} };
-      });
-      if (hotspots.length) report.pixel.hotspots = hotspots;
-    }
-    if (diff.similarity < 0.9) {
-      const sideImage = COMPARE_DIR + "/" + slug2 + "-side.png";
-      await writeFile6(join8(root, sideImage), encodePng(sideBySide(cropped ?? design, actual, diff.diff)));
-      report.pixel.sideImage = sideImage;
-    }
-  } catch (error) {
-    report.pixelIssue = "\u50CF\u7D20\u6BD4\u5BF9\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error));
-  }
-}
-async function readManifestForCompare(root) {
-  const content = await readOptional(root, MANIFEST_PATH, 8e6);
-  if (content === null) throw new Error("\u6CA1\u6709\u9884\u8BFB\u6E05\u5355 " + MANIFEST_PATH + "\uFF0C\u8BF7\u5148\u901A\u8FC7 design_workspace \u8BFB\u53D6\u8BBE\u8BA1\u7A3F");
-  const manifest = JSON.parse(content);
-  if (manifest.schemaVersion !== 1 || !Array.isArray(manifest.blocks)) throw new Error("\u9884\u8BFB\u6E05\u5355\u65E0\u6548");
-  return manifest;
-}
-
-// studios/design/src/layoutDocument.ts
-var round16 = (value) => Math.round(value * 10) / 10;
-var px4 = (value) => round16(value) + "px";
-var leafKinds = /* @__PURE__ */ new Set(["text", "image", "shape", "vector"]);
-var textual3 = (node) => node.kind === "text" || (node.children ?? []).some(textual3);
-var escapeHtml = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-function planOf(node) {
-  if (leafKinds.has(node.kind) || !node.children?.length || distorted(node) || !textual3(node)) return { mode: "leaf" };
-  if (node.flex) return { mode: "flex" };
-  const hint = inferLayout(node);
-  return hint ? { mode: hint.mode, hint } : { mode: "overlay" };
-}
-var loose = /* @__PURE__ */ new WeakSet();
-var unsettled = /* @__PURE__ */ new WeakSet();
-var overwide = /* @__PURE__ */ new WeakSet();
-var overtall = /* @__PURE__ */ new WeakSet();
-var settled = /* @__PURE__ */ new WeakSet();
-var leaves = (node) => node.children?.length ? node.children.flatMap(leaves) : [node];
-function settle(node) {
-  if (settled.has(node)) return;
-  settled.add(node);
-  const info2 = node.flex;
-  if (!info2 || !node.children?.length || node.rotate || node.approximate || info2.flexWrap) return;
-  const column = info2.flexDirection === "column", flow = node.children.filter((child) => !floatingInFlex(node.children ?? [], (item) => item.box, node.box).has(child));
-  const start2 = (target, main) => main === column ? target.box.y : target.box.x, size = (target, main) => main === column ? target.box.height : target.box.width;
-  const end = (target, main) => start2(target, main) + size(target, main);
-  if (info2.mainSizing !== "fixed" && flow.some((child) => end(child, true) > end(node, true) + 1.5)) {
-    loose.add(node);
-    for (const child of flow) if (end(child, true) > end(node, true) + 1.5 && child.children?.length) unsettled.add(child);
-  }
-  for (const child of flow) {
-    if (!child.children?.length || size(child, false) <= size(node, false) + 1.5) continue;
-    if (leaves(child).every((leaf) => start2(leaf, false) >= start2(node, false) - 4 && end(leaf, false) <= end(node, false) + 4)) (column ? overwide : overtall).add(child);
-  }
-}
-var boxOverwide = (node) => overwide.has(node);
-var boxOvertall = (node) => overtall.has(node);
-var boxLoose = (node) => loose.has(node) || unsettled.has(node) || overwide.has(node) || overtall.has(node);
-var flexOf = (node) => {
-  settle(node);
-  const info2 = node.flex ?? {}, text3 = (key) => typeof info2[key] === "string" || typeof info2[key] === "number" ? String(info2[key]) : void 0;
-  const direction = text3("flexDirection") === "column" ? "column" : "row";
-  let align = text3("alignItems"), padding = text3("padding");
-  const children = node.children ?? [];
-  if (!align && children.length) {
-    const start2 = (child) => direction === "column" ? child.box.x - node.box.x : child.box.y - node.box.y;
-    const size = (target) => direction === "column" ? target.box.width : target.box.height;
-    if (children.some((child) => start2(child) > 1.5)) {
-      if (children.every((child) => Math.abs(start2(child) + size(child) / 2 - size(node) / 2) <= 1.5)) align = "center";
-      else if (children.every((child) => Math.abs(start2(child) + size(child) - size(node)) <= 1.5)) align = "flex-end";
-    }
-  }
-  if (!padding && children.length && !text3("justifyContent") && !loose.has(node) && !unsettled.has(node)) {
-    const column = direction === "column";
-    const before = Math.min(...children.map((child) => column ? child.box.y - node.box.y : child.box.x - node.box.x));
-    const after = text3("mainSizing") === "fixed" && !column ? 0 : Math.min(...children.map((child) => column ? node.box.y + node.box.height - child.box.y - child.box.height : node.box.x + node.box.width - child.box.x - child.box.width));
-    if (before > 1.5 || after > 1.5) padding = column ? px4(Math.max(0, before)) + " 0px " + px4(Math.max(0, after)) + " 0px" : "0px " + px4(Math.max(0, after)) + " 0px " + px4(Math.max(0, before));
-  }
-  let gap = text3("gap");
-  const pair = gap?.trim().split(/\s+/);
-  if (pair?.length === 2 && direction === "row") gap = pair[1] + " " + pair[0];
-  if (gap && text3("mainSizing") === "fixed" && !node.rotate && !node.approximate) {
-    const column = direction === "column", floating = floatingInFlex(children, (child) => child.box, node.box);
-    const start2 = (target) => column ? target.box.y : target.box.x, size = (target) => column ? target.box.height : target.box.width;
-    const flow = children.filter((child) => !floating.has(child)).sort((a, b) => start2(a) - start2(b));
-    const parts2 = gap.trim().split(/\s+/), mainIndex = parts2.length === 2 && !column ? 1 : 0, declared = parseFloat(parts2[mainIndex] ?? "");
-    if (flow.length >= 2 && declared > 0 && flow.every((child) => child.kind !== "text")) {
-      const sides = (padding ?? "").trim().split(/\s+/).filter(Boolean).map((part) => parseFloat(part) || 0);
-      const [top = 0, right = top, bottom = top, left = right] = sides;
-      const room = size(node) - (column ? top + bottom : left + right), sum = flow.reduce((total, child) => total + size(child), 0);
-      const actual = flow.slice(1).map((child, order) => start2(child) - start2(flow[order]) - size(flow[order]));
-      const even = actual.every((value) => Math.abs(value - actual[0]) <= 1.5) && actual[0] >= -1.5;
-      const inside3 = start2(flow[0]) >= start2(node) - 1.5 && start2(flow.at(-1)) + size(flow.at(-1)) <= start2(node) + size(node) + 1.5;
-      if (even && inside3 && sum + declared * (flow.length - 1) > room + 1.5 && sum + actual[0] * (flow.length - 1) <= room + 1.5) {
-        parts2[mainIndex] = px4(Math.max(0, actual[0]));
-        gap = parts2.every((part) => parseFloat(part) === 0) ? void 0 : parts2.join(" ");
-      }
-    }
-  }
-  return { direction, gap, padding, justify: text3("justifyContent"), align, wrap: text3("flexWrap"), mainFixed: text3("mainSizing") === "fixed", crossFixed: text3("crossSizing") === "fixed" };
-};
-var flexFloating = (node) => floatingInFlex(node.children ?? [], (child) => child.box, node.rotate || node.approximate ? void 0 : node.box);
-var flexChildren = (node) => {
-  const column = flexOf(node).direction === "column", floating = flexFloating(node);
-  return (node.children ?? []).filter((child) => !floating.has(child)).sort((a, b) => column ? a.box.y - b.box.y : a.box.x - b.box.x);
-};
-var label = (node, names) => (names.get(node.id) ?? (node.kind === "text" ? "\u6587\u5B57\u300C" + (node.text ?? "").replace(/\s+/g, " ").slice(0, 18) + "\u300D" : node.name)) + "\uFF08" + node.id + "\uFF09";
-var sizeOf = (node) => round16(node.box.width) + "\xD7" + round16(node.box.height);
-function layoutOutline(root, names = /* @__PURE__ */ new Map()) {
-  const lines = [], expanded = /* @__PURE__ */ new Map(), byId = /* @__PURE__ */ new Map();
-  const index = (node) => {
-    byId.set(node.id, node);
-    for (const child of node.children ?? []) index(child);
-  };
-  index(root);
-  const describe = (node, depth2, placement) => {
-    const pad = "  ".repeat(depth2), plan = planOf(node), head = pad + "- " + (placement ? placement + " " : "") + label(node, names) + " " + sizeOf(node);
-    if (plan.mode === "leaf") {
-      lines.push(head + (node.kind === "text" ? "" : " \xB7 " + (node.kind === "vector" ? "\u56FE\u5F62" : node.kind === "image" ? "\u4F4D\u56FE" : !node.children?.length ? "\u8272\u5757" : textual3(node) ? "\u7F29\u653E\u8FC7\u7684\u5B9E\u4F8B\uFF08\u5185\u90E8\u5750\u6807\u4E0E\u5916\u6846\u4E0D\u6210\u6BD4\u4F8B\uFF09\uFF1A\u6574\u4F53\u5F53\u4E00\u5E45\u56FE\uFF0C\u7528\u8282\u70B9\u6574\u56FE" : "\u56FE\u5F62\u7EC4\uFF08" + node.children.length + " \u5C42\uFF0C\u4E0D\u542B\u6587\u5B57\uFF1A\u6574\u7EC4\u5F53\u4E00\u5E45\u56FE\u6446\u653E\uFF09")));
-      return;
-    }
-    if (node.kind === "instance" && node.component?.id) {
-      const first = expanded.get(node.component.id);
-      if (first && first !== node.id) {
-        lines.push(head + " \xB7 \u7ED3\u6784\u540C " + first + "\uFF0C\u53EA\u6709\u6587\u5B57\u4E0D\u540C");
-        return;
-      }
-      expanded.set(node.component.id, node.id);
-    }
-    const children = node.children ?? [];
-    const absolute = (child) => "\u3014\u7EDD\u5BF9\u5B9A\u4F4D left " + round16(child.box.x - node.box.x) + " top " + round16(child.box.y - node.box.y) + "\u3015";
-    if (plan.mode === "flex") {
-      const flex = flexOf(node);
-      const grid = gridOfFlex(node);
-      if (grid) {
-        lines.push(head + " \u2192 **grid " + grid.columns + " \u5217**\uFF0C\u5217\u8DDD " + grid.columnGap + "\uFF0C\u884C\u8DDD " + grid.rowGap + (flex.padding ? "\uFF0Cpadding " + flex.padding : "") + "\uFF08\u7A3F\u9762\u662F\u7EB5\u5411 flex \u5957 " + (node.children?.length ?? 0) + " \u884C\u6A2A\u5411 flex\uFF0C\u5404\u884C\u7B49\u5217\u5BF9\u9F50\uFF1A\u5199\u6210 grid\uFF0C\u5B50\u9879\u5E73\u94FA\uFF0C\u4E0D\u9700\u8981\u884C\u5BB9\u5668\uFF09");
-        for (const id of grid.items) describe(byId.get(id), depth2 + 1, "\u3014\u7F51\u683C\u9879\u3015");
-        return;
-      }
-      lines.push(head + " \u2192 **flex " + (flex.direction === "column" ? "\u7EB5\u5411" : "\u6A2A\u5411") + "**" + (flex.gap ? "\uFF0Cgap " + flex.gap : "") + (flex.padding ? "\uFF0Cpadding " + flex.padding : "") + (flex.justify ? "\uFF0C\u4E3B\u8F74 " + flex.justify : "") + (flex.align ? "\uFF0C\u4EA4\u53C9\u8F74 " + flex.align : "") + (flex.wrap ? "\uFF0C" + flex.wrap : "") + "\uFF08\u7A3F\u9762\u7684\u81EA\u52A8\u5E03\u5C40\uFF0C\u7167\u5199\uFF09");
-      for (const child of flexChildren(node)) describe(child, depth2 + 1, "");
-      for (const child of flexFloating(node)) describe(child, depth2 + 1, "\u3014\u60AC\u6D6E\xB7" + absolute(child).slice(1).replace("\u3015", "\uFF0C\u538B\u5728\u522B\u7684\u5B50\u9879\u4E0A\uFF0C\u4E0D\u53C2\u4E0E\u6392\u5E03\u3015"));
-      return;
-    }
-    const backgroundLine = (ids, indent, owner) => {
-      if (ids?.length) lines.push(indent + "- \u3014\u80CC\u666F\u3015" + ids.map((id) => label(byId.get(id), names)).join("\u3001") + "\uFF1A\u5199\u6210" + owner + "\u81EA\u5DF1\u7684 background\uFF08\u5E95\u8272\u6216\u5E95\u56FE\uFF0C\u591A\u5C42\u6309\u8FD9\u4E2A\u987A\u5E8F\u53E0\u6210\u591A\u91CD\u80CC\u666F\uFF09\uFF0C\u4E0D\u53E6\u8D77\u5143\u7D20\u3001\u4E0D\u5199\u5B9A\u4F4D");
-    };
-    if (plan.mode === "overlay" || !plan.hint) {
-      lines.push(head + " \u2192 **\u53E0\u653E**\uFF1A\u5BB9\u5668 relative \u5E76\u6309\u5C3A\u5BF8\u5B9A\u5BBD\u9AD8\uFF0C\u5B50\u9879\u7EDD\u5BF9\u5B9A\u4F4D");
-      backgroundLine(plan.hint?.backgrounds, pad + "  ", "\u8FD9\u4E2A\u5BB9\u5668");
-      for (const child of children) if (!plan.hint?.backgrounds?.includes(child.id)) describe(child, depth2 + 1, absolute(child));
-      return;
-    }
-    const hint = plan.hint;
-    lines.push(head + " \u2192 **" + (plan.mode === "grid" ? "grid " + hint.columns + " \u5217\uFF0C\u5217\u8DDD " + hint.columnGap + "\uFF0C\u884C\u8DDD " + hint.rowGap : plan.mode === "row" ? "\u4E00\u884C\uFF08flex \u6A2A\u5411\uFF09" : "\u6587\u6863\u6D41\uFF08\u81EA\u4E0A\u800C\u4E0B\uFF09") + "**\uFF0C\u9AD8\u5EA6\u7531\u5185\u5BB9\u6491\u5F00" + (hint.bottom ? "\uFF0C\u4E0B\u5185\u8FB9\u8DDD " + hint.bottom : ""));
-    backgroundLine(hint.backgrounds, pad + "  ", "\u8FD9\u4E2A\u5BB9\u5668");
-    for (const id of hint.layers ?? []) describe(byId.get(id), depth2 + 1, "\u3014\u56FE\u5C42\xB7" + absolute(byId.get(id)).slice(1));
-    const flowLines = (flow, gaps, centred, level, push2) => {
-      const indent = "  ".repeat(level);
-      for (const [order, item] of (flow ?? []).entries()) {
-        const gap = push2 === order ? "\u8D34\u5E95\uFF08margin-top: auto\uFF0C\u4ECE\u8FD9\u4E00\u9879\u8D77\u6CBF\u5E95\u90E8\u5F80\u4E0A\u6392\uFF09" : "\u4E0A\u95F4\u8DDD " + (gaps?.[order] ?? 0);
-        if (typeof item === "string") {
-          const child = byId.get(item);
-          describe(child, level, "\u3014\u6D41\u5F0F\uFF0C" + gap + "\uFF0C" + (centred ? "\u6C34\u5E73\u5C45\u4E2D" : "\u5DE6 " + round16(child.box.x - node.box.x)) + "\u3015");
-          continue;
-        }
-        if ("row" in item) {
-          lines.push(indent + "- \u3014\u4E00\u884C\u3015flex \u6A2A\u5411\uFF0C" + gap + "\uFF0C\u5DE6 " + item.left + "\uFF0C\u9879\u95F4\u8DDD " + (Array.isArray(item.gap) ? item.gap.join(" / ") : item.gap));
-          for (const id of item.row) describe(byId.get(id), level + 1, "");
-          continue;
-        }
-        const top = Math.min(...item.overlay.map((id) => byId.get(id).box.y));
-        lines.push(indent + "- \u3014\u53E0\u653E\u7EC4\u3015relative\u3001\u9AD8 " + item.height + "\uFF0C" + gap + "\uFF1A\u8FD9\u51E0\u9879\u4E92\u76F8\u91CD\u53E0\uFF0C\u5728\u7EC4\u91CC\u7EDD\u5BF9\u5B9A\u4F4D");
-        for (const id of item.overlay) {
-          const child = byId.get(id);
-          describe(child, level + 1, "\u3014\u7EDD\u5BF9\u5B9A\u4F4D left " + round16(child.box.x - node.box.x) + " top " + round16(child.box.y - top) + "\u3015");
-        }
-      }
-    };
-    if (hint.stage) {
-      const stage = hint.stage;
-      lines.push(pad + "  - \u3014\u4E3B\u89C6\u89C9\u3015\u5B9A\u9AD8\u76D2\u5B50\uFF1A\u9AD8 " + stage.height + "\uFF0C**flex \u7EB5\u5411**" + (stage.bottom ? "\uFF0C\u4E0B\u5185\u8FB9\u8DDD " + stage.bottom : "") + "\uFF1B\u5185\u5BB9\u7167\u5E38\u81EA\u4E0A\u800C\u4E0B\u6392\uFF0C" + (stage.push !== void 0 ? "\u4E2D\u95F4\u9694\u7740\u753B\u9762\u7684\u90A3\u4E00\u7EC4\u8D34\u5E95\uFF0C" : "") + "\u53EA\u6709\u8D34\u8FB9\u7684\u60AC\u6D6E\u4EF6\u7EDD\u5BF9\u5B9A\u4F4D");
-      backgroundLine(stage.backgrounds, pad + "    ", "\u8FD9\u4E2A\u76D2\u5B50");
-      for (const id of stage.layers ?? []) describe(byId.get(id), depth2 + 2, "\u3014\u56FE\u5C42\xB7" + absolute(byId.get(id)).slice(1));
-      flowLines(stage.flow, stage.gap, stage.align === "center", depth2 + 2, stage.push);
-      for (const id of stage.items) {
-        const child = byId.get(id), right = round16(node.box.x + node.box.width - child.box.x - child.box.width);
-        describe(child, depth2 + 2, "\u3014\u60AC\u6D6E\xB7\u7EDD\u5BF9\u5B9A\u4F4D " + (right <= child.box.x - node.box.x ? "right " + right : "left " + round16(child.box.x - node.box.x)) + " top " + round16(child.box.y - node.box.y) + "\u3015");
-      }
-    }
-    const pinnedLines = () => {
-      for (const id of hint.pinned ?? []) describe(byId.get(id), depth2 + 1, "\u3014\u9489\u4F4F\xB7" + absolute(byId.get(id)).slice(1));
-    };
-    if (plan.mode === "grid") {
-      for (const [order, id] of hint.flow.entries()) describe(byId.get(id), depth2 + 1, order === 0 ? "\u3014\u7F51\u683C\u9879\uFF0C\u6574\u4E2A\u7F51\u683C\u4E0A\u95F4\u8DDD " + (hint.gap?.[0] ?? 0) + "\u3001\u5DE6 " + hint.left + "\u3015" : "\u3014\u7F51\u683C\u9879\u3015");
-      pinnedLines();
-      return;
-    }
-    flowLines(hint.flow, hint.gap, hint.align === "center", depth2 + 1);
-    pinnedLines();
-  };
-  describe(root, 0, "");
-  return [
-    "# \u5E03\u5C40\u65B9\u6848",
-    "",
-    "\u5DE5\u4F5C\u5BA4\u8BFB\u5B8C\u8BBE\u8BA1\u7A3F\u540E\u7ED9\u51FA\u7684\u6392\u5E03\u65B9\u5F0F\u3002\u5148\u6309\u5B83\u628A\u9875\u9762\u7ED3\u6784\u642D\u51FA\u6765\uFF0C\u518D\u5F80\u91CC\u586B\u5185\u5BB9\u4E0E\u6837\u5F0F\uFF1B\u6570\u503C\u662F\u8BBE\u8BA1\u7A3F\u50CF\u7D20\uFF0C\u5199\u8FDB\u4EE3\u7801\u65F6\u6309\u672C\u6B21\u4EFB\u52A1\u7684\u5355\u4F4D\u6362\u7B97\u3002",
-    "",
-    "- **flex**\uFF1A\u7A3F\u9762\u81EA\u5DF1\u5F00\u4E86\u81EA\u52A8\u5E03\u5C40\uFF0C\u65B9\u5411\u3001gap\u3001padding\u3001\u5BF9\u9F50\u7167\u5199\u3002",
-    "- **\u6587\u6863\u6D41 / \u4E00\u884C / grid**\uFF1A\u7A3F\u9762\u6CA1\u5F00\u81EA\u52A8\u5E03\u5C40\uFF0C\u5DE5\u4F5C\u5BA4\u6309\u51E0\u4F55\u5173\u7CFB\u63A8\u65AD\uFF1A\u5404\u9879\u4E92\u4E0D\u91CD\u53E0\u5730\u6392\u5F00\uFF0C\u300C\u4E0A\u95F4\u8DDD\u300D\u5199\u6210 margin-top \u6216\u5BB9\u5668\u7684 gap / padding-top\uFF0C\u300C\u5DE6\u300D\u5199\u6210 padding-left / margin-left\uFF0C\u300C\u6C34\u5E73\u5C45\u4E2D\u300D\u7528\u5C45\u4E2D\u5BF9\u9F50\u3002",
-    "- **\u3014\u80CC\u666F\u3015**\uFF1A\u94FA\u6EE1\u5BB9\u5668\u7684\u5E95\u8272\u3001\u5E95\u56FE\u3001\u4E0E\u5BB9\u5668\u540C\u5927\u7684\u8FB9\u6846\u56FE\uFF0C\u5199\u6210\u5BB9\u5668\u81EA\u5DF1\u7684 background\uFF0C\u4E0D\u53E6\u8D77\u5143\u7D20\u3001\u4E0D\u5199\u5B9A\u4F4D\u3002",
-    "- **\u3014\u56FE\u5C42\u3015**\uFF1A\u6CA1\u6709\u94FA\u6EE1\u5BB9\u5668\u7684\u88C5\u9970\uFF08\u89D2\u82B1\u3001\u5F69\u5E26\u3001\u661F\u661F\uFF09\uFF0C\u7EDD\u5BF9\u5B9A\u4F4D\u538B\u5728\u5185\u5BB9\u4E0B\u9762\uFF1B**\u3014\u4E3B\u89C6\u89C9\u3015**\uFF1A\u6574\u5E45\u63D2\u753B\u505A\u80CC\u666F\u7684\u5B9A\u9AD8\u76D2\u5B50\uFF0C\u91CC\u9762\u4ECD\u7136\u662F flex \u7EB5\u5411\u2014\u2014\u6807\u9898\u5728\u4E0A\u3001\u64CD\u4F5C\u533A\u8D34\u5E95\uFF0C\u53EA\u6709\u8D34\u7740\u5DE6\u53F3\u8FB9\u7F18\u7684**\u3014\u60AC\u6D6E\u3015**\u4EF6\u7EDD\u5BF9\u5B9A\u4F4D\uFF1B**\u3014\u9489\u4F4F\u3015**\uFF1A\u642D\u5728\u4E3B\u4F53\u5185\u5BB9\u8FB9\u4E0A\u7684\u5C0F\u4EF6\uFF08\u9762\u677F\u4E0A\u6CBF\u7684\u6807\u9898\u6761\u3001\u5361\u7247\u8FB9\u4E0A\u7684\u6807\u7B7E\uFF09\uFF0C\u7EDD\u5BF9\u5B9A\u4F4D\u3001\u5199\u5728\u5185\u5BB9\u540E\u9762\uFF1B**\u53E0\u653E**\uFF1A\u4E92\u76F8\u91CD\u53E0\u7684\u5143\u7D20\u3002\u53EA\u6709\u8FD9\u51E0\u7C7B\u7528\u7EDD\u5BF9\u5B9A\u4F4D\u3002",
-    "- \u7EBF\u6846\u9884\u89C8 `docs/design/layout-plan.html` \u662F\u7167\u8FD9\u4EFD\u65B9\u6848\u7528\u6587\u6863\u6D41\u642D\u51FA\u6765\u7684\uFF0C\u6D4F\u89C8\u5668\u6253\u5F00\u53EF\u4EE5\u770B\u5230\u6BCF\u4E00\u5757\u843D\u5728\u54EA\u91CC\u3002",
-    "",
-    ...lines,
-    ""
-  ].join("\n");
-}
-var palette = { flow: "#2f9e6b", flex: "#1f78c8", layer: "#9aa3ad", stage: "#b46bd6", overlay: "#d98324", text: "#33373d" };
-function layoutWireframe(root, names = /* @__PURE__ */ new Map()) {
-  const byId = /* @__PURE__ */ new Map();
-  const index = (node) => {
-    byId.set(node.id, node);
-    for (const child of node.children ?? []) index(child);
-  };
-  index(root);
-  const tag = (node, style, kind, inner) => '<div data-design="' + escapeHtml(node.id) + '" class="k-' + kind + '" title="' + escapeHtml(label(node, names) + " " + sizeOf(node)) + '" style="' + style + '">' + (inner || "<span>" + escapeHtml((names.get(node.id) ?? node.text ?? node.name).replace(/\s+/g, " ").slice(0, 24)) + "</span>") + "</div>";
-  const backdrop = "background-image:repeating-linear-gradient(135deg,rgba(120,130,140,.10) 0 6px,transparent 6px 12px);";
-  const absoluteAt = (child, originX, originY) => "position:absolute;left:" + px4(child.box.x - originX) + ";top:" + px4(child.box.y - originY) + ";";
-  const render = (node, placement, kind) => {
-    const plan = planOf(node), width = "width:" + px4(node.box.width) + ";";
-    if (plan.mode === "leaf") return tag(node, placement + width + "height:" + px4(node.box.height) + ";flex:none;", node.kind === "text" && kind !== "layer" ? "text" : kind, "");
-    const children = node.children ?? [];
-    if (plan.mode === "flex") {
-      const flex = flexOf(node), column = flex.direction === "column";
-      const fixedHeight = column ? flex.mainFixed : flex.crossFixed;
-      const grid = gridOfFlex(node);
-      if (grid) {
-        const cells = grid.items.map((id) => byId.get(id));
-        return tag(node, placement + width + "flex:none;display:grid;grid-template-columns:" + cells.slice(0, grid.columns).map((cell3) => px4(cell3.box.width)).join(" ") + ";column-gap:" + px4(grid.columnGap) + ";row-gap:" + px4(grid.rowGap) + ";align-items:start;" + (flex.padding ? "padding:" + flex.padding + ";" : ""), kind === "layer" || kind === "stage" || kind === "overlay" ? kind : "flow", cells.map((cell3) => render(cell3, "", "flow")).join(""));
-      }
-      const style = placement + width + (fixedHeight ? "height:" + px4(node.box.height) + ";" : "") + "flex:none;display:flex;flex-direction:" + flex.direction + ";" + (flex.gap ? "gap:" + flex.gap + ";" : "") + (flex.padding ? "padding:" + flex.padding + ";" : "") + (flex.justify ? "justify-content:" + flex.justify + ";" : "") + (flex.align ? "align-items:" + flex.align + ";" : "") + (flex.wrap ? "flex-wrap:" + flex.wrap + ";" : "");
-      const floating = [...flexFloating(node)];
-      return tag(node, (floating.length && !style.includes("position:") ? "position:relative;" : "") + style, kind === "layer" || kind === "stage" || kind === "overlay" ? kind : "flex", flexChildren(node).map((child) => render(child, "", "flex")).join("") + floating.map((child) => render(child, absoluteAt(child, node.box.x, node.box.y), "stage")).join(""));
-    }
-    if (plan.mode === "overlay" || !plan.hint) return tag(node, placement + (placement.includes("position:absolute") ? "" : "position:relative;") + width + "height:" + px4(node.box.height) + ";flex:none;" + (plan.hint?.backgrounds?.length ? backdrop : ""), kind, children.filter((child) => !plan.hint?.backgrounds?.includes(child.id)).map((child) => render(child, absoluteAt(child, node.box.x, node.box.y), "overlay")).join("") || "<span></span>");
-    const hint = plan.hint, parts2 = [];
-    for (const id of hint.layers ?? []) parts2.push(render(byId.get(id), absoluteAt(byId.get(id), node.box.x, node.box.y), "layer"));
-    const flowHtml = (flow, gaps, centred, push2) => (flow ?? []).map((item, order) => {
-      const gap = "margin-top:" + (push2 === order ? "auto" : px4(gaps?.[order] ?? 0)) + ";";
-      if (typeof item === "string") {
-        const child = byId.get(item);
-        return render(child, gap + (centred ? "margin-left:auto;margin-right:auto;" : "margin-left:" + px4(child.box.x - node.box.x) + ";"), "flow");
-      }
-      return "row" in item ? rowHtml(item, gap, node) : pileHtml(item, gap, node);
-    }).join("");
-    if (hint.stage) {
-      const stage = hint.stage;
-      parts2.push('<div class="k-stage" style="position:relative;display:flex;flex-direction:column;height:' + px4(stage.height) + ";padding-bottom:" + px4(stage.bottom ?? 0) + ";" + (stage.backgrounds?.length ? backdrop : "") + '">' + (stage.layers ?? []).map((id) => render(byId.get(id), absoluteAt(byId.get(id), node.box.x, node.box.y), "layer")).join("") + flowHtml(stage.flow, stage.gap, stage.align === "center", stage.push) + stage.items.map((id) => render(byId.get(id), absoluteAt(byId.get(id), node.box.x, node.box.y), "stage")).join("") + "</div>");
-    }
-    if (plan.mode === "grid") {
-      const items = hint.flow.map((id) => byId.get(id)), columns = items.slice(0, hint.columns);
-      parts2.push('<div style="display:grid;grid-template-columns:' + columns.map((item) => px4(item.box.width)).join(" ") + ";column-gap:" + px4(hint.columnGap ?? 0) + ";row-gap:" + px4(hint.rowGap ?? 0) + ";align-items:start;justify-items:start;width:max-content;margin-top:" + px4(hint.gap?.[0] ?? 0) + ";margin-left:" + px4(Number(hint.left ?? 0)) + ';">' + items.map((item) => render(item, "", "flow")).join("") + "</div>");
-    } else parts2.push(flowHtml(hint.flow, hint.gap, hint.align === "center"));
-    for (const id of hint.pinned ?? []) parts2.push(render(byId.get(id), absoluteAt(byId.get(id), node.box.x, node.box.y), "overlay"));
-    const anchors = !!(hint.layers?.length || hint.pinned?.length);
-    return tag(node, placement + (placement.includes("position:") || !anchors ? "" : "position:relative;") + width + "flex:none;display:flow-root;box-sizing:border-box;padding-bottom:" + px4(Math.max(0, hint.bottom ?? 0)) + ";" + (hint.backgrounds?.length ? backdrop : ""), kind, parts2.join(""));
-  };
-  const rowHtml = (item, gap, container) => {
-    const nodes = item.row.map((id) => byId.get(id)), top = Math.min(...nodes.map((child) => child.box.y));
-    return '<div style="display:flex;align-items:flex-start;width:max-content;flex:none;' + gap + "margin-left:" + px4(item.left) + ';">' + nodes.map((child, order) => render(child, "margin-top:" + px4(child.box.y - top) + ";" + (order ? "margin-left:" + px4(child.box.x - (nodes[order - 1].box.x + nodes[order - 1].box.width)) + ";" : ""), "flow")).join("") + "</div>";
-  };
-  const pileHtml = (item, gap, container) => {
-    const nodes = item.overlay.map((id) => byId.get(id)), top = Math.min(...nodes.map((child) => child.box.y));
-    return '<div class="k-overlay" style="position:relative;flex:none;height:' + px4(item.height) + ";" + gap + '">' + nodes.map((child) => render(child, absoluteAt(child, container.box.x, top), "overlay")).join("") + "</div>";
-  };
-  const legend = [["flow", "\u6D41\u5F0F\u5185\u5BB9\uFF08\u6587\u6863\u6D41 / \u4E00\u884C / grid\uFF09"], ["flex", "\u7A3F\u9762\u7684\u81EA\u52A8\u5E03\u5C40\uFF08flex\uFF09"], ["layer", "\u56FE\u5C42\uFF08\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u538B\u5728\u5185\u5BB9\u4E0B\u9762\uFF09"], ["stage", "\u4E3B\u89C6\u89C9\u91CC\u8D34\u8FB9\u7684\u60AC\u6D6E\u4EF6\uFF08\u7EDD\u5BF9\u5B9A\u4F4D\uFF09"], ["overlay", "\u53E0\u653E\uFF08\u7EDD\u5BF9\u5B9A\u4F4D\uFF09"], ["text", "\u6587\u5B57"]];
-  return '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=' + Math.round(root.box.width) + '"><title>\u5E03\u5C40\u65B9\u6848 \xB7 \u7EBF\u6846\u9884\u89C8</title><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0;background:#f4f5f7;font:12px/1.2 system-ui,sans-serif}#legend{position:fixed;right:8px;top:8px;z-index:9999;background:#fff;border:1px solid #d0d4da;border-radius:6px;padding:8px 10px;opacity:.94}#legend i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px}#legend div{margin:2px 0;white-space:nowrap}[data-design]{outline:1px solid var(--c);outline-offset:-1px;background:color-mix(in srgb,var(--c) 9%,transparent)}[data-design]>span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--c);font-size:11px;padding:1px 3px;pointer-events:none}' + Object.entries(palette).map(([kind, color]) => ".k-" + kind + "{--c:" + color + "}").join("") + '.k-layer{background:color-mix(in srgb,var(--c) 4%,transparent);outline-style:dashed}.k-text{background:color-mix(in srgb,var(--c) 14%,transparent)}</style></head><body><div id="legend">' + legend.map(([kind, text3]) => '<div><i style="background:' + palette[kind] + '"></i>' + text3 + "</div>").join("") + "</div>" + render(root, "margin:0 auto;", "flow") + "</body></html>";
-}
-
-// studios/design/src/layoutSkeleton.ts
-var round17 = (value) => Math.round(value * 10) / 10;
-var px5 = (value) => round17(value) + "px";
-var NEAR = 1.5;
-var near = (a, b) => Math.abs(a - b) <= NEAR;
-var lengthOf = (value) => {
-  const parsed = typeof value === "number" ? value : parseFloat(String(value ?? ""));
-  return Number.isFinite(parsed) ? parsed : void 0;
-};
-function fontStack(family2) {
-  const name3 = family2.trim();
-  const fallbacks = /^(?:san francisco|sf[ -]|\.sf)/i.test(name3) ? ["-apple-system", "BlinkMacSystemFont", "Helvetica Neue", "Arial", "sans-serif"] : /^pingfang ?(?:hk|tc|mo)/i.test(name3) ? ["PingFang TC", "Microsoft JhengHei", "sans-serif"] : ["PingFang SC", "Microsoft YaHei", "sans-serif"];
-  const quoted2 = (value) => /^(?:sans-serif|serif|monospace|system-ui|-apple-system|BlinkMacSystemFont|Arial)$/i.test(value) ? value : "'" + value.replace(/['"]/g, "") + "'";
-  return [name3, ...fallbacks].filter((value, order, list3) => list3.findIndex((other) => other.toLowerCase() === value.toLowerCase()) === order).map(quoted2).join(", ");
-}
-function paint2(node) {
-  const decls = [];
-  if (node.fill) decls.push(["background", node.fill]);
-  if (node.radius && node.radius !== "0px") decls.push(["border-radius", node.radius]);
-  else if (node.ellipse) decls.push(["border-radius", "50%"]);
-  const shadows = (node.effects ?? []).map((effect) => effect.replace(/^box-shadow:\s*/, "").replace(/;\s*$/, "")).filter(Boolean);
-  if (node.stroke?.color && node.stroke.width > 0) {
-    if (node.stroke.align === "inside" && !node.stroke.dashed) shadows.unshift("inset 0 0 0 " + px5(node.stroke.width) + " " + node.stroke.color);
-    else decls.push(["outline", px5(node.stroke.width) + " " + (node.stroke.dashed ? "dashed" : "solid") + " " + node.stroke.color], ...node.stroke.align === "inside" ? [["outline-offset", px5(-node.stroke.width)]] : []);
-  }
-  if (shadows.length) decls.push(["box-shadow", shadows.join(", ")]);
-  if (node.opacity !== void 0 && node.opacity < 1) decls.push(["opacity", String(node.opacity)]);
-  if (node.blend && node.blend !== "normal") decls.push(["mix-blend-mode", node.blend]);
-  if (node.rotate) decls.push(["transform", "rotate(" + node.rotate + "deg)"]);
-  return decls;
-}
-function masking(node) {
-  const mask = (node.children ?? []).find((child) => child.mask !== void 0);
-  if (!mask) return { decls: [] };
-  if ((node.children ?? []).length === 1) return { mask, decls: [] };
-  const look = [];
-  if (mask.fill) look.push(["background", mask.fill]);
-  if (mask.radius && mask.radius !== "0px") look.push(["border-radius", mask.radius]);
-  else if (mask.ellipse) look.push(["border-radius", "50%"]);
-  if (mask.stroke?.color && mask.stroke.width > 0) look.push(["outline", px5(mask.stroke.width) + " solid " + mask.stroke.color], ["outline-offset", px5(mask.stroke.align === "inside" ? -mask.stroke.width : mask.stroke.align === "center" ? -mask.stroke.width / 2 : 0)]);
-  const shadows = (mask.effects ?? []).map((effect) => effect.replace(/^box-shadow:\s*/, "").replace(/;\s*$/, "")).filter(Boolean);
-  if (shadows.length) look.push(["box-shadow", shadows.join(", ")]);
-  return { mask, decls: [["overflow", "hidden"], ...look] };
-}
-function buildSkeleton(root, context2) {
-  const byId = /* @__PURE__ */ new Map();
-  const index = (node) => {
-    byId.set(node.id, node);
-    for (const child of node.children ?? []) index(child);
-  };
-  index(root);
-  const familyUse = /* @__PURE__ */ new Map();
-  for (const node of byId.values()) for (const run2 of node.kind === "text" ? node.runs ?? [] : []) if (run2.family) familyUse.set(run2.family, (familyUse.get(run2.family) ?? 0) + Math.max(1, run2.text.length));
-  const baseFamily = [...familyUse].sort((a, b) => b[1] - a[1])[0]?.[0];
-  const at = (node, originX, originY) => [["position", "absolute"], ["left", px5(node.box.x - originX)], ["top", px5(node.box.y - originY)]];
-  const labelOf2 = (node) => context2.names?.get(node.id) ?? node.name;
-  const element = (node, tag, decls, children = []) => ({ tag, id: node.id, name: labelOf2(node), decls, ...node.kind === "image" || node.kind === "vector" ? { graphic: true } : {}, children });
-  const bled = (node, path2, placement, bleed) => {
-    const positioned = placement.some(([property, value]) => property === "position" && value === "absolute");
-    const frame = [...placement.filter(([property, value]) => !(property === "flex" && value === "1")), ...positioned ? [] : [["position", "relative"]], ["width", px5(node.box.width)], ["height", px5(node.box.height)], ...placement.some(([property]) => property === "flex") ? [] : [["flex", "none"]]];
-    const image = { tag: "img", decls: [["position", "absolute"], ["left", px5(-bleed.left)], ["top", px5(-bleed.top)], ["width", px5(node.box.width + bleed.left + bleed.right)], ["height", px5(node.box.height + bleed.top + bleed.bottom)], ["max-width", "none"]], attrs: { src: "/" + path2.replace(/^\/+/, ""), alt: "" }, children: [] };
-    return element(node, "div", frame, [image]);
-  };
-  const picture = (node, path2, placement) => context2.bleed?.get(node.id) && context2.whole.get(node.id) === path2 ? bled(node, path2, placement, context2.bleed.get(node.id)) : { ...element(node, "img", [
-    ...placement,
-    ...placement.some(([property, value]) => property === "flex" && value === "1") ? [] : [["width", px5(node.box.width)]],
-    ["height", px5(node.box.height)],
-    ...node.opacity !== void 0 && node.opacity < 1 && !context2.whole.has(node.id) ? [["opacity", String(node.opacity)]] : [],
-    // 混合模式不在图片文件里（它取决于图片下面是什么）：不写的话，叠加用的光效会变成一块实心的亮斑。
-    ...node.blend && node.blend !== "normal" ? [["mix-blend-mode", node.blend]] : [],
-    ...turnedByCss(node) ? [["transform", "rotate(" + node.rotate + "deg)"]] : []
-  ]), attrs: { src: "/" + path2.replace(/^\/+/, ""), alt: "" } };
-  const turnedByCss = (node) => !!node.rotate && node.kind === "image" && !context2.whole.has(node.id) && !context2.flattened?.has(node.id);
-  const textElement = (node, placement, options) => {
-    const run2 = node.runs?.[0], size = run2?.size ?? 0, stated = lengthOf(run2?.lineHeight);
-    const rows2 = (node.text ?? "").trim().split("\n").length, ellipsis = node.textMode === "ellipsis";
-    const unwrapped = node.textMode === "single-line" || node.textMode === "auto-width" || ellipsis && size > 0 && node.box.height < size * 2.2;
-    const measured = unwrapped && size && !node.rotate && !node.approximate ? round17(node.box.height / rows2) : void 0;
-    const byBox = measured !== void 0 && measured >= size * 0.8 && measured <= size * 3 && (stated === void 0 || Math.abs(stated - measured) > 1) ? measured : void 0;
-    const line = byBox ?? (stated !== void 0 && stated >= size * 0.8 && (stated <= size * 3 || node.box.height >= stated * 0.9) ? stated : size ? node.box.height < size * 2.2 ? round17(node.box.height) : Math.round(size * 1.4) : 0);
-    const multiline = line > 0 && node.box.height >= line * 1.6;
-    const boxed = node.textMode !== void 0 && node.textMode !== "auto-width";
-    const decls = [...placement];
-    if (size) decls.push(["font-size", px5(size)]);
-    if (line) decls.push(["line-height", px5(line)]);
-    if (run2?.weight && run2.weight !== 400) decls.push(["font-weight", String(run2.weight)]);
-    if (run2?.family && run2.family !== baseFamily) decls.push(["font-family", fontStack(run2.family)]);
-    const gradient = !!run2?.color && /gradient\(/.test(run2.color);
-    if (gradient) decls.push(["background", run2.color], ["background-clip", "text"], ["-webkit-background-clip", "text"], ["color", "transparent"]);
-    else if (run2?.color) decls.push(["color", run2.color]);
-    if (node.stroke && node.stroke.width > 0) {
-      const width = node.stroke.width, colour = node.stroke.color ?? "currentColor";
-      if (gradient) decls.push(["filter", [[width, 0], [-width, 0], [0, width], [0, -width]].map(([x, y]) => "drop-shadow(" + px5(x) + " " + px5(y) + " 0 " + colour + ")").join(" ")]);
-      else if (node.stroke.align === "outside") decls.push(["-webkit-text-stroke", px5(width * 2) + " " + colour], ["paint-order", "stroke fill"]);
-      else decls.push(["-webkit-text-stroke", px5(width) + " " + colour]);
-    }
-    const spacing = lengthOf(run2?.letterSpacing);
-    if (spacing) decls.push(["letter-spacing", px5(spacing)]);
-    const fills = options.innerWidth !== void 0 && near(node.box.width, options.innerWidth) || placement.some(([property, value]) => property === "flex" && value === "1");
-    if (multiline || ellipsis || boxed && node.textAlign) {
-      if (!fills && !(options.loose && !multiline && !ellipsis)) decls.push(["width", px5(node.box.width)]);
-    }
-    if (node.rotate) decls.push(["transform", "rotate(" + node.rotate + "deg)"]);
-    if (ellipsis) {
-      if (fills && options.stretch && !placement.some(([property]) => property === "align-self" || property === "position")) decls.push(["align-self", "stretch"]);
-      decls.push(["overflow", "hidden"]);
-      if (multiline) decls.push(["display", "-webkit-box"], ["-webkit-box-orient", "vertical"], ["-webkit-line-clamp", String(Math.max(2, Math.round(node.box.height / line)))]);
-      else decls.push(["text-overflow", "ellipsis"]);
-    }
-    const broken = /\n/.test((node.text ?? "").trim());
-    if (broken) decls.push(["white-space", "pre-line"]);
-    else if (!multiline) decls.push(["white-space", "nowrap"]);
-    if (node.textAlign === "center" || node.textAlign === "right") decls.push(["text-align", node.textAlign]);
-    else if (options.centred && multiline) decls.push(["text-align", "center"]);
-    const uniform2 = (node.runs ?? []).every((other) => other.size === run2?.size && other.weight === run2?.weight && other.color === run2?.color && other.family === run2?.family);
-    const result = element(node, multiline || ellipsis || boxed && node.textAlign ? "p" : "span", decls);
-    if (uniform2 || !node.runs?.length) result.text = node.text ?? "";
-    else result.children = node.runs.map((part) => ({ tag: "span", decls: [...part.size && part.size !== size ? [["font-size", px5(part.size)]] : [], ...part.weight && part.weight !== run2?.weight ? [["font-weight", String(part.weight)]] : [], ...part.color && part.color !== run2?.color ? [["color", part.color]] : [], ...part.family && part.family !== run2?.family ? [["font-family", fontStack(part.family)]] : []], text: part.text, children: [] }));
-    return result;
-  };
-  const backgroundDecls = (ids, originX = 0, originY = 0) => {
-    const images = [], decls = [];
-    const stack = [];
-    let colour;
-    for (const id of ids ?? []) {
-      const layer = byId.get(id), path2 = context2.whole.get(id) ?? context2.assets.get(id);
-      const spot = px5(layer.box.x - originX) + " " + px5(layer.box.y - originY) + " / " + px5(layer.box.width) + " " + px5(layer.box.height) + " no-repeat";
-      if (path2) {
-        images.unshift("url(/" + path2.replace(/^\/+/, "") + ") " + spot);
-        stack.unshift(images[0]);
-      } else {
-        if (layer.kind === "vector" && !layer.fill && layer.box.width >= 8 && layer.box.height >= 8) context2.undrawn?.(layer, "no-file");
-        for (const decl of paint2(layer)) {
-          if (decl[0] === "transform" || decl[0] === "opacity" || decl[0] === "mix-blend-mode") continue;
-          if (decl[0] !== "background") {
-            if (!decls.some(([property]) => property === decl[0])) decls.push(decl);
-            continue;
-          }
-          colour = decl[1];
-          stack.unshift((/gradient\(/.test(decl[1]) ? decl[1] : "linear-gradient(" + decl[1] + ", " + decl[1] + ")") + " " + spot);
-        }
-      }
-    }
-    if (colour && !images.length) decls.push(["background", colour]);
-    if (images.length) decls.push(["background", stack.join(", ")]);
-    return decls;
-  };
-  const spread = (layer, box) => !!(context2.whole.get(layer.id) ?? context2.assets.get(layer.id)) || !layer.rotate && !(layer.opacity !== void 0 && layer.opacity < 1) && !(layer.blend && layer.blend !== "normal") && Math.abs(layer.box.x - box.x) <= 2 && Math.abs(layer.box.y - box.y) <= 2 && Math.abs(layer.box.x + layer.box.width - box.x - box.width) <= 2 && Math.abs(layer.box.y + layer.box.height - box.y - box.height) <= 2;
-  const graphics = (node, placement, base, fillsParent, tall = false) => {
-    const clip3 = masking(node), all = (node.children ?? []).filter((child) => child !== clip3.mask);
-    if (!all.length) return void 0;
-    const covers = (child) => Math.abs(child.box.x - node.box.x) <= node.box.width * 0.04 && Math.abs(child.box.y - node.box.y) <= node.box.height * 0.04 && child.box.width >= node.box.width * 0.92 && child.box.height >= node.box.height * 0.92;
-    const plain = (child) => !!(context2.whole.get(child.id) ?? context2.assets.get(child.id)) && !masking(child).mask || !child.children?.length;
-    const backgrounds = all.filter((child) => covers(child) && plain(child)), under = all.filter((child) => !backgrounds.includes(child) && (covers(child) || child.opacity !== void 0 && child.opacity < 0.6));
-    const items = all.filter((child) => !backgrounds.includes(child) && !under.includes(child));
-    const absolute = placement.some(([property, value]) => property === "position" && value === "absolute");
-    const layers = under.map((child) => build(child, [...at(child, node.box.x, node.box.y), ["z-index", "-1"]]));
-    const shell = [...placement, ...layers.length ? [...absolute ? [] : [["position", "relative"]], ["isolation", "isolate"]] : [], ...base, ...backgroundDecls(backgrounds.map((child) => child.id), node.box.x, node.box.y)];
-    const width = fillsParent ? [] : [["width", px5(node.box.width)]], height = ["height", px5(node.box.height)];
-    if (!items.length) return element(node, "div", [...shell, ...width, height], layers);
-    const left = Math.min(...items.map((child) => child.box.x)) - node.box.x, top = Math.min(...items.map((child) => child.box.y)) - node.box.y;
-    const right = node.box.x + node.box.width - Math.max(...items.map((child) => child.box.x + child.box.width)), bottom = node.box.y + node.box.height - Math.max(...items.map((child) => child.box.y + child.box.height));
-    const centredX = near(left, right), centredY = near(top, bottom);
-    if (left < -NEAR || top < -NEAR || right < -NEAR || bottom < -NEAR) return void 0;
-    const ordered = (axis) => [...items].sort((a, b) => a.box[axis] - b.box[axis]);
-    const sequential = (list4, axis) => list4.every((child, order) => order === 0 || child.box[axis] >= list4[order - 1].box[axis] + (axis === "x" ? list4[order - 1].box.width : list4[order - 1].box.height) - NEAR);
-    const horizontal = items.length === 1 || sequential(ordered("x"), "x"), vertical = items.length > 1 && !horizontal && sequential(ordered("y"), "y");
-    if (!horizontal && !vertical) return void 0;
-    const list3 = ordered(vertical ? "y" : "x"), main = vertical ? "y" : "x", size = (child, axis) => axis === "x" ? child.box.width : child.box.height;
-    const gaps = list3.slice(1).map((child, order) => round17(child.box[main] - list3[order].box[main] - size(list3[order], main)));
-    const evenGap = gaps.length > 0 && gaps.every((value) => near(value, gaps[0]));
-    const cross = vertical ? "x" : "y", crossSize = vertical ? node.box.width : node.box.height;
-    const crossStart = (child) => child.box[cross] - (vertical ? node.box.x : node.box.y);
-    const crossCentred = list3.every((child) => near(crossStart(child) + size(child, cross) / 2, crossSize / 2)) && list3.some((child) => crossStart(child) > NEAR);
-    const decls = [...shell, ["display", "flex"], ...vertical ? [["flex-direction", "column"]] : []];
-    if (crossCentred) decls.push(["align-items", "center"]);
-    else if (!vertical) decls.push(["align-items", "flex-start"]);
-    const mainStart = vertical ? top : left, mainCentred = vertical ? centredY : centredX;
-    if (mainCentred && mainStart > NEAR) decls.push(["justify-content", "center"]);
-    else if (mainStart > NEAR) decls.push([vertical ? "padding-top" : "padding-left", px5(mainStart)]);
-    if (evenGap && gaps[0] > 0) decls.push(["gap", px5(gaps[0])]);
-    const filledMain = near(mainStart, 0) && near(vertical ? bottom : right, 0), filledCross = list3.every((child) => near(size(child, cross), crossSize));
-    const share = !vertical && list3.length > 1 && filledMain && evenGap && list3.every((child) => near(child.box.width, list3[0].box.width));
-    const needsHeight = !tall && (vertical ? !filledMain : !filledCross);
-    decls.push(...width, ...needsHeight ? [height] : []);
-    const children = list3.map((child, order) => {
-      const own = [];
-      if (order && !evenGap) own.push([vertical ? "margin-top" : "margin-left", px5(gaps[order - 1])]);
-      if (!crossCentred && crossStart(child) > NEAR) own.push([vertical ? "margin-left" : "margin-top", px5(crossStart(child))]);
-      if (share) own.push(["flex", "1"]);
-      else if (child.kind !== "text" && !textual3(child)) own.push(["flex", "none"]);
-      return build(child, own, { inRow: !vertical, fill: share || vertical && near(child.box.width, node.box.width), stretch: vertical && crossCentred });
-    });
-    return element(node, "div", decls, [...layers, ...children]);
-  };
-  const build = (node, placement, options = {}) => {
-    const natural = node.rotate ? node.natural : void 0;
-    if (!natural || near(natural.width, node.box.width) && near(natural.height, node.box.height)) return buildNode(node, placement, options);
-    if (context2.whole.has(node.id) || node.kind !== "text" && planOf(node).mode === "leaf" && context2.assets.has(node.id) && !masking(node).mask && !turnedByCss(node)) return buildNode(node, placement, options);
-    const dx = natural.x - node.box.x, dy = natural.y - node.box.y;
-    const shift = (value, by) => /^-?[\d.]+px$/.test(value) ? px5(parseFloat(value) + by) : value;
-    let moved;
-    if (placement.some(([property, value]) => property === "position" && value === "absolute")) moved = placement.map(([property, value]) => property === "left" || property === "right" ? [property, shift(value, dx)] : property === "top" || property === "bottom" ? [property, shift(value, dy)] : [property, value]);
-    else {
-      const margins = /* @__PURE__ */ new Map([["margin-left", dx], ["margin-right", dx], ["margin-top", dy], ["margin-bottom", dy]]);
-      moved = placement.map(([property, value]) => {
-        const by = margins.get(property);
-        if (by === void 0) return [property, value];
-        margins.delete(property);
-        return [property, shift(value, by)];
-      });
-      for (const [property, by] of margins) if (Math.abs(by) >= 0.05) moved.push([property, px5(by)]);
-    }
-    return buildNode({ ...node, box: natural }, moved, options);
-  };
-  const buildNode = (node, placement, options = {}) => {
-    const plan = planOf(node), whole = context2.whole.get(node.id), absolute = placement.some(([property, value]) => property === "position" && value === "absolute");
-    const holder = node.parent ? byId.get(node.parent) : void 0;
-    if (holder?.flex) settle(holder);
-    const tall = boxOvertall(node);
-    const self = (fills) => fills && options.stretch && !absolute && !placement.some(([property]) => property === "align-self") ? [["align-self", "stretch"]] : [];
-    if (whole && (plan.mode === "leaf" || node.kind !== "text")) return picture(node, whole, placement);
-    if (node.kind === "text") return textElement(node, placement, options);
-    if (plan.mode === "leaf") {
-      const asset = context2.assets.get(node.id), masked = !!masking(node).mask;
-      if (node.kind === "vector" && node.ink && (node.box.width < 1 || node.box.height < 1)) {
-        const thick = Math.max(1, node.stroke?.width ?? 1);
-        return element(node, "div", [...placement, ["width", px5(Math.max(thick, node.box.width))], ["height", px5(Math.max(thick, node.box.height))], ["background", node.ink]]);
-      }
-      if (asset && !masked) return picture(node, asset, placement);
-      const box2 = [...placement, ["width", px5(node.box.width)], ["height", px5(node.box.height)]];
-      if (node.children?.length && !distorted(node)) {
-        const laid = graphics(node, [...placement, ...self(!!options.fill)], [...paint2(node).filter(([property]) => !masking(node).decls.some(([other]) => other === property)), ...masking(node).decls], !!options.fill, tall);
-        if (laid) return laid;
-      }
-      if (node.children?.length && distorted(node)) context2.undrawn?.(node, "scaled");
-      if (node.children?.length) {
-        const clip4 = masking(node);
-        return element(node, "div", [
-          ...box2,
-          ...absolute ? [] : [["position", "relative"]],
-          ...clip4.decls,
-          ...paint2(node).filter(([property]) => property === "transform"),
-          // 缩放过的实例还没拿到整图时，里面是原始大小的内容，比外框大好几倍：先裁在外框里，免得盖住旁边的内容。
-          ...distorted(node) && !clip4.decls.some(([property]) => property === "overflow") ? [["overflow", "hidden"]] : []
-        ], node.children.filter((child) => child !== clip4.mask).map((child) => build(child, at(child, node.box.x, node.box.y))));
-      }
-      if (node.kind === "vector" && !asset && !node.fill && node.box.width >= 8 && node.box.height >= 8) context2.undrawn?.(node, "no-file");
-      return element(node, "div", [...box2, ...paint2(node)]);
-    }
-    const stale = boxOverwide(node);
-    const fillsParent = !!options.fill || options.innerWidth !== void 0 && !options.inRow && near(node.box.width, options.innerWidth) || stale && !options.inRow;
-    const width = fillsParent ? [] : [["width", px5(node.box.width)]];
-    const clip3 = masking(node), look = [...paint2(node).filter(([property]) => !clip3.decls.some(([other]) => other === property)), ...clip3.decls];
-    if (plan.mode === "flex") {
-      const flex = flexOf(node), column = flex.direction === "column", padding = (flex.padding ?? "").trim().split(/\s+/).map((part) => lengthOf(part) ?? 0);
-      const [top = 0, right = top, bottom = top, left = right] = padding;
-      const inner = node.box.width - left - right;
-      const hugWidth = !column && !flex.mainFixed && !fillsParent;
-      const selfAlign = hugWidth && !absolute && !options.inRow && !placement.some(([property]) => property === "align-self") ? [["align-self", options.centred ? "center" : "flex-start"]] : [];
-      const decls2 = [...placement, ...selfAlign, ...self(fillsParent), ...hugWidth ? [] : width, ...!column && flex.crossFixed && !tall ? [["height", px5(node.box.height)]] : [], ...look];
-      const floating = [...flexFloating(node)], grid = gridOfFlex(node);
-      if (floating.length && !absolute) decls2.push(["position", "relative"]);
-      const behind2 = (child) => child.box.x <= node.box.x + NEAR && child.box.y <= node.box.y + NEAR && child.box.x + child.box.width >= node.box.x + node.box.width - NEAR && child.box.y + child.box.height >= node.box.y + node.box.height - NEAR;
-      if (floating.some(behind2)) decls2.push(["isolation", "isolate"]);
-      if (grid) {
-        const cells = grid.items.map((id) => byId.get(id));
-        decls2.push(["display", "grid"], ["grid-template-columns", cells.slice(0, grid.columns).every((cell3) => near(cell3.box.width, cells[0].box.width)) ? "repeat(" + grid.columns + ", " + px5(cells[0].box.width) + ")" : cells.slice(0, grid.columns).map((cell3) => px5(cell3.box.width)).join(" ")], ["column-gap", px5(grid.columnGap)], ["row-gap", px5(grid.rowGap)]);
-        if (flex.padding) decls2.push(["padding", flex.padding]);
-        return element(node, "div", decls2, cells.map((cell3) => build(cell3, [], { fill: true })));
-      }
-      decls2.push(["display", "flex"]);
-      if (column) decls2.push(["flex-direction", "column"]);
-      const gapValue = lengthOf(flex.gap), overlap2 = gapValue !== void 0 && gapValue < 0 && !/\s/.test((flex.gap ?? "").trim());
-      if (flex.gap && !overlap2) decls2.push(["gap", flex.gap]);
-      const flowing = flexChildren(node).filter((child) => child !== clip3.mask);
-      if (!column && flowing.length > 1 && flowing.at(-1).box.x + flowing.at(-1).box.width > node.box.x + node.box.width + NEAR) decls2.push(["overflow-x", "auto"]);
-      if (flex.padding) decls2.push(["padding", flex.padding]);
-      if (flex.justify) decls2.push(["justify-content", flex.justify]);
-      if (flex.align) decls2.push(["align-items", flex.align]);
-      if (flex.wrap) decls2.push(["flex-wrap", flex.wrap]);
-      const scrolls = decls2.some(([property]) => property === "overflow-x");
-      const mainGap = lengthOf((flex.gap ?? "").trim().split(/\s+/).at(-1)) ?? 0;
-      const packed = Math.abs(inner - flowing.reduce((sum, child) => sum + child.box.width, 0) - mainGap * (flowing.length - 1)) <= 2;
-      const grows = (child) => !column && !!child.grow && !scrolls && packed && (flex.mainFixed || fillsParent);
-      return element(node, "div", decls2, [
-        ...flowing.map((child, order) => build(child, [...grows(child) ? [["flex", "1"], ["min-width", "0"]] : child.kind === "text" || textual3(child) && !scrolls ? [] : [["flex", "none"]], ...overlap2 && order ? [[column ? "margin-top" : "margin-left", px5(gapValue)]] : []], { innerWidth: column ? inner : void 0, inRow: !column, centred: column && flex.align === "center", stretch: column && !!flex.align && flex.align !== "stretch", loose: boxLoose(node), ...grows(child) ? { fill: true } : {} })),
-        ...floating.map((child) => build(child, [...at(child, node.box.x, node.box.y), ...behind2(child) ? [["z-index", "-1"]] : []]))
-      ]);
-    }
-    if (plan.mode === "overlay" || !plan.hint) {
-      const hint2 = plan.hint;
-      {
-        const laid = graphics(node, [...placement, ...self(fillsParent)], look, fillsParent, tall);
-        if (laid) return laid;
-      }
-      const behind2 = hint2?.backgrounds?.filter((id) => id !== clip3.mask?.id && spread(byId.get(id), node.box));
-      return element(
-        node,
-        "div",
-        [...placement, ...absolute ? [] : [["position", "relative"]], ["width", px5(node.box.width)], ["height", px5(node.box.height)], ...look, ...backgroundDecls(behind2, node.box.x, node.box.y)],
-        (node.children ?? []).filter((child) => child !== clip3.mask && !behind2?.includes(child.id)).map((child) => build(child, at(child, node.box.x, node.box.y)))
-      );
-    }
-    const box = visibleBox(node);
-    const plain = (id) => !!(context2.whole.get(id) ?? context2.assets.get(id)) && !masking(byId.get(id)).mask || !byId.get(id).children?.length && spread(byId.get(id), box);
-    const unmasked = (ids) => ids?.filter((id) => id !== clip3.mask?.id);
-    const hint = { ...plan.hint, backgrounds: unmasked(plan.hint.backgrounds)?.filter(plain), layers: [...unmasked(plan.hint.backgrounds)?.filter((id) => !plain(id)) ?? [], ...unmasked(plan.hint.layers) ?? []] };
-    const children = [];
-    const beneath = (id) => build(byId.get(id), [...at(byId.get(id), node.box.x, node.box.y), ["z-index", "-1"]]);
-    for (const id of hint.layers ?? []) children.push(beneath(id));
-    if (hint.stage) {
-      const stage = hint.stage;
-      children.push({ tag: "div", name: "\u4E3B\u89C6\u89C9", decls: [["position", "relative"], ...stage.layers?.length ? [["isolation", "isolate"]] : [], ["display", "flex"], ["flex-direction", "column"], ["height", px5(stage.height)], ...stage.bottom ? [["padding-bottom", px5(stage.bottom)]] : [], ...backgroundDecls(stage.backgrounds, node.box.x, node.box.y)], children: [
-        ...(stage.layers ?? []).map(beneath),
-        ...flow(node, stage.flow, stage.gap, stage.align === "center", node.box.width, stage.push).children,
-        ...stage.items.map((id) => {
-          const child = byId.get(id), right = node.box.x + node.box.width - child.box.x - child.box.width;
-          return build(child, right <= child.box.x - node.box.x ? [["position", "absolute"], ["right", px5(right)], ["top", px5(child.box.y - node.box.y)]] : at(child, node.box.x, node.box.y));
-        })
-      ] });
-    }
-    const decls = [...placement, ...self(fillsParent), ...(hint.layers?.length || hint.pinned?.length) && !absolute ? [["position", "relative"]] : [], ...hint.layers?.length ? [["isolation", "isolate"]] : [], ...width, ["display", "flex"], ["flex-direction", "column"]];
-    if (plan.mode === "grid") {
-      const items = hint.flow.map((id) => byId.get(id)), columns = items.slice(0, hint.columns);
-      children.push({ tag: "div", decls: [["display", "grid"], ["grid-template-columns", columns.map((item) => px5(item.box.width)).join(" ")], ["column-gap", px5(hint.columnGap ?? 0)], ["row-gap", px5(hint.rowGap ?? 0)], ["margin-top", px5(hint.gap?.[0] ?? 0)], ["margin-left", px5(Number(hint.left ?? 0))]], children: items.map((item) => build(item, [], { fill: true })) });
-    } else {
-      const laid = flow(node, hint.flow, hint.gap, hint.align === "center", box.width);
-      decls.push(...laid.decls);
-      children.push(...laid.children);
-    }
-    for (const id of hint.pinned ?? []) children.push(build(byId.get(id), at(byId.get(id), node.box.x, node.box.y)));
-    if (hint.bottom) decls.push(["padding-bottom", px5(hint.bottom)]);
-    return element(node, "div", [...decls, ...look, ...backgroundDecls(hint.backgrounds, node.box.x, node.box.y)], children);
-  };
-  const flow = (node, items, gaps, centred, width, push2) => {
-    const list3 = items ?? [], decls = [], children = [];
-    const singles = list3.filter((item) => typeof item === "string").map((id) => byId.get(id));
-    const lefts = singles.map((child) => child.box.x - node.box.x), rights = singles.map((child) => node.box.x + width - child.box.x - child.box.width);
-    const padded = singles.length > 0 && lefts.every((value) => near(value, lefts[0])) && rights.every((value) => near(value, rights[0])) && lefts[0] >= 0 && rights[0] >= 0 && (lefts[0] > NEAR || rights[0] > NEAR) && lefts[0] + rights[0] <= width * 0.5;
-    const inner = padded ? width - lefts[0] - rights[0] : width;
-    if (padded) {
-      if (lefts[0] > NEAR) decls.push(["padding-left", px5(lefts[0])]);
-      if (rights[0] > NEAR) decls.push(["padding-right", px5(rights[0])]);
-    }
-    const rest = (gaps ?? []).slice(1), uniformGap = push2 === void 0 && rest.length > 0 && rest.every((value) => near(value, rest[0])) && rest[0] > 0;
-    if ((gaps?.[0] ?? 0) > 0 && push2 !== 0) decls.push(["padding-top", px5(gaps[0])]);
-    if (uniformGap) decls.push(["gap", px5(rest[0])]);
-    for (const [order, item] of list3.entries()) {
-      const gap = gaps?.[order] ?? 0;
-      const top = push2 === order ? [["margin-top", "auto"]] : order === 0 ? gap < 0 ? [["margin-top", px5(gap)]] : [] : uniformGap || near(gap, 0) ? [] : [["margin-top", px5(gap)]];
-      if (typeof item === "string") {
-        const child = byId.get(item), fills = padded || near(child.box.width, width);
-        const side = fills ? [] : centred ? [["align-self", "center"]] : near(child.box.x, node.box.x) ? [["align-self", "flex-start"]] : [["margin-left", px5(child.box.x - node.box.x)], ["align-self", "flex-start"]];
-        children.push(build(child, [...top, ...side], { innerWidth: inner, fill: fills && child.kind !== "text", centred }));
-        continue;
-      }
-      if ("row" in item) {
-        children.push(row(node, item, top, width));
-        continue;
-      }
-      children.push(pile(node, item, top));
-    }
-    return { decls, children };
-  };
-  const row = (container, item, top, width) => {
-    const nodes = item.row.map((id) => byId.get(id)), first = nodes[0], last = nodes.at(-1);
-    const rowTop = Math.min(...nodes.map((child) => child.box.y)), rowBottom = Math.max(...nodes.map((child) => child.box.y + child.box.height));
-    const left = first.box.x - container.box.x, right = container.box.x + width - last.box.x - last.box.width;
-    const middle = (rowTop + rowBottom) / 2, centredY = nodes.every((child) => near(child.box.y + child.box.height / 2, middle));
-    const decls = [...top, ["display", "flex"], ["align-items", centredY ? "center" : "flex-start"]];
-    if (near(left, right) && left > NEAR) decls.push(["justify-content", "center"]);
-    else if (left > NEAR) decls.push(["padding-left", px5(left)]);
-    if (typeof item.gap === "number" && item.gap > 0) decls.push(["gap", px5(item.gap)]);
-    return { tag: "div", decls, children: nodes.map((child, order) => build(child, [
-      ...centredY || near(child.box.y, rowTop) ? [] : [["margin-top", px5(child.box.y - rowTop)]],
-      ...order && typeof item.gap !== "number" ? [["margin-left", px5(child.box.x - (nodes[order - 1].box.x + nodes[order - 1].box.width))]] : []
-    ], { inRow: true })) };
-  };
-  const pile = (container, item, top) => {
-    const nodes = item.overlay.map((id) => byId.get(id)), pileTop = Math.min(...nodes.map((child) => child.box.y));
-    return { tag: "div", name: "\u53E0\u653E\u7EC4", decls: [...top, ["position", "relative"], ["height", px5(item.height)]], children: nodes.map((child) => build(child, at(child, container.box.x, pileTop))) };
-  };
-  const page = build(root, [["margin-left", "auto"], ["margin-right", "auto"]]);
-  page.tag = "main";
-  if (!page.decls.some(([property]) => property === "overflow" || property === "overflow-x")) page.decls.push(["overflow", "hidden"]);
-  if (baseFamily) page.decls.push(["font-family", fontStack(baseFamily)]);
-  return page;
-}
-var escapeHtml2 = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-var escapeAttribute = (value) => escapeHtml2(value).replace(/"/g, "&quot;");
-function skeletonHtml(page) {
-  const render = (element) => {
-    const attrs = [element.id ? ' data-design="' + escapeAttribute(element.id) + '"' : "", ...Object.entries(element.attrs ?? {}).map(([key, value]) => " " + key + '="' + escapeAttribute(value) + '"'), element.decls.length ? ' style="' + escapeAttribute(element.decls.map(([property, value]) => property + ":" + value).join(";")) + '"' : ""].join("");
-    if (element.tag === "img") return "<img" + attrs + ">";
-    return "<" + element.tag + attrs + ">" + (element.text !== void 0 ? escapeHtml2(element.text) : element.children.map(render).join("")) + "</" + element.tag + ">";
-  };
-  return '<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>\u9875\u9762\u9AA8\u67B6\u9884\u89C8</title><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}p{margin:0}img{display:block;max-width:none}</style></head><body>' + render(page) + "</body></html>";
-}
-var arbitrary = (value) => value.trim().replace(/,\s+/g, ",").replace(/\s+/g, "_");
-var keywords = {
-  position: { relative: "relative", absolute: "absolute" },
-  display: { flex: "flex", grid: "grid" },
-  "flex-direction": { column: "flex-col", row: "flex-row" },
-  "align-items": { center: "items-center", "flex-start": "items-start", "flex-end": "items-end", stretch: "items-stretch", baseline: "items-baseline" },
-  "justify-content": { center: "justify-center", "flex-start": "justify-start", "flex-end": "justify-end", "space-between": "justify-between", "space-around": "justify-around" },
-  "align-self": { center: "self-center", "flex-start": "self-start", "flex-end": "self-end", stretch: "self-stretch" },
-  "flex-wrap": { wrap: "flex-wrap" },
-  flex: { none: "shrink-0", "1": "flex-1" },
-  "min-width": { "0": "min-w-0" },
-  overflow: { hidden: "overflow-hidden" },
-  "overflow-x": { auto: "overflow-x-auto" },
-  isolation: { isolate: "isolate" },
-  "z-index": { "-1": "-z-[1]" },
-  "white-space": { nowrap: "whitespace-nowrap", "pre-line": "whitespace-pre-line" },
-  "text-overflow": { ellipsis: "text-ellipsis" },
-  "background-clip": { text: "bg-clip-text" },
-  "-webkit-background-clip": { text: "" },
-  "text-align": { center: "text-center", right: "text-right" },
-  "margin-top": { auto: "mt-auto" },
-  "margin-left": { auto: "ml-auto" },
-  "margin-right": { auto: "mr-auto" }
-};
-var prefixes = {
-  width: "w",
-  height: "h",
-  left: "left",
-  top: "top",
-  right: "right",
-  bottom: "bottom",
-  gap: "gap",
-  "column-gap": "gap-x",
-  "row-gap": "gap-y",
-  "margin-top": "mt",
-  "margin-left": "ml",
-  "margin-right": "mr",
-  "margin-bottom": "mb",
-  "padding-top": "pt",
-  "padding-bottom": "pb",
-  "padding-left": "pl",
-  "padding-right": "pr",
-  padding: "p",
-  "line-height": "leading",
-  "letter-spacing": "tracking",
-  "border-radius": "rounded",
-  background: "bg",
-  "box-shadow": "shadow",
-  opacity: "opacity",
-  "grid-template-columns": "grid-cols"
-};
-function declClass([property, value], unit) {
-  const keyword = keywords[property]?.[value];
-  if (keyword !== void 0) return keyword;
-  const converted = value.replace(/(-?\d+(?:\.\d+)?)px/g, (_match, number3) => Number(number3) === 0 ? "0" : unit(Number(number3)));
-  const negative = /^-\d/.test(converted) && ["margin-top", "margin-left", "margin-right", "margin-bottom", "left", "top", "right", "bottom"].includes(property);
-  if (property === "font-size") return "text-[length:" + arbitrary(converted) + "]";
-  if (property === "color") return "text-[" + arbitrary(converted) + "]";
-  if (property === "font-weight") return "font-[" + converted + "]";
-  if (property === "grid-template-columns") return "grid-cols-[" + arbitrary(converted).replace(/repeat\((\d+),/, "repeat($1,") + "]";
-  if (property === "background" && (/url\(/.test(value) || /\s\/\s/.test(value))) return "[background:" + arbitrary(converted) + "]";
-  const prefix = prefixes[property];
-  if (prefix) return (negative ? "-" : "") + prefix + "-[" + arbitrary(negative ? converted.slice(1) : converted) + "]";
-  return "[" + property + ":" + arbitrary(converted) + "]";
-}
-function skeletonVue(page, unit) {
-  const render = (element, depth2) => {
-    const pad = "  ".repeat(depth2), classes = element.decls.map((decl) => declClass(decl, unit)).filter(Boolean);
-    const merged = classes.includes("ml-auto") && classes.includes("mr-auto") ? ["mx-auto", ...classes.filter((name3) => name3 !== "ml-auto" && name3 !== "mr-auto")] : classes;
-    const attrs = [merged.length ? ' class="' + merged.join(" ") + '"' : "", ...Object.entries(element.attrs ?? {}).map(([key, value]) => " " + key + '="' + escapeAttribute(value) + '"'), element.id ? ' data-design="' + escapeAttribute(element.id) + '"' : ""].join("");
-    const comment = element.name && element.children.length && element.tag !== "span" && element.tag !== "p" ? pad + "<!-- " + element.name.replace(/--/g, "\u2014") + " -->\n" : "";
-    if (element.tag === "img") return pad + "<img" + attrs + ">\n";
-    if (element.text !== void 0) return pad + "<" + element.tag + attrs + ">" + escapeHtml2(element.text) + "</" + element.tag + ">\n";
-    if (!element.children.length) return pad + "<" + element.tag + attrs + " />\n";
-    return comment + pad + "<" + element.tag + attrs + ">\n" + element.children.map((child) => render(child, depth2 + 1)).join("") + pad + "</" + element.tag + ">\n";
-  };
-  return "<!--\n  \u9875\u9762\u9AA8\u67B6\uFF1A\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u6309\u5E03\u5C40\u65B9\u6848\u751F\u6210\u3002\u6392\u5E03\u65B9\u5F0F\u3001\u95F4\u8DDD\u3001\u5C3A\u5BF8\u7B56\u7565\u4E0E\u6587\u5B57\u5185\u5BB9\u5DF2\u7ECF\u5199\u597D\u2014\u2014\n  \u4EE5\u5B83\u4E3A\u8D77\u70B9\u5B9E\u73B0\u9875\u9762\uFF1A\u62C6\u6210\u7EC4\u4EF6\u3001\u8865\u4EA4\u4E92\u4E0E\u8BED\u4E49\u6807\u7B7E\u3001\u628A\u56FE\u7247\u7684 src \u6362\u6210\u590D\u5236\u8FDB\u9879\u76EE\u540E\u7684\u8DEF\u5F84\uFF1B\n  \u4E0D\u8981\u6539\u56DE\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u4E5F\u4E0D\u8981\u7ED9\u6587\u5B57\u548C\u968F\u5185\u5BB9\u8D70\u7684\u5BB9\u5668\u8865\u5BBD\u9AD8\u3002\n-->\n<template>\n" + render(page, 1) + "</template>\n";
-}
-function skeletonCensus(page) {
-  const census = { elements: 0, absolute: 0, fixedWidth: 0, fixedHeight: 0, text: 0 };
-  const visit = (element) => {
-    census.elements += 1;
-    if (element.decls.some(([property, value]) => property === "position" && value === "absolute")) census.absolute += 1;
-    if (element.tag !== "img" && element.decls.some(([property]) => property === "width")) census.fixedWidth += 1;
-    if (element.tag !== "img" && element.decls.some(([property]) => property === "height")) census.fixedHeight += 1;
-    if (element.text !== void 0) census.text += 1;
-    for (const child of element.children) visit(child);
-  };
-  visit(page);
-  return census;
-}
-
-// studios/design/src/naming.ts
-function sourceFromTree(node) {
-  return {
-    id: node.id,
-    name: node.name,
-    kind: node.kind,
-    box: node.box,
-    ...node.kind === "text" ? { text: node.text, fontSize: Math.max(0, ...(node.runs ?? []).map((run2) => run2.size ?? 0)) } : {},
-    ...node.mask ? { mask: true } : {},
-    ...node.radius || node.stroke ? { rounded: true } : {},
-    ...node.children?.length ? { children: node.children.map(sourceFromTree) } : {}
-  };
-}
-function sourceFromExport(node, placed) {
-  const style = node.style ?? "";
-  const children = node.children.map((child) => sourceFromExport(child, placed));
-  const image = node.tag === "img" && !!node.src;
-  const onlyIcon = node.children.length > 0 && node.children.every((child) => child.tag === "img" && !child.id && !rasterFile.test(child.src ?? ""));
-  const kind = image ? rasterFile.test(node.src) ? "image" : "vector" : node.tag === "ui-component" ? "instance" : onlyIcon ? "vector" : node.text && !node.children.some((child) => child.id) ? "text" : !node.children.length ? "shape" : "group";
-  const inner = (current) => [...current.text ? [{ text: current.text, size: pxValue(styleProperty(current.style ?? "", "font-size")) ?? 0 }] : [], ...current.children.filter((child) => !child.id).flatMap(inner)];
-  const parts2 = kind === "text" ? inner(node) : [];
-  const position = node.id ? placed?.get(node.id)?.box : void 0;
-  const box = position ?? (node.width !== void 0 && node.height !== void 0 ? { x: 0, y: 0, width: node.width, height: node.height } : void 0);
-  return {
-    id: node.id,
-    name: node.name,
-    kind,
-    ...box ? { box } : {},
-    ...kind === "text" ? { text: parts2.map((part) => part.text).join(""), fontSize: Math.max(0, ...parts2.map((part) => part.size)) } : {},
-    ...styleProperty(style, "border-radius") || styleProperty(style, "border-style") ? { rounded: true } : {},
-    ...kind !== "text" && kind !== "vector" && children.length ? { children } : {}
-  };
-}
-var autoName = /^(?:容器|组|矩形|蒙版组|联集|交集|减去|排除|圆形|椭圆|星形|多边形|直线|箭头|路径|矢量|图层|编组|画板|图片|形状|image|frame|group|rectangle|ellipse|vector|union|subtract|line|layer|polygon|star|mask\s*group)\s*[\d\s()（）拷贝副本copy_-]*$/i;
-function isAutoName(name3) {
-  const text3 = (name3 ?? "").trim();
-  return !text3 || autoName.test(text3) || /^\d+$/.test(text3);
-}
-function textsOf(node, out2 = [], depth2 = 0) {
-  if (node.kind === "text" && node.text?.trim()) out2.push({ text: node.text.replace(/\s+/g, " ").trim(), size: node.fontSize ?? 0, box: node.box, depth: depth2 });
-  for (const child of node.children ?? []) textsOf(child, out2, depth2 + (child.kind === "instance" || child.kind === "component" ? 1 : 0));
-  return out2;
-}
-function stacked(a, b) {
-  const width = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), height = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
-  return width > 0 && height > 0 && width * height >= Math.min(a.width * a.height, b.width * b.height) * 0.6;
-}
-function mainText(texts2) {
-  const meaningful = texts2.filter((item) => item.text.length >= 2 && !/^[\d\s.,:：%+\-/]+$/.test(item.text));
-  const candidates = meaningful.length ? meaningful : texts2;
-  const shallow = Math.min(...candidates.map((item) => item.depth ?? 0));
-  const pool2 = candidates.filter((item) => (item.depth ?? 0) === shallow);
-  let best;
-  for (const item of pool2) if (!best || item.size > best.size || item.size === best.size && !!item.box && !!best.box && stacked(item.box, best.box)) best = item;
-  return best ? best.text.slice(0, 12) : void 0;
-}
-var hasImage = (node) => node.kind === "image" || (node.children ?? []).some(hasImage);
-var onlyGraphics = (node) => node.kind === "vector" || node.kind === "image" || node.kind === "shape" || (node.kind === "group" || node.kind === "frame") && (node.children ?? []).every(onlyGraphics);
-function repeated(node) {
-  const counts = /* @__PURE__ */ new Map();
-  for (const child of node.children ?? []) {
-    if (child.kind === "vector" || child.kind === "text") continue;
-    const key = [child.kind, child.children?.length ?? 0, Math.round((child.box?.width ?? 0) / 8), Math.round((child.box?.height ?? 0) / 8)].join("|");
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  return Math.max(0, ...counts.values());
-}
-function nodeAlias(node, page) {
-  const texts2 = textsOf(node), main = mainText(texts2);
-  const width = node.box?.width ?? 0, height = node.box?.height ?? 0;
-  const wide = page.width > 0 && width >= page.width * 0.95;
-  const quoted2 = (role) => main ? role + "\u300C" + main + "\u300D" : role;
-  if (node.kind === "text") return { alias: quoted2("\u6587\u5B57"), role: "text" };
-  if (node.kind === "image") return wide ? height >= Math.min(800, page.height * 0.3) ? { alias: "\u4E3B\u89C6\u89C9\u80CC\u666F\u56FE", role: "background" } : { alias: "\u901A\u680F\u56FE\u7247", role: "image" } : { alias: "\u56FE\u7247", role: "image" };
-  if (node.kind === "vector" || onlyGraphics(node) && !texts2.length) {
-    if ((node.children ?? []).some((child) => child.mask) || node.mask) return { alias: "\u8499\u7248\u56FE\u5F62", role: "mask-graphic" };
-    if (hasImage(node)) return { alias: wide ? "\u901A\u680F\u56FE\u7247" : "\u56FE\u7247\u7EC4", role: "image" };
-    if (node.kind === "shape") return wide ? { alias: "\u901A\u680F\u8272\u5757", role: "band" } : { alias: node.rounded ? "\u5706\u89D2\u8272\u5757" : "\u8272\u5757", role: "band" };
-    return width <= 64 && height <= 64 ? { alias: "\u5C0F\u88C5\u9970", role: "decoration" } : { alias: wide ? "\u901A\u680F\u88C5\u9970" : "\u88C5\u9970\u56FE\u5F62", role: "decoration" };
-  }
-  if (node.kind === "instance" || node.kind === "component") {
-    const named = !isAutoName(node.name) ? node.name.trim() : "\u7EC4\u4EF6";
-    return { alias: main && main !== named ? named + "\u300C" + main + "\u300D" : named, role: "component" };
-  }
-  if (!texts2.length) return { alias: wide ? "\u901A\u680F\u56FE\u5F62\u7EC4" : "\u56FE\u5F62\u7EC4", role: "decoration" };
-  const items = repeated(node);
-  if (items >= 3) return { alias: quoted2("\u5217\u8868") + "\uFF08" + items + " \u9879\uFF09", role: "list" };
-  const length = texts2.reduce((sum, item) => sum + item.text.length, 0);
-  if (texts2.length === 1 && height > 0 && height <= 110 && length <= 12) return { alias: quoted2(node.rounded || (node.children ?? []).some((child) => child.rounded) ? "\u80F6\u56CA" : "\u6807\u7B7E"), role: "badge" };
-  if (texts2.length <= 3 && height > 0 && height <= 140 && length <= 40) return { alias: quoted2("\u6807\u9898\u6761"), role: "title" };
-  return { alias: quoted2("\u5185\u5BB9\u533A") + "\uFF08" + texts2.length + " \u6BB5\u6587\u5B57\uFF09", role: "section" };
-}
-function aliasTree(root) {
-  const page = { width: root.box?.width ?? 0, height: root.box?.height ?? 0 };
-  const found = [];
-  const visit = (node, isRoot) => {
-    if (node.id && !isRoot && node.kind !== "text" && isAutoName(node.name)) found.push({ id: node.id, alias: nodeAlias(node, page) });
-    if (node.kind !== "vector") for (const child of node.children ?? []) visit(child, false);
-  };
-  visit(root, true);
-  const totals = /* @__PURE__ */ new Map();
-  for (const item of found) totals.set(item.alias.alias, (totals.get(item.alias.alias) ?? 0) + 1);
-  const seen = /* @__PURE__ */ new Map(), result = /* @__PURE__ */ new Map();
-  for (const item of found) {
-    const index = (seen.get(item.alias.alias) ?? 0) + 1;
-    seen.set(item.alias.alias, index);
-    result.set(item.id, (totals.get(item.alias.alias) ?? 0) > 1 ? { alias: item.alias.alias + " " + index, role: item.alias.role } : item.alias);
-  }
-  return result;
-}
-
-// studios/design/src/signals.ts
-var MAX_SIGNALS = 120;
-var css = (node, name3) => styleProperty(node.style ?? "", name3);
-var isFlex = (node) => /^(?:inline-)?flex$/.test(css(node, "display") ?? "");
-var isColumn = (node) => isFlex(node) && css(node, "flex-direction") === "column";
-function backgroundOf(node) {
-  const color = normalizeColor(css(node, "background-color") ?? css(node, "background"));
-  return color && !(color.length === 9 && color.endsWith("00")) ? color : void 0;
-}
-function textLeaves(node) {
-  const result = [];
-  const visit = (current) => {
-    if (current.text) result.push(current);
-    for (const child of current.children) visit(child);
-  };
-  visit(node);
-  return result;
-}
-function imageLeaves(node) {
-  const result = [];
-  const visit = (current) => {
-    if (current.tag === "img" || current.tag === "svg") result.push(current);
-    else for (const child of current.children) visit(child);
-  };
-  visit(node);
-  return result;
-}
-function isHairline(node) {
-  const height = node.height ?? pxValue(css(node, "height"));
-  return node.children.length === 0 && !node.text && height !== void 0 && height > 0 && height <= 2 && !!backgroundOf(node);
-}
-function lightness(color) {
-  const hex = normalizeColor(color)?.slice(1, 7);
-  if (!hex || hex.length !== 6) return void 0;
-  const [r, g, b] = [0, 2, 4].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255);
-  return (Math.max(r, g, b) + Math.min(r, g, b)) / 2;
-}
-function signalStyle(node) {
-  const spec = nodeSpec(node, true);
-  const style = {};
-  const width = node.width ?? pxValue(css(node, "width")), height = node.height ?? pxValue(css(node, "height"));
-  if (width !== void 0) style.width = width;
-  if (height !== void 0) style.height = height;
-  const radius = parseRadius(css(node, "border-radius"));
-  if (radius) style.radius = Math.max(...radius);
-  const background = backgroundOf(node);
-  if (background) style.background = background;
-  const bottomOnly = !!css(node, "border-bottom") && !css(node, "border") && !css(node, "border-top") && !css(node, "border-left") && !css(node, "border-right");
-  style.border = bottomOnly ? "bottom" : spec?.border ? "all" : "none";
-  if (spec?.padding) style.padding = spec.padding;
-  if (spec?.gap) style.gap = spec.gap;
-  if (spec?.sizing) style.sizing = spec.sizing;
-  return style;
-}
-var inputWords = /搜索|搜尋|检索|檢索|查找|search|输入|輸入|input|请|請|enter|type here|keyword|关键|關鍵|邮箱|郵箱|email|手机|手機|phone|placeholder/i;
-function underlineField(node) {
-  if (!node.id || node.descendants > 8) return void 0;
-  const style = node.style ?? "";
-  const ownBottom = !!styleProperty(style, "border-bottom") && !styleProperty(style, "border");
-  const elements = node.children;
-  const line = !ownBottom && isColumn(node) && elements.length === 2 && isHairline(elements[1]) ? elements[1] : void 0;
-  if (!ownBottom && !line) return void 0;
-  const row = line ? elements[0] : node;
-  const texts2 = textLeaves(row), icons = imageLeaves(row);
-  if (texts2.length !== 1 || icons.length > 2) return void 0;
-  if (icons.some((icon) => (icon.width ?? 0) > 32 || (icon.height ?? 0) > 32)) return void 0;
-  const text3 = texts2[0], weight = Number(css(text3, "font-weight") ?? 400);
-  if (Number.isFinite(weight) && weight > 500) return void 0;
-  const light = lightness(css(text3, "color"));
-  const placeholderGray = light !== void 0 && light >= 0.6 && light < 0.95;
-  if (!placeholderGray && !inputWords.test((node.name ?? "") + " " + text3.text)) return void 0;
-  const measured = signalStyle(node);
-  const rowHeight = row.height ?? pxValue(css(row, "height")) ?? Math.max(0, ...icons.map((icon) => icon.height ?? 0), pxValue(css(text3, "line-height")) ?? 0);
-  const fontSize = pxValue(css(text3, "font-size"));
-  return {
-    kind: "underline-field",
-    nodeId: node.id,
-    name: node.name ?? node.tag,
-    text: text3.text,
-    members: [row.id, text3.id, ...icons.map((icon) => icon.id)].filter((id) => !!id && id !== node.id),
-    style: { ...measured, ...rowHeight ? { height: rowHeight } : {}, border: "bottom", ...fontSize ? { fontSize } : {} },
-    evidence: "\u4E00\u884C\u5360\u4F4D\u6587\u5B57\u300C" + text3.text.slice(0, 40) + "\u300D" + (icons.length ? " + " + icons.length + " \u4E2A\u5C0F\u56FE\u6807" : "") + "\uFF0C\u4E0B\u9762\u53EA\u6709\u4E00\u6761 " + (line ? (line.height ?? 1) + "px \u7684\u7EBF" : "\u5E95\u8FB9\u63CF\u8FB9") + "\uFF0C\u6CA1\u6709\u5916\u6846"
-  };
-}
-function cornerBadge(node, parent) {
-  if (!node.id || !parent?.id) return void 0;
-  const width = node.width, height = node.height;
-  if (!width || !height || height > 24 || width > 40) return void 0;
-  if (css(node, "position") !== "absolute" && css(parent, "position") !== "relative") return void 0;
-  const hostWidth = parent.width, hostHeight = parent.height;
-  if (!hostWidth || !hostHeight || hostWidth > 64 || hostHeight > 64 || hostWidth < width) return void 0;
-  const left = lengthValue(css(node, "left"), hostWidth) ?? (css(node, "right") !== void 0 ? hostWidth - width - (lengthValue(css(node, "right"), hostWidth) ?? 0) : void 0);
-  const top = lengthValue(css(node, "top"), hostHeight) ?? (css(node, "bottom") !== void 0 ? hostHeight - height - (lengthValue(css(node, "bottom"), hostHeight) ?? 0) : void 0);
-  if (left === void 0 || top === void 0) return void 0;
-  const dx = left + width / 2 - hostWidth / 2, dy = top + height / 2 - hostHeight / 2;
-  if (Math.abs(dx) < hostWidth * 0.2 || Math.abs(dy) < hostHeight * 0.2) return void 0;
-  const texts2 = textLeaves(node);
-  const digits = texts2.length === 1 && /^\d{1,3}\+?$/.test(texts2[0].text.trim()) ? texts2[0].text.trim() : void 0;
-  const radius = parseRadius(css(node, "border-radius"));
-  const dot = texts2.length === 0 && node.children.length === 0 && width <= 12 && height <= 12 && !!backgroundOf(node) && !!radius && Math.max(...radius) * 2 >= height;
-  if (!digits && !dot) return void 0;
-  const position = (dy < 0 ? "top" : "bottom") + "-" + (dx > 0 ? "right" : "left");
-  const inset = left >= 0 && top >= 0 && left + width <= hostWidth && top + height <= hostHeight;
-  return {
-    kind: "corner-badge",
-    nodeId: node.id,
-    name: node.name ?? node.tag,
-    ...digits ? { text: digits } : {},
-    facts: { position, inset, host: parent.id, ...dot ? { dot: true } : {} },
-    members: [parent.id],
-    style: { width, height, ...backgroundOf(node) ? { background: backgroundOf(node) } : {} },
-    evidence: (digits ? "\u6570\u5B57\u300C" + digits + "\u300D" : "\u5B9E\u5FC3\u5706\u70B9") + "\uFF08" + width + "\xD7" + height + "\uFF09\u538B\u5728 " + hostWidth + "\xD7" + hostHeight + " \u7684\u300C" + (parent.name ?? parent.tag) + "\u300D" + { "top-right": "\u53F3\u4E0A\u89D2", "top-left": "\u5DE6\u4E0A\u89D2", "bottom-right": "\u53F3\u4E0B\u89D2", "bottom-left": "\u5DE6\u4E0B\u89D2" }[position]
-  };
-}
-function simpleItem(node) {
-  if (!node.id || node.descendants > 6) return void 0;
-  const texts2 = textLeaves(node);
-  if (texts2.length !== 1) return void 0;
-  return { text: texts2[0], icons: imageLeaves(node) };
-}
-function selectionList(node) {
-  if (!node.id || !isFlex(node)) return void 0;
-  const items = node.children.filter((child) => !isHairline(child));
-  if (items.length < 3 || items.length > 30) return void 0;
-  const parsed = items.map((item) => ({ item, parts: simpleItem(item) }));
-  if (parsed.some((entry) => !entry.parts || (entry.item.height ?? 0) > 64)) return void 0;
-  const sameName = items.every((item) => item.name && item.name === items[0].name);
-  const sameShape = items.every((item) => item.tag === items[0].tag && item.children.length === items[0].children.length);
-  if (!sameName && !sameShape) return void 0;
-  const backgrounds = items.map((item) => backgroundOf(item) ?? "");
-  const counts = /* @__PURE__ */ new Map();
-  for (const value of backgrounds) counts.set(value, (counts.get(value) ?? 0) + 1);
-  if (counts.size !== 2) return void 0;
-  const [common] = [...counts].sort((a, b) => b[1] - a[1])[0];
-  const odd = backgrounds.map((value, index) => ({ value, index })).filter((entry) => entry.value !== common);
-  if (odd.length !== 1 || !odd[0].value) return void 0;
-  const selected = items[odd[0].index];
-  const orientation = isColumn(node) ? "vertical" : "horizontal";
-  return {
-    kind: "selection-list",
-    nodeId: node.id,
-    name: node.name ?? node.tag,
-    text: parsed.map((entry) => entry.parts.text.text).join(" / ").slice(0, 200),
-    facts: { orientation, members: items.length, selected: selected.id, selectedIndex: odd[0].index },
-    members: items.map((item) => item.id),
-    style: signalStyle(node),
-    evidence: (orientation === "vertical" ? "\u4E00\u5217 " : "\u4E00\u6392 ") + items.length + " \u4E2A\u540C\u6B3E\u9879" + (sameName ? "\u300C" + items[0].name + "\u300D" : "") + "\uFF0C\u53EA\u6709\u7B2C " + (odd[0].index + 1) + " \u9879\u300C" + parsed[odd[0].index].parts.text.text.slice(0, 30) + "\u300D\u5E26\u5E95\u8272 " + odd[0].value
-  };
-}
-function accordion(node) {
-  if (!node.id || !isColumn(node)) return void 0;
-  const children = node.children.filter((child) => !isHairline(child));
-  const flat = [];
-  for (const child of children) {
-    const inner = child.children.filter((item) => !isHairline(item));
-    if (isColumn(child) && inner.length === 2 && triggerRow(inner[0]) && isBody(inner[1])) flat.push(...inner);
-    else flat.push(child);
-  }
-  const rows2 = flat.map((child, index) => ({ child, index, row: triggerRow(child) })).filter((entry) => entry.row);
-  if (rows2.length < 3) return void 0;
-  const icons = /* @__PURE__ */ new Map();
-  for (const entry of rows2) icons.set(entry.row.icon, (icons.get(entry.row.icon) ?? 0) + 1);
-  if (icons.size !== 2) return void 0;
-  const [collapsedIcon] = [...icons].sort((a, b) => b[1] - a[1])[0];
-  const expanded = rows2.filter((entry) => entry.row.icon !== collapsedIcon);
-  if (expanded.length > rows2.length / 2) return void 0;
-  const withBody = expanded.filter((entry) => {
-    const next = flat[entry.index + 1];
-    return !!next && isBody(next);
-  });
-  if (!withBody.length) return void 0;
-  return {
-    kind: "accordion",
-    nodeId: node.id,
-    name: node.name ?? node.tag,
-    text: rows2.slice(0, 3).map((entry) => entry.row.title).join(" / ").slice(0, 200),
-    facts: { members: rows2.length, expanded: withBody[0].child.id ?? "", collapsedIcon, expandedIcon: withBody[0].row.icon },
-    members: rows2.map((entry) => entry.child.id).filter((id) => !!id),
-    style: signalStyle(node),
-    evidence: rows2.length + " \u884C\u300C\u6807\u9898 + \u56FE\u6807\u300D\uFF0C" + (rows2.length - expanded.length) + " \u884C\u7528\u540C\u4E00\u5F20\u56FE\u6807\uFF0C\u300C" + withBody[0].row.title.slice(0, 30) + "\u300D\u6362\u4E86\u53E6\u4E00\u5F20\u56FE\u6807\u5E76\u4E14\u4E0B\u9762\u5C55\u5F00\u7740\u6B63\u6587"
-  };
-}
-function triggerRow(node) {
-  if (node.descendants > 6 || isColumn(node)) return void 0;
-  const texts2 = textLeaves(node), icons = imageLeaves(node);
-  if (texts2.length !== 1 || icons.length !== 1) return void 0;
-  const icon = icons[0];
-  if ((icon.width ?? 0) > 40 || (icon.height ?? 0) > 40 || !icon.src) return void 0;
-  return { title: texts2[0].text, icon: icon.src.split("/").pop() };
-}
-function isBody(node) {
-  return textLeaves(node).length >= 1 && imageLeaves(node).length === 0 && !isHairline(node);
-}
-var arrowWords = /箭头|箭頭|arrow|chevron|caret|下拉|展开|展開|\bdown\b|dropdown/i;
-function selectTrigger(node) {
-  if (!node.id || !isFlex(node) || isColumn(node) || node.descendants > 4) return void 0;
-  const height = node.height ?? pxValue(css(node, "height"));
-  if (height !== void 0 && height > 56) return void 0;
-  const texts2 = textLeaves(node), icons = imageLeaves(node);
-  if (texts2.length !== 1 || icons.length !== 1) return void 0;
-  const text3 = texts2[0], icon = icons[0];
-  if ((text3.text ?? "").length > 24 || (icon.width ?? 99) > 16 || (icon.height ?? 99) > 16) return void 0;
-  if (!arrowWords.test((icon.name ?? "") + " " + (icon.src ?? ""))) return void 0;
-  const order = [];
-  const visit = (current) => {
-    order.push(current);
-    for (const child of current.children) visit(child);
-  };
-  visit(node);
-  if (order.indexOf(icon) < order.indexOf(text3)) return void 0;
-  const style = signalStyle(node);
-  return {
-    kind: "select-trigger",
-    nodeId: node.id,
-    name: node.name ?? node.tag,
-    text: text3.text,
-    members: [text3.id, icon.id].filter((id) => !!id),
-    style,
-    evidence: "\u6587\u5B57\u300C" + text3.text + "\u300D\u540E\u9762\u8DDF\u7740 " + (icon.width ?? "?") + "px \u7684\u300C" + (icon.name ?? "\u7BAD\u5934") + "\u300D" + (style.sizing?.width === "fixed" && style.width ? "\uFF0C\u7A3F\u9762\u5B9A\u5BBD " + style.width + "px" : "")
-  };
-}
-function detectSignals(root, blockOf) {
-  const signals = [];
-  const claimed = /* @__PURE__ */ new Set();
-  const visit = (node, parent) => {
-    if (signals.length >= MAX_SIGNALS) return;
-    if (node.id) {
-      const found = cornerBadge(node, parent) ?? underlineField(node) ?? accordion(node) ?? selectionList(node) ?? (claimed.has(node.id) ? void 0 : selectTrigger(node));
-      if (found) {
-        const block = blockOf?.(found.nodeId), covers = [];
-        const collect2 = (current) => {
-          for (const child of current.children) {
-            if (child.id && covers.length < 300) covers.push(child.id);
-            collect2(child);
-          }
-        };
-        collect2(node);
-        signals.push({ ...found, ...block ? { block } : {}, ...covers.length ? { covers } : {} });
-        if (found.kind === "accordion" || found.kind === "selection-list") for (const id of found.members ?? []) claimed.add(id);
-        if (found.kind === "corner-badge" || found.kind === "underline-field" || found.kind === "select-trigger") return;
-      }
-    }
-    for (const child of node.children) visit(child, node);
-  };
-  visit(root, void 0);
-  return signals;
-}
-function assembleTree(root, blocks) {
-  const replace = (node) => {
-    const exported = node.id ? blocks.get(node.id) : void 0;
-    if (exported) {
-      return { ...exported, width: exported.width ?? node.width, height: exported.height ?? node.height };
-    }
-    return { ...node, children: node.children.map(replace) };
-  };
-  return replace(root);
-}
-
-// studios/design/src/states.ts
-var MAX_STATE_DIFFERENCES = 14;
-var MAX_STATE_TABLES = 24;
-var stateAxis = /状态|狀態|state|status|选中|選中|selected|checked|禁用|disabled|悬停|懸停|hover|按下|pressed|激活|active|聚焦|focus|展开|展開|expanded|open|加载|加載|loading|错误|錯誤|error/i;
-var styleFields = [
-  ["background", "\u5E95\u8272"],
-  ["gradient", "\u6E10\u53D8"],
-  ["color", "\u6587\u5B57\u989C\u8272"],
-  ["border", "\u63CF\u8FB9"],
-  ["radius", "\u5706\u89D2"],
-  ["shadow", "\u9634\u5F71"],
-  ["opacity", "\u4E0D\u900F\u660E\u5EA6"],
-  ["fontWeight", "\u5B57\u91CD"],
-  ["fontSize", "\u5B57\u53F7"],
-  ["width", "\u5BBD"],
-  ["height", "\u9AD8"],
-  ["padding", "\u5185\u8FB9\u8DDD"]
-];
-function show(value) {
-  if (value === void 0 || value === null) return "\u2014";
-  if (Array.isArray(value)) return value.every((item) => item === value[0]) ? String(value[0]) : value.join(" ");
-  if (typeof value === "object") {
-    const record3 = value;
-    if ("stops" in record3) return [record3.direction, ...record3.stops].filter(Boolean).join(" \u2192 ");
-    if ("width" in record3) return record3.width + "px" + (record3.color ? " " + record3.color : "");
-    return JSON.stringify(value);
-  }
-  return String(value);
-}
-var SpecIndex = class {
-  byId = /* @__PURE__ */ new Map();
-  children = /* @__PURE__ */ new Map();
-  all = [];
-  constructor(source) {
-    for (const block of source.blocks) for (const spec of block.spec ?? []) {
-      if (this.byId.has(spec.id)) continue;
-      this.byId.set(spec.id, spec);
-      this.all.push(spec);
-      if (spec.parent) this.children.set(spec.parent, [...this.children.get(spec.parent) ?? [], spec]);
-    }
-  }
-  get(id) {
-    return this.byId.get(id);
-  }
-  /** 子树里的节点（不含自身），先序。 */
-  descendants(id) {
-    const linked = [];
-    const visit = (parent) => {
-      for (const child of this.children.get(parent) ?? []) {
-        linked.push(child);
-        visit(child.id);
-      }
-    };
-    visit(id);
-    return linked.length ? linked : this.all.filter((spec) => spec.id.startsWith(id + "/"));
-  }
-  /**
-   * 一个节点的外观签名：「部位|字段」→ 取值。部位是「自身」或子节点名；同名子节点第二个起带序号，
-   * 这样两个状态里各自的「文字」「图标」能对上，而不依赖节点 ID（不同变体的内部节点 ID 不同）。
-   */
-  signature(id) {
-    const result = /* @__PURE__ */ new Map();
-    const add = (target, spec) => {
-      for (const [field, label2] of styleFields) if (spec[field] !== void 0) result.set(target + "|" + label2, show(spec[field]));
-    };
-    const own = this.get(id);
-    if (own) add("\u81EA\u8EAB", own);
-    const counts = /* @__PURE__ */ new Map();
-    for (const child of this.descendants(id).slice(0, 40)) {
-      const base = child.text !== void 0 ? "\u6587\u5B57" : child.tag === "img" ? "\u56FE\u6807" : child.name ?? child.tag;
-      const count = (counts.get(base) ?? 0) + 1;
-      counts.set(base, count);
-      const target = count === 1 ? base : base + "#" + count;
-      result.set(target + "|\u6709\u65E0", "\u6709");
-      add(target, child);
-    }
-    return result;
-  }
-};
-function differencesOf(signatures) {
-  const keys = /* @__PURE__ */ new Set();
-  for (const [, signature2] of signatures) for (const key of signature2.keys()) keys.add(key);
-  const result = [];
-  for (const key of keys) {
-    const values = Object.fromEntries(signatures.map(([label2, signature2]) => [label2, signature2.get(key) ?? "\u2014"]));
-    if (new Set(Object.values(values)).size < 2) continue;
-    const [target, field] = key.split("|");
-    if ((field === "\u5BBD" || field === "\u9AD8") && target !== "\u81EA\u8EAB") continue;
-    result.push({ target, field, values });
-  }
-  const order = ["\u6709\u65E0", "\u5E95\u8272", "\u6E10\u53D8", "\u6587\u5B57\u989C\u8272", "\u63CF\u8FB9", "\u5B57\u91CD", "\u9634\u5F71", "\u4E0D\u900F\u660E\u5EA6", "\u5706\u89D2", "\u5B57\u53F7", "\u5185\u8FB9\u8DDD", "\u5BBD", "\u9AD8"];
-  return result.sort((a, b) => order.indexOf(a.field) - order.indexOf(b.field)).slice(0, MAX_STATE_DIFFERENCES);
-}
-function collectStates(source) {
-  const index = new SpecIndex(source);
-  const tables = [], single = [];
-  const groups = /* @__PURE__ */ new Map();
-  const seen = /* @__PURE__ */ new Set();
-  for (const block of source.blocks) for (const instance2 of block.components ?? []) {
-    if (seen.has(instance2.nodeId)) continue;
-    seen.add(instance2.nodeId);
-    groups.set(instance2.name, [...groups.get(instance2.name) ?? [], { nodeId: instance2.nodeId, props: instance2.props ?? {} }]);
-  }
-  for (const [name3, instances] of groups) {
-    const keys = [...new Set(instances.flatMap((instance2) => Object.keys(instance2.props)))];
-    const varying = keys.filter((key) => new Set(instances.map((instance2) => String(instance2.props[key] ?? ""))).size > 1);
-    if (!varying.length) {
-      for (const key of keys) {
-        const value = instances[0].props[key];
-        if (typeof value === "boolean" || stateAxis.test(key)) single.push({ name: name3, nodeIds: instances.map((instance2) => instance2.nodeId).slice(0, 8), axis: key, value: String(value) });
-      }
-      continue;
-    }
-    const variants = /* @__PURE__ */ new Map();
-    for (const instance2 of instances) {
-      const label2 = varying.map((key) => (varying.length > 1 ? key + "=" : "") + String(instance2.props[key] ?? "\u672A\u8BBE\u7F6E")).join("\uFF0C");
-      variants.set(label2, [...variants.get(label2) ?? [], instance2.nodeId]);
-    }
-    if (variants.size < 2 || variants.size > 12) continue;
-    const differences = differencesOf([...variants].map(([label2, ids]) => [label2, index.signature(ids[0])]));
-    if (!differences.length) continue;
-    tables.push({ source: "props", name: name3, axes: Object.fromEntries(varying.map((key) => [key, [...new Set(instances.map((instance2) => String(instance2.props[key] ?? "\u672A\u8BBE\u7F6E")))]])), variants: [...variants].map(([label2, nodeIds]) => ({ label: label2, nodeIds })), differences });
-  }
-  for (const signal of source.signals ?? []) {
-    const members = signal.members ?? [];
-    if (signal.kind === "selection-list" && typeof signal.facts?.selected === "string") {
-      const selected = signal.facts.selected, others = members.filter((id) => id !== selected);
-      if (!others.length) continue;
-      const differences = differencesOf([["\u9009\u4E2D", index.signature(selected)], ["\u672A\u9009\u4E2D", index.signature(others[0])]]);
-      if (differences.length) tables.push({ source: "selection", name: signal.name, nodeId: signal.nodeId, axes: { \u9009\u4E2D: ["\u9009\u4E2D", "\u672A\u9009\u4E2D"] }, variants: [{ label: "\u9009\u4E2D", nodeIds: [selected] }, { label: "\u672A\u9009\u4E2D", nodeIds: others }], differences });
-    }
-    if (signal.kind === "accordion" && typeof signal.facts?.expanded === "string" && signal.facts.expanded) {
-      const expanded = signal.facts.expanded, others = members.filter((id) => id !== expanded);
-      if (!others.length) continue;
-      const differences = differencesOf([["\u5C55\u5F00", index.signature(expanded)], ["\u6536\u8D77", index.signature(others[0])]]);
-      if (signal.facts.expandedIcon && signal.facts.collapsedIcon) differences.unshift({ target: "\u56FE\u6807", field: "\u7D20\u6750", values: { \u5C55\u5F00: String(signal.facts.expandedIcon), \u6536\u8D77: String(signal.facts.collapsedIcon) } });
-      if (differences.length) tables.push({ source: "accordion", name: signal.name, nodeId: signal.nodeId, axes: { \u5C55\u5F00: ["\u5C55\u5F00", "\u6536\u8D77"] }, variants: [{ label: "\u5C55\u5F00", nodeIds: [expanded] }, { label: "\u6536\u8D77", nodeIds: others }], differences: differences.slice(0, MAX_STATE_DIFFERENCES) });
-    }
-  }
-  return { tables: tables.slice(0, MAX_STATE_TABLES), single: single.slice(0, 40) };
-}
-function stateTableText(table2) {
-  const labels = table2.variants.map((variant) => variant.label);
-  const head = "\u300C" + table2.name + "\u300D" + (table2.nodeId ? "\uFF08" + table2.nodeId + "\uFF09" : "") + "\uFF1A" + table2.variants.map((variant) => variant.label + "\uFF08" + variant.nodeIds.slice(0, 3).join("\u3001") + (variant.nodeIds.length > 3 ? " \u7B49 " + variant.nodeIds.length + " \u5904" : "") + "\uFF09").join(" \uFF5C ");
-  const body2 = table2.differences.map((item) => item.target + item.field + " " + labels.map((label2) => label2 + " " + (item.values[label2] ?? "\u2014")).join(" / ")).join("\uFF1B");
-  return head + " \u2014\u2014 " + body2;
-}
-function stateSection(summary) {
-  if (!summary.tables.length && !summary.single.length) return "";
-  const lines = [];
-  if (summary.tables.length) {
-    lines.push("\u7A3F\u9762\u91CC\u5DF2\u7ECF\u7ED9\u51FA\u7684\u72B6\u6001\uFF08\u540C\u6B3E\u8282\u70B9\u4E4B\u95F4\u771F\u6B63\u4E0D\u540C\u7684\u6837\u5F0F\uFF0C\u5B9E\u73B0\u65F6\u6309\u5B83\u5199\u5404\u72B6\u6001\uFF09\uFF1A", "");
-    for (const table2 of summary.tables) lines.push("- " + stateTableText(table2));
-  }
-  if (summary.single.length) {
-    lines.push("", "\u7A3F\u9762\u53EA\u7ED9\u4E86\u4E00\u79CD\u72B6\u6001\u7684\u7EC4\u4EF6\uFF08\u5176\u4F59\u72B6\u6001\u6CA1\u6709\u8BBE\u8BA1\u4F9D\u636E\uFF0C\u4E0D\u81C6\u9020\u914D\u8272\uFF1B\u9700\u8981\u65F6\u8BF7\u8865\u5145\u5BF9\u5E94\u72B6\u6001\u7684\u753B\u677F\u6216\u7EC4\u4EF6\u53D8\u4F53\u94FE\u63A5\uFF09\uFF1A", "");
-    for (const item of summary.single) lines.push("- \u300C" + item.name + "\u300D\u53EA\u6709 " + item.axis + "=" + item.value + "\uFF08" + item.nodeIds.slice(0, 3).join("\u3001") + "\uFF09");
-  }
-  return lines.join("\n");
-}
-
-// studios/design/src/reader.ts
-var DESIGN_TREE_PATH = "docs/design/design-tree.json";
-var outlineTree = (text3) => {
-  const lines = text3.split(/\r?\n/);
-  return lines.slice(Math.max(0, lines.findLastIndex((line) => /^- /.test(line))));
-};
-var LAYOUT_PLAN_PATH = "docs/design/layout-plan.md";
-var LAYOUT_PREVIEW_PATH = "docs/design/layout-plan.html";
-var LAYOUT_SKELETON_PATH = "docs/design/layout-skeleton.vue";
-var LAYOUT_SKELETON_PREVIEW_PATH = "docs/design/layout-skeleton.html";
-var MAX_PAGE_SHOT_PIXELS = 6e6;
-var MAX_WHOLE_IMAGES = 24;
-var MAX_AUTO_FRAMES = 8;
-function artboardCollection(root, request2 = "") {
-  const withId = root.children.filter((child) => child.id);
-  const boards = withId.filter((child) => child.width !== void 0 && child.height !== void 0);
-  if (boards.length < 2 || boards.length < withId.length * 0.8) return void 0;
-  if (/(?:^|;)\s*display\s*:\s*(?:inline-)?(?:flex|grid)/.test(root.style ?? "")) return void 0;
-  if (boards.some((child) => child.left !== void 0 || child.top !== void 0 || /(?:^|;)\s*position\s*:\s*absolute/.test(child.style ?? ""))) return void 0;
-  const widest = Math.max(...boards.map((child) => child.width));
-  if (root.tag !== "section" && !(root.width !== void 0 && root.width >= widest * 1.5)) return void 0;
-  const area2 = /* @__PURE__ */ new Map();
-  for (const child of boards) area2.set(Math.round(child.width), (area2.get(Math.round(child.width)) ?? 0) + child.width * child.height);
-  const pageWidth = [...area2].sort((a, b) => b[1] - a[1])[0][0];
-  const sameWidth = boards.filter((child) => Math.round(child.width) === pageWidth);
-  const tallest = Math.max(...sameWidth.map((child) => child.height));
-  const pages = sameWidth.filter((child) => child.height >= Math.max(400, tallest * 0.3));
-  if (!pages.length) return void 0;
-  const text3 = request2.toLowerCase();
-  const named = boards.filter((child) => child.name && child.name.trim().length >= 2 && text3.includes(child.name.trim().toLowerCase())).sort((a, b) => b.name.length - a.name.length)[0];
-  const base = named ?? pages[0];
-  const states = pages.includes(base) ? pages.filter((child) => child !== base).slice(0, MAX_AUTO_FRAMES) : [];
-  return {
-    nodeId: root.id ?? "",
-    name: root.name ?? root.tag,
-    width: root.width,
-    height: root.height,
-    base: base.id,
-    chosenBy: named ? "request" : "first",
-    artboards: boards.map((child) => ({ nodeId: child.id, name: child.name ?? child.tag, width: child.width, height: child.height, role: child === base ? "base" : states.includes(child) ? "state" : "extra" }))
-  };
-}
-var MANIFEST_PATH = "docs/design/mastergo-manifest.json";
-var CHECKLIST_PATH = "docs/design/implementation-checklist.md";
-var EXPORT_DIR = ".mastergo/export";
-var voidTags = /* @__PURE__ */ new Set(["img", "br", "hr", "input", "meta", "link", "source"]);
-var silentTags = /* @__PURE__ */ new Set(["#root", "html", "head", "style", "script", "title", "body"]);
-var entities = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&apos;": "'", "&nbsp;": " " };
-function px6(style, property) {
-  const match = new RegExp("(?:^|;)\\s*" + property + "\\s*:\\s*(-?[\\d.]+)px").exec(style);
-  return match ? Number(match[1]) : void 0;
-}
-function collapseText(raw) {
-  const text3 = raw.replace(/&(?:amp|lt|gt|quot|#39|apos|nbsp);/g, (entity) => entities[entity] ?? entity).replace(/\s+/g, " ").trim();
-  return text3 ? text3 : void 0;
-}
-function parseNodeTree(html) {
-  const root = { tag: "#root", depth: -1, children: [], descendants: 0, instances: 0 };
-  const stack = [root];
-  let i2 = 0;
-  while (i2 < html.length) {
-    const open = html.indexOf("<", i2);
-    if (open === -1) break;
-    if (open > i2) {
-      const owner = stack[stack.length - 1];
-      const text3 = silentTags.has(owner.tag) ? void 0 : collapseText(html.slice(i2, open));
-      if (text3) owner.text = owner.text ? owner.text + " " + text3 : text3;
-    }
-    if (html.startsWith("<!--", open)) {
-      const end = html.indexOf("-->", open);
-      i2 = end === -1 ? html.length : end + 3;
-      continue;
-    }
-    if (html.startsWith("<!", open) || html.startsWith("<?", open)) {
-      const end = html.indexOf(">", open);
-      i2 = end === -1 ? html.length : end + 1;
-      continue;
-    }
-    let j = open + 1;
-    const closing3 = html[j] === "/";
-    if (closing3) j += 1;
-    const nameStart = j;
-    while (j < html.length && /[A-Za-z0-9:-]/.test(html[j])) j += 1;
-    const tag = html.slice(nameStart, j).toLowerCase();
-    if (!tag) {
-      i2 = open + 1;
-      continue;
-    }
-    let quote2 = "", attrs = "";
-    while (j < html.length) {
-      const char = html[j];
-      if (quote2) {
-        if (char === quote2) quote2 = "";
-        attrs += char;
-        j += 1;
-        continue;
-      }
-      if (char === '"' || char === "'") {
-        quote2 = char;
-        attrs += char;
-        j += 1;
-        continue;
-      }
-      if (char === ">") break;
-      attrs += char;
-      j += 1;
-    }
-    i2 = j + 1;
-    if (closing3) {
-      for (let k = stack.length - 1; k > 0; k -= 1) if (stack[k].tag === tag) {
-        stack.length = k;
-        break;
-      }
-      continue;
-    }
-    const selfClosing = attrs.trimEnd().endsWith("/") || voidTags.has(tag);
-    const attribute2 = (key) => new RegExp("(?:^|\\s)" + key + `\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(attrs);
-    const style = attribute2("style")?.[1] ?? attribute2("style")?.[2] ?? "";
-    const parent = stack[stack.length - 1];
-    const node = {
-      tag,
-      id: attribute2("data-node-id")?.[1] ?? attribute2("data-node-id")?.[2],
-      name: attribute2("data-name")?.[1] ?? attribute2("data-name")?.[2],
-      width: px6(style, "width"),
-      height: px6(style, "height"),
-      left: px6(style, "left"),
-      top: px6(style, "top"),
-      src: attribute2("src")?.[1] ?? attribute2("src")?.[2],
-      style: style || void 0,
-      depth: parent.depth + 1,
-      children: [],
-      descendants: 0,
-      instances: 0
-    };
-    if (tag === "ui-component") {
-      const raw = attribute2("props")?.[1] ?? attribute2("props")?.[2];
-      if (raw) node.props = instanceProps(raw);
-      const overrides = instanceProps(attribute2("text")?.[1] ?? attribute2("text")?.[2] ?? "");
-      if (overrides) node.instanceText = Object.fromEntries(Object.entries(overrides).map(([key, value]) => [key, String(value)]));
-    }
-    parent.children.push(node);
-    for (const ancestor of stack) {
-      ancestor.descendants += 1;
-      if (tag === "ui-component") ancestor.instances += 1;
-    }
-    if (!selfClosing) stack.push(node);
-  }
-  return root;
-}
-function instanceProps(raw) {
-  try {
-    const value = JSON.parse(raw.replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'"));
-    if (!value || typeof value !== "object" || Array.isArray(value)) return void 0;
-    const entries = Object.entries(value).filter((entry) => ["string", "number", "boolean"].includes(typeof entry[1]));
-    return entries.length ? Object.fromEntries(entries) : void 0;
-  } catch (error) {
-    return void 0;
-  }
-}
-function collectComponents(node) {
-  const result = [];
-  const visit = (current) => {
-    if (current.tag === "ui-component" && current.id) result.push({ nodeId: current.id, name: current.name ?? current.tag, width: current.width, height: current.height, left: current.left, top: current.top, props: current.props });
-    for (const child of current.children) visit(child);
-  };
-  visit(node);
-  return result;
-}
-function parseSelectionHeader(text3) {
-  const match = /^-\s*节点[:：]\s*(.+?)\s*\(([^()\s]+)\)\s*$/m.exec(text3);
-  return match ? { name: match[1].trim(), nodeId: match[2] } : {};
-}
-function parseSelectionResult(text3) {
-  const marker = text3.indexOf("\u4EE3\u7801\u5185\u5BB9\uFF1A");
-  if (marker !== -1) return text3.slice(marker + "\u4EE3\u7801\u5185\u5BB9\uFF1A".length).trim();
-  const fenced = /```html\s*([\s\S]*?)```/.exec(text3);
-  if (fenced) return fenced[1].trim();
-  const first = text3.indexOf("<");
-  return first === -1 ? "" : text3.slice(first).trim();
-}
-function designRoot(tree) {
-  const queue = [...tree.children];
-  while (queue.length) {
-    const node = queue.shift();
-    if (node.id) return node;
-    queue.push(...node.children);
-  }
-  return void 0;
-}
-var DEFAULT_MAX_BLOCKS = 120;
-function selectBlocks(root, options = {}) {
-  const { maxDepth = 4, maxBlocks = DEFAULT_MAX_BLOCKS, maxDescendants = 24, maxInstances = 6 } = options;
-  const blocks = [], pending = [];
-  const visit = (node, depth2, parentId) => {
-    if (!node.id) {
-      for (const child of node.children) visit(child, depth2, parentId);
-      return;
-    }
-    const leaf = node.tag === "ui-component" || node.children.length === 0;
-    const small = node.descendants <= maxDescendants && node.instances <= maxInstances;
-    if (leaf || small || depth2 >= maxDepth) {
-      if (blocks.length >= maxBlocks) pending.push(node.id);
-      else blocks.push({ nodeId: node.id, name: node.name ?? node.tag, tag: node.tag, depth: depth2, parentId, width: node.width, height: node.height, descendants: node.descendants, instances: node.instances, components: collectComponents(node) });
-      return;
-    }
-    for (const child of node.children) visit(child, depth2 + 1, node.id);
-  };
-  for (const child of root.children) visit(child, 1, root.id);
-  return { blocks, pending };
-}
-function slugFor(index, name3, nodeId2) {
-  const safe = name3.replace(/[\\/:*?"<>|\s]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
-  return String(index).padStart(2, "0") + "-" + (safe || "node") + "-" + nodeId2.replace(/[^A-Za-z0-9]+/g, "-");
-}
-function parseExportResult(text3) {
-  const files = [], screenshots = [];
-  for (const raw of text3.split("\n")) {
-    const line = raw.trim();
-    const exported = /^-\s*\[\d+\]\s+(.+?\.html?)(?:\s*（|\s*\(|\s*$)/i.exec(line);
-    if (exported) {
-      files.push(exported[1].trim());
-      continue;
-    }
-    const shot = SHOT_PATH.exec(line);
-    if (shot && !exported && !/[{}]/.test(shot[1])) screenshots.push(shot[1]);
-  }
-  screenshots.sort((a, b) => Number(isAbsolute4(b)) - Number(isAbsolute4(a)));
-  return { files, screenshots, screenshotFailed: /预览图保存失败|截图失败/.test(text3) };
-}
-var SHOT_END = String.raw`\.(?:png|jpe?g|webp)(?=\s*(?:[，,；;（(]|$))`;
-var SHOT_PATH = new RegExp("(screenshots:\\/\\/.+?" + SHOT_END + "|[A-Za-z]:\\\\.+?" + SHOT_END + "|\\/(?!\\/).+?" + SHOT_END + "|screenshots:\\/\\/\\S+)", "i");
-function parseScreenshotResult(text3) {
-  return parseExportResult(text3).screenshots;
-}
-function turnedBitmaps(assets, nodes, original) {
-  const turned = /* @__PURE__ */ new Set();
-  for (const asset of assets) {
-    if (!asset.usedBy) continue;
-    if (asset.flattened) {
-      turned.add(asset.usedBy);
-      continue;
-    }
-    const node = nodes.get(asset.usedBy);
-    if (asset.kind !== "image" || !node?.rotate || !node.natural || !asset.width || !asset.height || !node.natural.height || !node.box.height) continue;
-    const file = asset.width / asset.height, close = (other) => Math.abs(file / other - 1) <= 0.03;
-    const likeOwn = close(node.natural.width / node.natural.height), likeTurned = close(node.box.width / node.box.height);
-    if (!likeOwn || likeTurned && !original) turned.add(asset.usedBy);
-  }
-  return turned;
-}
-function wholeBleed(image, width, height, scale = 2) {
-  const extraX = image.width / scale - width, extraY = image.height / scale - height;
-  if (extraX < 1 && extraY < 1) return void 0;
-  let x0 = image.width, y0 = image.height, x1 = -1, y1 = -1;
-  for (let y = 0; y < image.height; y += 1) for (let x = 0; x < image.width; x += 1) if (image.data[(y * image.width + x) * 4 + 3] >= 200) {
-    if (x < x0) x0 = x;
-    if (x > x1) x1 = x;
-    if (y < y0) y0 = y;
-    if (y > y1) y1 = y;
-  }
-  const round = (value) => Math.max(0, Math.round(value * 10) / 10);
-  const solidWidth = (x1 - x0 + 1) / scale, solidHeight = (y1 - y0 + 1) / scale;
-  const matched = x1 >= x0 && Math.abs(solidWidth - width) <= Math.max(2, width * 0.03) && Math.abs(solidHeight - height) <= Math.max(2, height * 0.03);
-  return matched ? { left: round(x0 / scale), top: round(y0 / scale), right: round((image.width - 1 - x1) / scale), bottom: round((image.height - 1 - y1) / scale) } : { left: round(extraX / 2), top: round(extraY / 2), right: round(extraX / 2), bottom: round(extraY / 2) };
-}
-function imageSize(buffer, name3 = "") {
-  if (buffer.length >= 24 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
-  if (buffer.length >= 4 && buffer[0] === 255 && buffer[1] === 216) {
-    let offset = 2;
-    while (offset + 9 < buffer.length) {
-      if (buffer[offset] !== 255) {
-        offset += 1;
-        continue;
-      }
-      const marker = buffer[offset + 1];
-      if (marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204) return { height: buffer.readUInt16BE(offset + 5), width: buffer.readUInt16BE(offset + 7) };
-      offset += 2 + buffer.readUInt16BE(offset + 2);
-    }
-    return void 0;
-  }
-  if (/\.svg$/i.test(name3) || buffer.subarray(0, 512).toString("utf8").includes("<svg")) {
-    const head = buffer.subarray(0, 4096).toString("utf8");
-    const width = /\swidth="([\d.]+)/.exec(head)?.[1], height = /\sheight="([\d.]+)/.exec(head)?.[1];
-    if (width && height) return { width: Number(width), height: Number(height) };
-    const box = /viewBox="[\d.\s-]*?([\d.]+)\s+([\d.]+)"\s*/.exec(head);
-    return box ? { width: Number(box[1]), height: Number(box[2]) } : void 0;
-  }
-  return void 0;
-}
-function kindOf(path2) {
-  if (/[/\\]asset[/\\]icons[/\\]/.test(path2)) return "icon";
-  if (/[/\\]asset[/\\]images[/\\]/.test(path2)) return "image";
-  if (/[/\\]asset[/\\]shapes[/\\]/.test(path2)) return "shape";
-  return "other";
-}
-function collectImages(tree) {
-  const result = /* @__PURE__ */ new Map();
-  const visit = (node) => {
-    const images = node.children.filter((child) => child.tag === "img" && child.src);
-    images.forEach((image, index) => {
-      const key = image.src.replace(/^\.\//, "").replaceAll("\\", "/");
-      if (result.has(key)) return;
-      result.set(key, { cssWidth: image.width, cssHeight: image.height, usedBy: image.id ?? node.id, position: images.length === 1 ? "only" : index === 0 ? "first" : index === images.length - 1 ? "last" : "middle" });
-    });
-    for (const child of node.children) visit(child);
-  };
-  visit(tree);
-  return result;
-}
-async function listFiles(dir) {
-  let entries;
-  try {
-    entries = await readdir4(dir, { withFileTypes: true });
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") return [];
-    throw error;
-  }
-  const files = [];
-  for (const entry of entries) {
-    if (entry.isSymbolicLink()) continue;
-    const path2 = join9(dir, entry.name);
-    if (entry.isDirectory()) files.push(...await listFiles(path2));
-    else if (entry.isFile()) files.push(path2);
-  }
-  return files;
-}
-async function validateExport(root, dir, htmlFiles) {
-  if (!htmlFiles.length) throw new Error("\u5BFC\u51FA\u6CA1\u6709\u8FD4\u56DE HTML \u6587\u4EF6\uFF0C\u4E0D\u80FD\u6309\u6210\u529F\u5904\u7406");
-  const base = await inside(root, dir);
-  for (const file of htmlFiles) {
-    const path2 = await inside(root, file), within2 = relative4(base, path2);
-    if (within2 === ".." || within2.startsWith(".." + sep3) || isAbsolute4(within2)) throw new Error("\u5BFC\u51FA HTML \u4E0D\u5728\u5F53\u524D\u533A\u5757\u76EE\u5F55\u5185");
-    const html = await readOptional(root, file, 4e6);
-    if (!html?.trim() || !parseNodeTree(html).children.length) throw new Error("\u5BFC\u51FA HTML \u4E0D\u5B58\u5728\u3001\u4E3A\u7A7A\u6216\u6CA1\u6709\u53EF\u8BFB\u53D6\u7684\u8282\u70B9");
-    const references = /* @__PURE__ */ new Set();
-    for (const [, attributes] of html.matchAll(/<(?:img|image|source|use)\b([^>]*)>/gi)) {
-      for (const [, quoted2, single] of attributes.matchAll(/(?:src|href|xlink:href)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) references.add(quoted2 ?? single ?? "");
-    }
-    for (const [, quoted2, single, plain] of html.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^\s)]*))\s*\)/gi)) references.add(quoted2 ?? single ?? plain ?? "");
-    for (const match of html.matchAll(/(?:\.\/)?asset\/(?:images|icons|shapes)\/(?:[^"'<>\s]*?\.(?:png|jpe?g|webp|gif|svg|avif)(?![\w.-])|[^"'<>\s)]+)/gi)) references.add(match[0]);
-    for (const raw of references) {
-      const reference = raw.replace(/&amp;/g, "&").trim();
-      if (!reference || reference.startsWith("#") || reference.startsWith("data:")) continue;
-      if (/^(?:[A-Za-z]+:|\/\/)/.test(reference)) throw new Error("\u5BFC\u51FA\u7D20\u6750\u4ECD\u4E3A\u8FDC\u7A0B\u6216\u4E34\u65F6\u5730\u5740\uFF0C\u8BF7\u901A\u8FC7 MasterGo MCP \u91CD\u65B0\u5BFC\u51FA\u843D\u76D8");
-      const clean = decodeURIComponent(reference.split(/[?#]/)[0]);
-      const asset = await inside(root, relative4(root, resolve4(dirname5(path2), clean)));
-      const assetWithin = relative4(base, asset);
-      if (assetWithin === ".." || assetWithin.startsWith(".." + sep3) || isAbsolute4(assetWithin)) throw new Error("\u5F15\u7528\u7D20\u6750\u4E0D\u5728\u5F53\u524D\u533A\u5757\u5BFC\u51FA\u76EE\u5F55\u5185");
-      const info2 = await stat6(asset);
-      if (!info2.isFile() || info2.size === 0 || info2.size > 32e6) throw new Error("\u5BFC\u51FA\u7D20\u6750\u4E3A\u7A7A\u3001\u4E0D\u662F\u6587\u4EF6\u6216\u8D85\u8FC7\u5927\u5C0F\u4E0A\u9650");
-    }
-  }
-}
-async function scanAssets(root, dir, htmlFiles, context2) {
-  await validateExport(root, dir, htmlFiles);
-  const images = /* @__PURE__ */ new Map();
-  const trees = context2 ? [context2] : [];
-  for (const file of htmlFiles) {
-    const html = await readOptional(root, file, 4e6);
-    if (html === null) throw new Error("\u5BFC\u51FA HTML \u5DF2\u4E0D\u53EF\u8BFB\u53D6");
-    const tree = parseNodeTree(html);
-    trees.push(tree);
-    for (const [key, value] of collectImages(tree)) if (!images.has(key)) images.set(key, value);
-  }
-  const base = await inside(root, dir);
-  const assets = [];
-  for (const file of await listFiles(join9(base, "asset"))) {
-    const relativeToBlock = relative4(base, file).split(sep3).join("/");
-    const info2 = await stat6(file);
-    if (info2.size === 0 || info2.size > 32e6) throw new Error("\u5BFC\u51FA\u7D20\u6750\u4E3A\u7A7A\u6216\u8D85\u8FC7\u5927\u5C0F\u4E0A\u9650\uFF1A" + relativeToBlock);
-    const size = imageSize(await readFile7(file), file);
-    const usage = images.get(relativeToBlock);
-    const asset = { path: (dir + "/" + relativeToBlock).replaceAll("\\", "/"), kind: kindOf(file), width: size?.width, height: size?.height, cssWidth: usage?.cssWidth, cssHeight: usage?.cssHeight, usedBy: usage?.usedBy };
-    if (asset.kind === "image" && size && usage?.usedBy) asset.flattened = flattenedRegion(size, usage.usedBy, trees, /\.png$/i.test(file) ? await readFile7(file) : void 0);
-    if (asset.flattened) {
-      assets.push(asset);
-      continue;
-    }
-    if (asset.kind === "image" && size && usage?.cssWidth && size.width + 1 < usage.cssWidth) asset.clipped = usage.position === "first" ? "left" : usage.position === "last" ? "right" : "unknown";
-    if (asset.kind === "image" && size && usage?.cssWidth && usage.cssHeight) {
-      const ratio = Math.min(size.width / usage.cssWidth, size.height / usage.cssHeight);
-      if (ratio < 0.9) asset.partial = Math.round(ratio * 100) / 100;
-    }
-    assets.push(asset);
-  }
-  return assets.sort((a, b) => a.path.localeCompare(b.path));
-}
-function flattenedRegion(size, nodeId2, trees, png) {
-  const close = (actual, expected) => Math.abs(actual - expected) <= Math.max(4, expected * 0.04);
-  for (const tree of trees) {
-    const placed = placeTree(tree).get(nodeId2);
-    if (!placed?.box || placed.node.tag !== "img" || placed.node.width === void 0 || placed.node.height === void 0) continue;
-    if (Math.abs(size.width - placed.node.width) <= 1.5 && Math.abs(size.height - placed.node.height) <= 1.5) return void 0;
-    const distance = (box) => Math.abs(size.width - box.width) + Math.abs(size.height - box.height);
-    const best = visibleRegions(placed).filter((region) => close(size.width, region.box.width) && close(size.height, region.box.height)).sort((a, b) => distance(a.box) - distance(b.box))[0];
-    if (!best?.basis.origin) continue;
-    const opacity = Number(styleProperty(placed.node.style ?? "", "opacity"));
-    let opacityBaked = false;
-    if (png && Number.isFinite(opacity) && opacity > 0 && opacity < 1) {
-      try {
-        const image = decodePng(png);
-        let max = 0;
-        for (let i2 = 3; i2 < image.data.length; i2 += 4) if (image.data[i2] > max) max = image.data[i2];
-        opacityBaked = max <= Math.round(opacity * 255) + 3;
-      } catch (error) {
-      }
-    }
-    const round18 = (value) => Math.round(value * 10) / 10;
-    return { basis: best.basis.node.id, left: round18(best.box.x - best.basis.origin.x), top: round18(best.box.y - best.basis.origin.y), width: size.width, height: size.height, clippedBy: best.clip.node.id, ...placed.rotate !== void 0 ? { rotated: true } : {}, ...opacityBaked ? { opacityBaked: true } : {} };
-  }
-  return void 0;
-}
-function applyFlattened(spec, assets) {
-  for (const asset of assets) {
-    const region = asset.flattened, node = region && spec.find((item) => item.id === asset.usedBy);
-    if (!region || !node) continue;
-    node.flattened = true;
-    node.width = region.width;
-    node.height = region.height;
-    if (node.parent === region.basis) {
-      node.left = region.left;
-      node.top = region.top;
-    } else {
-      delete node.left;
-      delete node.top;
-    }
-    delete node.anchor;
-    if (region.rotated) delete node.rotate;
-    if (region.opacityBaked) delete node.opacity;
-  }
-}
-async function writeJsonAtomic(root, path2, value) {
-  const target = join9(root, path2);
-  await mkdir8(join9(target, ".."), { recursive: true });
-  const temp = join9(root, path2 + "." + randomUUID3() + ".tmp");
-  try {
-    await writeFile7(temp, JSON.stringify(value, null, 2) + "\n", "utf8");
-    await rename3(temp, target);
-  } finally {
-    await rm4(temp, { force: true });
-  }
-}
-function checklistSkeleton(manifest) {
-  const rows2 = manifest.blocks.map((block) => "| " + [block.nodeId, block.name, (block.width ?? "?") + "\xD7" + (block.height ?? "?"), block.html ?? "\u2014", block.screenshot?.path ?? "\u2014", String(block.assets.length) + (block.assets.some((asset) => asset.clipped) ? "\uFF08\u542B\u88C1\u5207\uFF09" : ""), block.status, ""].join(" | ") + " |");
-  return [
-    "# \u9996\u9875\u5B9E\u73B0\u6E05\u5355\uFF08MasterGo " + manifest.source.nodeId + "\uFF09",
-    "",
-    "- \u8BBE\u8BA1\u7A3F\uFF1A\u6587\u4EF6 `" + manifest.source.fileId + "` / \u9875\u9762 `" + manifest.source.pageId + "` / \u8282\u70B9 `" + manifest.source.nodeId + "`\u300C" + manifest.root.name + "\u300D" + (manifest.root.width && manifest.root.height ? "\uFF0C\u753B\u5E03 " + manifest.root.width + "\xD7" + manifest.root.height : ""),
-    "- \u9884\u8BFB\u4EA7\u7269\uFF1A`" + MANIFEST_PATH + "`\uFF08\u533A\u5757\u3001\u7D20\u6750\u3001\u9884\u89C8\u56FE\u8DEF\u5F84\u3001\u8282\u70B9\u89C4\u683C\uFF09\uFF0C\u5BFC\u51FA\u76EE\u5F55 `" + EXPORT_DIR + "/`",
-    ...manifest.collection ? ["- \u94FE\u63A5\u6307\u5411\u7684\u300C" + manifest.collection.name + "\u300D\uFF08" + manifest.collection.nodeId + "\uFF09\u662F\u653E\u7740 " + manifest.collection.artboards.length + " \u5757\u753B\u677F\u7684\u5BB9\u5668\uFF0C\u4E0D\u662F\u4E00\u5F20\u9875\u9762\uFF1A\u53D6\u300C" + (manifest.collection.artboards.find((board) => board.role === "base")?.name ?? manifest.collection.base) + "\u300D\uFF08" + manifest.collection.base + "\uFF09\u4F5C\u9ED8\u8BA4\u6001" + (manifest.collection.chosenBy === "first" ? "\uFF08\u9700\u6C42\u91CC\u6CA1\u6709\u70B9\u540D\uFF0C\u53D6\u7B2C\u4E00\u5757\u9875\u9762\u753B\u677F\uFF09" : "") + "\uFF1B\u540C\u5BBD\u7684 " + manifest.collection.artboards.filter((board) => board.role === "state").length + " \u5757\u4F5C\u4E3A\u72B6\u6001\u5E27\uFF0C\u5176\u4F59 " + manifest.collection.artboards.filter((board) => board.role === "extra").length + " \u5757\u8F83\u5C0F\u7684\u753B\u677F\u6CA1\u6709\u8BFB\u53D6"] : [],
-    "- \u9884\u89C8\u5730\u5740\uFF1A\uFF08\u5B9E\u73B0\u540E\u586B\u5199\u9875\u9762\u7684\u672C\u673A\u5730\u5740\uFF0C\u5982 http://localhost:3000/\uFF1B\u7528\u6D4F\u89C8\u5668\u5B9E\u9645\u6253\u5F00\u3001\u6267\u884C\u4EA4\u4E92\u5E76\u622A\u56FE\uFF0C\u518D\u8C03\u7528 design_review(stage=verify) \u767B\u8BB0\u8BC1\u636E\uFF09",
-    "",
-    "## \u4E00\u3001\u533A\u5757 \u2192 \u7EC4\u4EF6\u6620\u5C04\uFF08\u6A21\u578B\u586B\u5199\u6700\u540E\u4E00\u5217\uFF09",
-    "",
-    "| \u8282\u70B9 | \u540D\u79F0 | \u5C3A\u5BF8 | \u5BFC\u51FA HTML | \u9884\u89C8\u56FE | \u7D20\u6750 | \u72B6\u6001 | Reborn \u5BF9\u5E94 |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- |",
-    ...rows2,
-    "",
-    "## \u4E8C\u3001\u7D20\u6750\u5F85\u8865",
-    "",
-    ...manifest.blocks.flatMap((block) => block.assets.filter((asset) => asset.clipped).map((asset) => "- " + asset.path + "\uFF1A\u753B\u5E03\u88C1\u6389\u4E86" + (asset.clipped === "left" ? "\u5DE6" : asset.clipped === "right" ? "\u53F3" : "\u4E00") + "\u4FA7\uFF0C\u53EA\u6709 " + asset.width + "\xD7" + asset.height + "\uFF08\u7A3F\u9762 " + asset.cssWidth + "\xD7" + asset.cssHeight + "\uFF09")),
-    ...manifest.blocks.flatMap((block) => block.assets.filter((asset) => asset.partial !== void 0).map((asset) => "- " + asset.path + "\uFF1A\u5BFC\u51FA\u53EA\u6709 " + asset.width + "\xD7" + asset.height + "\uFF08\u7A3F\u9762 " + asset.cssWidth + "\xD7" + asset.cssHeight + "\uFF0C" + Math.round((asset.partial ?? 0) * 100) + "%\uFF09" + (asset.fullImage ? "\uFF0C\u5DF2\u6309\u8282\u70B9\u8865\u5BFC\u51FA\u5168\u56FE " + asset.fullImage + "\uFF08" + asset.fullWidth + "\xD7" + asset.fullHeight + "\uFF09\uFF0C\u5B9E\u73B0\u65F6\u7528\u5168\u56FE" : asset.scaledByDesign ? "\uFF0C" + asset.recovery : "\uFF0C" + (asset.recovery ?? "\u672A\u8865\u5BFC\u51FA") + "\uFF1B\u4E0D\u5F97\u7528 cover \u62C9\u4F38\uFF0C\u6309\u7A3F\u9762\u4F4D\u7F6E\u7528 object-fit: none"))),
-    ...manifest.blocks.flatMap((block) => block.assets.filter((asset) => asset.flattened).map((asset) => "- " + asset.path + "\uFF1A\u5BFC\u51FA\u6587\u4EF6\u5DF2\u662F\u88C1\u5207" + (asset.flattened.rotated ? "\u5E76\u65CB\u8F6C" : "") + "\u540E\u7684\u53EF\u89C1\u533A " + asset.width + "\xD7" + asset.height + "\uFF08\u5BFC\u51FA\u6837\u5F0F\u4ECD\u5199\u539F\u59CB\u51E0\u4F55 " + asset.cssWidth + "\xD7" + asset.cssHeight + "\uFF09\u3002\u6309 left " + asset.flattened.left + " / top " + asset.flattened.top + "\u3001" + asset.flattened.width + "\xD7" + asset.flattened.height + "\uFF08\u76F8\u5BF9 " + asset.flattened.basis + "\uFF09\u6446\u653E\uFF0C\u4E0D\u65CB\u8F6C\u3001\u4E0D\u653E\u5927" + (asset.flattened.opacityBaked ? "\uFF0C\u4E0D\u900F\u660E\u5EA6\u5DF2\u5728\u6587\u4EF6\u91CC\uFF0C\u4E0D\u518D\u5199 opacity" : ""))),
-    ...manifest.pending.length ? ["- \u672A\u5BFC\u51FA\u7684\u8282\u70B9\uFF1A" + manifest.pending.join("\u3001")] : [],
-    "",
-    "## \u4E09\u3001\u4E0E\u7A3F\u9762 / \u7EC4\u4EF6\u7684\u5DF2\u77E5\u5DEE\u5F02",
-    "",
-    "\uFF08\u5B9E\u73B0\u65F6\u586B\u5199\uFF09",
-    "",
-    ...manifest.anomalies?.length ? [
-      "### \u6570\u636E\u5F02\u5E38\uFF08\u9884\u8BFB\u8BA4\u51FA\u7684\u5BFC\u51FA\u7F3A\u53E3\uFF0C\u9010\u6761\u5904\u7406\u5E76\u5728\u884C\u5C3E\u5199\u660E\u5904\u7406\u65B9\u5F0F\uFF09",
-      "",
-      ...manifest.anomalies.map((anomaly) => "- [" + anomaly.kind + "] " + anomaly.nodeId + "\uFF1A" + anomaly.detail + "\u3002\u5904\u7406\uFF1A" + anomaly.fix + (anomaly.wholeImage ? "\uFF08" + (anomaly.wholeImage === "recommended" ? "\u5E94\u5F53" : "\u53EF\u4EE5") + "\u7528\u8282\u70B9\u6574\u56FE" + (manifest.wholeImages?.find((item) => item.nodeId === anomaly.nodeId)?.image ? " " + manifest.wholeImages.find((item) => item.nodeId === anomaly.nodeId).image : "") + "\uFF09" : "")),
-      ""
-    ] : [],
-    "## \u56DB\u3001\u5269\u4F59\u5DEE\u5F02",
-    "",
-    "\uFF08\u5B9E\u9645\u6D4F\u89C8\u5668\u5BF9\u7167\u540E\u4ECD\u672A\u6D88\u9664\u7684\u5DEE\u5F02\uFF1A\u8282\u70B9\u3001\u5B57\u6BB5\u3001\u8BBE\u8BA1\u503C\u3001\u5B9E\u9645\u503C\u4E0E\u539F\u56E0\uFF1Bverify \u53EA\u767B\u8BB0\u8BC1\u636E\uFF0C\u4E0D\u81EA\u52A8\u5224\u65AD\u50CF\u7D20\u4E00\u81F4\u6027\uFF09",
-    "",
-    "## \u4E94\u3001\u5F85\u6620\u5C04\u7EC4\u4EF6",
-    "",
-    "\uFF08\u9884\u8BFB\u540E\u7531\u5DE5\u4F5C\u5BA4\u6309 docs/design/component-map.json \u586B\u5199\uFF1A\u672A\u547D\u4E2D\u6620\u5C04\u8868\u7684\u5B9E\u4F8B\u540D\u5728\u6B64\u767B\u8BB0\uFF0C\u5B9E\u73B0\u65F6\u5199\u660E\u6240\u9009\u7EC4\u4EF6\u5E76\u8865\u8FDB\u6620\u5C04\u8868\uFF09",
-    "",
-    ...manifest.frames?.length ? [
-      "## \u516D\u3001\u72B6\u6001\u5E27\u4E0E\u4EA4\u4E92",
-      "",
-      ...manifest.frames.map((frame) => "- " + frame.state + "\uFF1A" + (frame.scope === "node" ? "\u8282\u70B9\u300C" + frame.name + "\u300D\u7684\u53E6\u4E00\u4E2A\u72B6\u6001\uFF08\u5BF9\u5E94\u9ED8\u8BA4\u6001\u91CC\u7684 " + frame.baseNodeId + "\uFF09" : frame.scope === "overlay" ? "\u65B0\u589E\u5185\u5BB9\u300C" + frame.name + "\u300D\uFF08\u9ED8\u8BA4\u6001\u91CC\u6CA1\u6709\uFF0C\u5982\u5F39\u5C42\u3001\u4E0B\u62C9\u9762\u677F\uFF09" : "\u753B\u677F\u300C" + frame.name + "\u300D") + "\uFF08" + frame.nodeId + "\uFF09\uFF0C\u7ED3\u6784 " + (frame.html ?? "\u2014") + "\uFF0C\u4E0E\u9ED8\u8BA4\u6001\u5DEE\u5F02 " + (manifest.stateDeltas ?? []).filter((delta) => delta.frame === frame.nodeId).length + " \u9879\uFF0C\u65B0\u589E\u8282\u70B9\u5BFC\u51FA " + frame.exports.length + " \u4E2A\uFF0C\u72B6\u6001 " + frame.status + (frame.error ? "\uFF08" + frame.error + "\uFF09" : "")),
-      '- \u4EA4\u4E92\u89C4\u8303\uFF1A`docs/design/interactions.yaml`\uFF08trigger / response \u4E3A\u7A7A\u7684\u6761\u76EE\u5F85\u8865\uFF1B\u5B9E\u73B0\u65F6\u5728\u5BF9\u5E94\u5143\u7D20\u52A0 data-design="<id>"\uFF09',
-      ""
-    ] : [],
-    ...stateSection(collectStates(manifest)) ? ["## \u4E03\u3001\u72B6\u6001\u6837\u5F0F\u8868", "", stateSection(collectStates(manifest)), ""] : []
-  ].join("\n");
-}
-function requestedWholeImages(request2) {
-  const names = [];
-  for (const [, body2] of request2.matchAll(/(?:整图|整張圖|整体出图|whole\s*image)\s*[:：]?\s*([^\n。；;]+)/gi)) {
-    for (const part of body2.split(/[、，,]|\s+(?=\d+:\d)/)) {
-      const name3 = part.trim().replace(/^[「“"']|[」”"']$/g, "").replace(/^https:\/\/\S+$/, "");
-      if (name3 && name3.length <= 64 && !/^(?:优先|優先|实现|實現|处理)/.test(name3)) names.push(name3);
-    }
-  }
-  return [...new Set(names)];
-}
-async function localizeScreenshot(root, dir, source) {
-  if (!isAbsolute4(source) || !/\.(?:png|jpe?g|webp)$/i.test(source)) return { source, status: "missing" };
-  try {
-    const extension = source.slice(source.lastIndexOf(".")).toLowerCase();
-    const target = join9(root, dir, "preview" + extension);
-    if (!(await stat6(source)).isFile()) return { source, status: "missing" };
-    if (resolve4(source) !== resolve4(target)) await copyFile3(source, target);
-    return { path: (dir + "/preview" + extension).replaceAll("\\", "/"), source, status: "ok" };
-  } catch (error) {
-    return { source, status: "missing" };
-  }
-}
-var CALL_TIMEOUT_MS = 15e4;
-var SERVER_COOLDOWN_MS = 125e3;
-var CanvasReader = class {
-  constructor(host, root) {
-    this.host = host;
-    this.root = root;
-  }
-  host;
-  root;
-  calls = 0;
-  lastStart = 0;
-  now() {
-    return (this.host.now ?? Date.now)();
-  }
-  async sleep(ms) {
-    if (ms <= 0) return;
-    if (this.host.sleep) return this.host.sleep(ms, this.host.signal);
-    await new Promise((resolve9, reject) => {
-      const timer = setTimeout(() => {
-        this.host.signal.removeEventListener("abort", abort2);
-        resolve9();
-      }, ms);
-      const abort2 = () => {
-        clearTimeout(timer);
-        reject(this.host.signal.reason instanceof Error ? this.host.signal.reason : new Error("\u9884\u8BFB\u5DF2\u53D6\u6D88"));
-      };
-      this.host.signal.addEventListener("abort", abort2, { once: true });
-    });
-  }
-  /** 一次画布请求：上一请求超时后先等服务端空闲，失败时抛出带 timeout 标记的错误。 */
-  async call(tool, args2, timeoutMs) {
-    this.host.signal.throwIfAborted();
-    const since = this.now() - this.lastStart;
-    if (this.lastTimedOut && since < SERVER_COOLDOWN_MS) await this.sleep(SERVER_COOLDOWN_MS - since);
-    this.lastStart = this.now();
-    this.calls += 1;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(new Error("timeout")), timeoutMs);
-    const onAbort = () => controller.abort(this.host.signal.reason);
-    this.host.signal.addEventListener("abort", onAbort, { once: true });
-    try {
-      const outcome = await this.host.execute({ callId: "design-" + randomUUID3(), rootCallId: this.host.rootCallId, name: "mcp__design_mastergo__" + tool, arguments: { projectDir: this.root, ...args2 }, agent: this.host.agent, parent: this.host.parent, signal: controller.signal });
-      const text3 = (outcome.content ?? []).map((block) => block.text ?? "").join("\n") || (typeof outcome.value === "string" ? outcome.value : "");
-      if (outcome.isError) throw new Error(outcome.error?.message || text3 || tool + " \u8C03\u7528\u5931\u8D25");
-      this.lastTimedOut = false;
-      return text3;
-    } catch (error) {
-      this.host.signal.throwIfAborted();
-      const message = error instanceof Error ? error.message : String(error);
-      this.lastTimedOut = /timeout|timed out|超时/i.test(message) || controller.signal.aborted;
-      throw new Error(this.lastTimedOut ? "timeout: " + message : message);
-    } finally {
-      clearTimeout(timer);
-      this.host.signal.removeEventListener("abort", onAbort);
-    }
-  }
-  lastTimedOut = false;
-};
-var isTimeout = (error) => error instanceof Error && error.message.startsWith("timeout");
-var isConflict = (error) => error instanceof Error && /冲突|conflict/i.test(error.message);
-function routedNode(nodeId2, target) {
-  if (!target.fileId) return nodeId2;
-  const url = new URL("https://mastergo.com/goto");
-  url.searchParams.set("file", target.fileId);
-  if (target.pageId) url.searchParams.set("page_id", target.pageId);
-  url.searchParams.set("layer_id", nodeId2);
-  return url.href;
-}
-async function preRead(host, input) {
-  const reader = new CanvasReader(host, input.root);
-  const startedAt = (/* @__PURE__ */ new Date()).toISOString(), started = (host.now ?? Date.now)();
-  const budget = input.budgetMs ?? 20 * 6e4;
-  let rootHtml = "", header = {};
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      const text3 = await reader.call("get_selection_node", input.target.nodeId ? { targetNodeId: routedNode(input.target.nodeId, input.target) } : {}, CALL_TIMEOUT_MS);
-      rootHtml = parseSelectionResult(text3);
-      header = parseSelectionHeader(text3);
-      break;
-    } catch (error) {
-      if (host.signal.aborted) return { ok: false, phase: "aborted", issue: "\u9884\u8BFB\u5DF2\u53D6\u6D88" };
-      if (attempt === 1 || !isTimeout(error)) return { ok: false, phase: "root", issue: "\u8BFB\u53D6\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)) + (input.magic ? "\u3002\u8BF7\u786E\u8BA4\u8BBE\u7F6E\u91CC\u7684\u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\u5BF9\u8FD9\u4E2A\u6587\u4EF6\u6709\u6743\u9650\u3001\u94FE\u63A5\u91CC\u7684 layer_id \u6307\u5411\u4E00\u4E2A\u753B\u677F\u6216\u5BB9\u5668\u540E\u91CD\u8BD5\u3002" : "\u3002\u8BF7\u5728 MasterGo \u684C\u9762\u7AEF\u6253\u5F00\u8BE5\u6587\u4EF6\u548C\u9875\u9762\u5E76\u9009\u4E2D\u8BE5\u56FE\u5C42\u540E\u91CD\u8BD5\u3002") };
-    }
-  }
-  const tree = parseNodeTree(rootHtml), rootNode = designRoot(tree);
-  if (!rootNode?.id) return { ok: false, phase: "root", issue: "\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u6CA1\u6709\u8FD4\u56DE\u53EF\u89E3\u6790\u7684\u7ED3\u6784\uFF0C\u8BF7\u786E\u8BA4\u94FE\u63A5\u4E2D\u7684 layer_id \u6307\u5411\u4E00\u4E2A\u753B\u677F\u6216\u5BB9\u5668\uFF0C\u6216\u5728\u753B\u5E03\u4E2D\u9009\u4E2D\u4E00\u4E2A\u753B\u677F\u3002" };
-  if (input.target.nodeId && header.nodeId && header.nodeId !== input.target.nodeId && rootNode.id !== input.target.nodeId) return { ok: false, phase: "root", issue: "\u753B\u5E03\u8FD4\u56DE\u7684\u8282\u70B9 " + header.nodeId + " \u4E0E\u94FE\u63A5\u4E2D\u7684 " + input.target.nodeId + " \u4E0D\u4E00\u81F4\uFF0C\u8BF7\u5728 MasterGo \u4E2D\u6253\u5F00\u94FE\u63A5\u5BF9\u5E94\u7684\u6587\u4EF6\u548C\u9875\u9762\u540E\u91CD\u8BD5\u3002" };
-  const collection = input.collection ? void 0 : artboardCollection(rootNode, input.request);
-  if (collection) {
-    const given = input.frames ?? [];
-    const auto = collection.artboards.filter((board) => board.role === "state" && !given.some((frame) => frame.nodeId === board.nodeId)).map((board) => ({ pageId: input.target.pageId, nodeId: board.nodeId, label: board.name }));
-    return preRead(host, { ...input, target: { ...input.target, nodeId: collection.base }, frames: [...given.filter((frame) => frame.nodeId !== collection.base), ...auto], collection: { ...collection, nodeId: collection.nodeId || input.target.nodeId || header.nodeId || rootNode.id } });
-  }
-  const source = { fileId: input.target.fileId, pageId: input.target.pageId, nodeId: input.collection?.nodeId || (input.target.nodeId ?? header.nodeId ?? rootNode.id) };
-  const rootDir = EXPORT_DIR + "/" + slugFor(0, "root", rootNode.id);
-  await mkdir8(join9(input.root, rootDir), { recursive: true });
-  await writeFile7(join9(input.root, rootDir, "root.html"), rootHtml, "utf8");
-  const remainingBudget = () => budget - ((host.now ?? Date.now)() - started);
-  const frames = input.frames?.length ? await readFrameRoots(reader, host, input, rootNode, remainingBudget) : void 0;
-  const { blocks, pending } = selectBlocks(rootNode, input.select);
-  const records = [];
-  const exportBlock = async (block, index, split) => {
-    const dir = EXPORT_DIR + "/" + slugFor(index, block.name, block.nodeId);
-    const record3 = { ...block, index, dir, assets: [], status: "skipped", durationMs: 0 };
-    records.push(record3);
-    const elapsed = (host.now ?? Date.now)() - started;
-    if (elapsed >= budget) {
-      record3.error = "\u8D85\u51FA\u9884\u8BFB\u9884\u7B97";
-      return;
-    }
-    const begin = (host.now ?? Date.now)();
-    try {
-      const result = parseExportResult(await reader.call("get_frontend_code", { targetNodeIds: [routedNode(block.nodeId, input.target)], frontendFramework: "html", writeToFile: true, outDir: dir }, CALL_TIMEOUT_MS));
-      const files = result.files.map((file) => relative4(input.root, isAbsolute4(file) ? file : resolve4(input.root, file)).split(sep3).join("/"));
-      await validateExport(input.root, dir, files);
-      record3.html = files[0];
-      record3.screenshot = result.screenshots[0] ? await localizeScreenshot(input.root, dir, result.screenshots[0]) : { status: result.screenshotFailed ? "failed" : "missing" };
-      record3.status = "ok";
-    } catch (error) {
-      if (host.signal.aborted) throw error;
-      record3.status = isTimeout(error) ? "timeout" : "error";
-      record3.error = error instanceof Error ? error.message : String(error);
-      const node = findNode(rootNode, block.nodeId);
-      const children = node?.children.filter((child) => child.id) ?? [];
-      if (split < 2 && children.length > 1 && (isTimeout(error) || isConflict(error))) {
-        record3.error += "\uFF1B\u5DF2\u62C6\u6210 " + children.length + " \u4E2A\u5B50\u8282\u70B9\u5BFC\u51FA";
-        for (const child of children) await exportBlock({ nodeId: child.id, name: child.name ?? child.tag, tag: child.tag, depth: block.depth + 1, parentId: block.nodeId, width: child.width, height: child.height, descendants: child.descendants, instances: child.instances, components: collectComponents(child) }, records.length, split + 1);
-      }
-    } finally {
-      record3.durationMs = (host.now ?? Date.now)() - begin;
-    }
-    if (record3.status === "ok" && record3.screenshot?.status !== "ok") {
-      try {
-        const shots = parseScreenshotResult(await reader.call("get_screenshot", { targetNodeId: routedNode(block.nodeId, input.target), scale: 1 }, 9e4));
-        if (shots[0]) record3.screenshot = await localizeScreenshot(input.root, dir, shots[0]);
-      } catch (error) {
-        if (host.signal.aborted) throw error;
-        record3.screenshot = { status: "failed" };
-      }
-    }
-    if (record3.status === "ok") {
-      try {
-        record3.assets = await scanAssets(input.root, dir, record3.html ? [record3.html] : [], rootNode);
-      } catch (error) {
-        record3.status = "error";
-        record3.error = "\u7D20\u6750\u626B\u63CF\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error));
-      }
-      if (input.magic) for (const asset of record3.assets) {
-        delete asset.clipped;
-        if (asset.partial !== void 0) {
-          asset.scaledByDesign = true;
-          asset.recovery = "\u8FD9\u662F\u56FE\u7247\u586B\u5145\u7684\u539F\u56FE\uFF08" + asset.width + "\xD7" + asset.height + "\uFF09\uFF0C\u8BBE\u8BA1\u7A3F\u628A\u5B83\u653E\u5927\u5230\u7A3F\u9762\u5C3A\u5BF8\uFF0C\u5B9E\u73B0\u65F6\u540C\u6837\u6309 cover \u653E\u5927\u5373\u53EF";
-        }
-      }
-      try {
-        record3.spec = record3.html ? await readSpec(input.root, record3.html) : void 0;
-        if (record3.spec) applyFlattened(record3.spec, record3.assets);
-      } catch (error) {
-        record3.status = "error";
-        record3.error = "\u89C4\u683C\u62BD\u53D6\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error));
-      }
-      if (record3.status === "ok" && !input.magic) await recoverPartialAssets(reader, host, input, record3, remainingBudget, recoveries);
-    }
-  };
-  const recoveries = { left: MAX_RECOVERIES };
-  for (const [index, block] of blocks.entries()) await exportBlock(block, index + 1, 0);
-  if (frames) await exportFrameAdditions(reader, host, input, frames, remainingBudget);
-  let variables = { status: "skipped", ...input.magic ? { summary: "\u8BFB\u53D6\u65B9\u5F0F\u662F Magic\uFF0C\u6CA1\u6709\u8BFB\u53D6\u53D8\u91CF\uFF1A\u989C\u8272\u4E0E\u5B57\u53F7\u6309\u89C4\u683C\u8868\u4E0E\u8BBE\u8BA1\u6811\u53D6\u503C" } : input.readVariables === false ? { summary: "\u5F53\u524D\u6D3B\u52A8\u753B\u5E03\u4E0E\u76EE\u6807\u6587\u4EF6\u4E0D\u540C\uFF0C\u53D8\u91CF\u63A5\u53E3\u65E0\u6CD5\u6307\u5B9A\u6587\u4EF6\uFF0C\u5DF2\u8DF3\u8FC7\u4EE5\u514D\u6DF7\u5165\u5176\u4ED6\u6587\u6863\u53D8\u91CF" } : {} };
-  if (input.readVariables !== false) {
-    try {
-      const text3 = await reader.call("get_variables", {}, 6e4);
-      variables = { status: "ok", summary: text3.replace(/\s+/g, " ").slice(0, 300) };
-    } catch (error) {
-      if (host.signal.aborted) throw error;
-      variables = { status: isTimeout(error) ? "timeout" : "error", summary: error instanceof Error ? error.message.slice(0, 300) : void 0 };
-    }
-  }
-  const signals = await readSignals(input.root, rootNode, records);
-  let geometry, geometryState, design;
-  const reason = (error) => (error instanceof Error ? error.message : String(error)).slice(0, 200);
-  if (input.dsl) {
-    try {
-      const raw = await input.dsl(rootNode.id);
-      if (raw) {
-        design = designTree(raw);
-        geometry = treeBoxes(design.nodes);
-        geometryState = { source: "magic", status: "ok", nodes: design.total, detail: "dsl" };
-      } else geometryState = { source: "magic", status: "unavailable", note: "\u6CA1\u6709\u8FD4\u56DE\u8BBE\u8BA1\u6570\u636E" };
-    } catch (error) {
-      if (host.signal.aborted) throw error;
-      geometryState = { source: "magic", status: "unavailable", note: reason(error) };
-    }
-  }
-  if (!geometry && input.geometry) {
-    const earlier = geometryState?.note;
-    try {
-      geometry = await input.geometry(rootNode.id);
-      geometryState = geometry ? { source: "magic", status: "ok", nodes: geometry.size, detail: "sections", ...earlier ? { note: "\u6574\u4EFD\u8BBE\u8BA1\u6570\u636E\u6CA1\u6709\u8BFB\u5230\uFF08" + earlier + "\uFF09\uFF0C\u53EA\u7528\u4E86\u533A\u5757\u5750\u6807" } : {} } : { source: "magic", status: "unavailable", note: earlier ?? "\u6CA1\u6709\u8FD4\u56DE\u533A\u5757\u5750\u6807" };
-    } catch (error) {
-      if (host.signal.aborted) throw error;
-      geometryState = { source: "magic", status: "unavailable", note: reason(error) };
-    }
-  }
-  const trees = await blockTrees(input.root, records);
-  const anomalies = detectAnomalies({ root: rootNode, blocks: records.map((record3) => ({ nodeId: record3.nodeId, tree: trees.get(record3.nodeId), assets: record3.assets })), geometry, declaredFonts: input.declaredFonts, tree: design?.nodes, synthetic: !!input.magic });
-  applyPlacements(records, anomalies);
-  if (design) mergeTreeIntoSpec(records.map((record3) => record3.spec), design.nodes);
-  const aliasMap = design ? aliasTree(sourceFromTree(design.root)) : aliasTree(sourceFromExport(assembleTree(rootNode, trees), placeTree(rootNode)));
-  for (const record3 of records) {
-    const alias = aliasMap.get(record3.nodeId);
-    if (alias) record3.alias = alias.alias;
-  }
-  for (const anomaly of anomalies) {
-    const alias = aliasMap.get(anomaly.nodeId);
-    if (alias) anomaly.alias = alias.alias;
-  }
-  const wholeImages = await captureWholeImages(reader, host, input, records, anomalies, trees, rootNode, remainingBudget, aliasMap);
-  if (design) {
-    try {
-      const assets = /* @__PURE__ */ new Map();
-      for (const record3 of records) for (const asset of record3.assets) if (asset.usedBy && !assets.has(asset.usedBy)) assets.set(asset.usedBy, asset.path);
-      const undrawn = [];
-      buildSkeleton(design.root, { assets, whole: new Map(wholeImages.filter((whole) => whole.status === "ok" && whole.image).map((whole) => [whole.nodeId, whole.image])), undrawn: (node, reason2) => {
-        if (!undrawn.some((item) => item.node.id === node.id)) undrawn.push({ node, reason: reason2 });
-      } });
-      const extra = undrawn.filter((item) => !anomalies.some((anomaly) => anomaly.nodeId === item.node.id && anomaly.wholeImage)).map((item) => item.reason === "scaled" ? { kind: "scaled-instance", nodeId: item.node.id, name: item.node.name, detail: "\u300C" + item.node.name + "\u300D\u662F\u7F29\u653E\u8FC7\u7684\u5B9E\u4F8B\uFF1A\u5916\u6846\u662F " + item.node.box.width + "\xD7" + item.node.box.height + "\uFF0C\u91CC\u9762\u7684\u6587\u5B57\u4E0E\u56FE\u5F62\u5374\u8FD8\u662F\u7EC4\u4EF6\u539F\u59CB\u7684\u5750\u6807\u548C\u5B57\u53F7\uFF0C\u7167\u8BBE\u8BA1\u6570\u636E\u6392\u51FA\u6765\u4F1A\u6BD4\u5916\u6846\u5927\u597D\u51E0\u500D", fix: "\u6574\u4F53\u7528\u5DE5\u4F5C\u5BA4\u5BFC\u51FA\u7684\u8282\u70B9\u6574\u56FE\u5B9E\u73B0\uFF0C\u4E0D\u8981\u6309\u91CC\u9762\u7684\u5B57\u53F7\u548C\u5750\u6807\u91CD\u6392", wholeImage: "recommended" } : { kind: "vector-missing", nodeId: item.node.id, name: item.node.name, detail: "\u300C" + item.node.name + "\u300D\uFF08" + item.node.box.width + "\xD7" + item.node.box.height + "\uFF09\u5728\u8BBE\u8BA1\u6570\u636E\u91CC\u662F\u4E00\u4E2A\u56FE\u5F62\uFF0C\u5BFC\u51FA\u91CC\u6CA1\u6709\u4E0E\u5B83\u5BF9\u5E94\u7684\u56FE\u5F62\u6587\u4EF6", fix: "\u7528\u5DE5\u4F5C\u5BA4\u5BFC\u51FA\u7684\u8282\u70B9\u6574\u56FE\u5B9E\u73B0\uFF1B\u6CA1\u6709\u6574\u56FE\u65F6\u5BF9\u7167\u533A\u5757\u9884\u89C8\u56FE\uFF0C\u4E0D\u8981\u7559\u4E00\u4E2A\u7A7A\u76D2\u5B50", wholeImage: "recommended" });
-      if (extra.length) {
-        for (const anomaly of extra) {
-          const alias = aliasMap.get(anomaly.nodeId);
-          if (alias) anomaly.alias = alias.alias;
-        }
-        anomalies.push(...extra);
-        wholeImages.push(...await captureWholeImages(reader, host, { ...input, wholeImageNodes: [] }, records, extra, trees, rootNode, remainingBudget, aliasMap));
-      }
-    } catch (error) {
-      if (host.signal.aborted) throw error;
-    }
-  }
-  for (const whole of wholeImages) {
-    const alias = aliasMap.get(whole.nodeId);
-    if (alias) whole.alias = alias.alias;
-  }
-  const listed = /* @__PURE__ */ new Set([...records.map((record3) => record3.nodeId), ...records.map((record3) => record3.parentId ?? ""), ...anomalies.map((anomaly) => anomaly.nodeId), ...wholeImages.map((whole) => whole.nodeId)]);
-  const aliases = Object.fromEntries([...aliasMap].filter(([id]) => listed.has(id)));
-  let designTreeFile, layoutPlanFile;
-  if (design) {
-    const assetOf = /* @__PURE__ */ new Map();
-    for (const record3 of records) for (const asset of record3.assets) if (asset.usedBy && !assetOf.has(asset.usedBy)) assetOf.set(asset.usedBy, asset.path);
-    const compact = compactTree(design.root, assetOf, new Map([...aliasMap].map(([id, alias]) => [id, alias.alias])));
-    const lines = treeLines(compact);
-    await mkdir8(join9(input.root, "docs/design"), { recursive: true });
-    await writeFile7(join9(input.root, DESIGN_TREE_PATH), '{"schemaVersion":1,"source":' + JSON.stringify(source) + ',"note":"\u76D2\u5B50 box \u4E3A [\u76F8\u5BF9\u7236\u8282\u70B9\u7684 x, y, \u5BBD, \u9AD8]\uFF0C\u5355\u4F4D\u662F\u8BBE\u8BA1\u7A3F\u50CF\u7D20\uFF1Bkind=vector \u7684\u8282\u70B9\u662F\u4E00\u5F20\u56FE\u5F62\u6587\u4EF6\uFF08asset\uFF09\uFF0C\u5185\u90E8\u4E0D\u5C55\u5F00\uFF1BsameAs \u8868\u793A\u4E0E\u90A3\u4E2A\u5B9E\u4F8B\u7ED3\u6784\u76F8\u540C\uFF0C\u53EA\u6709 texts \u4E0D\u540C\uFF1Bflex \u662F\u7A3F\u9762\u7684\u81EA\u52A8\u5E03\u5C40\uFF0Clayout \u662F\u5DE5\u4F5C\u5BA4\u6309\u51E0\u4F55\u5173\u7CFB\u5BF9\u6CA1\u5F00\u81EA\u52A8\u5E03\u5C40\u7684\u5BB9\u5668\u505A\u7684\u5E03\u5C40\u63A8\u65AD\uFF08flow \u8FDB\u6587\u6863\u6D41\u3001gap \u662F\u5404\u9879\u4E0A\u65B9\u7684\u95F4\u8DDD\u3001backgrounds \u662F\u94FA\u6EE1\u5BB9\u5668\u7684\u5E95\u8272\u4E0E\u5E95\u56FE\uFF08\u5199\u6210\u5BB9\u5668\u81EA\u5DF1\u7684 background\uFF09\u3001layers \u662F\u6CA1\u94FA\u6EE1\u7684\u88C5\u9970\u56FE\u5C42\u3001pinned \u662F\u642D\u5728\u4E3B\u4F53\u8FB9\u4E0A\u7684\u5C0F\u4EF6\u3001stage \u662F\u4E3B\u89C6\u89C9\uFF1A\u5B9A\u9AD8\u7684 flex \u7EB5\u5411\u76D2\u5B50\uFF0Cstage.flow \u7167\u5E38\u6392\u3001stage.push \u90A3\u4E00\u9879\u8D77\u8D34\u5E95\u3001\u53EA\u6709 stage.items \u7EDD\u5BF9\u5B9A\u4F4D\uFF09","root":\n' + lines.join("\n") + "\n}\n", "utf8");
-    designTreeFile = { path: DESIGN_TREE_PATH, nodes: lines.length };
-    const names = new Map([...aliasMap].map(([id, alias]) => [id, alias.alias]));
-    const outlineText = layoutOutline(design.root, names);
-    await writeFile7(join9(input.root, LAYOUT_PLAN_PATH), outlineText);
-    await writeFile7(join9(input.root, LAYOUT_PREVIEW_PATH), layoutWireframe(design.root, names));
-    const outline = outlineTree(outlineText).filter((line) => /^(?: {2})?- /.test(line) && !/^ {2}- 〔(?:图层|背景)/.test(line)).slice(0, 24).map((line) => line.length > 150 ? line.slice(0, 150) + "\u2026" : line);
-    layoutPlanFile = { path: LAYOUT_PLAN_PATH, preview: LAYOUT_PREVIEW_PATH, census: layoutCensus(design.root), outline };
-    try {
-      const wholeOf = new Map(wholeImages.filter((whole) => whole.status === "ok" && whole.image).map((whole) => [whole.nodeId, whole.image]));
-      const bleedOf = new Map(wholeImages.filter((whole) => whole.status === "ok" && whole.bleed).map((whole) => [whole.nodeId, whole.bleed]));
-      const flattenedOf = turnedBitmaps(records.flatMap((record3) => record3.assets), design.nodes, !!input.magic);
-      let page = buildSkeleton(design.root, { assets: assetOf, whole: wholeOf, bleed: bleedOf, flattened: flattenedOf, names });
-      let backdrops;
-      if (input.backdrops && remainingBudget() > 2e4) {
-        try {
-          const merged = await mergeBackdrops(input.root, page, design.root.box.width, input.backdrops);
-          if (merged) {
-            page = merged.page;
-            backdrops = merged.merged;
-          }
-        } catch (error) {
-          if (host.signal.aborted) throw error;
-        }
-      }
-      const narrow = design.root.box.width > 0 && design.root.box.width <= 800;
-      const unitName = input.unit?.unit ?? (narrow ? "rpx" : "px");
-      const factor = input.unit?.factor ?? (unitName === "rpx" && design.root.box.width > 0 ? Math.round(750 / design.root.box.width * 1e4) / 1e4 : 1);
-      await writeFile7(join9(input.root, LAYOUT_SKELETON_PATH), skeletonVue(page, (value) => Math.round(value * factor * 100) / 100 + unitName));
-      await writeFile7(join9(input.root, LAYOUT_SKELETON_PREVIEW_PATH), skeletonHtml(page));
-      layoutPlanFile = { ...layoutPlanFile, skeleton: LAYOUT_SKELETON_PATH, skeletonPreview: LAYOUT_SKELETON_PREVIEW_PATH, skeletonCensus: skeletonCensus(page), ...backdrops?.length ? { backdrops } : {}, unit: { unit: unitName, factor, ...input.unit ? {} : { proposed: true } } };
-    } catch (error) {
-      if (host.signal.aborted) throw error;
-    }
-  }
-  const pageShot = await capturePageReference(reader, host, input, rootNode, rootDir, remainingBudget);
-  let magic;
-  if (input.magic) {
-    try {
-      magic = await input.magic();
-    } catch (error) {
-      if (host.signal.aborted) throw error;
-    }
-  }
-  const manifest = {
-    schemaVersion: 1,
-    generatedAt: (/* @__PURE__ */ new Date()).toISOString(),
-    source,
-    root: { nodeId: rootNode.id, name: rootNode.name ?? rootNode.tag, width: rootNode.width, height: rootNode.height, html: rootDir + "/root.html", screenshot: pageShot },
-    selection: { rule: "leaf-or-small-subtree", maxBlocks: input.select?.maxBlocks ?? DEFAULT_MAX_BLOCKS },
-    blocks: records,
-    variables,
-    pending,
-    timing: { startedAt, finishedAt: (/* @__PURE__ */ new Date()).toISOString(), calls: reader.calls },
-    ...frames ? { frames: frames.records, stateDeltas: frames.deltas } : {},
-    signals,
-    anomalies,
-    wholeImages,
-    ...geometryState ? { geometry: geometryState } : {},
-    ...Object.keys(aliases).length ? { aliases } : {},
-    ...designTreeFile ? { designTree: designTreeFile } : {},
-    ...layoutPlanFile ? { layoutPlan: layoutPlanFile } : {},
-    ...input.collection ? { collection: input.collection } : {},
-    ...magic ? { magic } : {}
-  };
-  try {
-    const list3 = sliceList(manifest);
-    await mkdir8(join9(input.root, "docs/design"), { recursive: true });
-    await writeFile7(join9(input.root, SLICES_PATH), sliceMarkdown(list3));
-    manifest.slices = { path: SLICES_PATH, total: list3.rows.length, pending: list3.pending.length };
-  } catch (error) {
-    if (host.signal.aborted) throw error;
-  }
-  await writeJsonAtomic(input.root, MANIFEST_PATH, manifest);
-  if (await readOptional(input.root, CHECKLIST_PATH) === null) {
-    await mkdir8(join9(input.root, "docs/design"), { recursive: true });
-    await writeFile7(join9(input.root, CHECKLIST_PATH), checklistSkeleton(manifest), "utf8");
-  }
-  return { ok: true, manifest };
-}
-function treeLines(node, depth2 = 0) {
-  const { children, ...own } = node;
-  const indent = " ".repeat(depth2);
-  const head = JSON.stringify(own);
-  if (!children?.length) return [indent + head];
-  const lines = [indent + head.slice(0, -1) + ',"children":['];
-  children.forEach((child, index) => {
-    const inner = treeLines(child, depth2 + 1);
-    if (index < children.length - 1) inner[inner.length - 1] += ",";
-    lines.push(...inner);
-  });
-  lines.push(indent + "]}");
-  return lines;
-}
-async function capturePageReference(reader, host, input, rootNode, rootDir, remaining) {
-  const width = rootNode.width, height = rootNode.height;
-  if (!width || !height) return { status: "skipped", note: "\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u6CA1\u6709\u663E\u5F0F\u5BBD\u9AD8" };
-  const pixels = width * height;
-  if (pixels > MAX_PAGE_SHOT_PIXELS * 4) return { status: "skipped", note: "\u8BBE\u8BA1\u7A3F\u6709 " + Math.round(pixels / 1e6) + " \u767E\u4E07\u50CF\u7D20\uFF0C\u6574\u9875\u622A\u56FE\u4F1A\u8D85\u65F6\uFF0C\u6CA1\u6709\u622A\u53D6\uFF1B\u56FE\u7247\u5BF9\u6BD4\u9000\u56DE\u9010\u533A\u5757" };
-  if (remaining() < 6e4) return { status: "skipped", note: "\u9884\u8BFB\u9884\u7B97\u4E0D\u8DB3\uFF0C\u6CA1\u6709\u622A\u6574\u9875\u53C2\u8003\u56FE" };
-  const scale = pixels <= MAX_PAGE_SHOT_PIXELS ? 1 : 0.5;
-  let failure = "";
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    if (attempt) {
-      if (remaining() < 6e4) break;
-      await new Promise((resolve9) => setTimeout(resolve9, 3e3));
-    }
-    try {
-      const reply = await reader.call("get_screenshot", { targetNodeId: routedNode(rootNode.id, input.target), scale }, CALL_TIMEOUT_MS);
-      const source = parseScreenshotResult(reply)[0];
-      if (!source || !isAbsolute4(source) || !/\.(?:png|jpe?g|webp)$/i.test(source)) throw new Error("\u622A\u56FE\u6CA1\u6709\u8FD4\u56DE\u672C\u5730\u6587\u4EF6\uFF0C\u753B\u5E03\u7684\u56DE\u590D\u662F\uFF1A" + reply.replace(/\s+/g, " ").trim().slice(0, 200));
-      const path2 = rootDir + "/page" + source.slice(source.lastIndexOf(".")).toLowerCase();
-      await copyFile3(source, join9(input.root, path2));
-      const size = imageSize(await readFile7(join9(input.root, path2)), path2);
-      if (!size) throw new Error("\u622A\u56FE\u6587\u4EF6\u8BFB\u4E0D\u51FA\u5C3A\u5BF8");
-      return { path: path2, width: size.width, height: size.height, scale, status: "ok" };
-    } catch (error) {
-      if (host.signal.aborted) throw error;
-      failure = (error instanceof Error ? error.message : String(error)).slice(0, 300);
-    }
-  }
-  return { status: "failed", note: "\u6574\u9875\u622A\u56FE\u5931\u8D25\uFF1A" + failure + "\uFF1B\u56FE\u7247\u5BF9\u6BD4\u9000\u56DE\u9010\u533A\u5757" };
-}
-async function blockTrees(root, records) {
-  const trees = /* @__PURE__ */ new Map();
-  for (const record3 of records) {
-    if (record3.status !== "ok" || !record3.html) continue;
-    try {
-      const content = await readOptional(root, record3.html, 4e6);
-      const tree = content === null ? void 0 : designRoot(parseNodeTree(content));
-      if (tree) trees.set(record3.nodeId, tree);
-    } catch (error) {
-    }
-  }
-  return trees;
-}
-function applyPlacements(records, anomalies) {
-  for (const anomaly of anomalies) {
-    const placement = anomaly.placement;
-    if (!placement) continue;
-    for (const record3 of records) {
-      const node = record3.spec?.find((item) => item.id === anomaly.nodeId);
-      if (!node) continue;
-      node.absolute = true;
-      node.left = placement.left;
-      node.top = placement.top;
-      node.parent = placement.basis;
-      node.width ??= placement.width;
-      node.height ??= placement.height;
-      delete node.anchor;
-      delete node.rotate;
-    }
-  }
-}
-async function captureWholeImages(reader, host, input, records, anomalies, trees, rootNode, remaining, aliases = /* @__PURE__ */ new Map()) {
-  const seen = /* @__PURE__ */ new Set(), result = [];
-  const locate2 = (id) => {
-    for (const tree of trees.values()) {
-      const found = findNode(tree, id);
-      if (found) return found;
-    }
-    ;
-    return findNode(rootNode, id);
-  };
-  const named = [];
-  for (const name3 of input.wholeImageNodes ?? []) {
-    const byName = (node2) => node2.id && node2.name === name3 ? node2 : node2.children.map(byName).find(Boolean);
-    const aliased = [...aliases].find(([, alias]) => alias.alias === name3)?.[0];
-    const node = locate2(name3) ?? byName(rootNode) ?? [...trees.values()].map(byName).find(Boolean) ?? (aliased ? locate2(aliased) : void 0);
-    if (!node?.id) {
-      result.push({ nodeId: name3, reason: "recommended", status: "failed", note: "\u9700\u6C42\u91CC\u70B9\u540D\u6574\u56FE\u7684\u300C" + name3 + "\u300D\u5728\u8BBE\u8BA1\u7A3F\u7ED3\u6784\u91CC\u627E\u4E0D\u5230\uFF1A\u6838\u5BF9\u56FE\u5C42\u540D\uFF0C\u6216\u6539\u5199\u8282\u70B9 ID" });
-      continue;
-    }
-    const ids = /* @__PURE__ */ new Set();
-    const collect2 = (current) => {
-      if (current.id) ids.add(current.id);
-      current.children.forEach(collect2);
-    };
-    collect2(node);
-    named.push({ kind: "mask-lost", nodeId: node.id, name: node.name, detail: "\u7528\u6237\u70B9\u540D\u6574\u56FE", fix: "\u7528\u8282\u70B9\u6574\u56FE\u6574\u4F53\u5B9E\u73B0", wholeImage: "recommended", covers: [...new Set(records.flatMap((record3) => record3.assets.filter((asset) => ids.has(record3.nodeId) || asset.usedBy !== void 0 && ids.has(asset.usedBy)).map((asset) => asset.path)))] });
-  }
-  const candidates = [...named, ...anomalies.filter((anomaly) => anomaly.wholeImage).sort((a, b) => Number(b.wholeImage === "recommended") - Number(a.wholeImage === "recommended"))];
-  let taken = 0;
-  for (const anomaly of candidates) {
-    if (seen.has(anomaly.nodeId)) continue;
-    seen.add(anomaly.nodeId);
-    const node = locate2(anomaly.nodeId);
-    const entry = { nodeId: anomaly.nodeId, name: anomaly.name, reason: anomaly.wholeImage, width: node?.width, height: node?.height, ...anomaly.covers?.length ? { covers: anomaly.covers } : {}, status: "skipped", ...named.includes(anomaly) ? { note: "\u7528\u6237\u5728\u9700\u6C42\u91CC\u70B9\u540D\u6574\u56FE" } : {} };
-    result.push(entry);
-    if (anomaly.nodeId.includes("/")) {
-      entry.note = "\u5B9E\u4F8B\u5185\u90E8\u8282\u70B9\u4E0D\u80FD\u5355\u72EC\u622A\u56FE\uFF1A\u6309\u5B83\u6240\u5728\u7684\u5B9E\u4F8B\u6574\u4F53\u51FA\u56FE\uFF0C\u6216\u4FDD\u7559\u4E3A\u7ED3\u6784\u5B9E\u73B0";
-      continue;
-    }
-    if (taken >= MAX_WHOLE_IMAGES) {
-      entry.note = "\u8282\u70B9\u6574\u56FE\u6570\u91CF\u5DF2\u8FBE\u4E0A\u9650";
-      continue;
-    }
-    if (remaining() < 3e4) {
-      entry.note = "\u9884\u8BFB\u9884\u7B97\u4E0D\u8DB3\uFF0C\u672A\u5BFC\u51FA\u6574\u56FE";
-      continue;
-    }
-    taken += 1;
-    const dir = EXPORT_DIR + "/whole";
-    try {
-      const shots = parseScreenshotResult(await reader.call("get_screenshot", { targetNodeId: routedNode(anomaly.nodeId, input.target), scale: 2 }, 9e4));
-      const source = shots[0];
-      if (!source || !isAbsolute4(source) || !/\.(?:png|jpe?g|webp)$/i.test(source)) throw new Error("\u622A\u56FE\u6CA1\u6709\u8FD4\u56DE\u672C\u5730\u6587\u4EF6");
-      const extension = source.slice(source.lastIndexOf(".")).toLowerCase();
-      const path2 = dir + "/" + anomaly.nodeId.replace(/[^A-Za-z0-9]+/g, "-") + extension;
-      await mkdir8(join9(input.root, dir), { recursive: true });
-      await copyFile3(source, join9(input.root, path2));
-      const size = imageSize(await readFile7(join9(input.root, path2)), path2);
-      entry.image = path2;
-      entry.pixelWidth = size?.width;
-      entry.pixelHeight = size?.height;
-      entry.status = "ok";
-      if (size && entry.width && entry.height && extension === ".png" && (size.width > entry.width * 2 * 1.03 || size.height > entry.height * 2 * 1.03)) {
-        try {
-          entry.bleed = wholeBleed(decodePng(await readFile7(join9(input.root, path2))), entry.width, entry.height, 2);
-        } catch (error) {
-        }
-      }
-      if (size && entry.width === void 0) entry.width = Math.round(size.width / 2 * 10) / 10;
-      if (size && entry.height === void 0) entry.height = Math.round(size.height / 2 * 10) / 10;
-    } catch (error) {
-      if (host.signal.aborted) throw error;
-      const preview = records.find((record3) => record3.nodeId === anomaly.nodeId)?.screenshot;
-      if (preview?.status === "ok" && preview.path) {
-        entry.image = preview.path;
-        entry.status = "ok";
-        entry.note = "2 \u500D\u622A\u56FE\u5931\u8D25\uFF0C\u7528\u533A\u5757\u7684 1 \u500D\u9884\u89C8\u56FE\u4EE3\u66FF";
-      } else {
-        entry.status = "failed";
-        entry.note = "\u622A\u56FE\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 160);
-      }
-    }
-  }
-  return result;
-}
-var BACKDROP_DIR = EXPORT_DIR + "/backdrop";
-async function mergeBackdrops(root, page, width, capture) {
-  const groups = backdropGroups(page);
-  if (!groups.length) return void 0;
-  const scratch = join9(root, "docs/design/.backdrop-preview.html");
-  await mkdir8(dirname5(scratch), { recursive: true });
-  await writeFile7(scratch, skeletonHtml(page).replace(/(src=")\/(?!\/)/g, "$1../../").replace(/(url\()\/(?!\/)/g, "$1../../"), "utf8");
-  let captures;
-  try {
-    captures = await capture({ url: pathToFileURL2(scratch).href, width }, groups);
-  } finally {
-    await rm4(scratch, { force: true }).catch(() => void 0);
-  }
-  if (!captures.length) return void 0;
-  await mkdir8(join9(root, BACKDROP_DIR), { recursive: true });
-  const shots = /* @__PURE__ */ new Map(), stored = /* @__PURE__ */ new Map();
-  for (const { image, ...shot } of captures) {
-    const digest2 = createHash3("sha256").update(image).digest("hex");
-    let path2 = stored.get(digest2);
-    if (!path2) {
-      path2 = BACKDROP_DIR + "/" + shot.key.replace(/[^A-Za-z0-9]+/g, "-") + ".png";
-      await writeFile7(join9(root, path2), image);
-      stored.set(digest2, path2);
-    }
-    shots.set(shot.key, { ...shot, path: path2 });
-  }
-  return applyBackdrops(page, shots);
-}
-var MAX_RECOVERIES = 24;
-async function recoverPartialAssets(reader, host, input, record3, remainingBudget, quota) {
-  for (const asset of record3.assets) {
-    if (asset.partial === void 0 || !asset.usedBy) continue;
-    if (quota.left <= 0) {
-      asset.recovery = "\u8865\u5BFC\u51FA\u6570\u91CF\u5DF2\u8FBE\u4E0A\u9650";
-      continue;
-    }
-    if (remainingBudget() < 3e4) {
-      asset.recovery = "\u9884\u8BFB\u9884\u7B97\u4E0D\u8DB3\uFF0C\u672A\u8865\u5BFC\u51FA";
-      continue;
-    }
-    quota.left -= 1;
-    const target = asset.usedBy.includes("/") ? asset.usedBy.split("/")[0] : asset.usedBy;
-    const dir = record3.dir + "/full/" + target.replace(/[^A-Za-z0-9]+/g, "-");
-    const name3 = asset.path.split("/").pop();
-    try {
-      await reader.call("get_frontend_code", { targetNodeIds: [routedNode(target, input.target)], frontendFramework: "html", writeToFile: true, outDir: dir }, CALL_TIMEOUT_MS);
-      const base = join9(input.root, dir);
-      let best;
-      for (const file of await listFiles(join9(base, "asset"))) {
-        const size = imageSize(await readFile7(file), file);
-        if (!size || /\.svg$/i.test(file)) continue;
-        const candidate = { path: (dir + "/" + relative4(base, file).split(sep3).join("/")).replaceAll("\\", "/"), width: size.width, height: size.height, same: file.split(sep3).pop() === name3 };
-        if (!best || candidate.same && !best.same || candidate.same === best.same && size.width * size.height > best.width * best.height) best = candidate;
-      }
-      if (best && best.width > (asset.width ?? 0) * 1.05 && best.height >= (asset.height ?? 0)) {
-        asset.fullImage = best.path;
-        asset.fullWidth = best.width;
-        asset.fullHeight = best.height;
-        continue;
-      }
-      const shots = parseScreenshotResult(await reader.call("get_screenshot", { targetNodeId: routedNode(target, input.target), scale: 2 }, 9e4));
-      const shot = shots[0] ? await localizeScreenshot(input.root, dir, shots[0]) : void 0;
-      const shotSize = shot?.path ? imageSize(await readFile7(join9(input.root, shot.path)), shot.path) : void 0;
-      if (shot?.path && shotSize && shotSize.width > (asset.width ?? 0) * 1.05) {
-        asset.fullImage = shot.path;
-        asset.fullWidth = shotSize.width;
-        asset.fullHeight = shotSize.height;
-        asset.recovery = "\u5BFC\u51FA\u6587\u4EF6\u53EA\u6709\u7F29\u7565\u56FE\uFF0C\u5DF2\u7528\u8282\u70B9 2 \u500D\u622A\u56FE\u4EE3\u66FF\uFF08\u542B\u8BE5\u8282\u70B9\u81EA\u8EAB\u7684\u80CC\u666F\u4E0E\u63CF\u8FB9\uFF0C\u6309\u7A3F\u9762\u5C3A\u5BF8\u663E\u793A\uFF09";
-      } else if (best && best.same && Math.abs(best.width - (asset.width ?? 0)) <= 1) {
-        asset.scaledByDesign = true;
-        asset.recovery = "\u539F\u56FE\u672C\u8EAB\u5C31\u662F " + best.width + "\xD7" + best.height + "\uFF0C\u8BBE\u8BA1\u7A3F\u628A\u5B83\u653E\u5927\u5230\u7A3F\u9762\u5C3A\u5BF8\uFF0C\u5B9E\u73B0\u65F6\u540C\u6837\u6309 cover \u653E\u5927\u5373\u53EF";
-      } else asset.recovery = "\u6309\u8282\u70B9\u5355\u72EC\u5BFC\u51FA\u4ECD\u662F" + (best ? best.width + "\xD7" + best.height : "\u65E0\u4F4D\u56FE") + "\uFF0C\u622A\u56FE\u4E5F\u672A\u53D6\u5F97\u66F4\u5927\u7684\u56FE";
-    } catch (error) {
-      if (host.signal.aborted) throw error;
-      asset.recovery = "\u8865\u5BFC\u51FA\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 160);
-    }
-  }
-}
-async function readSignals(root, rootNode, records) {
-  const trees = /* @__PURE__ */ new Map(), owner = /* @__PURE__ */ new Map();
-  for (const record3 of records) {
-    if (record3.status !== "ok" || !record3.html) continue;
-    try {
-      const content = await readOptional(root, record3.html, 4e6);
-      const tree = content === null ? void 0 : designRoot(parseNodeTree(content));
-      if (!tree) continue;
-      trees.set(record3.nodeId, tree);
-      const collect2 = (node) => {
-        if (node.id && !owner.has(node.id)) owner.set(node.id, record3.nodeId);
-        for (const child of node.children) collect2(child);
-      };
-      collect2(tree);
-    } catch (error) {
-    }
-  }
-  try {
-    return detectSignals(assembleTree(rootNode, trees), (id) => owner.get(id));
-  } catch (error) {
-    return [];
-  }
-}
-async function readSpec(root, html) {
-  const content = await readOptional(root, html, 4e6);
-  return content === null ? void 0 : blockSpec(parseNodeTree(content));
-}
-function findNode(root, id) {
-  if (root.id === id) return root;
-  for (const child of root.children) {
-    const found = findNode(child, id);
-    if (found) return found;
-  }
-  return void 0;
-}
-function frameState(name3) {
-  const parts2 = name3.split(/[/_-]/).map((part) => part.trim()).filter((part) => part && !/^\d+(?:px|x\d+)?$/i.test(part));
-  return parts2.length >= 2 ? parts2[parts2.length - 1] : "\u9ED8\u8BA4";
-}
-function namedNodes(root) {
-  const counts = /* @__PURE__ */ new Map(), result = [];
-  const visit = (node) => {
-    if (node.id && node.name) {
-      const count = (counts.get(node.name) ?? 0) + 1;
-      counts.set(node.name, count);
-      result.push({ key: count === 1 ? node.name : node.name + "#" + count, node });
-    }
-    for (const child of node.children) visit(child);
-  };
-  for (const child of root.children) visit(child);
-  return result;
-}
-function plainStyle(style) {
-  return (style ?? "").split(";").map((part) => part.trim()).filter((part) => part && !/^(?:width|height|left|top|z-index)\s*:/.test(part)).join("; ");
-}
-function changedEntries(before = {}, after = {}) {
-  const keys = [.../* @__PURE__ */ new Set([...Object.keys(before), ...Object.keys(after)])].filter((key) => before[key] !== after[key]);
-  if (!keys.length) return void 0;
-  const pick = (source) => JSON.stringify(Object.fromEntries(keys.map((key) => [key, source[key] ?? null])));
-  return [pick(before), pick(after)];
-}
-function compareFrames(base, frame, state, frameId, limit = 400, options = {}) {
-  const baseNodes = namedNodes(base), frameNodes = namedNodes(frame);
-  const byId = new Map(frameNodes.map((item) => [item.node.id, item])), byKey = new Map(frameNodes.map((item) => [item.key, item]));
-  const matched = /* @__PURE__ */ new Set(), deltas = [];
-  const push2 = (delta) => {
-    if (deltas.length < limit) deltas.push(delta);
-  };
-  const differs = (x, y) => Math.abs((x ?? 0) - (y ?? 0)) > 1;
-  const position = (node) => (node.left ?? 0) + "," + (node.top ?? 0);
-  const size = (node) => (node.width ?? "?") + "\xD7" + (node.height ?? "?");
-  const rootName = options.includeRoot ? frame.name ?? "\u8282\u70B9" : "\u753B\u677F";
-  if (differs(base.width, frame.width) || differs(base.height, frame.height)) push2({ state, frame: frameId, kind: "resized", name: rootName, nodeId: frame.id, baseNodeId: base.id, from: size(base), to: size(frame) });
-  if (options.includeRoot) {
-    const common = { state, frame: frameId, name: rootName, nodeId: frame.id, baseNodeId: base.id };
-    const variant = changedEntries(base.props, frame.props);
-    if (variant) push2({ ...common, kind: "variant", from: variant[0], to: variant[1] });
-    if ((base.text ?? "") !== (frame.text ?? "")) push2({ ...common, kind: "text", from: base.text, to: frame.text });
-    const texts2 = changedEntries(base.instanceText, frame.instanceText);
-    if (texts2) push2({ ...common, kind: "text", from: texts2[0], to: texts2[1] });
-    const before = plainStyle(base.style), after = plainStyle(frame.style);
-    if (before !== after) push2({ ...common, kind: "style", from: before.slice(0, 160), to: after.slice(0, 160) });
-  }
-  for (const item of baseNodes) {
-    const pair = byId.get(item.node.id) ?? byKey.get(item.key);
-    if (!pair || matched.has(pair)) {
-      push2({ state, frame: frameId, kind: "removed", name: item.key, baseNodeId: item.node.id });
-      continue;
-    }
-    matched.add(pair);
-    const common = { state, frame: frameId, name: item.key, nodeId: pair.node.id, baseNodeId: item.node.id };
-    const before = item.node, after = pair.node;
-    if (differs(before.left, after.left) || differs(before.top, after.top)) push2({ ...common, kind: "moved", from: position(before), to: position(after) });
-    if (differs(before.width, after.width) || differs(before.height, after.height)) push2({ ...common, kind: "resized", from: size(before), to: size(after) });
-    if ((before.text ?? "") !== (after.text ?? "")) push2({ ...common, kind: "text", from: before.text, to: after.text });
-    const texts2 = changedEntries(before.instanceText, after.instanceText);
-    if (texts2) push2({ ...common, kind: "text", from: texts2[0], to: texts2[1] });
-    const variant = changedEntries(before.props, after.props);
-    if (variant) push2({ ...common, kind: "variant", from: variant[0], to: variant[1] });
-    const styleBefore = plainStyle(before.style), styleAfter = plainStyle(after.style);
-    if (styleBefore !== styleAfter) push2({ ...common, kind: "style", from: styleBefore.slice(0, 160), to: styleAfter.slice(0, 160) });
-  }
-  for (const item of frameNodes) if (!matched.has(item)) push2({ state, frame: frameId, kind: "added", name: item.key, nodeId: item.node.id, to: size(item.node) + "@" + position(item.node) });
-  return deltas;
-}
-var statePropKey = /状态|狀態|state|status|选中|選中|selected|禁用|disabled|悬停|懸停|hover|激活|active|展开|展開|expanded|open|加载|加載|loading/i;
-function propState(props) {
-  for (const [key, value] of Object.entries(props ?? {})) {
-    if (typeof value === "boolean") {
-      if (value) return key;
-      continue;
-    }
-    if (statePropKey.test(key) && String(value).trim()) return String(value).trim();
-  }
-  return void 0;
-}
-function frameScope(base, frame) {
-  const sameWidth = base.width !== void 0 && frame.width !== void 0 && Math.abs(base.width - frame.width) <= Math.max(2, base.width * 0.05);
-  if (sameWidth || !!frame.name && frame.name === base.name) return { scope: "frame", node: base };
-  const candidates = [];
-  const visit = (node) => {
-    if (node.id && node.name && node.name === frame.name) candidates.push(node);
-    for (const child of node.children) visit(child);
-  };
-  for (const child of base.children) visit(child);
-  if (!candidates.length) return { scope: "overlay" };
-  const distance = (node) => Math.abs((node.width ?? 0) - (frame.width ?? 0)) + Math.abs((node.height ?? 0) - (frame.height ?? 0)) + (node.tag === frame.tag ? 0 : 1e3);
-  return { scope: "node", node: candidates.sort((a, b) => distance(a) - distance(b))[0] };
-}
-async function readFrameRoots(reader, host, input, base, remaining) {
-  const reading = { records: [], deltas: [], additions: [] };
-  for (const [index, frame] of (input.frames ?? []).entries()) {
-    const record3 = { nodeId: frame.nodeId, name: "", state: "", pageId: frame.pageId, blocks: [], exports: [], status: "skipped" };
-    reading.records.push(record3);
-    if (remaining() <= 0) {
-      record3.error = "\u8D85\u51FA\u9884\u8BFB\u9884\u7B97";
-      continue;
-    }
-    let html = "";
-    try {
-      html = parseSelectionResult(await reader.call("get_selection_node", { targetNodeId: routedNode(frame.nodeId, { fileId: input.target.fileId, pageId: frame.pageId }) }, CALL_TIMEOUT_MS));
-    } catch (error) {
-      if (host.signal.aborted) throw error;
-      record3.status = "error";
-      record3.error = "\u8BFB\u53D6\u72B6\u6001\u5E27\u5931\u8D25\uFF1A" + (error instanceof Error ? error.message : String(error));
-      continue;
-    }
-    const root = designRoot(parseNodeTree(html));
-    if (!root?.id) {
-      record3.status = "error";
-      record3.error = "\u72B6\u6001\u5E27\u6CA1\u6709\u8FD4\u56DE\u53EF\u89E3\u6790\u7684\u7ED3\u6784";
-      continue;
-    }
-    if (root.id !== frame.nodeId) {
-      record3.status = "error";
-      record3.error = "\u753B\u5E03\u8FD4\u56DE\u7684\u8282\u70B9 " + root.id + " \u4E0E\u94FE\u63A5\u4E2D\u7684 " + frame.nodeId + " \u4E0D\u4E00\u81F4";
-      continue;
-    }
-    record3.name = root.name ?? root.tag;
-    record3.width = root.width;
-    record3.height = root.height;
-    const related = frameScope(base, root);
-    record3.scope = related.scope;
-    if (related.scope === "node") record3.baseNodeId = related.node.id;
-    const named = frameState(record3.name);
-    record3.state = frame.label?.trim() || (related.scope === "frame" ? named : propState(root.props) ?? (named === "\u9ED8\u8BA4" ? record3.name : named));
-    const dir = EXPORT_DIR + "/frames/" + slugFor(index + 1, record3.state, frame.nodeId);
-    await mkdir8(join9(input.root, dir), { recursive: true });
-    await writeFile7(join9(input.root, dir, "root.html"), html, "utf8");
-    record3.html = dir + "/root.html";
-    record3.blocks = selectBlocks(root, input.select).blocks.map((block) => ({ nodeId: block.nodeId, name: block.name, tag: block.tag, width: block.width, height: block.height }));
-    record3.status = "ok";
-    if (related.scope === "overlay") {
-      reading.deltas.push({ state: record3.state, frame: frame.nodeId, kind: "added", name: record3.name, nodeId: root.id, to: (root.width ?? "?") + "\xD7" + (root.height ?? "?") });
-      reading.additions.push({ record: record3, dir, node: root });
-      continue;
-    }
-    const deltas = compareFrames(related.node, root, record3.state, frame.nodeId, 400, { includeRoot: related.scope === "node" });
-    reading.deltas.push(...deltas);
-    const added = new Set(deltas.filter((delta) => delta.kind === "added").map((delta) => delta.nodeId));
-    const collect2 = (node) => {
-      if (node.id && added.has(node.id)) {
-        reading.additions.push({ record: record3, dir, node });
-        return;
-      }
-      ;
-      for (const child of node.children) collect2(child);
-    };
-    collect2(root);
-  }
-  return reading;
-}
-async function exportFrameAdditions(reader, host, input, reading, remaining) {
-  const counts = /* @__PURE__ */ new Map();
-  for (const { record: record3, dir, node } of reading.additions) {
-    const count = (counts.get(record3) ?? 0) + 1;
-    counts.set(record3, count);
-    const name3 = node.name ?? node.tag;
-    const entry = { nodeId: node.id, name: name3, dir: dir + "/" + slugFor(count, name3, node.id), assets: [], status: "skipped" };
-    record3.exports.push(entry);
-    if (count > 8) {
-      entry.error = "\u65B0\u589E\u8282\u70B9\u8FC7\u591A\uFF0C\u53EA\u5BFC\u51FA\u524D 8 \u4E2A";
-      continue;
-    }
-    if (remaining() <= 0) {
-      entry.error = "\u8D85\u51FA\u9884\u8BFB\u9884\u7B97";
-      continue;
-    }
-    try {
-      const result = parseExportResult(await reader.call("get_frontend_code", { targetNodeIds: [routedNode(node.id, { fileId: input.target.fileId, pageId: record3.pageId })], frontendFramework: "html", writeToFile: true, outDir: entry.dir }, CALL_TIMEOUT_MS));
-      const files = result.files.map((file) => relative4(input.root, isAbsolute4(file) ? file : resolve4(input.root, file)).split(sep3).join("/"));
-      await validateExport(input.root, entry.dir, files);
-      entry.html = files[0];
-      entry.assets = await scanAssets(input.root, entry.dir, files);
-      if (result.screenshots[0]) entry.screenshot = await localizeScreenshot(input.root, entry.dir, result.screenshots[0]);
-      entry.status = "ok";
-    } catch (error) {
-      if (host.signal.aborted) throw error;
-      entry.status = isTimeout(error) ? "timeout" : "error";
-      entry.error = error instanceof Error ? error.message : String(error);
-    }
-  }
-}
-async function reusableManifest(root, nodeId2, request2, target, frameIds = [], reader = "canvas") {
-  if (!nodeId2 || /重新读取|重读|刷新设计稿|refresh|优化|optimi[sz]e/i.test(request2) || requestedWholeImages(request2).length) return null;
-  const content = await readOptional(root, MANIFEST_PATH, 8e6);
-  if (content === null) return null;
-  try {
-    const value = JSON.parse(content);
-    if (value.schemaVersion !== 1 || value.source?.nodeId !== nodeId2 || !Array.isArray(value.blocks)) return null;
-    if ((value.magic ? "magic" : "canvas") !== reader) return null;
-    if (!Array.isArray(value.signals)) return null;
-    if (!Array.isArray(value.anomalies)) return null;
-    if (value.designTree && !value.layoutPlan?.skeleton) return null;
-    if (value.root.screenshot === void 0) return null;
-    if (value.root.screenshot.status === "ok" && value.root.screenshot.path) {
-      const info2 = await stat6(await inside(root, value.root.screenshot.path));
-      if (!info2.isFile() || info2.size === 0) return null;
-    }
-    if (target && (value.source.fileId !== target.fileId || value.source.pageId !== target.pageId)) return null;
-    const boards = value.collection?.artboards ?? [];
-    const auto = boards.filter((board) => board.role === "state").map((board) => board.nodeId);
-    const named = boards.filter((board) => board.name.trim().length >= 2 && request2.toLowerCase().includes(board.name.trim().toLowerCase())).sort((a, b) => b.name.length - a.name.length)[0];
-    if (named && named.nodeId !== value.collection.base) return null;
-    if (JSON.stringify((value.frames ?? []).map((frame) => frame.nodeId).sort()) !== JSON.stringify([.../* @__PURE__ */ new Set([...frameIds, ...auto])].sort())) return null;
-    if (value.frames?.some((frame) => frame.status !== "ok" || frame.exports.some((item) => item.status !== "ok"))) return null;
-    const age = Date.now() - Date.parse(value.generatedAt);
-    if (!Number.isFinite(age) || age < 0 || age > 24 * 36e5) return null;
-    if (value.blocks.some((block) => block.status !== "ok") || value.pending.length) return null;
-    if (!(await readOptional(root, value.root.html))?.trim()) return null;
-    for (const block of value.blocks) {
-      if (!block.html) return null;
-      await validateExport(root, block.dir, [block.html]);
-      for (const asset of block.assets) {
-        const info2 = await stat6(await inside(root, asset.path));
-        if (!info2.isFile() || info2.size === 0) return null;
-      }
-      if (block.screenshot?.path) {
-        const info2 = await stat6(await inside(root, block.screenshot.path));
-        if (!info2.isFile() || info2.size === 0) return null;
-      }
-      if (block.screenshot?.status === "ok" && !block.screenshot.path) return null;
-    }
-    return value;
-  } catch (error) {
-    return null;
-  }
-}
-function manifestSummary(manifest, reused = false, mapping) {
-  return {
-    path: MANIFEST_PATH,
-    reused,
-    root: { nodeId: manifest.root.nodeId, name: manifest.root.name, width: manifest.root.width, height: manifest.root.height, html: manifest.root.html },
-    blocks: manifest.blocks.map((block) => ({ nodeId: block.nodeId, name: block.name, ...block.alias ? { alias: block.alias } : {}, dir: block.dir, html: block.html, screenshot: block.screenshot?.path ?? block.screenshot?.source, status: block.status, assets: block.assets.length, clipped: block.assets.filter((asset) => asset.clipped).map((asset) => asset.path), partial: block.assets.filter((asset) => asset.partial !== void 0).map((asset) => ({ path: asset.path, ratio: asset.partial, fullImage: asset.fullImage })), flattened: block.assets.filter((asset) => asset.flattened).map((asset) => ({ path: asset.path, node: asset.usedBy, ...asset.flattened })), spec: block.spec?.length ?? 0, positioned: block.spec?.filter((node) => node.absolute).length ?? 0, components: (block.components ?? []).map((instance2) => ({ nodeId: instance2.nodeId, name: instance2.name })) })),
-    pending: manifest.pending,
-    variables: manifest.variables.status,
-    calls: manifest.timing.calls,
-    startedAt: manifest.timing.startedAt,
-    finishedAt: manifest.timing.finishedAt,
-    // 结构信号：只给节点、文字与依据，样式与成员在 manifest 文件里。
-    // 多画板容器：告诉模型取了哪块作默认态、哪些成了状态帧、哪些没有读取。
-    ...manifest.collection ? { collection: { nodeId: manifest.collection.nodeId, name: manifest.collection.name, width: manifest.collection.width, height: manifest.collection.height, base: manifest.collection.base, chosenBy: manifest.collection.chosenBy, artboards: manifest.collection.artboards.slice(0, 60) } } : {},
-    signals: (manifest.signals ?? []).map((signal) => ({ kind: signal.kind, nodeId: signal.nodeId, name: signal.name, block: signal.block, text: signal.text?.slice(0, 80), evidence: signal.evidence })),
-    // 数据异常与节点整图：实现前逐条看；covers 太长，留在 manifest 文件里。
-    ...manifest.anomalies?.length ? { anomalies: manifest.anomalies.map(({ covers, nodes, ...anomaly }) => ({ ...anomaly, ...nodes ? { nodeCount: nodes.length } : {} })) } : {},
-    ...manifest.wholeImages?.length ? { wholeImages: manifest.wholeImages.map(({ covers, ...image }) => ({ ...image, covers: covers?.length ?? 0 })) } : {},
-    // 语义别名、精简设计树与整页参考图。
-    ...manifest.designTree ? { designTree: manifest.designTree } : {},
-    ...manifest.layoutPlan ? { layoutPlan: manifest.layoutPlan } : {},
-    ...manifest.slices ? { slices: manifest.slices } : {},
-    ...manifest.root.screenshot ? { pageReference: manifest.root.screenshot } : {},
-    ...manifest.geometry ? { geometry: manifest.geometry } : {},
-    ...manifest.magic ? { magic: manifest.magic } : {},
-    ...mapping ? { mapping } : {},
-    // 稿面里已经给出的状态：同款节点之间真正不同的样式，以及只出现一种状态的组件；由清单现算，不占画布请求。
-    ...(() => {
-      const states = collectStates(manifest);
-      return states.tables.length || states.single.length ? { states } : {};
-    })(),
-    // 状态帧与差异：差异最多列 200 项，其余在 manifest 文件里。
-    ...manifest.frames ? {
-      frames: manifest.frames.map((frame) => ({ nodeId: frame.nodeId, name: frame.name, state: frame.state, scope: frame.scope ?? "frame", ...frame.baseNodeId ? { baseNodeId: frame.baseNodeId } : {}, html: frame.html, blocks: frame.blocks.length, exports: frame.exports.map((item) => ({ nodeId: item.nodeId, name: item.name, dir: item.dir, html: item.html, status: item.status })), status: frame.status, error: frame.error })),
-      stateDeltas: (manifest.stateDeltas ?? []).slice(0, 200),
-      stateDeltasTotal: manifest.stateDeltas?.length ?? 0
-    } : {}
-  };
-}
+// studios/design/src/installed.ts
+init_define_STUDIO_PROJECT();
+init_project();
 
 // studios/design/src/componentMapStore.ts
+init_define_STUDIO_PROJECT();
+init_project();
+init_reader();
 import { readFile as readFile8, writeFile as writeFile8 } from "node:fs/promises";
 import { join as join10 } from "node:path";
 function inheritDefaults(own, added) {
@@ -11691,9 +12156,15 @@ async function unregisteredHits(root, manifest, components, exemptNodeIds = [], 
   return messages;
 }
 
+// studios/design/src/review.ts
+init_compare();
+
 // studios/design/src/interact.ts
+init_define_STUDIO_PROJECT();
 import { mkdir as mkdir9, writeFile as writeFile9 } from "node:fs/promises";
 import { join as join11 } from "node:path";
+init_measure();
+init_reader();
 var INTERACTION_REPORT_PATH = "docs/design/interaction-report.json";
 var NARROW_WIDTH2 = 390;
 var NARROW_HEIGHT = 844;
@@ -12103,6 +12574,7 @@ function playwrightDriver(options) {
 }
 
 // studios/design/src/knowledgeMapping.ts
+init_define_STUDIO_PROJECT();
 var signalLabels = { "underline-field": "\u4E0B\u5212\u7EBF\u8F93\u5165", "corner-badge": "\u89D2\u6807", "selection-list": "\u4E92\u65A5\u9009\u62E9\u7EC4", accordion: "\u5C55\u5F00\u6536\u8D77\u5217\u8868", "select-trigger": "\u4E0B\u62C9\u89E6\u53D1\u5668" };
 function specStyle(spec) {
   if (!spec) return void 0;
@@ -12224,6 +12696,8 @@ function resolveMapping(rules, manifest, knowledge) {
 }
 
 // studios/design/src/manifestSeal.ts
+init_define_STUDIO_PROJECT();
+init_reader();
 import { createHash as createHash4, randomUUID as randomUUID4 } from "node:crypto";
 import { mkdir as mkdir10, readFile as readFile9, rename as rename4, writeFile as writeFile10 } from "node:fs/promises";
 import { homedir as homedir2 } from "node:os";
@@ -12262,6 +12736,7 @@ var ManifestSeals = class _ManifestSeals {
 var UNSEALED_MANIFEST = "\u9879\u76EE\u91CC\u7684 docs/design/mastergo-manifest.json \u4E0D\u662F\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u9884\u8BFB\u5199\u51FA\u7684\u90A3\u4E00\u4EFD\uFF08\u6CA1\u6709\u5DE5\u4F5C\u5BA4\u7684\u8BB0\u5F55\uFF0C\u6216\u5185\u5BB9\u88AB\u6539\u52A8\u8FC7\uFF0C\u4F8B\u5982\u624B\u5199\u3001\u4EFF\u5199\u6216\u4ECE\u522B\u7684\u9875\u9762\u590D\u5236\uFF09\u3002\u4E0D\u8981\u81EA\u5DF1\u7F16\u5199\u6216\u4FEE\u6539\u8FD9\u4E2A\u6E05\u5355\uFF1A\u8C03\u7528 design_workspace\uFF0C\u9700\u6C42\u91CC\u5199\u300C\u91CD\u65B0\u8BFB\u53D6\u300D\u5E76\u9644\u4E0A\u8BBE\u8BA1\u7A3F\u94FE\u63A5\uFF0C\u7531\u5DE5\u4F5C\u5BA4\u91CD\u65B0\u9884\u8BFB\uFF1B\u9884\u8BFB\u4E0D\u53EF\u7528\u65F6\u628A\u539F\u56E0\u544A\u8BC9\u7528\u6237\uFF0C\u4E0D\u8981\u4F2A\u9020\u6E05\u5355\u7EE7\u7EED\u5BA1\u8BA1\u3002";
 
 // studios/design/src/review.ts
+init_unit();
 function customAllowances(request2) {
   return [...request2.matchAll(/允许自定义\s*[:：]?\s*([^\s，,。；;、]+)/g)].map((match) => match[1].trim()).filter(Boolean);
 }
@@ -13090,7 +13565,12 @@ var Reviews = class {
   }
 };
 
+// studios/design/src/index.ts
+init_measure();
+
 // studios/design/src/install.ts
+init_define_STUDIO_PROJECT();
+init_project();
 import { spawn } from "node:child_process";
 import { access, mkdir as mkdir11, readFile as readFile11, readdir as readdir6, writeFile as writeFile11 } from "node:fs/promises";
 import { dirname as dirname6, join as join14 } from "node:path";
@@ -13253,7 +13733,14 @@ async function installComponents(root, ids, options) {
   return report;
 }
 
+// studios/design/src/index.ts
+init_reader();
+init_anomalies();
+
 // studios/design/src/magicGeometry.ts
+init_define_STUDIO_PROJECT();
+init_anomalies();
+init_designDsl();
 var MAGIC_ORIGIN = "https://mastergo.com";
 var RATE_RETRIES = 3;
 var MAX_RATE_WAIT_MS = 75e3;
@@ -13465,10 +13952,14 @@ async function downloadImage(address, options = {}) {
 }
 
 // studios/design/src/magicCanvas.ts
+init_define_STUDIO_PROJECT();
 import { mkdir as mkdir12, writeFile as writeFile12 } from "node:fs/promises";
 import { dirname as dirname7, isAbsolute as isAbsolute5, join as join15, relative as relative5, resolve as resolve6, sep as sep4 } from "node:path";
 
 // studios/design/src/magicExport.ts
+init_define_STUDIO_PROJECT();
+init_designDsl();
+init_spec();
 var IDENTITY = [1, 0, 0, 1, 0, 0];
 var fmt = (value) => String(Math.round(value * 100) / 100);
 var px7 = (value) => fmt(value) + "px";
@@ -14285,11 +14776,13 @@ var MagicCanvas = class {
 };
 
 // studios/design/src/knowledge.ts
+init_define_STUDIO_PROJECT();
 import { readFile as readFile12 } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import { join as join16 } from "node:path";
 
 // upstream/reborn/src/search.ts
+init_define_STUDIO_PROJECT();
 function searchComponents(entries, query) {
   const phrase = query.trim().toLowerCase();
   const terms = phrase.split(/\s+/).filter(Boolean);
@@ -14656,6 +15149,7 @@ function matchDesignNodes(patterns, entries, nodes, options = {}) {
 }
 
 // upstream/reborn/src/usage.ts
+init_define_STUDIO_PROJECT();
 function blankComments(source) {
   return source.replace(/<!--[\s\S]*?-->/g, (text3) => text3.replace(/[^\n]/g, " "));
 }
@@ -14928,6 +15422,7 @@ async function loadKnowledge(dir) {
 import { randomUUID as randomUUID7 } from "node:crypto";
 
 // studios/design/src/toolExecution.ts
+init_define_STUDIO_PROJECT();
 function admission(owner, name3) {
   const set = owner.toolSet;
   if (!set || typeof set.view !== "function") return set;
@@ -14947,7 +15442,12 @@ async function nestedToolExecutor(ctx, owner) {
   };
 }
 
+// studios/design/src/index.ts
+init_visualAudit();
+
 // studios/design/src/source.ts
+init_define_STUDIO_PROJECT();
+init_project();
 import { execFile } from "node:child_process";
 import { mkdir as mkdir13, mkdtemp, rename as rename5, rm as rm5, realpath as realpath2, stat as stat8 } from "node:fs/promises";
 import { join as join17, relative as relative6, isAbsolute as isAbsolute6, basename as basename2, dirname as dirname8 } from "node:path";
@@ -15037,6 +15537,7 @@ async function syncSource(base, repository, ref, signal) {
 }
 
 // studios/design/src/preview.ts
+init_define_STUDIO_PROJECT();
 import { readdir as readdir7, stat as stat9 } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join as join18 } from "node:path";
@@ -15209,11 +15710,13 @@ var Previews = class {
 };
 
 // studios/design/src/engineering/index.ts
+init_define_STUDIO_PROJECT();
 import { mkdir as mkdir17, writeFile as writeFile16 } from "node:fs/promises";
 import { homedir as homedir4 } from "node:os";
 import { join as join26 } from "node:path";
 
 // studios/design/src/engineering/archive.ts
+init_define_STUDIO_PROJECT();
 var ARCHIVE_DIR = "docs/engineering";
 var ARCHIVE_MARKDOWN = ARCHIVE_DIR + "/project-map.md";
 var ARCHIVE_JSON = ARCHIVE_DIR + "/project-map.json";
@@ -15339,6 +15842,7 @@ function renderArchive(project, report, extras) {
 }
 
 // studios/design/src/engineering/git.ts
+init_define_STUDIO_PROJECT();
 import { execFile as execFile2 } from "node:child_process";
 function git(root, args2, signal) {
   return new Promise((resolve9) => {
@@ -15399,16 +15903,19 @@ async function workingChanges(root, base = "HEAD", signal) {
 }
 
 // studios/design/src/engineering/graph/engine.ts
+init_define_STUDIO_PROJECT();
 import { createHash as createHash7, randomUUID as randomUUID5 } from "node:crypto";
 import { mkdir as mkdir14, readFile as readFile15, readdir as readdir9, realpath as realpath3, rename as rename6, rm as rm6, stat as stat10, writeFile as writeFile13 } from "node:fs/promises";
 import { homedir as homedir3 } from "node:os";
 import { isAbsolute as isAbsolute7, join as join22 } from "node:path";
 
 // studios/design/src/engineering/graph/facts.ts
+init_define_STUDIO_PROJECT();
 import { createHash as createHash6 } from "node:crypto";
 import { basename as basename3, dirname as dirname10, extname } from "node:path";
 
 // studios/design/src/engineering/graph/extract.ts
+init_define_STUDIO_PROJECT();
 var SIGNATURE_LIMIT = 400;
 var TYPE_LIMIT = 1200;
 var DOC_LIMIT = 240;
@@ -15772,11 +16279,13 @@ function extractScript(root, lineOffset = 0) {
 }
 
 // studios/design/src/engineering/graph/parser.ts
+init_define_STUDIO_PROJECT();
 import { access as access2 } from "node:fs/promises";
 import { dirname as dirname9, join as join19 } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // ../../../../studio-repositories/dsh-studio-engineering/node_modules/web-tree-sitter/web-tree-sitter.js
+init_define_STUDIO_PROJECT();
 var __defProp2 = Object.defineProperty;
 var __name = (target, value) => __defProp2(target, "name", { value, configurable: true });
 var Edit = class {
@@ -19930,6 +20439,7 @@ async function extractFile(path2, source, stat11) {
 }
 
 // studios/design/src/engineering/graph/layout.ts
+init_define_STUDIO_PROJECT();
 import { readFile as readFile13 } from "node:fs/promises";
 import { posix, resolve as resolve7 } from "node:path";
 function stripJsonComments(text3) {
@@ -20087,7 +20597,11 @@ function externalPackage(source) {
   return source.startsWith("@") ? segments.slice(0, 2).join("/") : segments[0];
 }
 
+// studios/design/src/engineering/graph/query.ts
+init_define_STUDIO_PROJECT();
+
 // studios/design/src/engineering/graph/paths.ts
+init_define_STUDIO_PROJECT();
 var isTest = (file) => /(^|\/)(tests?|__tests__|specs?|e2e)\//.test(file) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(file);
 var isEntryPath = (file) => !/(^|\/)components\//.test(file) && (/(^|\/)(pages|routes|views)\//.test(file) || /(^|\/)server\/(api|routes|middleware)\//.test(file) || isBootPath(file));
 var isBootPath = (file) => /(^|\/)(app\.vue|App\.vue|main\.[jt]sx?|router\.[jt]s)$/.test(file) && !/\/(components|lib|utils)\//.test(file) || /^(src\/)?index\.[jt]sx?$/.test(file);
@@ -20097,6 +20611,7 @@ var moduleOf = (file) => {
 };
 
 // studios/design/src/engineering/graph/views.ts
+init_define_STUDIO_PROJECT();
 var FLOW_DEPTH = 5;
 var FLOW_STEPS = 60;
 var MIN_CLUSTER = 3;
@@ -20665,6 +21180,7 @@ function changedSymbols(index, changes) {
 }
 
 // studios/design/src/engineering/graph/resolve.ts
+init_define_STUDIO_PROJECT();
 var edgeKinds = { call: "calls", ref: "references", render: "renders", extends: "extends", implements: "implements" };
 var autoImportDirs = /* @__PURE__ */ new Set(["composables", "utils", "stores", "store", "hooks"]);
 var symbolId = (file, name3) => file + "#" + name3;
@@ -20819,6 +21335,7 @@ function buildGraph(input) {
 }
 
 // studios/design/src/engineering/graph/routes.ts
+init_define_STUDIO_PROJECT();
 import { readFile as readFile14 } from "node:fs/promises";
 import { posix as posix2, resolve as resolve8 } from "node:path";
 var pageExtensions = [".vue", ".nvue", ".tsx", ".jsx", ".ts", ".js"];
@@ -20882,6 +21399,7 @@ async function detectRoutes(root, layout, configs) {
 }
 
 // studios/design/src/engineering/graph/scan.ts
+init_define_STUDIO_PROJECT();
 import { lstat, readdir as readdir8 } from "node:fs/promises";
 import { join as join21 } from "node:path";
 var ignoredDirs = /* @__PURE__ */ new Set(["node_modules", ".git", "dist", "build", "out", ".nuxt", ".output", ".next", ".vite", ".turbo", ".cache", "coverage", "vendor", ".venv", "__pycache__", ".idea", ".vscode", ".dsh", ".claude-tmp", ".playwright-mcp"]);
@@ -21119,6 +21637,7 @@ var GraphEngine = class {
 };
 
 // studios/design/src/engineering/graph/health.ts
+init_define_STUDIO_PROJECT();
 var isFileNode2 = (node) => node.kind === "file" || node.kind === "component";
 var percent = (part, whole) => whole ? Math.round(part / whole * 100) : 0;
 var clamp = (value) => Math.max(0, Math.min(1, value));
@@ -21403,6 +21922,7 @@ function healthOf(index, history, manifest, plans = []) {
 }
 
 // studios/design/src/engineering/graph/present.ts
+init_define_STUDIO_PROJECT();
 var location2 = (index, id) => {
   const node = index.nodes.get(id);
   return node ? node.file + ":" + node.line : id;
@@ -21524,6 +22044,7 @@ function traceResult(index, from, to) {
 }
 
 // studios/design/src/engineering/plan.ts
+init_define_STUDIO_PROJECT();
 var record2 = (value, label2) => {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(label2 + " \u5FC5\u987B\u662F\u5BF9\u8C61");
   return value;
@@ -21791,6 +22312,7 @@ async function checkPlan(index, saved, changes, exists6) {
 }
 
 // studios/design/src/engineering/history.ts
+init_define_STUDIO_PROJECT();
 var RECENT_DAYS = 90;
 var RECENT_COMMITS = 40;
 var empty = (months) => ({ available: false, months, commits: 0, authors: 0, weeks: [], types: {}, files: /* @__PURE__ */ new Map(), recent: [] });
@@ -21868,6 +22390,7 @@ async function readHistory2(root, commit, months = 12, signal) {
 }
 
 // studios/design/src/engineering/project.ts
+init_define_STUDIO_PROJECT();
 import { access as access3, readFile as readFile16, readdir as readdir10, realpath as realpath4 } from "node:fs/promises";
 import { isAbsolute as isAbsolute8, join as join23 } from "node:path";
 var object2 = (value) => {
@@ -21938,6 +22461,7 @@ async function readPlans(root) {
 }
 
 // studios/design/src/engineering/prompt.ts
+init_define_STUDIO_PROJECT();
 var taskLabels = { graph: "\u5EFA\u7ACB\u77E5\u8BC6\u56FE\u8C31", analyze: "\u5206\u6790\u9700\u6C42\u6587\u6863", impact: "\u5F71\u54CD\u5206\u6790", implement: "\u6309\u65B9\u6848\u5B9E\u73B0", review: "\u8BC4\u5BA1\u6539\u52A8" };
 var taskMethods = {
   graph: [],
@@ -22021,6 +22545,7 @@ function studioTasks() {
 }
 
 // studios/design/src/engineering/skills.ts
+init_define_STUDIO_PROJECT();
 import { readFile as readFile17, readdir as readdir11 } from "node:fs/promises";
 import { join as join24, sep as sep5 } from "node:path";
 var BUNDLED_RANK = 600;
@@ -22068,6 +22593,7 @@ function skillProvider(skills) {
 }
 
 // studios/design/src/engineering/settings.ts
+init_define_STUDIO_PROJECT();
 import { randomUUID as randomUUID6 } from "node:crypto";
 import { mkdir as mkdir15, readFile as readFile18, rename as rename7, rm as rm7, writeFile as writeFile14 } from "node:fs/promises";
 import { dirname as dirname11 } from "node:path";
@@ -22122,6 +22648,7 @@ var SettingsStore = class {
 };
 
 // studios/design/src/engineering/plan-service.ts
+init_define_STUDIO_PROJECT();
 import { mkdir as mkdir16, readFile as readFile19, writeFile as writeFile15 } from "node:fs/promises";
 import { join as join25 } from "node:path";
 function planDirectory(root, slug2) {
@@ -22163,10 +22690,12 @@ async function verifyPlan(index, slug2, signal) {
 }
 
 // studios/design/src/engineering/page-service.ts
+init_define_STUDIO_PROJECT();
 import { realpath as realpath5 } from "node:fs/promises";
 import { isAbsolute as isAbsolute9 } from "node:path";
 
 // studios/design/src/engineering/graph/canvas.ts
+init_define_STUDIO_PROJECT();
 var GLOBAL_NODES = 140;
 var GLOBAL_CLUSTERS = 12;
 var CLUSTER_NODES = 160;
@@ -22545,6 +23074,7 @@ async function applyEngineering(ctx, options) {
 }
 
 // studios/design/src/index.ts
+init_unit();
 var readManifestText = async (root) => await readOptional(root, MANIFEST_PATH, 8e6) ?? "";
 var name2 = "dsh-studio-design";
 var inject = ["studioProjects", "tools", "sessions", "agents", "sessionProjections", "systemPrompt"];

@@ -7,7 +7,7 @@
  * 纯计算，不依赖浏览器与文件系统。
  */
 import type { DesignTreeNode } from './designDsl.ts'
-import { distorted, floatingInFlex, gridOfFlex, inferLayout, type LayoutHint, type LayoutPile, type LayoutRow } from './layoutPlan.ts'
+import { distorted, edgeAnchor, floatingInFlex, gridOfFlex, inferLayout, type EdgeFrame, type LayoutHint, type LayoutPile, type LayoutRow } from './layoutPlan.ts'
 
 type Mode = 'flex' | 'stack' | 'row' | 'grid' | 'overlay' | 'leaf'
 type Names = ReadonlyMap<string, string>
@@ -137,7 +137,10 @@ export function layoutOutline(root: DesignTreeNode, names: Names = new Map()): s
       expanded.set(node.component.id, node.id)
     }
     const children = node.children ?? []
-    const absolute = (child: DesignTreeNode) => '〔绝对定位 left ' + round1(child.box.x - node.box.x) + ' top ' + round1(child.box.y - node.box.y) + '〕'
+    // 与骨架同一条规矩：贴着容器右边（下边）的写 right（bottom）。
+    const absolute = (child: DesignTreeNode, frame: EdgeFrame = node.box) => { const edge = edgeAnchor(child.box, frame); return '〔绝对定位 ' + (edge.byRight ? 'right ' + round1(edge.right) : 'left ' + round1(edge.left)) + ' ' + (edge.byBottom ? 'bottom ' + round1(edge.bottom) : 'top ' + round1(edge.top)) + '〕' }
+    // 盒子信不过的自动布局容器（设计数据里它的宽高和子项对不上）：那个方向不按右边、下边写。
+    const trusted: EdgeFrame = boxLoose(node) ? { ...node.box, width: 0, height: 0 } : boxOvertall(node) ? { ...node.box, height: 0 } : node.box
     if (plan.mode === 'flex') {
       const flex = flexOf(node)
       const grid = gridOfFlex(node)
@@ -149,7 +152,7 @@ export function layoutOutline(root: DesignTreeNode, names: Names = new Map()): s
       }
       lines.push(head + ' → **flex ' + (flex.direction === 'column' ? '纵向' : '横向') + '**' + (flex.gap ? '，gap ' + flex.gap : '') + (flex.padding ? '，padding ' + flex.padding : '') + (flex.justify ? '，主轴 ' + flex.justify : '') + (flex.align ? '，交叉轴 ' + flex.align : '') + (flex.wrap ? '，' + flex.wrap : '') + '（稿面的自动布局，照写）')
       for (const child of flexChildren(node)) describe(child, depth + 1, '')
-      for (const child of flexFloating(node)) describe(child, depth + 1, '〔悬浮·' + absolute(child).slice(1).replace('〕', '，压在别的子项上，不参与排布〕'))
+      for (const child of flexFloating(node)) describe(child, depth + 1, '〔悬浮·' + absolute(child, trusted).slice(1).replace('〕', '，压在别的子项上，不参与排布〕'))
       return
     }
     const backgroundLine = (ids: readonly string[] | undefined, indent: string, owner: string) => { if (ids?.length) lines.push(indent + '- 〔背景〕' + ids.map(id => label(byId.get(id)!, names)).join('、') + '：写成' + owner + '自己的 background（底色或底图，多层按这个顺序叠成多重背景），不另起元素、不写定位') }

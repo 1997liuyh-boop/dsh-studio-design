@@ -235,8 +235,12 @@ export function maskOf(group: DesignTreeNode): DesignTreeNode | undefined {
   return group.children?.find(child => child.mask)
 }
 
-/** 蒙版形状能不能用 CSS 还原：矩形（可带圆角）和正圆可以，任意路径不行。 */
+/**
+ * 蒙版形状能不能用 CSS 还原：矩形（可带圆角）和正圆可以，任意路径不行。
+ * 拿图片当蒙版的（按图片的透明度裁出一个轮廓：水印、图标剪影）和转过角度的蒙版同样裁不出来——当成矩形的话，被裁的色块会整块露出来。
+ */
 export function maskShape(mask: DesignTreeNode): 'rect' | 'ellipse' | 'path' {
+  if (mask.kind === 'image' || (mask.rotate !== undefined && Math.abs(mask.rotate % 90) > 0.5 && Math.abs(mask.rotate % 90) < 89.5)) return 'path'
   if (mask.kind === 'vector') return (mask.ellipse || /ellipse|圆/i.test(mask.name)) && Math.abs(mask.box.width - mask.box.height) < 1 ? 'ellipse' : 'path'
   return 'rect'
 }
