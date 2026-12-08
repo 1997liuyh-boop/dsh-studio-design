@@ -226,6 +226,107 @@ var init_unit = __esm({
   }
 });
 
+// studios/design/src/skeletonCheck.ts
+function coarseMismatch(design, designBox, designScale, actual, actualBox, actualScale = 1, cell3 = CHECK_CELL, tolerance = CHECK_CELL_TOLERANCE) {
+  const width = Math.min(designBox.width, actualBox.width), height = Math.min(designBox.height, actualBox.height);
+  if (width < 1 || height < 1) return { ratio: 0, cells: 0 };
+  const columns = Math.ceil(width / cell3), rows2 = Math.ceil(height / cell3);
+  const mean = (image, box, scale, column, row) => {
+    const x0 = Math.max(0, Math.round((box.x + column * cell3) * scale)), y0 = Math.max(0, Math.round((box.y + row * cell3) * scale));
+    const x1 = Math.min(image.width, Math.round((box.x + Math.min(width, (column + 1) * cell3)) * scale)), y1 = Math.min(image.height, Math.round((box.y + Math.min(height, (row + 1) * cell3)) * scale));
+    if (x1 <= x0 || y1 <= y0) return void 0;
+    let r = 0, g = 0, b = 0;
+    for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) {
+      const at = (y * image.width + x) * 4, alpha = image.data[at + 3] / 255;
+      r += image.data[at] * alpha + 255 * (1 - alpha);
+      g += image.data[at + 1] * alpha + 255 * (1 - alpha);
+      b += image.data[at + 2] * alpha + 255 * (1 - alpha);
+    }
+    const count = (x1 - x0) * (y1 - y0);
+    return [r / count, g / count, b / count];
+  };
+  let cells = 0, off = 0;
+  for (let row = 0; row < rows2; row += 1) for (let column = 0; column < columns; column += 1) {
+    const a = mean(design, designBox, designScale, column, row), b = mean(actual, actualBox, actualScale, column, row);
+    if (!a && !b) continue;
+    cells += 1;
+    if (!a || !b || Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2])) > tolerance) off += 1;
+  }
+  if (!cells) return { ratio: 0, cells: 0 };
+  const larger = Math.max(designBox.width, actualBox.width) * Math.max(designBox.height, actualBox.height), extra = Math.max(0, larger / (width * height) - 1);
+  return { ratio: Math.round(Math.min(1, (off + cells * extra) / (cells * (1 + extra))) * 1e3) / 1e3, cells };
+}
+function checkSkeleton(page, input) {
+  const hasText = (element) => element.text !== void 0 && element.text.trim() !== "" || element.children.some(hasText);
+  let checked = 0;
+  const measure = (element) => {
+    const box = element.id ? input.designBoxes.get(element.id) : void 0, drawn = element.id ? input.drawn.get(element.id) : void 0;
+    if (!box || !drawn || box.width * box.height < CHECK_MIN_AREA || drawn.width < 1 || drawn.height < 1) return void 0;
+    const result = coarseMismatch(input.design, box, input.designScale, input.actual, drawn, input.actualScale ?? 1);
+    if (result.cells < 16) return void 0;
+    checked += 1;
+    return { ratio: result.ratio, box, drawn };
+  };
+  const visit = (element) => {
+    const own = measure(element);
+    const inner = () => {
+      const deeper2 = element.children.flatMap(visit);
+      const id = element.id, box = id ? input.designBoxes.get(id) : void 0, drawn = id ? input.drawn.get(id) : void 0;
+      if (!id || id.includes("/") || !box || !drawn || !deeper2.length || !deeper2.every((finding2) => finding2.why === "instance" && finding2.nodeId.startsWith(id + "/"))) return deeper2;
+      if (hasText(element) || box.width * box.height > CHECK_MAX_FIX_AREA || input.whole?.has(id)) return deeper2;
+      return [{ nodeId: id, ...element.name ? { name: element.name } : {}, ratio: own?.ratio ?? Math.max(...deeper2.map((finding2) => finding2.ratio)), box, drawn, fixable: true, source: id }];
+    };
+    if (!own || own.ratio < CHECK_HIGH) return inner();
+    const twin = element.id.includes("/") ? input.twins?.get(element.id) : void 0;
+    const why = input.whole?.has(element.id) ? "whole" : hasText(element) ? "text" : own.box.width * own.box.height > CHECK_MAX_FIX_AREA ? "large" : element.id.includes("/") && !twin ? "instance" : void 0;
+    const finding = { nodeId: element.id, ...element.name ? { name: element.name } : {}, ratio: own.ratio, box: own.box, drawn: own.drawn, fixable: !why, ...why ? { why } : { source: twin ?? element.id } };
+    if (finding.fixable || why === "whole") return [finding];
+    if (why === "instance") return [finding];
+    const deeper = inner();
+    return deeper.length ? deeper : [finding];
+  };
+  const rootBox = page.id ? input.designBoxes.get(page.id) : void 0, rootDrawn = page.id ? input.drawn.get(page.id) : void 0;
+  const overall = rootBox && rootDrawn ? coarseMismatch(input.design, rootBox, input.designScale, input.actual, rootDrawn, input.actualScale ?? 1) : { ratio: 0, cells: 0 };
+  const findings = page.children.flatMap(visit);
+  return { similarity: Math.round((1 - overall.ratio) * 1e3) / 1e3, checked, findings };
+}
+function flagReason(finding, attempt) {
+  if (attempt === "failed") return "\u60F3\u6362\u6210\u8282\u70B9\u6574\u56FE\uFF0C\u753B\u5E03\u6CA1\u6709\u622A\u5230";
+  if (attempt === "no-better") return "\u6362\u6210\u8282\u70B9\u6574\u56FE\u540E\u4ECD\u7136\u5BF9\u4E0D\u4E0A\uFF0C\u5DF2\u6362\u56DE";
+  if (attempt === "limit") return "\u81EA\u52A8\u6362\u6574\u56FE\u7684\u6570\u91CF\u5DF2\u5230\u4E0A\u9650";
+  if (attempt === "budget") return "\u9884\u8BFB\u65F6\u95F4\u4E0D\u591F\uFF0C\u6CA1\u6709\u53BB\u622A\u8282\u70B9\u6574\u56FE";
+  return finding.why === "text" ? "\u91CC\u9762\u6709\u6587\u5B57\uFF0C\u6CA1\u6709\u81EA\u52A8\u6362\u6210\u6574\u56FE" : finding.why === "large" ? "\u8303\u56F4\u592A\u5927\uFF0C\u6CA1\u6709\u81EA\u52A8\u6362\u6210\u6574\u56FE" : finding.why === "instance" ? "\u662F\u5B9E\u4F8B\u5185\u90E8\u7684\u8282\u70B9\uFF0C\u753B\u5E03\u4E0D\u80FD\u5355\u72EC\u622A\u56FE" : finding.why === "whole" ? "\u5DF2\u7ECF\u7528\u4E86\u8282\u70B9\u6574\u56FE\uFF0C\u4ECD\u7136\u5BF9\u4E0D\u4E0A" : "\u6CA1\u6709\u81EA\u52A8\u5904\u7406";
+}
+function describeSelfCheck(check) {
+  if (check.status !== "ok") return ["\u9AA8\u67B6\u81EA\u68C0\u6CA1\u6709\u505A\uFF1A" + (check.note ?? "\u539F\u56E0\u4E0D\u660E")];
+  const named = (item) => "\u300C" + (item.name ?? item.nodeId) + "\u300D";
+  const fixed = check.fixed ?? [], flagged = check.flagged ?? [];
+  const listed = (items) => {
+    const names = [...new Set(items.map(named))];
+    return names.slice(0, 6).join("\u3001") + (names.length > 6 ? " \u7B49" : "");
+  };
+  const lines = ["\u9AA8\u67B6\u81EA\u68C0\uFF1A\u5DE5\u4F5C\u5BA4\u628A\u9AA8\u67B6\u6E32\u67D3\u51FA\u6765\u548C\u6574\u9875\u53C2\u8003\u56FE\u6BD4\u8FC7\uFF0C\u6309\u5C0F\u683C\u6BD4\u76F8\u4F3C\u5EA6 " + Math.round((check.similarity ?? 0) * 100) + "%\uFF08\u6BD4\u4E86 " + (check.checked ?? 0) + " \u4E2A\u8282\u70B9\uFF09" + (fixed.length || flagged.length ? "" : "\uFF0C\u6CA1\u6709\u53D1\u73B0\u753B\u5F97\u660E\u663E\u4E0D\u5BF9\u7684\u5730\u65B9")];
+  if (fixed.length) lines.push("\u6709 " + fixed.length + " \u5904\u7167\u8BBE\u8BA1\u6570\u636E\u753B\u51FA\u6765\u548C\u7A3F\u9762\u5BF9\u4E0D\u4E0A\uFF0C\u5DF2\u81EA\u52A8\u6362\u6210\u8282\u70B9\u6574\u56FE\uFF1A" + listed(fixed));
+  if (flagged.length) lines.push((fixed.length ? "\u8FD8\u6709 " : "\u6709 ") + flagged.length + " \u5904\u5DEE\u5F97\u591A\u3001\u6CA1\u6709\u81EA\u52A8\u5904\u7406\uFF1A" + flagged.map((item) => named(item) + "\uFF08" + item.reason + "\uFF09").join("\u3001") + "\uFF1B\u5BF9\u7167\u56FE\uFF08\u5DE6\u7A3F\u9762\u3001\u53F3\u9AA8\u67B6\uFF09\u5728 " + (flagged.find((item) => item.pair)?.pair?.replace(/[^/]+$/, "") ?? "docs/design/self-check/") + "\uFF0C\u8FD8\u539F\u65F6\u4F1A\u91CD\u70B9\u6838\u5BF9\uFF0C\u60F3\u6574\u4F53\u51FA\u56FE\u53EF\u4EE5\u5728\u9700\u6C42\u91CC\u5199\u300C\u6574\u56FE <\u8282\u70B9>\u300D");
+  return lines;
+}
+var CHECK_CELL, CHECK_CELL_TOLERANCE, CHECK_HIGH, CHECK_IMPROVED, improved, CHECK_MIN_AREA, CHECK_MAX_FIX_AREA, CHECK_MAX_FIXES, CHECK_MAX_FLAGS;
+var init_skeletonCheck = __esm({
+  "studios/design/src/skeletonCheck.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    CHECK_CELL = 8;
+    CHECK_CELL_TOLERANCE = 40;
+    CHECK_HIGH = 0.45;
+    CHECK_IMPROVED = 0.6;
+    improved = (before, after) => after < CHECK_HIGH && after <= before * CHECK_IMPROVED;
+    CHECK_MIN_AREA = 6400;
+    CHECK_MAX_FIX_AREA = 6e5;
+    CHECK_MAX_FIXES = 4;
+    CHECK_MAX_FLAGS = 6;
+  }
+});
+
 // studios/design/src/brief.ts
 function externalSliceLine(slice) {
   const name3 = "\u300C" + (slice.alias ?? slice.name ?? slice.target) + "\u300D" + (slice.nodeId !== slice.target || /^\d+:\d+$/.test(slice.nodeId) ? "\uFF08" + slice.nodeId + "\uFF09" : "");
@@ -297,6 +398,7 @@ function restoreBrief(input) {
   const lines = ["## \u8FD8\u539F\u65B9\u6848\uFF08\u8BF7\u786E\u8BA4\uFF09", "", "### \u4E00\u3001\u5E03\u5C40"];
   if (plan?.outline?.length) {
     lines.push("", ...plan.outline.map((line) => line.replace(/^ {2}/, "")), "", "\u5B8C\u6574\u65B9\u6848 `" + plan.path + "`\uFF0C\u7EBF\u6846\u9884\u89C8 `" + plan.preview + "`" + (plan.skeleton ? "\uFF0C\u9875\u9762\u9AA8\u67B6 `" + plan.skeleton + "`" : "") + "\u3002");
+    if (plan.selfCheck) lines.push(...describeSelfCheck(plan.selfCheck).map((line) => line + "\u3002"));
     if (plan.skeletonCensus) lines.push("\u9AA8\u67B6\u91CC\u5171 " + plan.skeletonCensus.elements + " \u4E2A\u5143\u7D20\uFF0C\u5176\u4E2D " + plan.skeletonCensus.absolute + " \u4E2A\u5B9A\u4F4D\uFF08\u88C5\u9970\u56FE\u5C42\u3001\u60AC\u6D6E\u4EF6\u3001\u53E0\u653E\u7684\u56FE\u5F62\uFF09\uFF0C" + plan.skeletonCensus.fixedHeight + " \u4E2A\u975E\u56FE\u7247\u5143\u7D20\u5199\u4E86\u9AD8\u5EA6\u3002");
   } else lines.push("", "\u8FD9\u6B21\u6CA1\u6709\u8BFB\u5230\u6574\u4EFD\u8BBE\u8BA1\u6570\u636E\uFF08\u9700\u8981\u5728\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u8BBE\u7F6E\u91CC\u586B MasterGo \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\uFF09\uFF0C\u6240\u4EE5\u6CA1\u6709\u5E03\u5C40\u65B9\u6848\u4E0E\u9875\u9762\u9AA8\u67B6\uFF1A\u6392\u5E03\u7531\u5B9E\u73B0\u65F6\u6309\u89C4\u683C\u8868\u81EA\u884C\u5224\u65AD\uFF0C\u9ED8\u8BA4\u7528\u6587\u6863\u6D41\u3002");
   lines.push("", "### \u4E8C\u3001\u5207\u56FE", "", "\u76F4\u63A5\u7528\u56FE\u7684\u8282\u70B9\u5171 " + new Set(list3.rows.map((row) => row.nodeId)).size + " \u4E2A\uFF1A\u8282\u70B9\u6574\u56FE " + count("whole") + "\u3001\u4F4D\u56FE " + count("bitmap") + "\u3001\u56FE\u5F62 " + count("vector") + (count("background") ? "\u3001\u80CC\u666F\u5207\u56FE " + count("background") + " \u5F20" : "") + (manifest.slices?.path ? "\uFF0C\u6E05\u5355\u5728 `" + manifest.slices.path + "`\u3002" : "\u3002"));
@@ -323,6 +425,7 @@ var init_brief = __esm({
   "studios/design/src/brief.ts"() {
     "use strict";
     init_define_STUDIO_PROJECT();
+    init_skeletonCheck();
     SLICES_PATH = "docs/design/slices.md";
   }
 });
@@ -2216,6 +2319,202 @@ var init_geometry = __esm({
   }
 });
 
+// studios/design/src/visualAudit.ts
+import { createHash as createHash2 } from "node:crypto";
+import { readFile as readFile4 } from "node:fs/promises";
+import { join as join6 } from "node:path";
+function pickVisualRegions(regions, max = VISUAL_MAX_TILES) {
+  const chosen = [];
+  const ranked = regions.filter((region) => region.ratio >= 0.25 && area(region) >= 4e3).sort((a, b) => b.ratio * area(b) - a.ratio * area(a));
+  for (const region of ranked) {
+    if (chosen.length >= max) break;
+    if (chosen.some((item) => overlap(item, region) >= 0.6 * Math.min(area(item), area(region)))) continue;
+    chosen.push(region);
+  }
+  return chosen;
+}
+function hotBands(mask, width, height, rows2, max, taken = [], minRatio = VISUAL_BAND_MIN_RATIO) {
+  const size = Math.min(rows2, height);
+  if (size <= 0 || width <= 0 || max <= 0) return [];
+  const perRow = new Float64Array(height);
+  for (let y = 0; y < height; y += 1) {
+    const spans = taken.filter((box) => y >= box.y && y < box.y + box.height);
+    let sum = 0;
+    for (let x = 0; x < width; x += 1) if (mask[y * width + x] && !spans.some((box) => x >= box.x && x < box.x + box.width)) sum += 1;
+    perRow[y] = sum;
+  }
+  const bands = [];
+  while (bands.length < max) {
+    let current = 0;
+    for (let row = 0; row < size; row += 1) current += perRow[row];
+    let best = current, offset = 0;
+    for (let row = size; row < height; row += 1) {
+      current += perRow[row] - perRow[row - size];
+      if (current > best) {
+        best = current;
+        offset = row - size + 1;
+      }
+    }
+    if (best < minRatio * width * size) break;
+    bands.push({ y: offset, rows: size, mismatched: best, ratio: Math.round(best / (width * size) * 1e3) / 1e3 });
+    for (let row = offset; row < offset + size; row += 1) perRow[row] = 0;
+  }
+  return bands;
+}
+function densestRows(mask, maskWidth, x, y, width, height, rows2) {
+  if (rows2 >= height) return 0;
+  const perRow = new Uint32Array(height);
+  for (let row = 0; row < height; row += 1) {
+    let sum = 0;
+    const start2 = (y + row) * maskWidth + x;
+    for (let column = 0; column < width; column += 1) sum += mask[start2 + column];
+    perRow[row] = sum;
+  }
+  let current = 0;
+  for (let row = 0; row < rows2; row += 1) current += perRow[row];
+  let best = current, offset = 0;
+  for (let row = rows2; row < height; row += 1) {
+    current += perRow[row] - perRow[row - rows2];
+    if (current > best) {
+      best = current;
+      offset = row - rows2 + 1;
+    }
+  }
+  return offset;
+}
+function pairImage(design, page, gutter = 16) {
+  const width = design.width + gutter + page.width, height = Math.max(design.height, page.height);
+  const data = new Uint8Array(width * height * 4).fill(255);
+  const draw = (panel, offset) => {
+    for (let y = 0; y < panel.height; y += 1) for (let x = 0; x < panel.width; x += 1) {
+      const from = (y * panel.width + x) * 4, to = (y * width + offset + x) * 4, alpha = panel.data[from + 3] / 255;
+      for (let channel = 0; channel < 3; channel += 1) data[to + channel] = Math.round(panel.data[from + channel] * alpha + 255 * (1 - alpha));
+    }
+  };
+  draw(design, 0);
+  draw(page, design.width + gutter);
+  const line = design.width + Math.floor(gutter / 2) - 1;
+  for (let y = 0; y < height; y += 1) for (let x = line; x < line + 2; x += 1) {
+    const to = (y * width + x) * 4;
+    data[to] = 40;
+    data[to + 1] = 40;
+    data[to + 2] = 40;
+  }
+  return { width, height, data };
+}
+function visualQuestion(name3) {
+  return [
+    "\u8FD9\u5F20\u56FE\u88AB\u4E2D\u95F4\u4E00\u6761\u6DF1\u8272\u7AD6\u7EBF\u5206\u6210\u5DE6\u53F3\u4E24\u534A\uFF1A\u5DE6\u534A\u662F\u8BBE\u8BA1\u7A3F\uFF0C\u53F3\u534A\u662F\u6309\u5B83\u5B9E\u73B0\u7684\u7F51\u9875\uFF0C\u4E24\u8FB9\u662F\u540C\u4E00\u4E2A\u533A\u57DF\u300C" + name3.replace(/\s+/g, " ").slice(0, 40) + "\u300D\u3002",
+    "\u8BF7\u5BF9\u7167\u5DE6\u53F3\u4E24\u534A\uFF0C\u53EA\u627E\u8089\u773C\u660E\u663E\u80FD\u770B\u51FA\u7684\u4E0D\u540C\uFF1A\u53F3\u534A\u7F3A\u4E86\u5DE6\u534A\u6709\u7684\u4E1C\u897F\u3001\u53F3\u534A\u591A\u51FA\u4E86\u4E1C\u897F\u3001\u56FE\u7247\u4E0D\u662F\u540C\u4E00\u5F20\u3001\u6587\u5B57\u5185\u5BB9\u4E0D\u540C\u3001\u989C\u8272\u660E\u663E\u4E0D\u540C\u3001\u4F4D\u7F6E\u6216\u5927\u5C0F\u660E\u663E\u4E0D\u540C\u3001\u5185\u5BB9\u88AB\u906E\u6321\u6216\u88C1\u5207\u3002",
+    "\u5FFD\u7565\u5B57\u4F53\u7C97\u7EC6\u4E0E\u6E32\u67D3\u7684\u7EC6\u5FAE\u5DEE\u522B\u3001\u6297\u952F\u9F7F\uFF0C\u4EE5\u53CA\u51E0\u4E2A\u50CF\u7D20\u4EE5\u5185\u7684\u504F\u79FB\u3002\u770B\u4E0D\u6E05\u7684\u5730\u65B9\u4E0D\u8981\u731C\u3002",
+    "\u53EA\u56DE\u4E00\u4E2A JSON \u5BF9\u8C61\uFF0C\u4E0D\u8981\u4EFB\u4F55\u522B\u7684\u6587\u5B57\uFF0C\u5F62\u5982\uFF1A",
+    '{"same": false, "differences": [{"kind": "missing", "what": "\u53F3\u4E0A\u89D2\u7684\u5173\u95ED\u6309\u94AE", "design": "\u6709\u4E00\u4E2A\u767D\u8272\u7684\u53C9\u53F7\u6309\u94AE", "page": "\u8FD9\u91CC\u662F\u7A7A\u7684"}]}',
+    "kind \u53EA\u80FD\u662F missing\uFF08\u53F3\u534A\u7F3A\u5C11\uFF09\u3001extra\uFF08\u53F3\u534A\u591A\u51FA\uFF09\u3001image\uFF08\u56FE\u7247\u4E0D\u540C\uFF09\u3001text\uFF08\u6587\u5B57\u4E0D\u540C\uFF09\u3001color\uFF08\u989C\u8272\u4E0D\u540C\uFF09\u3001position\uFF08\u4F4D\u7F6E\u4E0D\u540C\uFF09\u3001size\uFF08\u5927\u5C0F\u4E0D\u540C\uFF09\u3001clipped\uFF08\u88AB\u906E\u6321\u6216\u88C1\u5207\uFF09\u3001other \u4E4B\u4E00\uFF1B",
+    "what \u7528\u5143\u7D20\u4E0A\u7684\u6587\u5B57\u6216\u5916\u89C2\u8BF4\u660E\u662F\u54EA\u4E2A\u5143\u7D20\uFF1Bdesign \u4E0E page \u5206\u522B\u5199\u5B83\u5728\u5DE6\u534A\u3001\u53F3\u534A\u662F\u4EC0\u4E48\u6837\u3002\u6700\u591A\u5217 6 \u6761\uFF0C\u6700\u660E\u663E\u7684\u6392\u524D\u9762\u3002",
+    '\u5DE6\u53F3\u770B\u4E0D\u51FA\u660E\u663E\u4E0D\u540C\u65F6\u56DE {"same": true, "differences": []}\u3002'
+  ].join("\n");
+}
+function parseVisualAnswer(answer) {
+  const start2 = answer.indexOf("{"), end = answer.lastIndexOf("}");
+  let parsed;
+  if (start2 >= 0 && end > start2) {
+    try {
+      parsed = JSON.parse(answer.slice(start2, end + 1));
+    } catch {
+    }
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { failed: "\u89C6\u89C9\u6A21\u578B\u7684\u56DE\u7B54\u4E0D\u662F\u7EA6\u5B9A\u7684 JSON\uFF1A" + clip(answer, 80), backend: false };
+  const body2 = parsed;
+  if (body2.ok === false) return { failed: clip(body2.code, 60) || clip(body2.message, 120) || clip(body2.error, 120) || "\u770B\u56FE\u540E\u7AEF\u4E0D\u53EF\u7528", backend: true };
+  if (!Array.isArray(body2.differences) && typeof body2.same !== "boolean") return { failed: "\u89C6\u89C9\u6A21\u578B\u7684\u56DE\u7B54\u91CC\u6CA1\u6709 differences\uFF1A" + clip(answer, 80), backend: false };
+  const findings = [];
+  for (const item of Array.isArray(body2.differences) ? body2.differences : []) {
+    if (!item || typeof item !== "object") continue;
+    const row = item, what = clip(row.what, 60);
+    if (!what) continue;
+    const kind = VISUAL_KINDS.includes(String(row.kind)) ? row.kind : "other";
+    const design = clip(row.design, 80), page = clip(row.page, 80);
+    findings.push({ kind, what, ...design ? { design } : {}, ...page ? { page } : {} });
+    if (findings.length >= 6) break;
+  }
+  return { same: findings.length === 0, findings };
+}
+function describeVisualFindings(findings) {
+  return findings.map((item, index) => index + 1 + ") " + KIND_LABEL[item.kind] + "\uFF1A" + item.what + (item.design || item.page ? "\uFF08" + [item.design ? "\u7A3F\u9762 " + item.design : "", item.page ? "\u9875\u9762 " + item.page : ""].filter(Boolean).join("\uFF1B") + "\uFF09" : "")).join("\uFF1B");
+}
+async function runVisualAudit(root, tiles, ask, options) {
+  const started = Date.now(), budget = options.budgetMs ?? VISUAL_BUDGET_MS, reports = [];
+  let down;
+  for (const tile of tiles.slice(0, VISUAL_MAX_TILES)) {
+    options.signal?.throwIfAborted();
+    let bytes;
+    try {
+      bytes = await readFile4(join6(root, tile.image));
+    } catch {
+      reports.push({ ...tile, findings: [], error: "\u5BF9\u7167\u56FE\u8BFB\u4E0D\u5230" });
+      continue;
+    }
+    const key = createHash2("sha256").update(tile.nodeId).update(bytes).digest("hex");
+    const known = options.cache.get(key);
+    if (known) {
+      reports.push({ ...tile, same: known.same, findings: known.findings, cached: true });
+      continue;
+    }
+    const left = budget - (Date.now() - started);
+    if (down || left < 8e3) {
+      reports.push({ ...tile, findings: [], error: down ?? "\u8FD9\u4E00\u8F6E\u7684\u770B\u56FE\u65F6\u95F4\u7528\u5B8C\u4E86" });
+      continue;
+    }
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(new Error("\u770B\u56FE\u8D85\u65F6")), Math.min(options.callMs ?? VISUAL_CALL_MS, left));
+    const onAbort = () => controller.abort(options.signal?.reason);
+    options.signal?.addEventListener("abort", onAbort, { once: true });
+    try {
+      const parsed = parseVisualAnswer(await ask(join6(root, tile.image), visualQuestion(tile.name), controller.signal));
+      if ("failed" in parsed) {
+        if (parsed.backend) down = parsed.failed;
+        reports.push({ ...tile, findings: [], error: parsed.failed });
+      } else {
+        options.cache.set(key, parsed);
+        reports.push({ ...tile, same: parsed.same, findings: parsed.findings });
+      }
+    } catch (error) {
+      options.signal?.throwIfAborted();
+      down = (error instanceof Error ? error.message : String(error)).slice(0, 160) || "\u770B\u56FE\u5DE5\u5177\u8C03\u7528\u5931\u8D25";
+      reports.push({ ...tile, findings: [], error: down });
+    } finally {
+      clearTimeout(timer);
+      options.signal?.removeEventListener("abort", onAbort);
+    }
+  }
+  const seen = reports.filter((item) => !item.error);
+  if (!seen.length) return { status: "unavailable", note: "\u770B\u56FE\u9A8C\u6536\u6CA1\u6709\u505A\u6210\uFF1A" + (down ?? reports[0]?.error ?? "\u6CA1\u6709\u53EF\u770B\u7684\u5BF9\u7167\u56FE") + "\u3002\u8FD9\u4E00\u8F6E\u7167\u5B9E\u6D4B\u7684\u5DEE\u5F02\u6E05\u5355\u4FEE\u6539\u5373\u53EF\u3002", tiles: reports, ...down ? { backendDown: down } : {} };
+  const found = seen.reduce((sum, item) => sum + item.findings.length, 0);
+  return {
+    status: "done",
+    tiles: reports,
+    ...down ? { backendDown: down } : {},
+    note: "\u770B\u56FE\u9A8C\u6536\u770B\u4E86 " + seen.length + " \u5757\u5DEE\u5F02\u6700\u5927\u7684\u533A\u57DF\uFF0C\u6307\u51FA " + found + " \u5904\u4E0D\u540C\uFF08\u5199\u5728\u5BF9\u5E94\u533A\u5757\u7684 page-pixel \u5DEE\u5F02\u8BF4\u660E\u91CC\uFF09\u3002\u8FD9\u662F\u89C6\u89C9\u6A21\u578B\u5BF9\u7167\u5DE6\u53F3\u4E24\u56FE\u7684\u5224\u65AD\uFF0C\u7528\u6765\u5B9A\u4F4D\u95EE\u9898\uFF0C\u4E0D\u662F\u5B9E\u6D4B\uFF1A\u548C\u5B9E\u6D4B\u5DEE\u5F02\u5BF9\u5F97\u4E0A\u7684\u5148\u6539\uFF1B\u5BF9\u4E0D\u4E0A\u7684\u5148\u6253\u5F00 where \u6307\u7684\u4EE3\u7801\u786E\u8BA4\uFF0C\u786E\u8BA4\u4E0D\u4E86\u5C31\u4E0D\u6539\u3002"
+  };
+}
+var VISUAL_MAX_TILES, VISUAL_BUDGET_MS, VISUAL_CALL_MS, VISUAL_TILE_MAX_HEIGHT, VISUAL_BAND_ROWS, VISUAL_BAND_MIN_RATIO, VISUAL_KINDS, KIND_LABEL, area, overlap, clip;
+var init_visualAudit = __esm({
+  "studios/design/src/visualAudit.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    VISUAL_MAX_TILES = 3;
+    VISUAL_BUDGET_MS = 9e4;
+    VISUAL_CALL_MS = 45e3;
+    VISUAL_TILE_MAX_HEIGHT = 1400;
+    VISUAL_BAND_ROWS = 1e3;
+    VISUAL_BAND_MIN_RATIO = 0.08;
+    VISUAL_KINDS = ["missing", "extra", "image", "text", "color", "position", "size", "clipped", "other"];
+    KIND_LABEL = { missing: "\u9875\u9762\u4E0A\u7F3A\u5C11", extra: "\u9875\u9762\u4E0A\u591A\u51FA", image: "\u56FE\u7247\u4E0D\u662F\u540C\u4E00\u5F20", text: "\u6587\u5B57\u4E0D\u540C", color: "\u989C\u8272\u4E0D\u540C", position: "\u4F4D\u7F6E\u4E0D\u540C", size: "\u5927\u5C0F\u4E0D\u540C", clipped: "\u88AB\u906E\u6321\u6216\u88C1\u5207", other: "\u5176\u4ED6\u4E0D\u540C" };
+    area = (box) => box.width * box.height;
+    overlap = (a, b) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+    clip = (value, length) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, length) : "";
+  }
+});
+
 // studios/design/src/designDsl.ts
 function parseDsl(text3) {
   let value;
@@ -2663,7 +2962,7 @@ function detectAnomalies(input) {
     const container = node.id ? placedRoot.get(node.id)?.box : void 0;
     siblings.forEach((under, index) => {
       if (!under?.box || !under.node.id) return;
-      const visible = container ? clip(under.box, container) : under.box;
+      const visible = container ? clip2(under.box, container) : under.box;
       if (!visible) return;
       const cover = siblings.slice(index + 1).find((over) => over?.box && over.node.tag === "img" && /\.jpe?g(?:[?#]|$)/i.test(over.node.src ?? "") && over.rotate === void 0 && contains(over.box, visible));
       if (!cover) return;
@@ -2776,7 +3075,7 @@ function parseSectionList(text3) {
   }
   return result.size ? result : void 0;
 }
-var round15, systemFont, isFlow, isAbsolute3, hasGraphic, clip, contains;
+var round15, systemFont, isFlow, isAbsolute3, hasGraphic, clip2, contains;
 var init_anomalies = __esm({
   "studios/design/src/anomalies.ts"() {
     "use strict";
@@ -2789,7 +3088,7 @@ var init_anomalies = __esm({
     isFlow = (node) => /(?:^|;)\s*display\s*:\s*(?:inline-)?(?:flex|grid)/.test(node.style ?? "");
     isAbsolute3 = (node) => styleProperty(node.style ?? "", "position") === "absolute";
     hasGraphic = (node) => node.tag === "img" || node.children.some(hasGraphic);
-    clip = (a, b) => {
+    clip2 = (a, b) => {
       const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y), width = Math.min(a.x + a.width, b.x + b.width) - x, height = Math.min(a.y + a.height, b.y + b.height) - y;
       return width > 0 && height > 0 ? { x, y, width, height } : void 0;
     };
@@ -3516,10 +3815,10 @@ var init_states = __esm({
 });
 
 // studios/design/src/reader.ts
-import { createHash as createHash2, randomUUID as randomUUID3 } from "node:crypto";
+import { createHash as createHash3, randomUUID as randomUUID3 } from "node:crypto";
 import { pathToFileURL as pathToFileURL2 } from "node:url";
-import { copyFile as copyFile2, mkdir as mkdir6, readdir as readdir3, readFile as readFile4, rename as rename3, rm as rm3, stat as stat5, writeFile as writeFile5 } from "node:fs/promises";
-import { dirname as dirname4, isAbsolute as isAbsolute4, join as join6, relative as relative4, resolve as resolve4, sep as sep3 } from "node:path";
+import { copyFile as copyFile2, mkdir as mkdir6, readdir as readdir3, readFile as readFile5, rename as rename3, rm as rm3, stat as stat5, writeFile as writeFile5 } from "node:fs/promises";
+import { dirname as dirname4, isAbsolute as isAbsolute4, join as join7, relative as relative4, resolve as resolve4, sep as sep3 } from "node:path";
 function artboardCollection(root, request2 = "") {
   const withId = root.children.filter((child) => child.id);
   const boards = withId.filter((child) => child.width !== void 0 && child.height !== void 0);
@@ -3763,6 +4062,14 @@ function wholeBleed(image, width, height, scale = 2) {
   const matched = x1 >= x0 && Math.abs(solidWidth - width) <= Math.max(2, width * 0.03) && Math.abs(solidHeight - height) <= Math.max(2, height * 0.03);
   return matched ? { left: round(x0 / scale), top: round(y0 / scale), right: round((image.width - 1 - x1) / scale), bottom: round((image.height - 1 - y1) / scale) } : { left: round(extraX / 2), top: round(extraY / 2), right: round(extraX / 2), bottom: round(extraY / 2) };
 }
+function clippedBleed(box, clip3, width, height) {
+  const left = Math.max(0, clip3.x - box.x), top = Math.max(0, clip3.y - box.y), right = Math.max(0, box.x + box.width - (clip3.x + clip3.width)), bottom = Math.max(0, box.y + box.height - (clip3.y + clip3.height));
+  if (left + right < 1 && top + bottom < 1) return void 0;
+  const close = (a, b) => b > 0 && Math.abs(a - b) <= Math.max(2, b * 0.03);
+  if (!close(width, box.width - left - right) || !close(height, box.height - top - bottom)) return void 0;
+  const round = (value) => value ? -Math.round(value * 10) / 10 : 0;
+  return { left: round(left), top: round(top), right: round(right), bottom: round(bottom) };
+}
 function imageSize(buffer, name3 = "") {
   if (buffer.length >= 24 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
   if (buffer.length >= 4 && buffer[0] === 255 && buffer[1] === 216) {
@@ -3818,7 +4125,7 @@ async function listFiles(dir) {
   const files = [];
   for (const entry of entries) {
     if (entry.isSymbolicLink()) continue;
-    const path2 = join6(dir, entry.name);
+    const path2 = join7(dir, entry.name);
     if (entry.isDirectory()) files.push(...await listFiles(path2));
     else if (entry.isFile()) files.push(path2);
   }
@@ -3864,14 +4171,14 @@ async function scanAssets(root, dir, htmlFiles, context2) {
   }
   const base = await inside(root, dir);
   const assets = [];
-  for (const file of await listFiles(join6(base, "asset"))) {
+  for (const file of await listFiles(join7(base, "asset"))) {
     const relativeToBlock = relative4(base, file).split(sep3).join("/");
     const info2 = await stat5(file);
     if (info2.size === 0 || info2.size > 32e6) throw new Error("\u5BFC\u51FA\u7D20\u6750\u4E3A\u7A7A\u6216\u8D85\u8FC7\u5927\u5C0F\u4E0A\u9650\uFF1A" + relativeToBlock);
-    const size = imageSize(await readFile4(file), file);
+    const size = imageSize(await readFile5(file), file);
     const usage = images.get(relativeToBlock);
     const asset = { path: (dir + "/" + relativeToBlock).replaceAll("\\", "/"), kind: kindOf(file), width: size?.width, height: size?.height, cssWidth: usage?.cssWidth, cssHeight: usage?.cssHeight, usedBy: usage?.usedBy };
-    if (asset.kind === "image" && size && usage?.usedBy) asset.flattened = flattenedRegion(size, usage.usedBy, trees, /\.png$/i.test(file) ? await readFile4(file) : void 0);
+    if (asset.kind === "image" && size && usage?.usedBy) asset.flattened = flattenedRegion(size, usage.usedBy, trees, /\.png$/i.test(file) ? await readFile5(file) : void 0);
     if (asset.flattened) {
       assets.push(asset);
       continue;
@@ -3930,9 +4237,9 @@ function applyFlattened(spec, assets) {
   }
 }
 async function writeJsonAtomic(root, path2, value) {
-  const target = join6(root, path2);
-  await mkdir6(join6(target, ".."), { recursive: true });
-  const temp = join6(root, path2 + "." + randomUUID3() + ".tmp");
+  const target = join7(root, path2);
+  await mkdir6(join7(target, ".."), { recursive: true });
+  const temp = join7(root, path2 + "." + randomUUID3() + ".tmp");
   try {
     await writeFile5(temp, JSON.stringify(value, null, 2) + "\n", "utf8");
     await rename3(temp, target);
@@ -4005,7 +4312,7 @@ async function localizeScreenshot(root, dir, source) {
   if (!isAbsolute4(source) || !/\.(?:png|jpe?g|webp)$/i.test(source)) return { source, status: "missing" };
   try {
     const extension = source.slice(source.lastIndexOf(".")).toLowerCase();
-    const target = join6(root, dir, "preview" + extension);
+    const target = join7(root, dir, "preview" + extension);
     if (!(await stat5(source)).isFile()) return { source, status: "missing" };
     if (resolve4(source) !== resolve4(target)) await copyFile2(source, target);
     return { path: (dir + "/preview" + extension).replaceAll("\\", "/"), source, status: "ok" };
@@ -4048,8 +4355,8 @@ async function preRead(host, input) {
   }
   const source = { fileId: input.target.fileId, pageId: input.target.pageId, nodeId: input.collection?.nodeId || (input.target.nodeId ?? header.nodeId ?? rootNode.id) };
   const rootDir = EXPORT_DIR + "/" + slugFor(0, "root", rootNode.id);
-  await mkdir6(join6(input.root, rootDir), { recursive: true });
-  await writeFile5(join6(input.root, rootDir, "root.html"), rootHtml, "utf8");
+  await mkdir6(join7(input.root, rootDir), { recursive: true });
+  await writeFile5(join7(input.root, rootDir, "root.html"), rootHtml, "utf8");
   const remainingBudget = () => budget - ((host.now ?? Date.now)() - started);
   const frames = input.frames?.length ? await readFrameRoots(reader, host, input, rootNode, remainingBudget) : void 0;
   const { blocks, pending } = selectBlocks(rootNode, input.select);
@@ -4169,7 +4476,7 @@ async function preRead(host, input) {
     const alias = aliasMap.get(anomaly.nodeId);
     if (alias) anomaly.alias = alias.alias;
   }
-  const wholeImages = await captureWholeImages(reader, host, input, records, anomalies, trees, rootNode, remainingBudget, aliasMap);
+  const wholeImages = await captureWholeImages(reader, host, input, records, anomalies, trees, rootNode, remainingBudget, aliasMap, design);
   const external = input.externalSlices?.length ? await captureExternalSlices(reader, host, input, records, trees, rootNode, design, remainingBudget, aliasMap) : { slices: [], whole: [] };
   const externalSlices = external.slices;
   for (const whole of external.whole) {
@@ -4192,7 +4499,7 @@ async function preRead(host, input) {
           if (alias) anomaly.alias = alias.alias;
         }
         anomalies.push(...extra);
-        wholeImages.push(...await captureWholeImages(reader, host, { ...input, wholeImageNodes: [] }, records, extra, trees, rootNode, remainingBudget, aliasMap));
+        wholeImages.push(...await captureWholeImages(reader, host, { ...input, wholeImageNodes: [] }, records, extra, trees, rootNode, remainingBudget, aliasMap, design));
       }
     } catch (error) {
       if (host.signal.aborted) throw error;
@@ -4205,21 +4512,22 @@ async function preRead(host, input) {
   const listed = /* @__PURE__ */ new Set([...records.map((record3) => record3.nodeId), ...records.map((record3) => record3.parentId ?? ""), ...anomalies.map((anomaly) => anomaly.nodeId), ...wholeImages.map((whole) => whole.nodeId)]);
   const aliases = Object.fromEntries([...aliasMap].filter(([id]) => listed.has(id)));
   let designTreeFile, layoutPlanFile;
+  let composeSkeleton, skeletonPage;
   if (design) {
     const assetOf = /* @__PURE__ */ new Map();
     for (const record3 of records) for (const asset of record3.assets) if (asset.usedBy && !assetOf.has(asset.usedBy)) assetOf.set(asset.usedBy, asset.path);
     const compact = compactTree(design.root, assetOf, new Map([...aliasMap].map(([id, alias]) => [id, alias.alias])));
     const lines = treeLines(compact);
-    await mkdir6(join6(input.root, "docs/design"), { recursive: true });
-    await writeFile5(join6(input.root, DESIGN_TREE_PATH), '{"schemaVersion":1,"source":' + JSON.stringify(source) + ',"note":"\u76D2\u5B50 box \u4E3A [\u76F8\u5BF9\u7236\u8282\u70B9\u7684 x, y, \u5BBD, \u9AD8]\uFF0C\u5355\u4F4D\u662F\u8BBE\u8BA1\u7A3F\u50CF\u7D20\uFF1Bkind=vector \u7684\u8282\u70B9\u662F\u4E00\u5F20\u56FE\u5F62\u6587\u4EF6\uFF08asset\uFF09\uFF0C\u5185\u90E8\u4E0D\u5C55\u5F00\uFF1BsameAs \u8868\u793A\u4E0E\u90A3\u4E2A\u5B9E\u4F8B\u7ED3\u6784\u76F8\u540C\uFF0C\u53EA\u6709 texts \u4E0D\u540C\uFF1Bflex \u662F\u7A3F\u9762\u7684\u81EA\u52A8\u5E03\u5C40\uFF0Clayout \u662F\u5DE5\u4F5C\u5BA4\u6309\u51E0\u4F55\u5173\u7CFB\u5BF9\u6CA1\u5F00\u81EA\u52A8\u5E03\u5C40\u7684\u5BB9\u5668\u505A\u7684\u5E03\u5C40\u63A8\u65AD\uFF08flow \u8FDB\u6587\u6863\u6D41\u3001gap \u662F\u5404\u9879\u4E0A\u65B9\u7684\u95F4\u8DDD\u3001backgrounds \u662F\u94FA\u6EE1\u5BB9\u5668\u7684\u5E95\u8272\u4E0E\u5E95\u56FE\uFF08\u5199\u6210\u5BB9\u5668\u81EA\u5DF1\u7684 background\uFF09\u3001layers \u662F\u6CA1\u94FA\u6EE1\u7684\u88C5\u9970\u56FE\u5C42\u3001pinned \u662F\u642D\u5728\u4E3B\u4F53\u8FB9\u4E0A\u7684\u5C0F\u4EF6\u3001stage \u662F\u4E3B\u89C6\u89C9\uFF1A\u5B9A\u9AD8\u7684 flex \u7EB5\u5411\u76D2\u5B50\uFF0Cstage.flow \u7167\u5E38\u6392\u3001stage.push \u90A3\u4E00\u9879\u8D77\u8D34\u5E95\u3001\u53EA\u6709 stage.items \u7EDD\u5BF9\u5B9A\u4F4D\uFF09","root":\n' + lines.join("\n") + "\n}\n", "utf8");
+    await mkdir6(join7(input.root, "docs/design"), { recursive: true });
+    await writeFile5(join7(input.root, DESIGN_TREE_PATH), '{"schemaVersion":1,"source":' + JSON.stringify(source) + ',"note":"\u76D2\u5B50 box \u4E3A [\u76F8\u5BF9\u7236\u8282\u70B9\u7684 x, y, \u5BBD, \u9AD8]\uFF0C\u5355\u4F4D\u662F\u8BBE\u8BA1\u7A3F\u50CF\u7D20\uFF1Bkind=vector \u7684\u8282\u70B9\u662F\u4E00\u5F20\u56FE\u5F62\u6587\u4EF6\uFF08asset\uFF09\uFF0C\u5185\u90E8\u4E0D\u5C55\u5F00\uFF1BsameAs \u8868\u793A\u4E0E\u90A3\u4E2A\u5B9E\u4F8B\u7ED3\u6784\u76F8\u540C\uFF0C\u53EA\u6709 texts \u4E0D\u540C\uFF1Bflex \u662F\u7A3F\u9762\u7684\u81EA\u52A8\u5E03\u5C40\uFF0Clayout \u662F\u5DE5\u4F5C\u5BA4\u6309\u51E0\u4F55\u5173\u7CFB\u5BF9\u6CA1\u5F00\u81EA\u52A8\u5E03\u5C40\u7684\u5BB9\u5668\u505A\u7684\u5E03\u5C40\u63A8\u65AD\uFF08flow \u8FDB\u6587\u6863\u6D41\u3001gap \u662F\u5404\u9879\u4E0A\u65B9\u7684\u95F4\u8DDD\u3001backgrounds \u662F\u94FA\u6EE1\u5BB9\u5668\u7684\u5E95\u8272\u4E0E\u5E95\u56FE\uFF08\u5199\u6210\u5BB9\u5668\u81EA\u5DF1\u7684 background\uFF09\u3001layers \u662F\u6CA1\u94FA\u6EE1\u7684\u88C5\u9970\u56FE\u5C42\u3001pinned \u662F\u642D\u5728\u4E3B\u4F53\u8FB9\u4E0A\u7684\u5C0F\u4EF6\u3001stage \u662F\u4E3B\u89C6\u89C9\uFF1A\u5B9A\u9AD8\u7684 flex \u7EB5\u5411\u76D2\u5B50\uFF0Cstage.flow \u7167\u5E38\u6392\u3001stage.push \u90A3\u4E00\u9879\u8D77\u8D34\u5E95\u3001\u53EA\u6709 stage.items \u7EDD\u5BF9\u5B9A\u4F4D\uFF09","root":\n' + lines.join("\n") + "\n}\n", "utf8");
     designTreeFile = { path: DESIGN_TREE_PATH, nodes: lines.length };
     const names = new Map([...aliasMap].map(([id, alias]) => [id, alias.alias]));
     const outlineText = layoutOutline(design.root, names);
-    await writeFile5(join6(input.root, LAYOUT_PLAN_PATH), outlineText);
-    await writeFile5(join6(input.root, LAYOUT_PREVIEW_PATH), layoutWireframe(design.root, names));
+    await writeFile5(join7(input.root, LAYOUT_PLAN_PATH), outlineText);
+    await writeFile5(join7(input.root, LAYOUT_PREVIEW_PATH), layoutWireframe(design.root, names));
     const outline = outlineTree(outlineText).filter((line) => /^(?: {2})?- /.test(line) && !/^ {2}- 〔(?:图层|背景)/.test(line)).slice(0, 24).map((line) => line.length > 150 ? line.slice(0, 150) + "\u2026" : line);
     layoutPlanFile = { path: LAYOUT_PLAN_PATH, preview: LAYOUT_PREVIEW_PATH, census: layoutCensus(design.root), outline };
-    try {
+    composeSkeleton = async () => {
       const wholeOf = new Map(wholeImages.filter((whole) => whole.status === "ok" && whole.image).map((whole) => [whole.nodeId, whole.image]));
       const bleedOf = new Map(wholeImages.filter((whole) => whole.status === "ok" && whole.bleed).map((whole) => [whole.nodeId, whole.bleed]));
       const flattenedOf = turnedBitmaps(records.flatMap((record3) => record3.assets), design.nodes, !!input.magic);
@@ -4255,20 +4563,66 @@ async function preRead(host, input) {
       const stack = stackOf(input.stack) ?? stackOf(LEGACY_STACK), standalone = stack.framework === "html";
       const unitName = standalone ? "px" : input.unit?.unit ?? (narrow ? "rpx" : "px");
       const factor = standalone ? 1 : input.unit?.factor ?? (unitName === "rpx" && design.root.box.width > 0 ? Math.round(750 / design.root.box.width * 1e4) / 1e4 : 1);
-      await writeFile5(join6(input.root, LAYOUT_SKELETON_TREE_PATH), JSON.stringify({ schemaVersion: 1, title: design.root.name, width: design.root.box.width, page }));
+      await writeFile5(join7(input.root, LAYOUT_SKELETON_TREE_PATH), JSON.stringify({ schemaVersion: 1, title: design.root.name, width: design.root.box.width, page }));
       const skeletonFiles = await writeSkeletonFiles(input.root, page, stack, { unit: unitName, factor }, { title: design.root.name, width: design.root.box.width });
       const previewHtml = skeletonHtml(page);
-      await writeFile5(join6(input.root, LAYOUT_SKELETON_PREVIEW_PATH), previewHtml);
+      await writeFile5(join7(input.root, LAYOUT_SKELETON_PREVIEW_PATH), previewHtml);
       for (const slice of externalSlices) if (slice.status === "ok") {
         slice.applied = slice.images.every((image) => !!image.path && previewHtml.includes("/" + image.path));
         if (!slice.applied && !slice.note) slice.note = "\u9875\u9762\u9AA8\u67B6\u6CA1\u6709\u7528\u4E0A\u8FD9\u5F20\u56FE\uFF1A\u8FD9\u4E2A\u8282\u70B9\u5728\u53E6\u4E00\u5F20\u6574\u56FE\u91CC\u9762\uFF0C\u6216\u4E0D\u5728\u9AA8\u67B6\u91CC";
       }
-      layoutPlanFile = { ...layoutPlanFile, ...skeletonFiles, stack: stack.id, skeletonTree: LAYOUT_SKELETON_TREE_PATH, skeletonPreview: LAYOUT_SKELETON_PREVIEW_PATH, skeletonCensus: skeletonCensus(page), ...backdrops?.length ? { backdrops } : {}, unit: { unit: unitName, factor, ...input.unit || standalone ? {} : { proposed: true } } };
+      const { backdrops: _replaced, ...kept } = layoutPlanFile;
+      layoutPlanFile = { ...kept, ...skeletonFiles, stack: stack.id, skeletonTree: LAYOUT_SKELETON_TREE_PATH, skeletonPreview: LAYOUT_SKELETON_PREVIEW_PATH, skeletonCensus: skeletonCensus(page), ...backdrops?.length ? { backdrops } : {}, unit: { unit: unitName, factor, ...input.unit || standalone ? {} : { proposed: true } } };
+      return page;
+    };
+    try {
+      skeletonPage = await composeSkeleton();
     } catch (error) {
       if (host.signal.aborted) throw error;
     }
   }
   const pageShot = await capturePageReference(reader, host, input, rootNode, rootDir, remainingBudget);
+  if (design && skeletonPage && composeSkeleton && layoutPlanFile && input.snapshot) {
+    const compose = composeSkeleton;
+    try {
+      const outcome = await selfCheckSkeleton({
+        root: input.root,
+        design,
+        page: skeletonPage,
+        reference: pageShot,
+        snapshot: input.snapshot,
+        wholeImages,
+        anomalies,
+        remaining: remainingBudget,
+        signal: host.signal,
+        recompose: async () => {
+          try {
+            return await compose();
+          } catch (error) {
+            if (host.signal.aborted) throw error;
+            return void 0;
+          }
+        },
+        capture: (sources) => captureWholeImages(reader, host, { ...input, wholeImageNodes: [] }, records, sources.map((source2) => ({ kind: "skeleton-mismatch", nodeId: source2.nodeId, name: source2.name, detail: "", fix: "", wholeImage: "recommended" })), trees, rootNode, remainingBudget, aliasMap, design)
+      });
+      for (const whole of wholeImages) {
+        const alias = aliasMap.get(whole.nodeId);
+        if (alias && !whole.alias) whole.alias = alias.alias;
+      }
+      for (const anomaly of anomalies) {
+        const alias = aliasMap.get(anomaly.nodeId);
+        if (alias && !anomaly.alias) anomaly.alias = alias.alias;
+      }
+      for (const item of outcome.fixed ?? []) {
+        const alias = aliasMap.get(item.nodeId);
+        if (alias) aliases[item.nodeId] ??= alias;
+      }
+      layoutPlanFile = { ...layoutPlanFile, selfCheck: outcome };
+    } catch (error) {
+      if (host.signal.aborted) throw error;
+      layoutPlanFile = { ...layoutPlanFile, selfCheck: { status: "skipped", note: "\u81EA\u68C0\u6CA1\u6709\u505A\u5B8C\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 160) } };
+    }
+  }
   let magic;
   if (input.magic) {
     try {
@@ -4301,16 +4655,16 @@ async function preRead(host, input) {
   };
   try {
     const list3 = sliceList(manifest);
-    await mkdir6(join6(input.root, "docs/design"), { recursive: true });
-    await writeFile5(join6(input.root, SLICES_PATH), sliceMarkdown(list3));
+    await mkdir6(join7(input.root, "docs/design"), { recursive: true });
+    await writeFile5(join7(input.root, SLICES_PATH), sliceMarkdown(list3));
     manifest.slices = { path: SLICES_PATH, total: list3.rows.length, pending: list3.pending.length };
   } catch (error) {
     if (host.signal.aborted) throw error;
   }
   await writeJsonAtomic(input.root, MANIFEST_PATH, manifest);
   if (await readOptional(input.root, CHECKLIST_PATH) === null) {
-    await mkdir6(join6(input.root, "docs/design"), { recursive: true });
-    await writeFile5(join6(input.root, CHECKLIST_PATH), checklistSkeleton(manifest), "utf8");
+    await mkdir6(join7(input.root, "docs/design"), { recursive: true });
+    await writeFile5(join7(input.root, CHECKLIST_PATH), checklistSkeleton(manifest), "utf8");
   }
   return { ok: true, manifest };
 }
@@ -4346,8 +4700,8 @@ async function capturePageReference(reader, host, input, rootNode, rootDir, rema
       const source = parseScreenshotResult(reply)[0];
       if (!source || !isAbsolute4(source) || !/\.(?:png|jpe?g|webp)$/i.test(source)) throw new Error("\u622A\u56FE\u6CA1\u6709\u8FD4\u56DE\u672C\u5730\u6587\u4EF6\uFF0C\u753B\u5E03\u7684\u56DE\u590D\u662F\uFF1A" + reply.replace(/\s+/g, " ").trim().slice(0, 200));
       const path2 = rootDir + "/page" + source.slice(source.lastIndexOf(".")).toLowerCase();
-      await copyFile2(source, join6(input.root, path2));
-      const size = imageSize(await readFile4(join6(input.root, path2)), path2);
+      await copyFile2(source, join7(input.root, path2));
+      const size = imageSize(await readFile5(join7(input.root, path2)), path2);
       if (!size) throw new Error("\u622A\u56FE\u6587\u4EF6\u8BFB\u4E0D\u51FA\u5C3A\u5BF8");
       return { path: path2, width: size.width, height: size.height, scale, status: "ok" };
     } catch (error) {
@@ -4356,6 +4710,136 @@ async function capturePageReference(reader, host, input, rootNode, rootDir, rema
     }
   }
   return { status: "failed", note: "\u6574\u9875\u622A\u56FE\u5931\u8D25\uFF1A" + failure + "\uFF1B\u56FE\u7247\u5BF9\u6BD4\u9000\u56DE\u9010\u533A\u5757" };
+}
+async function selfCheckSkeleton(input) {
+  const skipped2 = (note) => ({ status: "skipped", note });
+  const rootBox = input.design.root.box;
+  if (input.reference.status !== "ok" || !input.reference.path) return skipped2("\u6CA1\u6709\u6574\u9875\u53C2\u8003\u56FE\uFF0C\u9AA8\u67B6\u6CA1\u6CD5\u548C\u7A3F\u9762\u6BD4");
+  if (!/\.png$/i.test(input.reference.path) || !(rootBox.width > 0) || !(rootBox.height > 0)) return skipped2("\u6574\u9875\u53C2\u8003\u56FE\u4E0D\u662F PNG\uFF0C\u6CA1\u6709\u6BD4");
+  const design = decodePng(await readFile5(join7(input.root, input.reference.path)));
+  const designScale = design.width / rootBox.width;
+  if (Math.abs(design.height / designScale - rootBox.height) > Math.max(4, rootBox.height * 0.02)) return skipped2("\u6574\u9875\u53C2\u8003\u56FE\u7684\u8303\u56F4\u548C\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u5BF9\u4E0D\u4E0A\uFF0C\u6CA1\u6709\u6BD4");
+  const designBoxes = /* @__PURE__ */ new Map(), twins = /* @__PURE__ */ new Map();
+  for (const [id, node] of input.design.nodes) {
+    designBoxes.set(id, { x: node.box.x - rootBox.x, y: node.box.y - rootBox.y, width: node.box.width, height: node.box.height });
+    if (!id.includes("/")) continue;
+    const twin = input.design.nodes.get(id.slice(id.lastIndexOf("/") + 1));
+    if (twin && !twin.id.includes("/") && Math.abs(twin.box.width - node.box.width) <= 0.5 && Math.abs(twin.box.height - node.box.height) <= 0.5) twins.set(id, twin.id);
+  }
+  const shoot = async (page2) => {
+    const scratch = join7(input.root, "docs/design/.self-check-preview.html");
+    await mkdir6(dirname4(scratch), { recursive: true });
+    await writeFile5(scratch, standalonePreview(page2), "utf8");
+    let shot2;
+    try {
+      shot2 = await input.snapshot({ url: pathToFileURL2(scratch).href, width: rootBox.width });
+    } finally {
+      await rm3(scratch, { force: true }).catch(() => void 0);
+    }
+    if (!shot2) return void 0;
+    const drawn = /* @__PURE__ */ new Map();
+    for (const box of shot2.boxes) if (!drawn.has(box.id)) drawn.set(box.id, { x: box.x, y: box.y, width: box.width, height: box.height });
+    return { buffer: shot2.image, image: decodePng(shot2.image), drawn };
+  };
+  const usable = (whole) => whole.status === "ok" && !!whole.image;
+  const check = (page2, shot2) => checkSkeleton(page2, { design, designScale, actual: shot2.image, drawn: shot2.drawn, designBoxes, whole: new Set(input.wholeImages.filter(usable).map((whole) => whole.nodeId)), twins });
+  const weight = (finding) => finding.ratio * finding.box.width * finding.box.height;
+  let page = input.page, shot = await shoot(page);
+  if (!shot) return skipped2("\u6D4F\u89C8\u5668\u6CA1\u6709\u622A\u5230\u9AA8\u67B6\u7684\u9884\u89C8\u9875\uFF0C\u6CA1\u6709\u6BD4");
+  let result = check(page, shot);
+  const attempts = /* @__PURE__ */ new Map();
+  const fixed = [];
+  const fixable = result.findings.filter((finding) => finding.fixable && finding.source).sort((a, b) => weight(b) - weight(a));
+  if (fixable.length) {
+    const hasTime = input.remaining() > SELF_CHECK_FIX_BUDGET;
+    const chosen = hasTime ? [...new Set(fixable.map((finding) => finding.source))].slice(0, CHECK_MAX_FIXES) : [];
+    for (const finding of fixable) if (!chosen.includes(finding.source)) attempts.set(finding.nodeId, hasTime ? "limit" : "budget");
+    const existing = new Map(input.wholeImages.filter(usable).map((whole) => [whole.nodeId, whole]));
+    const need = chosen.filter((id) => !existing.has(id));
+    const captured = need.length ? await input.capture(need.map((id) => ({ nodeId: id, name: input.design.nodes.get(id)?.name }))) : [];
+    const added = [];
+    for (const finding of fixable) {
+      if (!chosen.includes(finding.source)) continue;
+      const from = existing.get(finding.source) ?? captured.find((whole) => whole.nodeId === finding.source && usable(whole));
+      if (!from?.image) {
+        attempts.set(finding.nodeId, "failed");
+        continue;
+      }
+      let entry = from;
+      if (finding.source !== finding.nodeId) {
+        const path2 = from.image.replace(/[^/]+(\.[A-Za-z0-9]+)$/, finding.nodeId.replace(/[^A-Za-z0-9]+/g, "-") + "$1");
+        await copyFile2(join7(input.root, from.image), join7(input.root, path2));
+        const { alias: _alias, covers: _covers, note: _note, ...rest } = from;
+        entry = { ...rest, nodeId: finding.nodeId, ...finding.name ? { name: finding.name } : {}, image: path2, reason: "recommended" };
+      }
+      entry.selfCheck = true;
+      added.push({ finding, entry });
+    }
+    const remove = (items) => {
+      for (const item of items) {
+        const at = input.wholeImages.indexOf(item.entry);
+        if (at >= 0) input.wholeImages.splice(at, 1);
+      }
+    };
+    if (added.length) {
+      input.wholeImages.push(...added.map((item) => item.entry));
+      const next = await input.recompose(), nextShot = next ? await shoot(next) : void 0;
+      if (!next || !nextShot) {
+        remove(added);
+        for (const item of added) attempts.set(item.finding.nodeId, "failed");
+        page = await input.recompose() ?? page;
+      } else {
+        const reverted = [];
+        for (const item of added) {
+          const after = coarseMismatch(design, item.finding.box, designScale, nextShot.image, nextShot.drawn.get(item.finding.nodeId) ?? item.finding.box).ratio;
+          if (improved(item.finding.ratio, after)) fixed.push({ nodeId: item.finding.nodeId, ...item.finding.name ? { name: item.finding.name } : {}, before: item.finding.ratio, after, image: item.entry.image });
+          else {
+            reverted.push(item);
+            attempts.set(item.finding.nodeId, "no-better");
+          }
+        }
+        page = next;
+        shot = nextShot;
+        if (reverted.length) {
+          remove(reverted);
+          const back = await input.recompose(), backShot = back ? await shoot(back) : void 0;
+          if (back) page = back;
+          if (back && backShot) shot = backShot;
+        }
+        result = check(page, shot);
+      }
+    }
+    const keptImages = new Set(input.wholeImages.map((whole) => whole.image));
+    for (const image of new Set([...captured, ...added.map((item) => item.entry)].map((whole) => whole.image))) if (image && !keptImages.has(image)) await rm3(join7(input.root, image), { force: true }).catch(() => void 0);
+    for (const item of fixed) {
+      const label2 = "\u300C" + (item.name ?? item.nodeId) + "\u300D";
+      input.anomalies.push({ kind: "skeleton-mismatch", nodeId: item.nodeId, ...item.name ? { name: item.name } : {}, detail: label2 + "\u7167\u8BBE\u8BA1\u6570\u636E\u753B\u51FA\u6765\u548C\u7A3F\u9762\u5BF9\u4E0D\u4E0A\uFF08\u6309\u5C0F\u683C\u6BD4\u6709 " + Math.round(item.before * 100) + "% \u4E0D\u4E00\u81F4\uFF0C\u591A\u534A\u662F\u8499\u7248\u3001\u6DF7\u5408\u8FD9\u7C7B\u6570\u636E\u91CC\u8868\u8FBE\u4E0D\u5168\u7684\u6548\u679C\uFF09\uFF0C\u9AA8\u67B6\u81EA\u68C0\u65F6\u5DF2\u6362\u6210\u8282\u70B9\u6574\u56FE\uFF08\u6362\u540E " + Math.round(item.after * 100) + "%\uFF09", fix: "\u7528\u5DE5\u4F5C\u5BA4\u5BFC\u51FA\u7684\u8282\u70B9\u6574\u56FE\u5B9E\u73B0\uFF0C\u4E0D\u8981\u6309\u91CC\u9762\u7684\u56FE\u5C42\u91CD\u6392", wholeImage: "recommended" });
+    }
+  }
+  await rm3(join7(input.root, SELF_CHECK_DIR), { recursive: true, force: true }).catch(() => void 0);
+  await mkdir6(join7(input.root, SELF_CHECK_DIR), { recursive: true });
+  await writeFile5(join7(input.root, SELF_CHECK_SHOT_PATH), shot.buffer);
+  const actual = shot.image;
+  const flagged = [];
+  for (const finding of [...result.findings].sort((a, b) => weight(b) - weight(a)).slice(0, CHECK_MAX_FLAGS)) {
+    let pair;
+    try {
+      const width = Math.round(Math.min(finding.box.width, finding.drawn.width)), height = Math.round(Math.min(finding.box.height, finding.drawn.height, 1200));
+      const cut = (image, box, scale) => {
+        const x = Math.max(0, Math.round(box.x * scale)), y = Math.max(0, Math.round(box.y * scale)), w = Math.min(Math.round(width * scale), image.width - x), h = Math.min(Math.round(height * scale), image.height - y);
+        return w > 0 && h > 0 ? scaleImage(cropImage(image, x, y, w, h), Math.max(1, Math.round(w / scale)), Math.max(1, Math.round(h / scale))) : void 0;
+      };
+      const left = cut(design, finding.box, designScale), right = cut(actual, finding.drawn, 1);
+      if (left && right) {
+        pair = SELF_CHECK_DIR + "/" + finding.nodeId.replace(/[^A-Za-z0-9]+/g, "-") + ".png";
+        await writeFile5(join7(input.root, pair), encodePng(pairImage(left, right)));
+      }
+    } catch (error) {
+      if (input.signal.aborted) throw error;
+    }
+    flagged.push({ nodeId: finding.nodeId, ...finding.name ? { name: finding.name } : {}, ratio: finding.ratio, reason: flagReason(finding, attempts.get(finding.nodeId)), ...pair ? { pair } : {} });
+  }
+  return { status: "ok", similarity: result.similarity, checked: result.checked, ...fixed.length ? { fixed } : {}, ...flagged.length ? { flagged } : {}, image: SELF_CHECK_SHOT_PATH };
 }
 async function blockTrees(root, records) {
   const trees = /* @__PURE__ */ new Map();
@@ -4388,7 +4872,7 @@ function applyPlacements(records, anomalies) {
     }
   }
 }
-async function captureWholeImages(reader, host, input, records, anomalies, trees, rootNode, remaining, aliases = /* @__PURE__ */ new Map()) {
+async function captureWholeImages(reader, host, input, records, anomalies, trees, rootNode, remaining, aliases = /* @__PURE__ */ new Map(), design) {
   const seen = /* @__PURE__ */ new Set(), result = [];
   const locate2 = (id) => {
     for (const tree of trees.values()) {
@@ -4443,16 +4927,23 @@ async function captureWholeImages(reader, host, input, records, anomalies, trees
       if (!source || !isAbsolute4(source) || !/\.(?:png|jpe?g|webp)$/i.test(source)) throw new Error("\u622A\u56FE\u6CA1\u6709\u8FD4\u56DE\u672C\u5730\u6587\u4EF6");
       const extension = source.slice(source.lastIndexOf(".")).toLowerCase();
       const path2 = dir + "/" + anomaly.nodeId.replace(/[^A-Za-z0-9]+/g, "-") + extension;
-      await mkdir6(join6(input.root, dir), { recursive: true });
-      await copyFile2(source, join6(input.root, path2));
-      const size = imageSize(await readFile4(join6(input.root, path2)), path2);
+      await mkdir6(join7(input.root, dir), { recursive: true });
+      await copyFile2(source, join7(input.root, path2));
+      const size = imageSize(await readFile5(join7(input.root, path2)), path2);
       entry.image = path2;
       entry.pixelWidth = size?.width;
       entry.pixelHeight = size?.height;
       entry.status = "ok";
-      if (size && entry.width && entry.height && extension === ".png" && (size.width > entry.width * 2 * 1.03 || size.height > entry.height * 2 * 1.03)) {
+      const drawn = design?.nodes.get(anomaly.nodeId);
+      if (drawn?.rotate && drawn.natural && drawn.box.width > 0 && drawn.box.height > 0) {
+        entry.width = drawn.box.width;
+        entry.height = drawn.box.height;
+      }
+      const inset = size && drawn && design ? clippedBleed(drawn.box, design.root.box, size.width / 2, size.height / 2) : void 0;
+      if (inset) entry.bleed = inset;
+      else if (size && entry.width && entry.height && extension === ".png" && (size.width > entry.width * 2 * 1.03 || size.height > entry.height * 2 * 1.03)) {
         try {
-          entry.bleed = wholeBleed(decodePng(await readFile4(join6(input.root, path2))), entry.width, entry.height, 2);
+          entry.bleed = wholeBleed(decodePng(await readFile5(join7(input.root, path2))), entry.width, entry.height, 2);
         } catch (error) {
         }
       }
@@ -4560,10 +5051,10 @@ async function captureExternalSlices(reader, host, input, records, trees, rootNo
           from = shots[0];
           image.scale = 2;
         }
-        const extension = from.slice(from.lastIndexOf(".")).toLowerCase(), path2 = stem + extension, to = join6(input.root, path2);
-        await mkdir6(join6(input.root, SLICE_DIR), { recursive: true });
+        const extension = from.slice(from.lastIndexOf(".")).toLowerCase(), path2 = stem + extension, to = join7(input.root, path2);
+        await mkdir6(join7(input.root, SLICE_DIR), { recursive: true });
         if (pathResolve(from) !== pathResolve(to)) await copyFile2(from, to);
-        const size = extension === ".svg" ? void 0 : imageSize(await readFile4(to), path2);
+        const size = extension === ".svg" ? void 0 : imageSize(await readFile5(to), path2);
         image.path = path2;
         if (size) {
           image.pixelWidth = size.width;
@@ -4598,10 +5089,10 @@ async function captureExternalSlices(reader, host, input, records, trees, rootNo
 }
 async function writeSkeletonFiles(root, page, stack, unit, meta) {
   const rendered = renderSkeleton(page, stack, (value) => Math.round(value * unit.factor * 100) / 100 + unit.unit, meta), path2 = skeletonPathFor(stack);
-  await mkdir6(join6(root, "docs/design"), { recursive: true });
-  for (const stale of [".vue", ".tsx", ".html"].map((extension) => LAYOUT_SKELETON_PATH.replace(/\.vue$/, extension)).concat(LAYOUT_SKELETON_STYLES_PATH)) if (stale !== path2 && !(rendered.styles !== void 0 && stale === LAYOUT_SKELETON_STYLES_PATH)) await rm3(join6(root, stale), { force: true });
-  await writeFile5(join6(root, path2), rendered.main);
-  if (rendered.styles !== void 0) await writeFile5(join6(root, LAYOUT_SKELETON_STYLES_PATH), rendered.styles);
+  await mkdir6(join7(root, "docs/design"), { recursive: true });
+  for (const stale of [".vue", ".tsx", ".html"].map((extension) => LAYOUT_SKELETON_PATH.replace(/\.vue$/, extension)).concat(LAYOUT_SKELETON_STYLES_PATH)) if (stale !== path2 && !(rendered.styles !== void 0 && stale === LAYOUT_SKELETON_STYLES_PATH)) await rm3(join7(root, stale), { force: true });
+  await writeFile5(join7(root, path2), rendered.main);
+  if (rendered.styles !== void 0) await writeFile5(join7(root, LAYOUT_SKELETON_STYLES_PATH), rendered.styles);
   return { skeleton: path2, ...rendered.styles !== void 0 ? { skeletonStyles: LAYOUT_SKELETON_STYLES_PATH } : {} };
 }
 async function restackSkeleton(root, manifest, stackId) {
@@ -4610,7 +5101,7 @@ async function restackSkeleton(root, manifest, stackId) {
   if (stack.framework === "html" && plan.unit.unit !== "px") return void 0;
   let tree;
   try {
-    tree = JSON.parse(await readFile4(await inside(root, plan.skeletonTree), "utf8"));
+    tree = JSON.parse(await readFile5(await inside(root, plan.skeletonTree), "utf8"));
   } catch (error) {
     return void 0;
   }
@@ -4624,9 +5115,9 @@ async function restackSkeleton(root, manifest, stackId) {
 async function mergeBackdrops(root, page, width, capture) {
   const groups = backdropGroups(page);
   if (!groups.length) return void 0;
-  const scratch = join6(root, "docs/design/.backdrop-preview.html");
+  const scratch = join7(root, "docs/design/.backdrop-preview.html");
   await mkdir6(dirname4(scratch), { recursive: true });
-  await writeFile5(scratch, skeletonHtml(page).replace(/(src=")\/(?!\/)/g, "$1../../").replace(/(url\()\/(?!\/)/g, "$1../../"), "utf8");
+  await writeFile5(scratch, standalonePreview(page), "utf8");
   let captures;
   try {
     captures = await capture({ url: pathToFileURL2(scratch).href, width }, groups);
@@ -4634,18 +5125,18 @@ async function mergeBackdrops(root, page, width, capture) {
     await rm3(scratch, { force: true }).catch(() => void 0);
   }
   if (!captures.length) return void 0;
-  await mkdir6(join6(root, BACKDROP_DIR), { recursive: true });
+  await mkdir6(join7(root, BACKDROP_DIR), { recursive: true });
   const shots = /* @__PURE__ */ new Map(), stored = /* @__PURE__ */ new Map();
   for (const { image, ...shot } of captures) {
     if (!image) {
       shots.set(shot.key, shot);
       continue;
     }
-    const digest2 = createHash2("sha256").update(image).digest("hex");
+    const digest2 = createHash3("sha256").update(image).digest("hex");
     let path2 = stored.get(digest2);
     if (!path2) {
       path2 = BACKDROP_DIR + "/" + shot.key.replace(/[^A-Za-z0-9]+/g, "-") + ".png";
-      await writeFile5(join6(root, path2), image);
+      await writeFile5(join7(root, path2), image);
       stored.set(digest2, path2);
     }
     shots.set(shot.key, { ...shot, path: path2 });
@@ -4669,10 +5160,10 @@ async function recoverPartialAssets(reader, host, input, record3, remainingBudge
     const name3 = asset.path.split("/").pop();
     try {
       await reader.call("get_frontend_code", { targetNodeIds: [routedNode(target, input.target)], frontendFramework: "html", writeToFile: true, outDir: dir }, CALL_TIMEOUT_MS);
-      const base = join6(input.root, dir);
+      const base = join7(input.root, dir);
       let best;
-      for (const file of await listFiles(join6(base, "asset"))) {
-        const size = imageSize(await readFile4(file), file);
+      for (const file of await listFiles(join7(base, "asset"))) {
+        const size = imageSize(await readFile5(file), file);
         if (!size || /\.svg$/i.test(file)) continue;
         const candidate = { path: (dir + "/" + relative4(base, file).split(sep3).join("/")).replaceAll("\\", "/"), width: size.width, height: size.height, same: file.split(sep3).pop() === name3 };
         if (!best || candidate.same && !best.same || candidate.same === best.same && size.width * size.height > best.width * best.height) best = candidate;
@@ -4685,7 +5176,7 @@ async function recoverPartialAssets(reader, host, input, record3, remainingBudge
       }
       const shots = parseScreenshotResult(await reader.call("get_screenshot", { targetNodeId: routedNode(target, input.target), scale: 2 }, 9e4));
       const shot = shots[0] ? await localizeScreenshot(input.root, dir, shots[0]) : void 0;
-      const shotSize = shot?.path ? imageSize(await readFile4(join6(input.root, shot.path)), shot.path) : void 0;
+      const shotSize = shot?.path ? imageSize(await readFile5(join7(input.root, shot.path)), shot.path) : void 0;
       if (shot?.path && shotSize && shotSize.width > (asset.width ?? 0) * 1.05) {
         asset.fullImage = shot.path;
         asset.fullWidth = shotSize.width;
@@ -4867,8 +5358,8 @@ async function readFrameRoots(reader, host, input, base, remaining) {
     const named = frameState(record3.name);
     record3.state = frame.label?.trim() || (related.scope === "frame" ? named : propState(root.props) ?? (named === "\u9ED8\u8BA4" ? record3.name : named));
     const dir = EXPORT_DIR + "/frames/" + slugFor(index + 1, record3.state, frame.nodeId);
-    await mkdir6(join6(input.root, dir), { recursive: true });
-    await writeFile5(join6(input.root, dir, "root.html"), html, "utf8");
+    await mkdir6(join7(input.root, dir), { recursive: true });
+    await writeFile5(join7(input.root, dir, "root.html"), html, "utf8");
     record3.html = dir + "/root.html";
     record3.blocks = selectBlocks(root, input.select).blocks.map((block) => ({ nodeId: block.nodeId, name: block.name, tag: block.tag, width: block.width, height: block.height }));
     record3.status = "ok";
@@ -5009,7 +5500,7 @@ function manifestSummary(manifest, reused = false, mapping) {
     } : {}
   };
 }
-var pathResolve, DESIGN_TREE_PATH, outlineTree, LAYOUT_PLAN_PATH, LAYOUT_PREVIEW_PATH, LAYOUT_SKELETON_PATH, LAYOUT_SKELETON_TREE_PATH, skeletonPathFor, LAYOUT_SKELETON_STYLES_PATH, LAYOUT_SKELETON_PREVIEW_PATH, MAX_PAGE_SHOT_PIXELS, MAX_WHOLE_IMAGES, MAX_AUTO_FRAMES, MANIFEST_PATH, CHECKLIST_PATH, EXPORT_DIR, SLICE_DIR, voidTags, silentTags, entities, DEFAULT_MAX_BLOCKS, SHOT_END, SHOT_PATH, CALL_TIMEOUT_MS, SERVER_COOLDOWN_MS, CanvasReader, isTimeout, isConflict, BACKDROP_DIR, MAX_RECOVERIES, statePropKey;
+var pathResolve, DESIGN_TREE_PATH, outlineTree, LAYOUT_PLAN_PATH, LAYOUT_PREVIEW_PATH, LAYOUT_SKELETON_PATH, LAYOUT_SKELETON_TREE_PATH, skeletonPathFor, LAYOUT_SKELETON_STYLES_PATH, LAYOUT_SKELETON_PREVIEW_PATH, MAX_PAGE_SHOT_PIXELS, MAX_WHOLE_IMAGES, MAX_AUTO_FRAMES, MANIFEST_PATH, CHECKLIST_PATH, EXPORT_DIR, SLICE_DIR, voidTags, silentTags, entities, DEFAULT_MAX_BLOCKS, SHOT_END, SHOT_PATH, CALL_TIMEOUT_MS, SERVER_COOLDOWN_MS, CanvasReader, isTimeout, isConflict, SELF_CHECK_DIR, SELF_CHECK_SHOT_PATH, SELF_CHECK_FIX_BUDGET, standalonePreview, BACKDROP_DIR, MAX_RECOVERIES, statePropKey;
 var init_reader = __esm({
   "studios/design/src/reader.ts"() {
     "use strict";
@@ -5018,6 +5509,8 @@ var init_reader = __esm({
     init_spec();
     init_geometry();
     init_compare();
+    init_visualAudit();
+    init_skeletonCheck();
     init_anomalies();
     init_designDsl();
     init_layoutPlan();
@@ -5116,6 +5609,10 @@ var init_reader = __esm({
     };
     isTimeout = (error) => error instanceof Error && error.message.startsWith("timeout");
     isConflict = (error) => error instanceof Error && /冲突|conflict/i.test(error.message);
+    SELF_CHECK_DIR = "docs/design/self-check";
+    SELF_CHECK_SHOT_PATH = SELF_CHECK_DIR + "/skeleton.png";
+    SELF_CHECK_FIX_BUDGET = 9e4;
+    standalonePreview = (page) => skeletonHtml(page).replace(/(src=")\/(?!\/)/g, "$1../../").replace(/(url\()\/(?!\/)/g, "$1../../");
     BACKDROP_DIR = EXPORT_DIR + "/backdrop";
     MAX_RECOVERIES = 24;
     statePropKey = /状态|狀態|state|status|选中|選中|selected|禁用|disabled|悬停|懸停|hover|激活|active|展开|展開|expanded|open|加载|加載|loading/i;
@@ -5323,202 +5820,6 @@ var init_regions = __esm({
   "studios/design/src/regions.ts"() {
     "use strict";
     init_define_STUDIO_PROJECT();
-  }
-});
-
-// studios/design/src/visualAudit.ts
-import { createHash as createHash3 } from "node:crypto";
-import { readFile as readFile5 } from "node:fs/promises";
-import { join as join7 } from "node:path";
-function pickVisualRegions(regions, max = VISUAL_MAX_TILES) {
-  const chosen = [];
-  const ranked = regions.filter((region) => region.ratio >= 0.25 && area(region) >= 4e3).sort((a, b) => b.ratio * area(b) - a.ratio * area(a));
-  for (const region of ranked) {
-    if (chosen.length >= max) break;
-    if (chosen.some((item) => overlap(item, region) >= 0.6 * Math.min(area(item), area(region)))) continue;
-    chosen.push(region);
-  }
-  return chosen;
-}
-function hotBands(mask, width, height, rows2, max, taken = [], minRatio = VISUAL_BAND_MIN_RATIO) {
-  const size = Math.min(rows2, height);
-  if (size <= 0 || width <= 0 || max <= 0) return [];
-  const perRow = new Float64Array(height);
-  for (let y = 0; y < height; y += 1) {
-    const spans = taken.filter((box) => y >= box.y && y < box.y + box.height);
-    let sum = 0;
-    for (let x = 0; x < width; x += 1) if (mask[y * width + x] && !spans.some((box) => x >= box.x && x < box.x + box.width)) sum += 1;
-    perRow[y] = sum;
-  }
-  const bands = [];
-  while (bands.length < max) {
-    let current = 0;
-    for (let row = 0; row < size; row += 1) current += perRow[row];
-    let best = current, offset = 0;
-    for (let row = size; row < height; row += 1) {
-      current += perRow[row] - perRow[row - size];
-      if (current > best) {
-        best = current;
-        offset = row - size + 1;
-      }
-    }
-    if (best < minRatio * width * size) break;
-    bands.push({ y: offset, rows: size, mismatched: best, ratio: Math.round(best / (width * size) * 1e3) / 1e3 });
-    for (let row = offset; row < offset + size; row += 1) perRow[row] = 0;
-  }
-  return bands;
-}
-function densestRows(mask, maskWidth, x, y, width, height, rows2) {
-  if (rows2 >= height) return 0;
-  const perRow = new Uint32Array(height);
-  for (let row = 0; row < height; row += 1) {
-    let sum = 0;
-    const start2 = (y + row) * maskWidth + x;
-    for (let column = 0; column < width; column += 1) sum += mask[start2 + column];
-    perRow[row] = sum;
-  }
-  let current = 0;
-  for (let row = 0; row < rows2; row += 1) current += perRow[row];
-  let best = current, offset = 0;
-  for (let row = rows2; row < height; row += 1) {
-    current += perRow[row] - perRow[row - rows2];
-    if (current > best) {
-      best = current;
-      offset = row - rows2 + 1;
-    }
-  }
-  return offset;
-}
-function pairImage(design, page, gutter = 16) {
-  const width = design.width + gutter + page.width, height = Math.max(design.height, page.height);
-  const data = new Uint8Array(width * height * 4).fill(255);
-  const draw = (panel, offset) => {
-    for (let y = 0; y < panel.height; y += 1) for (let x = 0; x < panel.width; x += 1) {
-      const from = (y * panel.width + x) * 4, to = (y * width + offset + x) * 4, alpha = panel.data[from + 3] / 255;
-      for (let channel = 0; channel < 3; channel += 1) data[to + channel] = Math.round(panel.data[from + channel] * alpha + 255 * (1 - alpha));
-    }
-  };
-  draw(design, 0);
-  draw(page, design.width + gutter);
-  const line = design.width + Math.floor(gutter / 2) - 1;
-  for (let y = 0; y < height; y += 1) for (let x = line; x < line + 2; x += 1) {
-    const to = (y * width + x) * 4;
-    data[to] = 40;
-    data[to + 1] = 40;
-    data[to + 2] = 40;
-  }
-  return { width, height, data };
-}
-function visualQuestion(name3) {
-  return [
-    "\u8FD9\u5F20\u56FE\u88AB\u4E2D\u95F4\u4E00\u6761\u6DF1\u8272\u7AD6\u7EBF\u5206\u6210\u5DE6\u53F3\u4E24\u534A\uFF1A\u5DE6\u534A\u662F\u8BBE\u8BA1\u7A3F\uFF0C\u53F3\u534A\u662F\u6309\u5B83\u5B9E\u73B0\u7684\u7F51\u9875\uFF0C\u4E24\u8FB9\u662F\u540C\u4E00\u4E2A\u533A\u57DF\u300C" + name3.replace(/\s+/g, " ").slice(0, 40) + "\u300D\u3002",
-    "\u8BF7\u5BF9\u7167\u5DE6\u53F3\u4E24\u534A\uFF0C\u53EA\u627E\u8089\u773C\u660E\u663E\u80FD\u770B\u51FA\u7684\u4E0D\u540C\uFF1A\u53F3\u534A\u7F3A\u4E86\u5DE6\u534A\u6709\u7684\u4E1C\u897F\u3001\u53F3\u534A\u591A\u51FA\u4E86\u4E1C\u897F\u3001\u56FE\u7247\u4E0D\u662F\u540C\u4E00\u5F20\u3001\u6587\u5B57\u5185\u5BB9\u4E0D\u540C\u3001\u989C\u8272\u660E\u663E\u4E0D\u540C\u3001\u4F4D\u7F6E\u6216\u5927\u5C0F\u660E\u663E\u4E0D\u540C\u3001\u5185\u5BB9\u88AB\u906E\u6321\u6216\u88C1\u5207\u3002",
-    "\u5FFD\u7565\u5B57\u4F53\u7C97\u7EC6\u4E0E\u6E32\u67D3\u7684\u7EC6\u5FAE\u5DEE\u522B\u3001\u6297\u952F\u9F7F\uFF0C\u4EE5\u53CA\u51E0\u4E2A\u50CF\u7D20\u4EE5\u5185\u7684\u504F\u79FB\u3002\u770B\u4E0D\u6E05\u7684\u5730\u65B9\u4E0D\u8981\u731C\u3002",
-    "\u53EA\u56DE\u4E00\u4E2A JSON \u5BF9\u8C61\uFF0C\u4E0D\u8981\u4EFB\u4F55\u522B\u7684\u6587\u5B57\uFF0C\u5F62\u5982\uFF1A",
-    '{"same": false, "differences": [{"kind": "missing", "what": "\u53F3\u4E0A\u89D2\u7684\u5173\u95ED\u6309\u94AE", "design": "\u6709\u4E00\u4E2A\u767D\u8272\u7684\u53C9\u53F7\u6309\u94AE", "page": "\u8FD9\u91CC\u662F\u7A7A\u7684"}]}',
-    "kind \u53EA\u80FD\u662F missing\uFF08\u53F3\u534A\u7F3A\u5C11\uFF09\u3001extra\uFF08\u53F3\u534A\u591A\u51FA\uFF09\u3001image\uFF08\u56FE\u7247\u4E0D\u540C\uFF09\u3001text\uFF08\u6587\u5B57\u4E0D\u540C\uFF09\u3001color\uFF08\u989C\u8272\u4E0D\u540C\uFF09\u3001position\uFF08\u4F4D\u7F6E\u4E0D\u540C\uFF09\u3001size\uFF08\u5927\u5C0F\u4E0D\u540C\uFF09\u3001clipped\uFF08\u88AB\u906E\u6321\u6216\u88C1\u5207\uFF09\u3001other \u4E4B\u4E00\uFF1B",
-    "what \u7528\u5143\u7D20\u4E0A\u7684\u6587\u5B57\u6216\u5916\u89C2\u8BF4\u660E\u662F\u54EA\u4E2A\u5143\u7D20\uFF1Bdesign \u4E0E page \u5206\u522B\u5199\u5B83\u5728\u5DE6\u534A\u3001\u53F3\u534A\u662F\u4EC0\u4E48\u6837\u3002\u6700\u591A\u5217 6 \u6761\uFF0C\u6700\u660E\u663E\u7684\u6392\u524D\u9762\u3002",
-    '\u5DE6\u53F3\u770B\u4E0D\u51FA\u660E\u663E\u4E0D\u540C\u65F6\u56DE {"same": true, "differences": []}\u3002'
-  ].join("\n");
-}
-function parseVisualAnswer(answer) {
-  const start2 = answer.indexOf("{"), end = answer.lastIndexOf("}");
-  let parsed;
-  if (start2 >= 0 && end > start2) {
-    try {
-      parsed = JSON.parse(answer.slice(start2, end + 1));
-    } catch {
-    }
-  }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { failed: "\u89C6\u89C9\u6A21\u578B\u7684\u56DE\u7B54\u4E0D\u662F\u7EA6\u5B9A\u7684 JSON\uFF1A" + clip2(answer, 80), backend: false };
-  const body2 = parsed;
-  if (body2.ok === false) return { failed: clip2(body2.code, 60) || clip2(body2.message, 120) || clip2(body2.error, 120) || "\u770B\u56FE\u540E\u7AEF\u4E0D\u53EF\u7528", backend: true };
-  if (!Array.isArray(body2.differences) && typeof body2.same !== "boolean") return { failed: "\u89C6\u89C9\u6A21\u578B\u7684\u56DE\u7B54\u91CC\u6CA1\u6709 differences\uFF1A" + clip2(answer, 80), backend: false };
-  const findings = [];
-  for (const item of Array.isArray(body2.differences) ? body2.differences : []) {
-    if (!item || typeof item !== "object") continue;
-    const row = item, what = clip2(row.what, 60);
-    if (!what) continue;
-    const kind = VISUAL_KINDS.includes(String(row.kind)) ? row.kind : "other";
-    const design = clip2(row.design, 80), page = clip2(row.page, 80);
-    findings.push({ kind, what, ...design ? { design } : {}, ...page ? { page } : {} });
-    if (findings.length >= 6) break;
-  }
-  return { same: findings.length === 0, findings };
-}
-function describeVisualFindings(findings) {
-  return findings.map((item, index) => index + 1 + ") " + KIND_LABEL[item.kind] + "\uFF1A" + item.what + (item.design || item.page ? "\uFF08" + [item.design ? "\u7A3F\u9762 " + item.design : "", item.page ? "\u9875\u9762 " + item.page : ""].filter(Boolean).join("\uFF1B") + "\uFF09" : "")).join("\uFF1B");
-}
-async function runVisualAudit(root, tiles, ask, options) {
-  const started = Date.now(), budget = options.budgetMs ?? VISUAL_BUDGET_MS, reports = [];
-  let down;
-  for (const tile of tiles.slice(0, VISUAL_MAX_TILES)) {
-    options.signal?.throwIfAborted();
-    let bytes;
-    try {
-      bytes = await readFile5(join7(root, tile.image));
-    } catch {
-      reports.push({ ...tile, findings: [], error: "\u5BF9\u7167\u56FE\u8BFB\u4E0D\u5230" });
-      continue;
-    }
-    const key = createHash3("sha256").update(tile.nodeId).update(bytes).digest("hex");
-    const known = options.cache.get(key);
-    if (known) {
-      reports.push({ ...tile, same: known.same, findings: known.findings, cached: true });
-      continue;
-    }
-    const left = budget - (Date.now() - started);
-    if (down || left < 8e3) {
-      reports.push({ ...tile, findings: [], error: down ?? "\u8FD9\u4E00\u8F6E\u7684\u770B\u56FE\u65F6\u95F4\u7528\u5B8C\u4E86" });
-      continue;
-    }
-    const controller = new AbortController(), timer = setTimeout(() => controller.abort(new Error("\u770B\u56FE\u8D85\u65F6")), Math.min(options.callMs ?? VISUAL_CALL_MS, left));
-    const onAbort = () => controller.abort(options.signal?.reason);
-    options.signal?.addEventListener("abort", onAbort, { once: true });
-    try {
-      const parsed = parseVisualAnswer(await ask(join7(root, tile.image), visualQuestion(tile.name), controller.signal));
-      if ("failed" in parsed) {
-        if (parsed.backend) down = parsed.failed;
-        reports.push({ ...tile, findings: [], error: parsed.failed });
-      } else {
-        options.cache.set(key, parsed);
-        reports.push({ ...tile, same: parsed.same, findings: parsed.findings });
-      }
-    } catch (error) {
-      options.signal?.throwIfAborted();
-      down = (error instanceof Error ? error.message : String(error)).slice(0, 160) || "\u770B\u56FE\u5DE5\u5177\u8C03\u7528\u5931\u8D25";
-      reports.push({ ...tile, findings: [], error: down });
-    } finally {
-      clearTimeout(timer);
-      options.signal?.removeEventListener("abort", onAbort);
-    }
-  }
-  const seen = reports.filter((item) => !item.error);
-  if (!seen.length) return { status: "unavailable", note: "\u770B\u56FE\u9A8C\u6536\u6CA1\u6709\u505A\u6210\uFF1A" + (down ?? reports[0]?.error ?? "\u6CA1\u6709\u53EF\u770B\u7684\u5BF9\u7167\u56FE") + "\u3002\u8FD9\u4E00\u8F6E\u7167\u5B9E\u6D4B\u7684\u5DEE\u5F02\u6E05\u5355\u4FEE\u6539\u5373\u53EF\u3002", tiles: reports, ...down ? { backendDown: down } : {} };
-  const found = seen.reduce((sum, item) => sum + item.findings.length, 0);
-  return {
-    status: "done",
-    tiles: reports,
-    ...down ? { backendDown: down } : {},
-    note: "\u770B\u56FE\u9A8C\u6536\u770B\u4E86 " + seen.length + " \u5757\u5DEE\u5F02\u6700\u5927\u7684\u533A\u57DF\uFF0C\u6307\u51FA " + found + " \u5904\u4E0D\u540C\uFF08\u5199\u5728\u5BF9\u5E94\u533A\u5757\u7684 page-pixel \u5DEE\u5F02\u8BF4\u660E\u91CC\uFF09\u3002\u8FD9\u662F\u89C6\u89C9\u6A21\u578B\u5BF9\u7167\u5DE6\u53F3\u4E24\u56FE\u7684\u5224\u65AD\uFF0C\u7528\u6765\u5B9A\u4F4D\u95EE\u9898\uFF0C\u4E0D\u662F\u5B9E\u6D4B\uFF1A\u548C\u5B9E\u6D4B\u5DEE\u5F02\u5BF9\u5F97\u4E0A\u7684\u5148\u6539\uFF1B\u5BF9\u4E0D\u4E0A\u7684\u5148\u6253\u5F00 where \u6307\u7684\u4EE3\u7801\u786E\u8BA4\uFF0C\u786E\u8BA4\u4E0D\u4E86\u5C31\u4E0D\u6539\u3002"
-  };
-}
-var VISUAL_MAX_TILES, VISUAL_BUDGET_MS, VISUAL_CALL_MS, VISUAL_TILE_MAX_HEIGHT, VISUAL_BAND_ROWS, VISUAL_BAND_MIN_RATIO, VISUAL_KINDS, KIND_LABEL, area, overlap, clip2;
-var init_visualAudit = __esm({
-  "studios/design/src/visualAudit.ts"() {
-    "use strict";
-    init_define_STUDIO_PROJECT();
-    VISUAL_MAX_TILES = 3;
-    VISUAL_BUDGET_MS = 9e4;
-    VISUAL_CALL_MS = 45e3;
-    VISUAL_TILE_MAX_HEIGHT = 1400;
-    VISUAL_BAND_ROWS = 1e3;
-    VISUAL_BAND_MIN_RATIO = 0.08;
-    VISUAL_KINDS = ["missing", "extra", "image", "text", "color", "position", "size", "clipped", "other"];
-    KIND_LABEL = { missing: "\u9875\u9762\u4E0A\u7F3A\u5C11", extra: "\u9875\u9762\u4E0A\u591A\u51FA", image: "\u56FE\u7247\u4E0D\u662F\u540C\u4E00\u5F20", text: "\u6587\u5B57\u4E0D\u540C", color: "\u989C\u8272\u4E0D\u540C", position: "\u4F4D\u7F6E\u4E0D\u540C", size: "\u5927\u5C0F\u4E0D\u540C", clipped: "\u88AB\u906E\u6321\u6216\u88C1\u5207", other: "\u5176\u4ED6\u4E0D\u540C" };
-    area = (box) => box.width * box.height;
-    overlap = (a, b) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
-    clip2 = (value, length) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, length) : "";
   }
 });
 
@@ -12277,7 +12578,10 @@ function restorePrompt(input) {
     input.page?.written ? "1. \u9875\u9762\u5DF2\u7ECF\u7531\u5DE5\u4F5C\u5BA4\u5199\u597D\uFF1A" + input.page.path + "\uFF08\u7167\u9875\u9762\u9AA8\u67B6 " + skeleton + " \u539F\u6837\u751F\u6210\uFF09\u3002" + filled + "\u3002\u4E0D\u8981\u91CD\u5199\u8FD9\u4EFD\u6587\u4EF6\uFF0C\u4E5F\u4E0D\u8981\u7167\u7740\u5B83\u53E6\u6572\u4E00\u4EFD\u2014\u2014\u5148\u539F\u6837\u8DD1\u7B2C\u4E00\u8F6E\u6BD4\u5BF9\uFF08\u7B2C\u4E94\u6B65\uFF09\uFF0C\u518D\u5728\u8FD9\u4EFD\u6587\u4EF6\u4E0A" + (kind === "html" ? "\u7EE7\u7EED\uFF1A" : "\u505A\u4E09\u4EF6\u4E8B\uFF1A") + followUp + (input.page.styles ? "\u6837\u5F0F\u8868\u5728 " + input.page.styles + "\uFF08\u548C\u9875\u9762\u4E00\u8D77\u5199\u597D\u4E86\uFF09\u3002" : "") + source : "1. " + (input.page?.reason === "exists" ? input.page.path + " \u5DF2\u7ECF\u5B58\u5728\uFF0C\u5DE5\u4F5C\u5BA4\u6CA1\u6709\u8986\u76D6\u5B83\uFF1A\u662F\u4FEE\u6539\u5DF2\u6709\u9875\u9762\uFF0C\u5C31\u5BF9\u7167\u9875\u9762\u9AA8\u67B6\u6539\uFF1B\u8981\u6574\u9875\u91CD\u505A\uFF0C\u5148\u95EE\u7528\u6237\u80FD\u4E0D\u80FD\u8986\u76D6\uFF0C\u540C\u610F\u540E\u7528\u590D\u5236\u547D\u4EE4\u628A\u9AA8\u67B6\u6574\u4EFD\u62F7\u8FC7\u53BB\u3002" : input.page?.reason === "invalid" ? "\u7ED9\u7684\u9875\u9762\u8DEF\u5F84 " + input.page.path + " \u4E0D\u5728\u9879\u76EE\u91CC\u6216\u4E0D\u662F " + extension + " \u6587\u4EF6\uFF0C\u5DE5\u4F5C\u5BA4\u6CA1\u6709\u5199\u9875\u9762\uFF1A\u7528\u590D\u5236\u547D\u4EE4\u628A\u9AA8\u67B6\u6574\u4EFD\u62F7\u6210\u9875\u9762\u6587\u4EF6\u3002" : "") + "\u8D77\u70B9\u662F\u9875\u9762\u9AA8\u67B6 " + skeleton + "\uFF08\u5DE5\u4F5C\u5BA4\u7167\u5E03\u5C40\u65B9\u6848\u751F\u6210\u7684" + (stack ? " " + stack.label + " \u5199\u6CD5" : " Vue \u6A21\u677F") + "\uFF09\uFF1A" + filled + "\u3002" + (kind === "html" ? "\u628A\u5B83\u6574\u4EFD\u62F7\u6210\u9875\u9762\u6587\u4EF6\uFF08\u7528\u590D\u5236\u547D\u4EE4\uFF0C\u4E0D\u8981\u7167\u7740\u91CD\u65B0\u6572\u4E00\u904D\uFF09\uFF0C\u8DD1\u901A\u7B2C\u4E00\u8F6E\u6BD4\u5BF9\u540E\u518D\u8865\u4EA4\u4E92\u3002" : "\u628A\u5B83\u62F7\u6210\u9875\u9762\uFF0C\u6309\u300C" + brief2.conventions.components + "\u300D\u62C6\u5F00\u2014\u2014\u5148\u7528\u590D\u5236\u547D\u4EE4\u628A\u9AA8\u67B6\u6574\u4EFD\u62F7\u6210\u9875\u9762\u6587\u4EF6\u8DD1\u901A\u7B2C\u4E00\u8F6E\u6BD4\u5BF9\uFF0C\u518D\u5F80\u7EC4\u4EF6\u91CC\u642C\uFF0C\u4E0D\u8981\u7167\u7740\u91CD\u65B0\u6572\u4E00\u904D\u3002") + (stack?.id === "react-css" ? "\u6837\u5F0F\u8868 docs/design/layout-skeleton.module.css \u4E00\u8D77\u62F7\u5230\u9875\u9762\u65C1\u8FB9\uFF0C\u6539\u6210\u4E0E\u9875\u9762\u540C\u540D\uFF0C\u5E76\u628A\u9875\u9762\u91CC\u5F15\u5165\u5B83\u7684\u90A3\u4E00\u884C\u6539\u8FC7\u6765\u3002" : "") + source,
     "2. \u4FDD\u6301\u9AA8\u67B6\u7684\u6392\u5E03\u65B9\u5F0F\uFF1Aflex / grid / \u6587\u6863\u6D41\u7684\u5730\u65B9\u4E0D\u8981\u6539\u6210 absolute\uFF1B\u9AA8\u67B6\u91CC\u6CA1\u5199\u5BBD\u5EA6\u3001\u9AD8\u5EA6\u7684\u5143\u7D20\u4E0D\u8981\u8865\uFF08\u6587\u5B57\u4E0D\u5199\u5BBD\u9AD8\uFF0C\u968F\u5185\u5BB9\u7684\u5BB9\u5668\u4E0D\u5199\u9AD8\u5EA6\uFF09\u3002\u9AA8\u67B6\u91CC\u4ECD\u662F absolute \u7684\uFF0C\u662F\u88C5\u9970\u56FE\u5C42\u3001\u8D34\u8FB9\u7684\u60AC\u6D6E\u4EF6\u548C\u771F\u6B63\u53E0\u5728\u4E00\u8D77\u7684\u56FE\u5F62\uFF0C\u7167\u539F\u6837\u4FDD\u7559\u3002\u9875\u9762\u6700\u5916\u5C42\u5143\u7D20\u4E0A\u7684 overflow-hidden\uFF08\u88C1\u6389\u4F38\u51FA\u753B\u677F\u7684\u88C5\u9970\u56FE\u5C42\uFF0C\u53BB\u6389\u5B83\u9875\u9762\u4F1A\u6A2A\u5411\u6EDA\u52A8\uFF09\u4E0E font-family\uFF08\u7A3F\u9762\u7684\u5B57\u4F53\uFF0C\u91CC\u9762\u7684\u6587\u5B57\u9760\u7EE7\u627F\uFF09\u62C6\u7EC4\u4EF6\u65F6\u7559\u5728\u6700\u5916\u5C42\uFF1B\u5143\u7D20\u4E0A\u7684 flex-1\u3001rotate \u4E0E mix-blend \u4E5F\u7167\u539F\u6837\u4FDD\u7559\u3002" + (input.backdrops ? "\u6709 " + input.backdrops + " \u5904\u57AB\u5728\u5185\u5BB9\u4E0B\u9762\u7684\u88C5\u9970\u56FE\u5C42\uFF0C\u5DE5\u4F5C\u5BA4\u5DF2\u7ECF\u5404\u5408\u6210\u4E86\u4E00\u5F20\u56FE\uFF08\u5199\u5728\u5BB9\u5668\u7684 background \u91CC\uFF0C\u6216\u4E00\u5F20\u540D\u4E3A\u300C\u88C5\u9970\u5408\u6210\u56FE\u300D\u7684 img\uFF09\uFF1A\u7167\u539F\u6837\u4FDD\u7559\uFF0C\u4E0D\u8981\u62C6\u56DE\u4E00\u5C42\u5C42\u7684\u5B9A\u4F4D\u5143\u7D20\u3002" : "") + (sheet ? "\u8FD9\u6B21\u6837\u5F0F\u5199\u5728\u6837\u5F0F\u8868\u91CC\uFF1A\u4E0A\u9762\u8BF4\u7684\u90A3\u4E9B\u5728\u9AA8\u67B6\u91CC\u662F\u89C4\u5219\u91CC\u7684 overflow: hidden\u3001font-family\u3001flex: 1\u3001transform \u4E0E mix-blend-mode\uFF0C\u540C\u6837\u4FDD\u7559\uFF1B\u7C7B\u540D\uFF08box / text / pic \u52A0\u5E8F\u53F7\uFF09\u53EF\u4EE5\u6362\u6210\u6709\u610F\u4E49\u7684\u540D\u5B57\uFF0C\u89C4\u5219\u5185\u5BB9\u4E0D\u52A8\u3002" + (kind === "html" ? "" : kind === "uniapp" ? "\u89C4\u5219\u5DF2\u7ECF\u81EA\u5E26 box-sizing\uFF1Bimage \u7EC4\u4EF6\u6CA1\u5199\u5BBD\u9AD8\u65F6\u662F 320\xD7240\uFF0C\u9AA8\u67B6\u91CC\u6BCF\u5F20\u56FE\u7684\u5BBD\u9AD8\u90FD\u5728\u5B83\u7684\u89C4\u5219\u91CC\uFF0C\u642C\u7EC4\u4EF6\u65F6\u522B\u6F0F\u3002" : "\u89C4\u5219\u5DF2\u7ECF\u81EA\u5E26 box-sizing \u4E0E\u6BB5\u843D\u5916\u8FB9\u8DDD\u7684\u91CD\u7F6E\uFF1B\u9879\u76EE\u91CC\u6CA1\u6709\u5168\u5C40\u91CD\u7F6E\u65F6\uFF0C\u7ED9 body \u52A0\u4E0A margin: 0\u3002") : "") + (kind === "html" && /视口宽度/.test(brief2.conventions.unit) ? "<head> \u91CC viewport \u90A3\u4E00\u884C\uFF08width \u7B49\u4E8E\u8BBE\u8BA1\u7A3F\u5BBD\u5EA6\uFF09\u4FDD\u7559\u2014\u2014\u624B\u673A\u4E0A\u9760\u5B83\u6574\u9875\u7B49\u6BD4\u7F29\u653E\u3002" : "")
   );
-  else lines.push(
+  const check = input.hasSkeleton && skeleton && input.selfCheck?.status === "ok" ? input.selfCheck : void 0;
+  if (check?.fixed?.length) lines.push("   \u9AA8\u67B6\u81EA\u68C0\uFF1A\u5DE5\u4F5C\u5BA4\u628A\u9AA8\u67B6\u6E32\u67D3\u51FA\u6765\u548C\u6574\u9875\u53C2\u8003\u56FE\u6BD4\u8FC7\uFF0C\u6709 " + check.fixed.length + " \u5904\u7167\u8BBE\u8BA1\u6570\u636E\u753B\u51FA\u6765\u548C\u7A3F\u9762\u5BF9\u4E0D\u4E0A\uFF08" + [...new Set(check.fixed.map((item) => "\u300C" + (item.name ?? item.nodeId) + "\u300D"))].slice(0, 6).join("\u3001") + "\uFF09\uFF0C\u9AA8\u67B6\u91CC\u5DF2\u7ECF\u6362\u6210\u8282\u70B9\u6574\u56FE\uFF1A\u7167\u9AA8\u67B6\u91CC\u7684\u90A3\u5F20\u56FE\u7528\uFF0C\u4E0D\u8981\u62C6\u56DE\u56FE\u5C42\u91CD\u753B\u3002");
+  if (check?.flagged?.length) lines.push("   \u9AA8\u67B6\u81EA\u68C0\u8FD8\u53D1\u73B0 " + check.flagged.length + " \u5904\u9AA8\u67B6\u753B\u51FA\u6765\u548C\u7A3F\u9762\u5DEE\u5F97\u591A\u3001\u6CA1\u80FD\u81EA\u52A8\u5904\u7406\uFF1A" + check.flagged.map((item) => "\u300C" + (item.name ?? item.nodeId) + "\u300D\uFF08" + item.nodeId + "\uFF0C" + item.reason + (item.pair ? "\uFF0C\u5BF9\u7167\u56FE " + item.pair : "") + "\uFF09").join("\uFF1B") + "\u3002\u5BF9\u7167\u56FE\u5DE6\u8FB9\u662F\u7A3F\u9762\u3001\u53F3\u8FB9\u662F\u9AA8\u67B6\u3002\u8FD9\u51E0\u5904\u4E0D\u8981\u7167\u6284\u9AA8\u67B6\uFF1A" + (input.imageInput === "unsupported" ? "\u7B2C\u4E00\u8F6E\u6BD4\u5BF9\u540E\u91CD\u70B9\u6838\u5BF9\u5B83\u4EEC" : "\u5148\u770B\u5BF9\u7167\u56FE") + "\uFF0C\u6309\u7A3F\u9762\u7684\u6837\u5B50\u5B9E\u73B0\uFF08\u5E38\u89C1\u7684\u662F\u8499\u7248\u88C1\u5207\u3001\u6DF7\u5408\u6A21\u5F0F\u3001\u6E10\u53D8\u53E0\u8272\uFF09\uFF1B\u5B9E\u5728\u8FD8\u539F\u4E0D\u4E86\u5C31\u7528 design_review(stage=note) \u8BB0\u4E00\u7B14\uFF0C\u5E76\u5728\u4EA4\u4ED8\u65F6\u544A\u8BC9\u7528\u6237\u53EF\u4EE5\u5728\u9700\u6C42\u91CC\u5199\u300C\u6574\u56FE <\u8282\u70B9 ID>\u300D\u8BA9\u5DE5\u4F5C\u5BA4\u6574\u4F53\u51FA\u56FE\u3002");
+  if (!(input.hasSkeleton && skeleton)) lines.push(
     "1. \u8FD9\u6B21\u6CA1\u6709\u9875\u9762\u9AA8\u67B6\uFF08\u6CA1\u8BFB\u5230\u6574\u4EFD\u8BBE\u8BA1\u6570\u636E\uFF09\uFF1A\u6309 docs/design/mastergo-manifest.json \u5404\u533A\u5757\u7684\u89C4\u683C\u8868\u5B9E\u73B0\uFF0C\u9ED8\u8BA4\u7528\u6587\u6863\u6D41\u4E0E flex / grid\uFF0C\u53EA\u6709\u88C5\u9970\u56FE\u5C42\u548C\u771F\u6B63\u91CD\u53E0\u7684\u5143\u7D20\u624D\u5B9A\u4F4D\uFF1B\u6587\u5B57\u4E0D\u5199\u5BBD\u9AD8\uFF0C\u968F\u5185\u5BB9\u7684\u5BB9\u5668\u4E0D\u5199\u9AD8\u5EA6\u3002",
     "2. \u4E0D\u8981\u628A .mastergo/export \u4E0B\u7684\u5BFC\u51FA HTML \u8F6C\u5199\u6210\u9875\u9762\u3002"
   );
@@ -12439,6 +12743,47 @@ async function writeSkeletonPage(root, skeleton, page, title, rootId, options = 
 
 // studios/design/src/index.ts
 init_skeletonBackdrop();
+
+// studios/design/src/skeletonSnapshot.ts
+init_define_STUDIO_PROJECT();
+init_measure();
+function collectBoxes() {
+  const boxes = [];
+  for (const element of Array.from(document.querySelectorAll("[data-design]"))) {
+    const rect = element.getBoundingClientRect();
+    boxes.push({ id: element.getAttribute("data-design") ?? "", x: rect.x + window.scrollX, y: rect.y + window.scrollY, width: rect.width, height: rect.height });
+  }
+  return { boxes, height: Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0) };
+}
+var SNAPSHOT_MAX_HEIGHT = 16e3;
+async function renderSnapshot(options) {
+  const timeout = options.timeoutMs ?? 3e4;
+  const chromium = await loadChromium(options.module);
+  const browser = await chromium.launch({ headless: true });
+  const abort2 = () => {
+    void browser.close();
+  };
+  options.signal?.addEventListener("abort", abort2, { once: true });
+  try {
+    const context2 = await browser.newContext({ viewport: { width: Math.max(320, Math.round(options.width)), height: 900 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+    const page = await context2.newPage();
+    page.setDefaultTimeout(timeout);
+    await page.goto(options.url, { waitUntil: "load" });
+    const measured = await page.evaluate(collectBoxes);
+    if (!measured.boxes.length || measured.height > SNAPSHOT_MAX_HEIGHT) return void 0;
+    const image = await page.screenshot({ type: "png", fullPage: true, animations: "disabled", caret: "hide", timeout });
+    return { image, boxes: measured.boxes };
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
+    return void 0;
+  } finally {
+    options.signal?.removeEventListener("abort", abort2);
+    await browser.close().catch(() => void 0);
+  }
+}
+
+// studios/design/src/index.ts
+init_skeletonCheck();
 
 // studios/design/src/review.ts
 init_define_STUDIO_PROJECT();
@@ -14177,8 +14522,8 @@ var Reviews = class {
     const used = this.rounds.get(owner) ?? 0, round = counted ? used + 1 : Math.max(used, 1);
     const previous = this.compares.get(owner), trail = this.trails.get(owner) ?? [];
     const stillBlocking = !!previous && ((previous.summary.blocking?.length ?? 0) > 0 || previous.issues.length > 0);
-    const improved = (now, earlier) => now.failures < earlier.failures || now.similarity !== void 0 && earlier.similarity !== void 0 && now.similarity >= earlier.similarity + 5e-3;
-    const stalled = trail.length >= MAX_COMPARE_ROUNDS && !improved(trail.at(-1), trail.at(-2)) && !improved(trail.at(-2), trail.at(-3));
+    const improved2 = (now, earlier) => now.failures < earlier.failures || now.similarity !== void 0 && earlier.similarity !== void 0 && now.similarity >= earlier.similarity + 5e-3;
+    const stalled = trail.length >= MAX_COMPARE_ROUNDS && !improved2(trail.at(-1), trail.at(-2)) && !improved2(trail.at(-2), trail.at(-3));
     if (counted && (stalled || round > MAX_COMPARE_TOTAL)) {
       const why = stalled ? "\u51E0\u4F55\u4E0E\u50CF\u7D20\u5BA1\u8BA1\u8FDE\u7EED\u4E24\u8F6E\u6CA1\u6709\u8FDB\u5C55\uFF08\u5DF2\u6BD4\u5BF9 " + trail.length + " \u8F6E\uFF09" : "\u51E0\u4F55\u4E0E\u50CF\u7D20\u5BA1\u8BA1\u5DF2\u8DD1\u6EE1 " + MAX_COMPARE_TOTAL + " \u8F6E";
       throw new Error(stillBlocking ? why + "\uFF0C\u4ECD\u6709\u4E0D\u80FD\u9760\u8BF4\u660E\u653E\u884C\u7684\u95EE\u9898\u3002\u505C\u6B62\u4FEE\u6539\uFF0C\u5411\u7528\u6237\u5982\u5B9E\u62A5\u544A\u672C\u6B21\u8FD8\u539F\u672A\u5B8C\u6210\u3001\u5269\u4E0B\u54EA\u4E9B\u8282\u70B9\u548C\u539F\u56E0\uFF1B\u4E0D\u8981\u8C03\u7528 verify \u767B\u8BB0\u4E3A\u5DF2\u9A8C\u6536" : why + "\u3002\u628A\u4ECD\u672A\u6D88\u9664\u7684\u5DEE\u5F02\u9010\u6761\u5199\u8FDB docs/design/implementation-checklist.md\u300C\u56DB\u3001\u5269\u4F59\u5DEE\u5F02\u300D\uFF08\u8282\u70B9\u3001\u5B57\u6BB5\u3001\u8BBE\u8BA1\u503C\u3001\u5B9E\u9645\u503C\u3001\u539F\u56E0\uFF09\uFF0C\u7136\u540E\u8C03\u7528 design_review(stage=verify)\uFF1B\u4E0D\u8981\u518D\u8C03\u7528 compare");
@@ -23805,6 +24150,10 @@ async function apply(ctx) {
     const module2 = await playwrightFor(root);
     return module2 ? (preview, groups) => renderBackdrops({ module: module2, url: preview.url, width: preview.width, groups, signal }) : void 0;
   };
+  const snapshotFor = async (root, signal) => {
+    const module2 = await playwrightFor(root);
+    return module2 ? (preview) => renderSnapshot({ module: module2, url: preview.url, width: preview.width, signal }) : void 0;
+  };
   const driverFor = async (root, signal) => {
     const module2 = await playwrightFor(root);
     return module2 ? playwrightDriver({ module: module2, signal }) : void 0;
@@ -24017,7 +24366,7 @@ async function apply(ctx) {
           const fonts = declaredFontFamilies(Object.values(project.config).filter((value) => typeof value === "string"));
           if (magicDirect) {
             const magic = new MagicCanvas(magicSource({ fileId: source2.fileId, token: config.mastergoToken, signal }), signal);
-            const result2 = await preRead({ execute: magic.execute, signal }, { root: project.root, target: source2, readVariables: false, frames, request: request2, dsl: (rootId) => magic.dsl(rootId), declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request2), externalSlices: requestedSlices(request2), backdrops: await backdropsFor(project.root, signal), unit, stack: stack.id, magic: () => magic.summary() });
+            const result2 = await preRead({ execute: magic.execute, signal }, { root: project.root, target: source2, readVariables: false, frames, request: request2, dsl: (rootId) => magic.dsl(rootId), declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request2), externalSlices: requestedSlices(request2), backdrops: await backdropsFor(project.root, signal), snapshot: await snapshotFor(project.root, signal), unit, stack: stack.id, magic: () => magic.summary() });
             if (!result2.ok) {
               preReadIssue = result2.issue.replaceAll(config.mastergoToken, "[\u5DF2\u9690\u85CF]");
               return void 0;
@@ -24029,7 +24378,7 @@ async function apply(ctx) {
           const token2 = config.mastergoToken;
           const safeGeometry = token2 && source2.fileId ? (rootId) => fetchSectionGeometry({ fileId: source2.fileId, layerId: rootId, token: token2, signal }) : void 0;
           const safeDsl = token2 && source2.fileId ? (rootId) => fetchDesignDsl({ fileId: source2.fileId, layerId: rootId, token: token2, signal }) : void 0;
-          const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source2, readVariables: !mismatch, frames, request: request2, geometry: safeGeometry, dsl: safeDsl, declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request2), externalSlices: requestedSlices(request2), backdrops: await backdropsFor(project.root, signal), unit, stack: stack.id });
+          const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source2, readVariables: !mismatch, frames, request: request2, geometry: safeGeometry, dsl: safeDsl, declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request2), externalSlices: requestedSlices(request2), backdrops: await backdropsFor(project.root, signal), snapshot: await snapshotFor(project.root, signal), unit, stack: stack.id });
           if (!result.ok) {
             preReadIssue = result.issue;
             return void 0;
@@ -24104,6 +24453,8 @@ async function apply(ctx) {
         const key = rawManifest.source.nodeId || rawManifest.root.nodeId;
         if (args2.confirm !== true || briefed.get(agent) !== key && briefed.get(agent) !== rawManifest.root.nodeId) {
           briefed.set(agent, key);
+          const checked = reused ? void 0 : rawManifest.layoutPlan?.selfCheck;
+          if (checked) await appendJournal(project.root, checked.status === "ok" ? "step" : "note", "\u9AA8\u67B6\u81EA\u68C0", describeSelfCheck(checked).join("\uFF1B"));
           await appendJournal(project.root, "step", "\u7B2C\u4E00\u81F3\u4E09\u6B65 \xB7 \u8FD8\u539F\u65B9\u6848\u5DF2\u7ED9\u51FA\uFF0C\u7B49\u7528\u6237\u786E\u8BA4", "\u8282\u70B9 " + rawManifest.root.nodeId + "\u300C" + rawManifest.root.name + "\u300D\uFF0C" + (reused ? "\u6CBF\u7528\u4E0A\u6B21\u9884\u8BFB" : "\u5DF2\u9884\u8BFB " + rawManifest.blocks.length + " \u4E2A\u533A\u5757") + "\uFF1B\u5355\u4F4D " + unitPlan.unit + (proposedUnit ? "\uFF08\u5EFA\u8BAE\uFF09" : "") + "\uFF1B\u5207\u56FE " + (brief2.slices.whole + brief2.slices.bitmap + brief2.slices.vector) + " \u5F20\uFF0C\u8FD8\u7F3A " + brief2.slices.pending.length + " \u5F20");
           return JSON.stringify({
             ready: false,
@@ -24154,8 +24505,8 @@ async function apply(ctx) {
       const uniappNote = stack.framework === "uniapp" ? "\n\n\u8FD9\u662F uni-app \u9879\u76EE\uFF0C\u6309 uni-app \u7684\u5199\u6CD5\u5B9E\u73B0\uFF1A\u5BB9\u5668\u7528 view\u3001\u6587\u5B57\u7528 text\u3001\u56FE\u7247\u7528 image\uFF08\u4E0D\u5199 div / span / img\uFF09\uFF0C\u6837\u5F0F\u5199\u5728 <style scoped> \u91CC\uFF0C\u4E0D\u4F7F\u7528 Tailwind \u7C7B\u4E0E Reborn \u7EC4\u4EF6\uFF1B\u53EF\u70B9\u51FB\u7684\u5143\u7D20\u7528 button \u7EC4\u4EF6\u6216\u5E26 @tap \u7684 view\uFF0C\u9875\u9762\u5728 pages.json \u91CC\u767B\u8BB0\u3002" : "";
       const legacyInstructions = () => designPrompt(project, workspace, request2, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice2.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan, reader: magicDirect && manifest ? "magic" : void 0 }) + uniappNote + installNote + unreadNote + transpiledNote + (mismatch ? "\n\n\u753B\u5E03\u63D0\u793A\uFF1A" + mismatch : "");
       const compact = !!brief2 && plain;
-      const instructions = compact ? restorePrompt({ request: request2, rootId: rawManifest.root.nodeId, brief: brief2, unit: { unit: unitPlan.unit, designWidth: unitPlan.designWidth, factor: unitPlan.factor, projectReady: unitPlan.projectReady }, adjustments: typeof args2.adjustments === "string" && args2.adjustments.trim() ? args2.adjustments.trim().slice(0, 2e3) : void 0, interactions: interactions ? "docs/design/interactions.yaml" : void 0, imageInput, hasSkeleton: !!rawManifest.layoutPlan?.skeleton, placed, page: written, backdrops: rawManifest.layoutPlan?.backdrops?.length }) + transpiledNote + (mismatch ? "\n\n\u753B\u5E03\u63D0\u793A\uFF1A" + mismatch : "") : legacyInstructions();
-      const delivered = compact && rawManifest ? { root: rawManifest.root, source: rawManifest.source, blocks: rawManifest.blocks.length, layoutPlan: rawManifest.layoutPlan && { path: rawManifest.layoutPlan.path, preview: rawManifest.layoutPlan.preview, skeleton: rawManifest.layoutPlan.skeleton, stack: rawManifest.layoutPlan.stack, skeletonStyles: rawManifest.layoutPlan.skeletonStyles, skeletonPreview: rawManifest.layoutPlan.skeletonPreview, skeletonCensus: rawManifest.layoutPlan.skeletonCensus, unit: rawManifest.layoutPlan.unit }, slices: rawManifest.slices, pageReference: rawManifest.root.screenshot, journal: JOURNAL_PATH } : manifest;
+      const instructions = compact ? restorePrompt({ request: request2, rootId: rawManifest.root.nodeId, brief: brief2, unit: { unit: unitPlan.unit, designWidth: unitPlan.designWidth, factor: unitPlan.factor, projectReady: unitPlan.projectReady }, adjustments: typeof args2.adjustments === "string" && args2.adjustments.trim() ? args2.adjustments.trim().slice(0, 2e3) : void 0, interactions: interactions ? "docs/design/interactions.yaml" : void 0, imageInput, hasSkeleton: !!rawManifest.layoutPlan?.skeleton, placed, page: written, backdrops: rawManifest.layoutPlan?.backdrops?.length, selfCheck: rawManifest.layoutPlan?.selfCheck }) + transpiledNote + (mismatch ? "\n\n\u753B\u5E03\u63D0\u793A\uFF1A" + mismatch : "") : legacyInstructions();
+      const delivered = compact && rawManifest ? { root: rawManifest.root, source: rawManifest.source, blocks: rawManifest.blocks.length, layoutPlan: rawManifest.layoutPlan && { path: rawManifest.layoutPlan.path, preview: rawManifest.layoutPlan.preview, skeleton: rawManifest.layoutPlan.skeleton, stack: rawManifest.layoutPlan.stack, skeletonStyles: rawManifest.layoutPlan.skeletonStyles, skeletonPreview: rawManifest.layoutPlan.skeletonPreview, skeletonCensus: rawManifest.layoutPlan.skeletonCensus, unit: rawManifest.layoutPlan.unit, ...rawManifest.layoutPlan.selfCheck ? { selfCheck: rawManifest.layoutPlan.selfCheck } : {} }, slices: rawManifest.slices, pageReference: rawManifest.root.screenshot, journal: JOURNAL_PATH } : manifest;
       execution.signal.throwIfAborted();
       return JSON.stringify({
         ready: true,

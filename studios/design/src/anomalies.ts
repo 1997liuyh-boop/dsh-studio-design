@@ -10,8 +10,8 @@ import { paddingOf, pxValue, styleProperty } from './spec.ts'
 import { placeTree, type Box, type Placed } from './geometry.ts'
 import { maskOf, maskShape, type DesignTreeNode } from './designDsl.ts'
 
-/** scaled-instance、vector-missing 不是从导出结构里认出来的：预读生成页面骨架时发现画不出来，才补上（见 reader.ts）。 */
-export type AnomalyKind = 'unpositioned' | 'misplaced' | 'flattened-bitmap' | 'mask-lost' | 'border-squeeze' | 'text-stroke' | 'custom-font' | 'occluded' | 'scaled-instance' | 'vector-missing'
+/** scaled-instance、vector-missing 不是从导出结构里认出来的：预读生成页面骨架时发现画不出来，才补上（见 reader.ts）。skeleton-mismatch 是骨架自检时发现画出来和稿面对不上、换成了节点整图的。 */
+export type AnomalyKind = 'unpositioned' | 'misplaced' | 'flattened-bitmap' | 'mask-lost' | 'border-squeeze' | 'text-stroke' | 'custom-font' | 'occluded' | 'scaled-instance' | 'vector-missing' | 'skeleton-mismatch'
 
 export interface Anomaly {
   kind: AnomalyKind

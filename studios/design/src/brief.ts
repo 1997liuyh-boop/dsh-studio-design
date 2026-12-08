@@ -9,6 +9,7 @@
  */
 import type { Manifest } from './reader.ts'
 import type { Stack } from './skeletonStack.ts'
+import { describeSelfCheck } from './skeletonCheck.ts'
 import type { Project } from './types.ts'
 
 export const SLICES_PATH = 'docs/design/slices.md'
@@ -122,6 +123,7 @@ export function restoreBrief(input: { manifest: Manifest; project: Pick<Project,
   const lines: string[] = ['## 还原方案（请确认）', '', '### 一、布局']
   if (plan?.outline?.length) {
     lines.push('', ...plan.outline.map(line => line.replace(/^ {2}/, '')), '', '完整方案 `' + plan.path + '`，线框预览 `' + plan.preview + '`' + (plan.skeleton ? '，页面骨架 `' + plan.skeleton + '`' : '') + '。')
+    if (plan.selfCheck) lines.push(...describeSelfCheck(plan.selfCheck).map(line => line + '。'))
     if (plan.skeletonCensus) lines.push('骨架里共 ' + plan.skeletonCensus.elements + ' 个元素，其中 ' + plan.skeletonCensus.absolute + ' 个定位（装饰图层、悬浮件、叠放的图形），' + plan.skeletonCensus.fixedHeight + ' 个非图片元素写了高度。')
   } else lines.push('', '这次没有读到整份设计数据（需要在设计工作室设置里填 MasterGo 个人访问令牌），所以没有布局方案与页面骨架：排布由实现时按规格表自行判断，默认用文档流。')
   lines.push('', '### 二、切图', '', '直接用图的节点共 ' + new Set(list.rows.map(row => row.nodeId)).size + ' 个：节点整图 ' + count('whole') + '、位图 ' + count('bitmap') + '、图形 ' + count('vector') + (count('background') ? '、背景切图 ' + count('background') + ' 张' : '') + (manifest.slices?.path ? '，清单在 `' + manifest.slices.path + '`。' : '。'))

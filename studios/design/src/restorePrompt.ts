@@ -5,6 +5,7 @@
  * 一个起点（页面骨架）、一份切图清单、确认过的写法与单位，以及比对的循环。
  */
 import type { RestoreBrief } from './brief.ts'
+import type { SkeletonCheck } from './skeletonCheck.ts'
 import { JOURNAL_PATH } from './journal.ts'
 
 export interface RestorePromptInput {
@@ -27,6 +28,8 @@ export interface RestorePromptInput {
   page?: { path: string; written: boolean; reason?: 'exists' | 'invalid' | 'no-skeleton'; styles?: string }
   /** 预读把几组垫底的装饰图层各合成了一张图：骨架里它们是容器背景或一张「装饰合成图」。 */
   backdrops?: number
+  /** 骨架自检的结论：换成整图的、仍然对不上的各有哪些。 */
+  selfCheck?: SkeletonCheck
 }
 
 export function restorePrompt(input: RestorePromptInput): string {
@@ -57,7 +60,10 @@ export function restorePrompt(input: RestorePromptInput): string {
       + (sheet ? '这次样式写在样式表里：上面说的那些在骨架里是规则里的 overflow: hidden、font-family、flex: 1、transform 与 mix-blend-mode，同样保留；类名（box / text / pic 加序号）可以换成有意义的名字，规则内容不动。' + (kind === 'html' ? '' : kind === 'uniapp' ? '规则已经自带 box-sizing；image 组件没写宽高时是 320×240，骨架里每张图的宽高都在它的规则里，搬组件时别漏。' : '规则已经自带 box-sizing 与段落外边距的重置；项目里没有全局重置时，给 body 加上 margin: 0。') : '')
       + (kind === 'html' && /视口宽度/.test(brief.conventions.unit) ? '<head> 里 viewport 那一行（width 等于设计稿宽度）保留——手机上靠它整页等比缩放。' : ''),
   )
-  else lines.push(
+  const check = input.hasSkeleton && skeleton && input.selfCheck?.status === 'ok' ? input.selfCheck : undefined
+  if (check?.fixed?.length) lines.push('   骨架自检：工作室把骨架渲染出来和整页参考图比过，有 ' + check.fixed.length + ' 处照设计数据画出来和稿面对不上（' + [...new Set(check.fixed.map(item => '「' + (item.name ?? item.nodeId) + '」'))].slice(0, 6).join('、') + '），骨架里已经换成节点整图：照骨架里的那张图用，不要拆回图层重画。')
+  if (check?.flagged?.length) lines.push('   骨架自检还发现 ' + check.flagged.length + ' 处骨架画出来和稿面差得多、没能自动处理：' + check.flagged.map(item => '「' + (item.name ?? item.nodeId) + '」（' + item.nodeId + '，' + item.reason + (item.pair ? '，对照图 ' + item.pair : '') + '）').join('；') + '。对照图左边是稿面、右边是骨架。这几处不要照抄骨架：' + (input.imageInput === 'unsupported' ? '第一轮比对后重点核对它们' : '先看对照图') + '，按稿面的样子实现（常见的是蒙版裁切、混合模式、渐变叠色）；实在还原不了就用 design_review(stage=note) 记一笔，并在交付时告诉用户可以在需求里写「整图 <节点 ID>」让工作室整体出图。')
+  if (!(input.hasSkeleton && skeleton)) lines.push(
     '1. 这次没有页面骨架（没读到整份设计数据）：按 docs/design/mastergo-manifest.json 各区块的规格表实现，默认用文档流与 flex / grid，只有装饰图层和真正重叠的元素才定位；文字不写宽高，随内容的容器不写高度。',
     '2. 不要把 .mastergo/export 下的导出 HTML 转写成页面。',
   )

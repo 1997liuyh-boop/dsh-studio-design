@@ -17,6 +17,8 @@ import { restoreBrief } from './brief.ts'
 import { restorePrompt } from './restorePrompt.ts'
 import { placeSkeletonAssets, writeSkeletonPage, type PlacedAssets, type WrittenPage } from './skeletonAssets.ts'
 import { renderBackdrops, type BackdropGroup } from './skeletonBackdrop.ts'
+import { renderSnapshot } from './skeletonSnapshot.ts'
+import { describeSelfCheck } from './skeletonCheck.ts'
 import { JOURNAL_PATH, appendJournal, describeOutcome } from './journal.ts'
 import { Reviews, customAllowances, reviewPatterns, transpiledPages } from './review.ts'
 import { ManifestSeals } from './manifestSeal.ts'
@@ -132,6 +134,11 @@ export async function apply(ctx: Host): Promise<void> {
   const backdropsFor = async (root: string, signal: AbortSignal) => {
     const module = await playwrightFor(root)
     return module ? (preview: { url: string; width: number }, groups: readonly BackdropGroup[]) => renderBackdrops({ module, url: preview.url, width: preview.width, groups, signal }) : undefined
+  }
+  // 骨架自检要把骨架渲染出来截图，同样用宿主侧的浏览器；找不到 Playwright 时不做自检。
+  const snapshotFor = async (root: string, signal: AbortSignal) => {
+    const module = await playwrightFor(root)
+    return module ? (preview: { url: string; width: number }) => renderSnapshot({ module, url: preview.url, width: preview.width, signal }) : undefined
   }
   // 交互断言同样在宿主侧用 Playwright 执行，模型不必在沙箱里起浏览器。
   const driverFor = async (root: string, signal: AbortSignal) => {
@@ -337,7 +344,7 @@ export async function apply(ctx: Host): Promise<void> {
           if (magicDirect) {
             // 虚拟画布：结构、矢量图与原图都直接来自 MasterGo 的设计数据接口，预读流程照常走。
             const magic = new MagicCanvas(magicSource({ fileId: source.fileId, token: config.mastergoToken!, signal }), signal)
-            const result = await preRead({ execute: magic.execute, signal }, { root: project.root, target: source, readVariables: false, frames, request, dsl: rootId => magic.dsl(rootId), declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request), externalSlices: requestedSlices(request), backdrops: await backdropsFor(project.root, signal), unit, stack: stack.id, magic: () => magic.summary() })
+            const result = await preRead({ execute: magic.execute, signal }, { root: project.root, target: source, readVariables: false, frames, request, dsl: rootId => magic.dsl(rootId), declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request), externalSlices: requestedSlices(request), backdrops: await backdropsFor(project.root, signal), snapshot: await snapshotFor(project.root, signal), unit, stack: stack.id, magic: () => magic.summary() })
             if (!result.ok) { preReadIssue = result.issue.replaceAll(config.mastergoToken!, '[已隐藏]'); return undefined }
             await seals.seal(project.root)
             return result.manifest
@@ -350,7 +357,7 @@ export async function apply(ctx: Host): Promise<void> {
           const safeGeometry = token && source.fileId ? (rootId: string) => fetchSectionGeometry({ fileId: source.fileId, layerId: rootId, token, signal }) : undefined
           // 整份设计数据：同一个令牌、同一个站点，多一次请求（一张活动页约十几秒）。读到了就不再单独请求区块坐标；读不到退回区块坐标。
           const safeDsl = token && source.fileId ? (rootId: string) => fetchDesignDsl({ fileId: source.fileId, layerId: rootId, token, signal }) : undefined
-          const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source, readVariables: !mismatch, frames, request, geometry: safeGeometry, dsl: safeDsl, declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request), externalSlices: requestedSlices(request), backdrops: await backdropsFor(project.root, signal), unit, stack: stack.id })
+          const result = await preRead({ execute: executor, agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source, readVariables: !mismatch, frames, request, geometry: safeGeometry, dsl: safeDsl, declaredFonts: fonts, wholeImageNodes: requestedWholeImages(request), externalSlices: requestedSlices(request), backdrops: await backdropsFor(project.root, signal), snapshot: await snapshotFor(project.root, signal), unit, stack: stack.id })
           if (!result.ok) { preReadIssue = result.issue; return undefined }
           await seals.seal(project.root)
           return result.manifest
@@ -419,6 +426,8 @@ export async function apply(ctx: Host): Promise<void> {
         const key = rawManifest.source.nodeId || rawManifest.root.nodeId
         if (args.confirm !== true || (briefed.get(agent) !== key && briefed.get(agent) !== rawManifest.root.nodeId)) {
           briefed.set(agent, key)
+          const checked = reused ? undefined : rawManifest.layoutPlan?.selfCheck
+          if (checked) await appendJournal(project.root, checked.status === 'ok' ? 'step' : 'note', '骨架自检', describeSelfCheck(checked).join('；'))
           await appendJournal(project.root, 'step', '第一至三步 · 还原方案已给出，等用户确认', '节点 ' + rawManifest.root.nodeId + '「' + rawManifest.root.name + '」，' + (reused ? '沿用上次预读' : '已预读 ' + rawManifest.blocks.length + ' 个区块') + '；单位 ' + unitPlan.unit + (proposedUnit ? '（建议）' : '') + '；切图 ' + (brief.slices.whole + brief.slices.bitmap + brief.slices.vector) + ' 张，还缺 ' + brief.slices.pending.length + ' 张')
           return JSON.stringify({ ready: false, needs: 'confirm', studioVersion: runningVersion, ...(stale ? { restartRequired: stale } : {}), root: project.root, target, brief: { layout: brief.layout, slices: brief.slices, conventions: brief.conventions }, question: brief.markdown,
             instructions: (stale ? '【先重启 DSH】' + stale + '\n\n' : '') + '设计稿已读完，但还没有开始还原。把 question 里的「还原方案」原样发给用户（不要改写、不要省略，也不要替用户做决定），等用户回复。用户确认后重新调用 design_workspace：request 保持用户原来的需求原文，confirm 传 true；用户改了单位就带上 unit，改了技术栈就带上 stack（' + stackIds.join(' / ') + '），提了别的调整就把原话放进 adjustments。用户回复的是设计稿外的切图对应关系（「切图 <稿面节点>：<来源>」这样的行，或用自己的话说哪张切图对应哪一块）时，这不是确认：把它整理成一行一条的「切图 …」接在 request 后面重新调用（不带 confirm），工作室会取图、重排骨架并给出新的方案' + (plain && rawManifest.layoutPlan?.skeleton ? '；同时带上 page——这张页面的文件路径（相对项目根，扩展名 ' + stack.extension + '，按项目的路由约定和用户的需求定，不用问用户；用户这次换了技术栈时扩展名跟着换），工作室会把页面骨架直接写成这个文件' : '') + '。在此之前不要写页面、不要复制素材、不要读导出的 HTML。' })
@@ -453,10 +462,10 @@ export async function apply(ctx: Host): Promise<void> {
       // 还原说明：不使用组件库、且方案已确认时，只交付一页——骨架是唯一的结构来源，规格表与导出 HTML 不再点名。
       const compact = !!brief && plain
       const instructions = compact
-        ? restorePrompt({ request, rootId: rawManifest!.root.nodeId, brief: brief!, unit: { unit: unitPlan!.unit, designWidth: unitPlan!.designWidth, factor: unitPlan!.factor, projectReady: unitPlan!.projectReady }, adjustments: typeof args.adjustments === 'string' && args.adjustments.trim() ? args.adjustments.trim().slice(0, 2000) : undefined, interactions: interactions ? 'docs/design/interactions.yaml' : undefined, imageInput, hasSkeleton: !!rawManifest!.layoutPlan?.skeleton, placed, page: written, backdrops: rawManifest!.layoutPlan?.backdrops?.length }) + transpiledNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
+        ? restorePrompt({ request, rootId: rawManifest!.root.nodeId, brief: brief!, unit: { unit: unitPlan!.unit, designWidth: unitPlan!.designWidth, factor: unitPlan!.factor, projectReady: unitPlan!.projectReady }, adjustments: typeof args.adjustments === 'string' && args.adjustments.trim() ? args.adjustments.trim().slice(0, 2000) : undefined, interactions: interactions ? 'docs/design/interactions.yaml' : undefined, imageInput, hasSkeleton: !!rawManifest!.layoutPlan?.skeleton, placed, page: written, backdrops: rawManifest!.layoutPlan?.backdrops?.length, selfCheck: rawManifest!.layoutPlan?.selfCheck }) + transpiledNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
         : legacyInstructions()
       // 摘要同样精简：只留指路的几项（布局方案、骨架、切图清单、整页参考图），区块规格、数据异常的细节留在清单文件里给比对用。
-      const delivered = compact && rawManifest ? { root: rawManifest.root, source: rawManifest.source, blocks: rawManifest.blocks.length, layoutPlan: rawManifest.layoutPlan && { path: rawManifest.layoutPlan.path, preview: rawManifest.layoutPlan.preview, skeleton: rawManifest.layoutPlan.skeleton, stack: rawManifest.layoutPlan.stack, skeletonStyles: rawManifest.layoutPlan.skeletonStyles, skeletonPreview: rawManifest.layoutPlan.skeletonPreview, skeletonCensus: rawManifest.layoutPlan.skeletonCensus, unit: rawManifest.layoutPlan.unit }, slices: rawManifest.slices, pageReference: rawManifest.root.screenshot, journal: JOURNAL_PATH } : manifest
+      const delivered = compact && rawManifest ? { root: rawManifest.root, source: rawManifest.source, blocks: rawManifest.blocks.length, layoutPlan: rawManifest.layoutPlan && { path: rawManifest.layoutPlan.path, preview: rawManifest.layoutPlan.preview, skeleton: rawManifest.layoutPlan.skeleton, stack: rawManifest.layoutPlan.stack, skeletonStyles: rawManifest.layoutPlan.skeletonStyles, skeletonPreview: rawManifest.layoutPlan.skeletonPreview, skeletonCensus: rawManifest.layoutPlan.skeletonCensus, unit: rawManifest.layoutPlan.unit, ...(rawManifest.layoutPlan.selfCheck ? { selfCheck: rawManifest.layoutPlan.selfCheck } : {}) }, slices: rawManifest.slices, pageReference: rawManifest.root.screenshot, journal: JOURNAL_PATH } : manifest
       execution.signal.throwIfAborted()
       // library 说明本次按哪种方式实现以及这个结论从哪来（参数、需求原文、项目设置或默认），模型据此向用户交代。
       return JSON.stringify({ ready: true, studioVersion: runningVersion, ...(stale ? { restartRequired: stale } : {}), sessionId: agent.session.id, root: project.root, target, canvas, canvasMismatch: mismatch || undefined,

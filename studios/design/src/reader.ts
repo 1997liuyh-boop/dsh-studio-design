@@ -11,7 +11,10 @@ import type { DesignAgent, ToolCallInput, ToolCallOutcome } from './host.ts'
 import { inside, readOptional } from './project.ts'
 import { blockSpec, styleProperty, type NodeSpec } from './spec.ts'
 import { placeTree, visibleRegions } from './geometry.ts'
-import { decodePng } from './compare.ts'
+import { cropImage, decodePng, encodePng, scaleImage } from './compare.ts'
+import { pairImage } from './visualAudit.ts'
+import { CHECK_MAX_FIXES, CHECK_MAX_FLAGS, checkSkeleton, coarseMismatch, flagReason, improved, type CheckBox, type CheckFinding, type SkeletonCheck } from './skeletonCheck.ts'
+import type { SkeletonSnapshot } from './skeletonSnapshot.ts'
 import { detectAnomalies, type Anomaly, type GeometryMap } from './anomalies.ts'
 import { compactTree, designTree, mergeTreeIntoSpec, treeBoxes, type DesignTreeNode, type RawDsl } from './designDsl.ts'
 import { layoutCensus } from './layoutPlan.ts'
@@ -169,7 +172,7 @@ export interface Manifest {
   /** 精简设计树文件：从整份设计数据整理出的节点树（矢量子树已折叠、同组件实例只展开一份），实现时查结构与取值用。 */
   designTree?: { path: string; nodes: number }
   /** 布局方案与线框预览；census 是各类容器的数量（flex = 稿面的自动布局，stack / row / grid = 推断出的流式排布，overlay = 整体叠放）。 */
-  layoutPlan?: { path: string; preview: string; census: { flex: number; stack: number; row: number; grid: number; overlay: number }; /** 页面骨架（Vue 模板）与它的预览；skeletonCensus 是骨架里的元素数、定位的元素数、写了宽度 / 高度的非图片元素数。 */ skeleton?: string; /** 骨架是按哪个技术栈写的（旧清单没有：Vue + Tailwind）；skeletonStyles 是另放一个文件的样式表（React + CSS Modules）；skeletonTree 是骨架的元素树，换技术栈时从它重写、不用重读设计稿。 */ stack?: StackId; skeletonStyles?: string; skeletonTree?: string; skeletonPreview?: string; skeletonCensus?: { elements: number; absolute: number; fixedWidth: number; fixedHeight: number; text: number }; /** 合成的装饰背景图：每张图顶替了哪些设计节点（这些节点在页面上没有自己的元素）。 */ backdrops?: { image: string; nodes: string[] }[]; /** 布局概要：页面根与它的一级区块怎么排（不含装饰图层），给用户确认用。 */ outline?: string[]; /** 骨架里的尺寸用的单位；proposed 表示是工作室按设计稿宽度建议的，还没经用户确认。 */ unit?: { unit: string; factor: number; proposed?: true } }
+  layoutPlan?: { path: string; preview: string; census: { flex: number; stack: number; row: number; grid: number; overlay: number }; /** 页面骨架（Vue 模板）与它的预览；skeletonCensus 是骨架里的元素数、定位的元素数、写了宽度 / 高度的非图片元素数。 */ skeleton?: string; /** 骨架是按哪个技术栈写的（旧清单没有：Vue + Tailwind）；skeletonStyles 是另放一个文件的样式表（React + CSS Modules）；skeletonTree 是骨架的元素树，换技术栈时从它重写、不用重读设计稿。 */ stack?: StackId; skeletonStyles?: string; skeletonTree?: string; skeletonPreview?: string; skeletonCensus?: { elements: number; absolute: number; fixedWidth: number; fixedHeight: number; text: number }; /** 合成的装饰背景图：每张图顶替了哪些设计节点（这些节点在页面上没有自己的元素）。 */ backdrops?: { image: string; nodes: string[] }[]; /** 布局概要：页面根与它的一级区块怎么排（不含装饰图层），给用户确认用。 */ outline?: string[]; /** 骨架里的尺寸用的单位；proposed 表示是工作室按设计稿宽度建议的，还没经用户确认。 */ unit?: { unit: string; factor: number; proposed?: true }; /** 骨架自检：骨架渲染出来和画布整页截图比的结论。 */ selfCheck?: SkeletonCheck }
   /** 切图清单：哪些节点直接用图。 */
   slices?: { path: string; total: number; pending: number }
   /**
@@ -222,12 +225,15 @@ export interface WholeImage {
   /**
    * 图比节点盒子大出来的部分（稿面 px，四边各多少）：节点带着盒子外的特效（光晕、投影）时截图会把它们一起截进来。
    * 摆放时图片按「盒子 + 四边外溢」的尺寸画，向外偏移这么多，盒子本身的位置不变。
+   * 负数表示往里缩：节点伸到页面外面，截出来的图只有页面里面的那部分。
    */
   bleed?: { left: number; top: number; right: number; bottom: number }
   status: 'ok' | 'failed' | 'skipped'
   note?: string
   /** 这张图不是从节点截的，而是用户指定的设计稿之外的切图。 */
   external?: true
+  /** 骨架自检时换上的：照设计数据画出来和稿面对不上，换成了这张图。 */
+  selfCheck?: true
 }
 
 /** 用户指定的一条外部切图：稿面的哪个节点用哪张（或哪三张）图，是整张替换还是当背景。 */
@@ -592,6 +598,20 @@ export function wholeBleed(image: { width: number; height: number; data: Uint8Ar
     : { left: round(extraX / 2), top: round(extraY / 2), right: round(extraX / 2), bottom: round(extraY / 2) }
 }
 
+/**
+ * 节点伸到页面外面时，画布截出来的图只有页面里面的那部分：图比盒子小，照盒子摆会被拉大。
+ * 图的尺寸和「盒子落在页面里的部分」对得上时，返回四边各缩进多少（负的外溢），图片只盖住看得见的那部分。
+ * @param box 节点的盒子，clip 页面的盒子（同一坐标系）；width / height 图片折回稿面的尺寸。
+ */
+export function clippedBleed(box: { x: number; y: number; width: number; height: number }, clip: { x: number; y: number; width: number; height: number }, width: number, height: number): { left: number; top: number; right: number; bottom: number } | undefined {
+  const left = Math.max(0, clip.x - box.x), top = Math.max(0, clip.y - box.y), right = Math.max(0, box.x + box.width - (clip.x + clip.width)), bottom = Math.max(0, box.y + box.height - (clip.y + clip.height))
+  if (left + right < 1 && top + bottom < 1) return undefined
+  const close = (a: number, b: number) => b > 0 && Math.abs(a - b) <= Math.max(2, b * 0.03)
+  if (!close(width, box.width - left - right) || !close(height, box.height - top - bottom)) return undefined
+  const round = (value: number) => value ? -Math.round(value * 10) / 10 : 0
+  return { left: round(left), top: round(top), right: round(right), bottom: round(bottom) }
+}
+
 export function imageSize(buffer: Buffer, name = ''): { width: number; height: number } | undefined {
   if (buffer.length >= 24 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) }
   if (buffer.length >= 4 && buffer[0] === 0xff && buffer[1] === 0xd8) {
@@ -848,6 +868,11 @@ export interface PreReadInput {
    * 宿主有浏览器时才给；不给或抛错，骨架里的装饰图层照旧逐层摆放。
    */
   backdrops?: (preview: { url: string; width: number }, groups: readonly BackdropGroup[]) => Promise<BackdropCapture[]>
+  /**
+   * 骨架快照：在浏览器里打开骨架预览页（url），截整页图并量出各节点的盒子。骨架自检用它和画布的整页截图比。
+   * 宿主有浏览器时才给；不给、返回 undefined 或抛错，都不做自检。
+   */
+  snapshot?: (preview: { url: string; width: number }) => Promise<SkeletonSnapshot | undefined>
   /** 项目里已用 @font-face 声明的字体族：用这些字体的文字不算缺字体。 */
   declaredFonts?: readonly string[]
   /** 用户在需求里点名要整体出图的节点（节点 ID 或图层名）：无论工作室自己怎么判断，都按节点导出整图。 */
@@ -1061,7 +1086,7 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
   const aliasMap = design ? aliasTree(sourceFromTree(design.root)) : aliasTree(sourceFromExport(assembleTree(rootNode, trees), placeTree(rootNode)))
   for (const record of records) { const alias = aliasMap.get(record.nodeId); if (alias) record.alias = alias.alias }
   for (const anomaly of anomalies) { const alias = aliasMap.get(anomaly.nodeId); if (alias) anomaly.alias = alias.alias }
-  const wholeImages = await captureWholeImages(reader, host, input, records, anomalies, trees, rootNode, remainingBudget, aliasMap)
+  const wholeImages = await captureWholeImages(reader, host, input, records, anomalies, trees, rootNode, remainingBudget, aliasMap, design)
   // 设计稿之外的切图：用户指定了对应关系的，取图落盘。整张替换的走节点整图这条通道（骨架、切图清单、比对都认它），
   // 同一个节点原来建议的整图让位；当背景用的等骨架排出来之后改写容器的背景。
   const external = input.externalSlices?.length ? await captureExternalSlices(reader, host, input, records, trees, rootNode, design, remainingBudget, aliasMap) : { slices: [], whole: [] }
@@ -1081,7 +1106,7 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
       if (extra.length) {
         for (const anomaly of extra) { const alias = aliasMap.get(anomaly.nodeId); if (alias) anomaly.alias = alias.alias }
         anomalies.push(...extra)
-        wholeImages.push(...await captureWholeImages(reader, host, { ...input, wholeImageNodes: [] }, records, extra, trees, rootNode, remainingBudget, aliasMap))
+        wholeImages.push(...await captureWholeImages(reader, host, { ...input, wholeImageNodes: [] }, records, extra, trees, rootNode, remainingBudget, aliasMap, design))
       }
     } catch (error) { if (host.signal.aborted) throw error }
   }
@@ -1090,6 +1115,7 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
   const aliases = Object.fromEntries([...aliasMap].filter(([id]) => listed.has(id)))
   // 精简设计树：矢量节点指向导出的图形文件，别名一并写入。
   let designTreeFile: Manifest['designTree'], layoutPlanFile: Manifest['layoutPlan']
+  let composeSkeleton: (() => Promise<SkeletonElement>) | undefined, skeletonPage: SkeletonElement | undefined
   if (design) {
     const assetOf = new Map<string, string>()
     for (const record of records) for (const asset of record.assets) if (asset.usedBy && !assetOf.has(asset.usedBy)) assetOf.set(asset.usedBy, asset.path)
@@ -1107,7 +1133,8 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     const outline = outlineTree(outlineText).filter(line => /^(?: {2})?- /.test(line) && !/^ {2}- 〔(?:图层|背景)/.test(line)).slice(0, 24).map(line => line.length > 150 ? line.slice(0, 150) + '…' : line)
     layoutPlanFile = { path: LAYOUT_PLAN_PATH, preview: LAYOUT_PREVIEW_PATH, census: layoutCensus(design.root), outline }
     // 页面骨架：同一份方案直接写成结构代码。图片指向导出的素材与节点整图，尺寸按本次任务的单位写。
-    try {
+    // 写成一个可以重做的步骤：骨架自检换了节点整图之后，要照新的整图再排一遍。
+    composeSkeleton = async () => {
       const wholeOf = new Map(wholeImages.filter(whole => whole.status === 'ok' && whole.image).map(whole => [whole.nodeId, whole.image!] as const))
       const bleedOf = new Map(wholeImages.filter(whole => whole.status === 'ok' && whole.bleed).map(whole => [whole.nodeId, whole.bleed!] as const))
       // 导出时已经压平（裁切、旋转过）的位图：骨架按外接矩形摆，不再旋转。
@@ -1151,11 +1178,32 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
         slice.applied = slice.images.every(image => !!image.path && previewHtml.includes('/' + image.path))
         if (!slice.applied && !slice.note) slice.note = '页面骨架没有用上这张图：这个节点在另一张整图里面，或不在骨架里'
       }
-      layoutPlanFile = { ...layoutPlanFile, ...skeletonFiles, stack: stack.id, skeletonTree: LAYOUT_SKELETON_TREE_PATH, skeletonPreview: LAYOUT_SKELETON_PREVIEW_PATH, skeletonCensus: skeletonCensus(page), ...(backdrops?.length ? { backdrops } : {}), unit: { unit: unitName, factor, ...(input.unit || standalone ? {} : { proposed: true as const }) } }
-    } catch (error) { if (host.signal.aborted) throw error }
+      const { backdrops: _replaced, ...kept } = layoutPlanFile!
+      layoutPlanFile = { ...kept, ...skeletonFiles, stack: stack.id, skeletonTree: LAYOUT_SKELETON_TREE_PATH, skeletonPreview: LAYOUT_SKELETON_PREVIEW_PATH, skeletonCensus: skeletonCensus(page), ...(backdrops?.length ? { backdrops } : {}), unit: { unit: unitName, factor, ...(input.unit || standalone ? {} : { proposed: true as const }) } }
+      return page
+    }
+    try { skeletonPage = await composeSkeleton() } catch (error) { if (host.signal.aborted) throw error }
   }
   // 整页参考图放在最后截：它是最重的一次画布请求，万一超时也不耽误前面的读取。
   const pageShot = await capturePageReference(reader, host, input, rootNode, rootDir, remainingBudget)
+  // 骨架自检：骨架渲染出来和整页参考图比一遍，画得不对的地方换成节点整图或记下来。任何一步出错都不影响预读的结果。
+  if (design && skeletonPage && composeSkeleton && layoutPlanFile && input.snapshot) {
+    const compose = composeSkeleton
+    try {
+      const outcome = await selfCheckSkeleton({
+        root: input.root, design, page: skeletonPage, reference: pageShot, snapshot: input.snapshot, wholeImages, anomalies, remaining: remainingBudget, signal: host.signal,
+        recompose: async () => { try { return await compose() } catch (error) { if (host.signal.aborted) throw error; return undefined } },
+        capture: sources => captureWholeImages(reader, host, { ...input, wholeImageNodes: [] }, records, sources.map(source => ({ kind: 'skeleton-mismatch' as const, nodeId: source.nodeId, name: source.name, detail: '', fix: '', wholeImage: 'recommended' as const })), trees, rootNode, remainingBudget, aliasMap, design),
+      })
+      for (const whole of wholeImages) { const alias = aliasMap.get(whole.nodeId); if (alias && !whole.alias) whole.alias = alias.alias }
+      for (const anomaly of anomalies) { const alias = aliasMap.get(anomaly.nodeId); if (alias && !anomaly.alias) anomaly.alias = alias.alias }
+      for (const item of outcome.fixed ?? []) { const alias = aliasMap.get(item.nodeId); if (alias) aliases[item.nodeId] ??= alias }
+      layoutPlanFile = { ...layoutPlanFile, selfCheck: outcome }
+    } catch (error) {
+      if (host.signal.aborted) throw error
+      layoutPlanFile = { ...layoutPlanFile, selfCheck: { status: 'skipped', note: '自检没有做完：' + (error instanceof Error ? error.message : String(error)).slice(0, 160) } }
+    }
+  }
   let magic: MagicSummary | undefined
   if (input.magic) { try { magic = await input.magic() } catch (error) { if (host.signal.aborted) throw error } }
   const manifest: Manifest = {
@@ -1233,6 +1281,151 @@ async function capturePageReference(reader: CanvasReader, host: ReaderHost, inpu
   return { status: 'failed', note: '整页截图失败：' + failure + '；图片对比退回逐区块' }
 }
 
+/** 骨架自检的结果图：骨架的整页截图，以及仍有差异的地方的对照图（左稿面、右骨架）。 */
+export const SELF_CHECK_DIR = 'docs/design/self-check'
+export const SELF_CHECK_SHOT_PATH = SELF_CHECK_DIR + '/skeleton.png'
+/** 预读剩下的时间不到这么多时，自检只比不换图：换图要去画布截图、再排一遍骨架。 */
+const SELF_CHECK_FIX_BUDGET = 90_000
+
+/** 骨架预览页另存到 docs/design 下面、用浏览器直接打开时的写法：素材地址从「以项目根为站点根」改成相对路径。 */
+const standalonePreview = (page: SkeletonElement) => skeletonHtml(page).replace(/(src=")\/(?!\/)/g, '$1../../').replace(/(url\()\/(?!\/)/g, '$1../../')
+
+/**
+ * 骨架自检：骨架渲染出来和画布的整页参考图比一遍（判定见 skeletonCheck.ts）。
+ * 差得很多、里面又没有文字的节点：去画布截一张节点整图换上，重排骨架再比，确实变好了才留下，否则换回。
+ * 其余差得很多的地方连同对照图记进结论，还原方案与还原说明会提醒。
+ * 换上的整图直接加进 wholeImages、对应的说明加进 anomalies（两个数组都会被改）。
+ */
+export async function selfCheckSkeleton(input: {
+  root: string
+  design: { root: DesignTreeNode; nodes: ReadonlyMap<string, DesignTreeNode> }
+  page: SkeletonElement
+  reference: NonNullable<Manifest['root']['screenshot']>
+  snapshot: NonNullable<PreReadInput['snapshot']>
+  wholeImages: WholeImage[]
+  anomalies: Anomaly[]
+  remaining: () => number
+  signal: AbortSignal
+  /** 照现在的 wholeImages 重排一遍骨架并写盘；失败返回 undefined。 */
+  recompose: () => Promise<SkeletonElement | undefined>
+  /** 对这些节点各截一张节点整图。 */
+  capture: (sources: { nodeId: string; name?: string }[]) => Promise<WholeImage[]>
+}): Promise<SkeletonCheck> {
+  const skipped = (note: string): SkeletonCheck => ({ status: 'skipped', note })
+  const rootBox = input.design.root.box
+  if (input.reference.status !== 'ok' || !input.reference.path) return skipped('没有整页参考图，骨架没法和稿面比')
+  if (!/\.png$/i.test(input.reference.path) || !(rootBox.width > 0) || !(rootBox.height > 0)) return skipped('整页参考图不是 PNG，没有比')
+  const design = decodePng(await readFile(join(input.root, input.reference.path)))
+  const designScale = design.width / rootBox.width
+  if (Math.abs(design.height / designScale - rootBox.height) > Math.max(4, rootBox.height * 0.02)) return skipped('整页参考图的范围和设计稿根节点对不上，没有比')
+  const designBoxes = new Map<string, CheckBox>(), twins = new Map<string, string>()
+  for (const [id, node] of input.design.nodes) {
+    designBoxes.set(id, { x: node.box.x - rootBox.x, y: node.box.y - rootBox.y, width: node.box.width, height: node.box.height })
+    // 实例内部的节点：主组件也在这张稿里、对应的节点一样大时，可以借那个节点的截图。
+    if (!id.includes('/')) continue
+    const twin = input.design.nodes.get(id.slice(id.lastIndexOf('/') + 1))
+    if (twin && !twin.id.includes('/') && Math.abs(twin.box.width - node.box.width) <= 0.5 && Math.abs(twin.box.height - node.box.height) <= 0.5) twins.set(id, twin.id)
+  }
+  const shoot = async (page: SkeletonElement) => {
+    const scratch = join(input.root, 'docs/design/.self-check-preview.html')
+    await mkdir(dirname(scratch), { recursive: true })
+    await writeFile(scratch, standalonePreview(page), 'utf8')
+    let shot: SkeletonSnapshot | undefined
+    try { shot = await input.snapshot({ url: pathToFileURL(scratch).href, width: rootBox.width }) } finally { await rm(scratch, { force: true }).catch(() => undefined) }
+    if (!shot) return undefined
+    const drawn = new Map<string, CheckBox>()
+    for (const box of shot.boxes) if (!drawn.has(box.id)) drawn.set(box.id, { x: box.x, y: box.y, width: box.width, height: box.height })
+    return { buffer: shot.image, image: decodePng(shot.image), drawn }
+  }
+  const usable = (whole: WholeImage) => whole.status === 'ok' && !!whole.image
+  const check = (page: SkeletonElement, shot: NonNullable<Awaited<ReturnType<typeof shoot>>>) => checkSkeleton(page, { design, designScale, actual: shot.image, drawn: shot.drawn, designBoxes, whole: new Set(input.wholeImages.filter(usable).map(whole => whole.nodeId)), twins })
+  const weight = (finding: CheckFinding) => finding.ratio * finding.box.width * finding.box.height
+  let page = input.page, shot = await shoot(page)
+  if (!shot) return skipped('浏览器没有截到骨架的预览页，没有比')
+  let result = check(page, shot)
+  const attempts = new Map<string, 'failed' | 'no-better' | 'limit' | 'budget'>()
+  const fixed: NonNullable<SkeletonCheck['fixed']> = []
+  const fixable = result.findings.filter(finding => finding.fixable && finding.source).sort((a, b) => weight(b) - weight(a))
+  if (fixable.length) {
+    // 同一个来源节点（实例内部的节点借主组件里的那个）只截一次；按「差多少 × 多大」排，先处理最显眼的。
+    const hasTime = input.remaining() > SELF_CHECK_FIX_BUDGET
+    const chosen = hasTime ? [...new Set(fixable.map(finding => finding.source!))].slice(0, CHECK_MAX_FIXES) : []
+    for (const finding of fixable) if (!chosen.includes(finding.source!)) attempts.set(finding.nodeId, hasTime ? 'limit' : 'budget')
+    const existing = new Map(input.wholeImages.filter(usable).map(whole => [whole.nodeId, whole] as const))
+    const need = chosen.filter(id => !existing.has(id))
+    const captured = need.length ? await input.capture(need.map(id => ({ nodeId: id, name: input.design.nodes.get(id)?.name }))) : []
+    const added: { finding: CheckFinding; entry: WholeImage }[] = []
+    for (const finding of fixable) {
+      if (!chosen.includes(finding.source!)) continue
+      const from = existing.get(finding.source!) ?? captured.find(whole => whole.nodeId === finding.source && usable(whole))
+      if (!from?.image) { attempts.set(finding.nodeId, 'failed'); continue }
+      let entry = from
+      if (finding.source !== finding.nodeId) {
+        // 借来的图另存一份、用自己的节点 ID 命名：切图清单与比对都靠文件名认图。
+        const path = from.image.replace(/[^/]+(\.[A-Za-z0-9]+)$/, finding.nodeId.replace(/[^A-Za-z0-9]+/g, '-') + '$1')
+        await copyFile(join(input.root, from.image), join(input.root, path))
+        const { alias: _alias, covers: _covers, note: _note, ...rest } = from
+        entry = { ...rest, nodeId: finding.nodeId, ...(finding.name ? { name: finding.name } : {}), image: path, reason: 'recommended' }
+      }
+      entry.selfCheck = true
+      added.push({ finding, entry })
+    }
+    const remove = (items: readonly { entry: WholeImage }[]) => { for (const item of items) { const at = input.wholeImages.indexOf(item.entry); if (at >= 0) input.wholeImages.splice(at, 1) } }
+    if (added.length) {
+      input.wholeImages.push(...added.map(item => item.entry))
+      const next = await input.recompose(), nextShot = next ? await shoot(next) : undefined
+      if (!next || !nextShot) {
+        // 重排或重截没成：全部换回，骨架回到自检之前的样子。
+        remove(added)
+        for (const item of added) attempts.set(item.finding.nodeId, 'failed')
+        page = await input.recompose() ?? page
+      } else {
+        const reverted: typeof added = []
+        for (const item of added) {
+          const after = coarseMismatch(design, item.finding.box, designScale, nextShot.image, nextShot.drawn.get(item.finding.nodeId) ?? item.finding.box).ratio
+          if (improved(item.finding.ratio, after)) fixed.push({ nodeId: item.finding.nodeId, ...(item.finding.name ? { name: item.finding.name } : {}), before: item.finding.ratio, after, image: item.entry.image! })
+          else { reverted.push(item); attempts.set(item.finding.nodeId, 'no-better') }
+        }
+        page = next; shot = nextShot
+        if (reverted.length) {
+          remove(reverted)
+          const back = await input.recompose(), backShot = back ? await shoot(back) : undefined
+          if (back) page = back
+          if (back && backShot) shot = backShot
+        }
+        result = check(page, shot)
+      }
+    }
+    // 没留下的图不留在导出目录里：切图清单与比对按目录里的文件认图。
+    const keptImages = new Set(input.wholeImages.map(whole => whole.image))
+    for (const image of new Set([...captured, ...added.map(item => item.entry)].map(whole => whole.image))) if (image && !keptImages.has(image)) await rm(join(input.root, image), { force: true }).catch(() => undefined)
+    for (const item of fixed) {
+      const label = '「' + (item.name ?? item.nodeId) + '」'
+      input.anomalies.push({ kind: 'skeleton-mismatch', nodeId: item.nodeId, ...(item.name ? { name: item.name } : {}), detail: label + '照设计数据画出来和稿面对不上（按小格比有 ' + Math.round(item.before * 100) + '% 不一致，多半是蒙版、混合这类数据里表达不全的效果），骨架自检时已换成节点整图（换后 ' + Math.round(item.after * 100) + '%）', fix: '用工作室导出的节点整图实现，不要按里面的图层重排', wholeImage: 'recommended' })
+    }
+  }
+  // 结果图：骨架的整页截图，和仍有差异的地方的对照图。上一次预读留下的先清掉。
+  await rm(join(input.root, SELF_CHECK_DIR), { recursive: true, force: true }).catch(() => undefined)
+  await mkdir(join(input.root, SELF_CHECK_DIR), { recursive: true })
+  await writeFile(join(input.root, SELF_CHECK_SHOT_PATH), shot.buffer)
+  const actual = shot.image
+  const flagged: NonNullable<SkeletonCheck['flagged']> = []
+  for (const finding of [...result.findings].sort((a, b) => weight(b) - weight(a)).slice(0, CHECK_MAX_FLAGS)) {
+    let pair: string | undefined
+    try {
+      const width = Math.round(Math.min(finding.box.width, finding.drawn.width)), height = Math.round(Math.min(finding.box.height, finding.drawn.height, 1200))
+      const cut = (image: { width: number; height: number; data: Uint8Array }, box: CheckBox, scale: number) => {
+        const x = Math.max(0, Math.round(box.x * scale)), y = Math.max(0, Math.round(box.y * scale)), w = Math.min(Math.round(width * scale), image.width - x), h = Math.min(Math.round(height * scale), image.height - y)
+        return w > 0 && h > 0 ? scaleImage(cropImage(image, x, y, w, h), Math.max(1, Math.round(w / scale)), Math.max(1, Math.round(h / scale))) : undefined
+      }
+      const left = cut(design, finding.box, designScale), right = cut(actual, finding.drawn, 1)
+      if (left && right) { pair = SELF_CHECK_DIR + '/' + finding.nodeId.replace(/[^A-Za-z0-9]+/g, '-') + '.png'; await writeFile(join(input.root, pair), encodePng(pairImage(left, right))) }
+    } catch (error) { if (input.signal.aborted) throw error }
+    flagged.push({ nodeId: finding.nodeId, ...(finding.name ? { name: finding.name } : {}), ratio: finding.ratio, reason: flagReason(finding, attempts.get(finding.nodeId)), ...(pair ? { pair } : {}) })
+  }
+  return { status: 'ok', similarity: result.similarity, checked: result.checked, ...(fixed.length ? { fixed } : {}), ...(flagged.length ? { flagged } : {}), image: SELF_CHECK_SHOT_PATH }
+}
+
 /** 各区块导出结构的节点树（导出成功的区块）；读不到或解析失败的区块没有条目。 */
 async function blockTrees(root: string, records: readonly BlockRecord[]): Promise<Map<string, DesignNode>> {
   const trees = new Map<string, DesignNode>()
@@ -1266,7 +1459,7 @@ export function applyPlacements(records: readonly BlockRecord[], anomalies: read
  * 节点整图：对建议整体出图的节点调用一次 2 倍截图，存进导出目录。截图是这个节点自己的渲染（透明底），不是从整页截图里裁的。
  * 应当整图的（recommended）排在前面；实例内部节点 MasterGo 不接受单独截图，记为 skipped；超出数量或预算的同样记为 skipped。
  */
-async function captureWholeImages(reader: CanvasReader, host: ReaderHost, input: PreReadInput, records: readonly BlockRecord[], anomalies: readonly Anomaly[], trees: ReadonlyMap<string, DesignNode>, rootNode: DesignNode, remaining: () => number, aliases: ReadonlyMap<string, Alias> = new Map()): Promise<WholeImage[]> {
+async function captureWholeImages(reader: CanvasReader, host: ReaderHost, input: PreReadInput, records: readonly BlockRecord[], anomalies: readonly Anomaly[], trees: ReadonlyMap<string, DesignNode>, rootNode: DesignNode, remaining: () => number, aliases: ReadonlyMap<string, Alias> = new Map(), design?: { root: DesignTreeNode; nodes: ReadonlyMap<string, DesignTreeNode> }): Promise<WholeImage[]> {
   const seen = new Set<string>(), result: WholeImage[] = []
   const locate = (id: string): DesignNode | undefined => { for (const tree of trees.values()) { const found = findNode(tree, id); if (found) return found }; return findNode(rootNode, id) }
   // 用户点名的节点排在最前：按节点 ID 找，找不到再按图层名找（同名取第一个）。
@@ -1305,8 +1498,14 @@ async function captureWholeImages(reader: CanvasReader, host: ReaderHost, input:
       await copyFile(source, join(input.root, path))
       const size = imageSize(await readFile(join(input.root, path)), path)
       entry.image = path; entry.pixelWidth = size?.width; entry.pixelHeight = size?.height; entry.status = 'ok'
+      // 旋转过的节点截出来的是转过之后的样子：盒子按外接矩形算，不按转之前的宽高。
+      const drawn = design?.nodes.get(anomaly.nodeId)
+      if (drawn?.rotate && drawn.natural && drawn.box.width > 0 && drawn.box.height > 0) { entry.width = drawn.box.width; entry.height = drawn.box.height }
+      // 节点伸到页面外面：截到的只有页面里面的那部分，按那部分摆。
+      const inset = size && drawn && design ? clippedBleed(drawn.box, design.root.box, size.width / 2, size.height / 2) : undefined
+      if (inset) entry.bleed = inset
       // 图比节点盒子大：带着盒子外的特效。记下四边各多出多少，骨架按图片自己的范围摆。
-      if (size && entry.width && entry.height && extension === '.png' && (size.width > entry.width * 2 * 1.03 || size.height > entry.height * 2 * 1.03)) {
+      else if (size && entry.width && entry.height && extension === '.png' && (size.width > entry.width * 2 * 1.03 || size.height > entry.height * 2 * 1.03)) {
         try { entry.bleed = wholeBleed(decodePng(await readFile(join(input.root, path))), entry.width, entry.height, 2) } catch (error) { /* 解不开的图按盒子摆 */ }
       }
       // 导出结构里没有盒子尺寸的节点（文字、无尺寸的图形容器）：按 2 倍图折回稿面尺寸。
@@ -1464,7 +1663,7 @@ async function mergeBackdrops(root: string, page: SkeletonElement, width: number
   if (!groups.length) return undefined
   const scratch = join(root, 'docs/design/.backdrop-preview.html')
   await mkdir(dirname(scratch), { recursive: true })
-  await writeFile(scratch, skeletonHtml(page).replace(/(src=")\/(?!\/)/g, '$1../../').replace(/(url\()\/(?!\/)/g, '$1../../'), 'utf8')
+  await writeFile(scratch, standalonePreview(page), 'utf8')
   let captures: BackdropCapture[]
   try { captures = await capture({ url: pathToFileURL(scratch).href, width }, groups) } finally { await rm(scratch, { force: true }).catch(() => undefined) }
   if (!captures.length) return undefined
