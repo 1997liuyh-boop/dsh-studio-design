@@ -69,6 +69,19 @@ export const flexOf = (node: DesignTreeNode) => {
   // 设计数据里常常不写交叉轴对齐：子项实际都居中（或都靠后）时按几何关系补上，否则照写出来会贴到起始边。
   let align = text('alignItems'), padding = text('padding')
   const children = node.children ?? []
+  // 内边距比盒子还大（定宽 200 的按钮，左右内边距却各写着 143）：实例改小之后留下的组件原来的内边距，照写出来盒子会被撑大。
+  // 只看稿面定了尺寸的那个方向——随内容的方向上，盒子才是旧的那个。这个方向的内边距不要，内容靠对齐方式摆。
+  let staleInset = false
+  if (padding && !node.rotate && !node.approximate) {
+    const [top = 0, right = top, bottom = top, left = right] = padding.trim().split(/\s+/).filter(Boolean).map(part => parseFloat(part) || 0)
+    const fixed = (main: boolean) => text(main ? 'mainSizing' : 'crossSizing') === 'fixed'
+    const wide = left + right > node.box.width + 1.5 && fixed(direction === 'row'), high = top + bottom > node.box.height + 1.5 && fixed(direction === 'column')
+    if (wide || high) {
+      staleInset = true
+      const kept = [high ? 0 : top, wide ? 0 : right, high ? 0 : bottom, wide ? 0 : left]
+      padding = kept.some(value => value > 0) ? kept.map(px).join(' ') : undefined
+    }
+  }
   if (!align && children.length) {
     const start = (child: DesignTreeNode) => direction === 'column' ? child.box.x - node.box.x : child.box.y - node.box.y
     const size = (target: DesignTreeNode) => direction === 'column' ? target.box.width : target.box.height
@@ -81,7 +94,7 @@ export const flexOf = (node: DesignTreeNode) => {
     }
   }
   // 同样，padding 没写、子项却没贴着容器的边：主轴两端的留白按几何关系补成内边距（容器高度随内容时，它只可能是内边距）。
-  if (!padding && children.length && !text('justifyContent') && !loose.has(node) && !unsettled.has(node)) {
+  if (!padding && !staleInset && children.length && !text('justifyContent') && !loose.has(node) && !unsettled.has(node)) {
     const column = direction === 'column'
     const before = Math.min(...children.map(child => column ? child.box.y - node.box.y : child.box.x - node.box.x))
     // 横向定宽的容器，末尾空着的那段只是没排满，不是内边距——写成内边距，内容一长就被挤换行。（纵向定高的容器不写高度，底部留白仍要靠内边距撑出来。）

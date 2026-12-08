@@ -11,6 +11,8 @@ import type { SkeletonElement } from './layoutSkeleton.ts'
 /** 解码后的图片（RGBA）。 */
 export interface CheckImage { width: number; height: number; data: Uint8Array }
 export interface CheckBox { x: number; y: number; width: number; height: number }
+/** 骨架里一块内容相对稿面错开的量（画出来的位置减稿面上的位置）。 */
+interface Shift { x: number; y: number }
 
 /** 小格的边长（稿面 px）：按小格的平均色比，字体回落、抗锯齿、半像素的错位都落在一格里，不算差异。 */
 export const CHECK_CELL = 8
@@ -97,19 +99,40 @@ export interface CheckFinding {
 export function checkSkeleton(page: SkeletonElement, input: { design: CheckImage; designScale: number; actual: CheckImage; actualScale?: number; drawn: ReadonlyMap<string, CheckBox>; designBoxes: ReadonlyMap<string, CheckBox>; whole?: ReadonlySet<string>; twins?: ReadonlyMap<string, string> }): { similarity: number; checked: number; findings: CheckFinding[] } {
   const hasText = (element: SkeletonElement): boolean => element.text !== undefined && element.text.trim() !== '' || element.children.some(hasText)
   let checked = 0
-  const measure = (element: SkeletonElement): { ratio: number; box: CheckBox; drawn: CheckBox } | undefined => {
+  const measure = (element: SkeletonElement, frames: readonly Shift[]): { ratio: number; box: CheckBox; drawn: CheckBox } | undefined => {
     const box = element.id ? input.designBoxes.get(element.id) : undefined, drawn = element.id ? input.drawn.get(element.id) : undefined
     if (!box || !drawn || box.width * box.height < CHECK_MIN_AREA || drawn.width < 1 || drawn.height < 1) return undefined
     const result = coarseMismatch(input.design, box, input.designScale, input.actual, drawn, input.actualScale ?? 1)
     if (result.cells < 16) return undefined
     checked += 1
-    return { ratio: result.ratio, box, drawn }
+    let ratio = result.ratio
+    // 两个盒子里的内容对不上，不等于画错了：设计数据里的盒子可能本来就不是画面上的位置——
+    // 组件实例改过尺寸后留着组件原来的坐标；文字的盒子比字宽得多，骨架里只有字那么宽。这时两边各裁各的盒子，裁到的不是同一块画面。
+    // 所以再按「同一块画面」比一遍：稿面上它所在的那块地方，骨架里同一处画的是不是一样；骨架把它画在的那块地方，稿面上同一处是不是一样。
+    // 两处都一样，画面就没有错，错的只是盒子。「同一处」按祖先错开的量来对（上面的内容高了几像素，整段会一起往下错开）。
+    if (ratio >= CHECK_HIGH) for (const shift of frames) {
+      const there = coarseMismatch(input.design, box, input.designScale, input.actual, { ...box, x: box.x + shift.x, y: box.y + shift.y }, input.actualScale ?? 1)
+      const here = coarseMismatch(input.design, { ...drawn, x: drawn.x - shift.x, y: drawn.y - shift.y }, input.designScale, input.actual, drawn, input.actualScale ?? 1)
+      // 一处整个在画面外（伸出页面的装饰）：两张图里都看不见，不算差异；两处加起来也没几格的不比。
+      if (there.cells + here.cells < 16) continue
+      ratio = Math.min(ratio, Math.max(there.cells ? there.ratio : 0, here.cells ? here.ratio : 0))
+      if (ratio < CHECK_HIGH) break
+    }
+    return { ratio, box, drawn }
   }
-  const visit = (element: SkeletonElement): CheckFinding[] => {
-    const own = measure(element)
+  const visit = (element: SkeletonElement, frames: readonly Shift[]): CheckFinding[] => {
+    const own = measure(element, frames)
+    // 子节点的「同一处」多一种对法：按这个节点自己错开的量。和已有的差不到 1px 的不重复加。
+    const framesInside = (): readonly Shift[] => {
+      const box = element.id ? input.designBoxes.get(element.id) : undefined, drawn = element.id ? input.drawn.get(element.id) : undefined
+      if (!box || !drawn) return frames
+      const shift = { x: drawn.x - box.x, y: drawn.y - box.y }
+      return frames.some(other => Math.abs(other.x - shift.x) < 1 && Math.abs(other.y - shift.y) < 1) ? frames : [shift, ...frames]
+    }
     // 往里看；里面报出来的全是它自己（一个实例）内部截不了图的节点、它又没有文字时，改成报整个实例：实例本身画布能截。
     const inner = (): CheckFinding[] => {
-      const deeper = element.children.flatMap(visit)
+      const below = framesInside()
+      const deeper = element.children.flatMap(child => visit(child, below))
       const id = element.id, box = id ? input.designBoxes.get(id) : undefined, drawn = id ? input.drawn.get(id) : undefined
       if (!id || id.includes('/') || !box || !drawn || !deeper.length || !deeper.every(finding => finding.why === 'instance' && finding.nodeId.startsWith(id + '/'))) return deeper
       if (hasText(element) || box.width * box.height > CHECK_MAX_FIX_AREA || input.whole?.has(id)) return deeper
@@ -127,7 +150,9 @@ export function checkSkeleton(page: SkeletonElement, input: { design: CheckImage
   }
   const rootBox = page.id ? input.designBoxes.get(page.id) : undefined, rootDrawn = page.id ? input.drawn.get(page.id) : undefined
   const overall = rootBox && rootDrawn ? coarseMismatch(input.design, rootBox, input.designScale, input.actual, rootDrawn, input.actualScale ?? 1) : { ratio: 0, cells: 0 }
-  const findings = page.children.flatMap(visit)
+  // 页面根错开的量（一般是 0）：最外层的「同一处」就是两张图里的同一个坐标。
+  const rootShift: Shift = rootBox && rootDrawn ? { x: rootDrawn.x - rootBox.x, y: rootDrawn.y - rootBox.y } : { x: 0, y: 0 }
+  const findings = page.children.flatMap(child => visit(child, [rootShift]))
   return { similarity: Math.round((1 - overall.ratio) * 1000) / 1000, checked, findings }
 }
 

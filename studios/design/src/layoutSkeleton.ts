@@ -428,6 +428,13 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       const flowing = flexChildren(node).filter(child => child !== clip.mask)
       if (!column && flowing.length > 1 && flowing.at(-1)!.box.x + flowing.at(-1)!.box.width > node.box.x + node.box.width + NEAR) decls.push(['overflow-x', 'auto'])
       if (flex.padding) decls.push(['padding', flex.padding])
+      // 纵向排布、稿面定高、内容却没排满（一行字在 48 高的按钮里居中、上下两块在定高的栏里分开）：这段高度是看得见的，要写出来；
+      // 内容正好排满的照旧不写，随内容。写成最小高度：换了字体、文案变长时往下撑，不会压到后面的内容。
+      if (column && flex.mainFixed && !boxLoose(node) && flowing.length) {
+        const rowGap = lengthOf((flex.gap ?? '').trim().split(/\s+/)[0]) ?? 0
+        const filled = top + bottom + flowing.reduce((sum, child) => sum + child.box.height, 0) + rowGap * (flowing.length - 1)
+        if (node.box.height - filled > 2) decls.push(['min-height', px(node.box.height)])
+      }
       if (flex.justify) decls.push(['justify-content', flex.justify])
       if (flex.align) decls.push(['align-items', flex.align])
       if (flex.wrap) decls.push(['flex-wrap', flex.wrap])
@@ -438,8 +445,11 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       const mainGap = lengthOf((flex.gap ?? '').trim().split(/\s+/).at(-1)) ?? 0
       const packed = Math.abs(inner - flowing.reduce((sum, child) => sum + child.box.width, 0) - mainGap * (flowing.length - 1)) <= 2
       const grows = (child: DesignTreeNode) => !column && !!child.grow && !scrolls && packed && (flex.mainFixed || fillsParent)
+      // 几个填充项的左右内边距不一样时，flex: 1 分出来的宽度并不相等（内边距不参与平分）：稿面上它们是按盒子平分的，把各自的宽度写成起始宽度。
+      const sidePadding = (child: DesignTreeNode) => { if (!child.flex) return 0; const [first = 0, second = first, , fourth = second] = (flexOf(child).padding ?? '').trim().split(/\s+/).filter(Boolean).map(part => lengthOf(part) ?? 0); return second + fourth }
+      const growing = flowing.filter(grows), uneven = growing.length > 1 && growing.some(child => Math.abs(sidePadding(child) - sidePadding(growing[0]!)) > 0.5)
       return element(node, 'div', decls, [
-        ...flowing.map((child, order) => build(child, [...(grows(child) ? [['flex', '1'] as Decl, ['min-width', '0'] as Decl] : child.kind === 'text' || (textual(child) && !scrolls) ? [] : [['flex', 'none'] as Decl]), ...(overlap && order ? [[column ? 'margin-top' : 'margin-left', px(gapValue!)] as Decl] : [])], { innerWidth: column ? inner : undefined, inRow: !column, centred: column && flex.align === 'center', stretch: column && !!flex.align && flex.align !== 'stretch', loose: boxLoose(node), ...(grows(child) ? { fill: true } : {}) })),
+        ...flowing.map((child, order) => build(child, [...(grows(child) ? [['flex', uneven ? '1 1 ' + px(child.box.width) : '1'] as Decl, ['min-width', '0'] as Decl] : child.kind === 'text' || (textual(child) && !scrolls) ? [] : [['flex', 'none'] as Decl]), ...(overlap && order ? [[column ? 'margin-top' : 'margin-left', px(gapValue!)] as Decl] : [])], { innerWidth: column ? inner : undefined, inRow: !column, centred: column && flex.align === 'center', stretch: column && !!flex.align && flex.align !== 'stretch', loose: boxLoose(node), ...(grows(child) ? { fill: true } : {}) })),
         ...floating.map(child => build(child, [...at(child, trusted), ...(behind(child) ? [['z-index', '-1'] as Decl] : [])])),
       ])
     }
