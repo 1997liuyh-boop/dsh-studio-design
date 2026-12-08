@@ -12,7 +12,7 @@ import { normalizeColor, type NodeSpec } from './spec.ts'
 /** 接口返回的原始节点；只声明用到的字段。 */
 export interface RawNode {
   id: string; name?: string; type: string
-  layoutStyle?: { width?: number; height?: number; relativeX?: number; relativeY?: number; rotate?: number; rotateX?: number; rotateY?: number; flipV?: boolean; flipH?: boolean }
+  layoutStyle?: { width?: number; height?: number; relativeX?: number; relativeY?: number; rotate?: number; rotateX?: number; rotateY?: number; flipV?: boolean; flipH?: boolean; minWidth?: number; maxWidth?: number; minHeight?: number; maxHeight?: number }
   fill?: string; strokeColor?: string; strokeWidth?: string | number; strokeAlign?: string; strokeType?: string
   text?: { text?: string; font?: string }[]; textColor?: { start?: number; end?: number; color?: string }[]; textAlign?: string
   borderRadius?: string; opacity?: number; blendMode?: string; mask?: string; effect?: string
@@ -38,6 +38,9 @@ export interface RawDsl { styles: Record<string, { value?: unknown; token?: stri
 export interface TextRun { text: string; family?: string; size?: number; weight?: number; lineHeight?: string; letterSpacing?: string; color?: string }
 /** 描边：稿面的描边不占布局，align 说明它画在边缘的内侧、外侧还是居中。 */
 export interface Stroke { width: number; align: 'inside' | 'outside' | 'center'; color?: string; dashed?: true }
+
+/** 稿面写的最小 / 最大尺寸，设计稿像素。 */
+export interface SizeLimits { minWidth?: number; maxWidth?: number; minHeight?: number; maxHeight?: number }
 
 export interface DesignTreeNode {
   id: string
@@ -84,6 +87,8 @@ export interface DesignTreeNode {
   flex?: Record<string, unknown>
   /** 自动布局子项：主轴上占满父容器剩下的空间（稿面的「填充容器」）。 */
   grow?: true
+  /** 稿面给这个节点写的最小 / 最大尺寸（按钮的最小宽度、一栏的最小高度、卡片的最大宽度）。 */
+  limits?: SizeLimits
   /** 纯矢量子树已折成这一个节点，里面有多少个原始节点。 */
   collapsed?: number
   children?: DesignTreeNode[]
@@ -161,6 +166,12 @@ export function designTree(raw: RawDsl): { root: DesignTreeNode; nodes: Map<stri
     if (filled.image) result.image = filled.image
     const scale = node._scale && node._scale > 0 ? node._scale : 1
     const scaled = (value: number) => Math.round(value * scale * 100) / 100
+    // 稿面写的最小 / 最大尺寸。被整体缩放过的实例里这些数还是组件原来的、旋转过的节点宽高对不上外接矩形：都不取。
+    if (scale === 1 && !rotate) {
+      const limits: SizeLimits = {}
+      for (const key of ['minWidth', 'maxWidth', 'minHeight', 'maxHeight'] as const) { const value = number(layout[key]); if (value !== undefined && value > 0) limits[key] = round1(value) }
+      if (Object.keys(limits).length) result.limits = limits
+    }
     const rawStroke = number(node.strokeWidth)
     const strokeWidth = rawStroke === undefined ? undefined : scaled(rawStroke)
     if (node.strokeColor && strokeWidth) {

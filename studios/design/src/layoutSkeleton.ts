@@ -49,6 +49,8 @@ export interface SkeletonContext {
 const round1 = (value: number) => Math.round(value * 10) / 10
 const px = (value: number) => round1(value) + 'px'
 const NEAR = 1.5
+/** 定高的容器里内容多出这么多以内，算「多出一点」：照定的高度写。 */
+const OVERFULL = 8
 type Frame = EdgeFrame
 const near = (a: number, b: number) => Math.abs(a - b) <= NEAR
 const lengthOf = (value: unknown): number | undefined => { const parsed = typeof value === 'number' ? value : parseFloat(String(value ?? '')); return Number.isFinite(parsed) ? parsed : undefined }
@@ -369,7 +371,23 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
     }
     return buildNode({ ...node, box: natural }, moved, options)
   }
-  const buildNode = (node: DesignTreeNode, placement: Decl[], options: BuildOptions = {}): SkeletonElement => {
+  // 稿面给容器写的最小 / 最大尺寸（按钮的最小宽度、一栏的最小高度、卡片的最大宽度）：照写，内容变了它还守着这个尺寸。
+  // 只写起作用的：这个方向已经写了定宽 / 定高的不重复写；和盒子对不上的（盒子比最小值还小、比最大值还大）是实例里留下的旧数据，不写。
+  const limited = (node: DesignTreeNode, built: SkeletonElement): SkeletonElement => {
+    const limits = node.limits
+    if (!limits || built.id !== node.id || built.tag === 'img' || node.kind === 'text' || context.whole.has(node.id) || planOf(node).mode === 'leaf') return built
+    let decls = built.decls
+    const fixed = (property: string) => decls.some(([name, value]) => name === property && /px$/.test(value))
+    const set = (property: string, value: number) => { decls = decls.some(([name]) => name === property) ? decls.map((decl): Decl => decl[0] === property ? [property, px(value)] : decl) : [...decls, [property, px(value)]] }
+    if (limits.minWidth && limits.minWidth <= node.box.width + 1.5 && !fixed('width')) set('min-width', limits.minWidth)
+    if (limits.maxWidth && limits.maxWidth >= node.box.width - 1.5 && !fixed('width')) set('max-width', limits.maxWidth)
+    // 骨架自己推出来的最小高度（定高却没排满的一栏）和稿面写的取大的那个。
+    if (limits.minHeight && limits.minHeight <= node.box.height + 1.5 && !fixed('height')) set('min-height', Math.max(limits.minHeight, lengthOf(decls.find(([name]) => name === 'min-height')?.[1]) ?? 0))
+    if (limits.maxHeight && limits.maxHeight >= node.box.height - 1.5 && !fixed('height')) set('max-height', limits.maxHeight)
+    return decls === built.decls ? built : { ...built, decls }
+  }
+  const buildNode = (node: DesignTreeNode, placement: Decl[], options: BuildOptions = {}): SkeletonElement => limited(node, bare(node, placement, options))
+  const bare = (node: DesignTreeNode, placement: Decl[], options: BuildOptions = {}): SkeletonElement => {
     const plan = planOf(node), whole = context.whole.get(node.id), absolute = placement.some(([property, value]) => property === 'position' && value === 'absolute')
     // 父容器是自动布局时先核对它的子项盒子：网格等写法会跳过父容器直接排到这里。
     const holder = node.parent ? byId.get(node.parent) : undefined
@@ -451,7 +469,10 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       if (column && flex.mainFixed && !boxLoose(node) && flowing.length) {
         const rowGap = lengthOf((flex.gap ?? '').trim().split(/\s+/)[0]) ?? 0
         const filled = top + bottom + flowing.reduce((sum, child) => sum + child.box.height, 0) + rowGap * (flowing.length - 1)
-        if (node.box.height - filled > 2) decls.push(['min-height', px(node.box.height)])
+        if (node.box.height - filled > 1) decls.push(['min-height', px(node.box.height)])
+        // 反过来，内容比定的高度多出一点（三行字加间距是 76，盒子定高 74）：画布上容器就是 74 高，多出来的一两像素伸在外面，后面的内容照 74 接着排。
+        // 随内容的话每个这样的块都高出一点，一页几十张卡片累下来整页长出十几像素。只认多出一点的；多出很多的是滚动区或旧数据，照旧随内容。
+        else if (filled - node.box.height > 0.5 && filled - node.box.height <= OVERFULL) decls.push(['height', px(node.box.height)])
       }
       if (flex.justify) decls.push(['justify-content', flex.justify])
       if (flex.align) decls.push(['align-items', flex.align])
@@ -612,7 +633,7 @@ const keywords: Record<string, Record<string, string>> = {
   'align-self': { center: 'self-center', 'flex-start': 'self-start', 'flex-end': 'self-end', stretch: 'self-stretch' },
   'flex-wrap': { wrap: 'flex-wrap' },
   flex: { none: 'shrink-0', '1': 'flex-1' },
-  'min-width': { '0': 'min-w-0' },
+  'min-width': { '0': 'min-w-0' }, 'max-width': { none: 'max-w-none' },
   width: { '100%': 'w-full' }, height: { '100%': 'h-full' },
   overflow: { hidden: 'overflow-hidden' },
   'overflow-x': { auto: 'overflow-x-auto' },
@@ -625,7 +646,7 @@ const keywords: Record<string, Record<string, string>> = {
   'margin-top': { auto: 'mt-auto' }, 'margin-left': { auto: 'ml-auto' }, 'margin-right': { auto: 'mr-auto' },
 }
 const prefixes: Record<string, string> = {
-  width: 'w', height: 'h', left: 'left', top: 'top', right: 'right', bottom: 'bottom', gap: 'gap', 'column-gap': 'gap-x', 'row-gap': 'gap-y',
+  width: 'w', height: 'h', 'min-width': 'min-w', 'max-width': 'max-w', 'min-height': 'min-h', 'max-height': 'max-h', left: 'left', top: 'top', right: 'right', bottom: 'bottom', gap: 'gap', 'column-gap': 'gap-x', 'row-gap': 'gap-y',
   'margin-top': 'mt', 'margin-left': 'ml', 'margin-right': 'mr', 'margin-bottom': 'mb', 'padding-top': 'pt', 'padding-bottom': 'pb', 'padding-left': 'pl', 'padding-right': 'pr', padding: 'p',
   'line-height': 'leading', 'letter-spacing': 'tracking', 'border-radius': 'rounded', background: 'bg', 'box-shadow': 'shadow', opacity: 'opacity', 'grid-template-columns': 'grid-cols',
 }
