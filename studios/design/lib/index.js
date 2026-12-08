@@ -1092,8 +1092,8 @@ function buildSkeleton(root, context2) {
       else if (node.stroke.align === "outside") decls.push(["-webkit-text-stroke", px2(width * 2) + " " + colour], ["paint-order", "stroke fill"]);
       else decls.push(["-webkit-text-stroke", px2(width) + " " + colour]);
     }
-    const spacing = lengthOf(run2?.letterSpacing);
-    if (spacing) decls.push(["letter-spacing", px2(spacing)]);
+    const tracking = String(run2?.letterSpacing ?? "").trim(), spacing = /%$/.test(tracking) ? (parseFloat(tracking) || 0) / 100 * (run2?.size ?? 0) : lengthOf(run2?.letterSpacing);
+    if (spacing && Math.abs(spacing) >= 0.05) decls.push(["letter-spacing", px2(spacing)]);
     const fills = options.innerWidth !== void 0 && near(node.box.width, options.innerWidth) || placement.some(([property, value]) => property === "flex" && value === "1");
     if (multiline || ellipsis || boxed && node.textAlign) {
       if (!fills && !(options.loose && !multiline && !ellipsis)) decls.push(["width", px2(node.box.width)]);
@@ -1121,6 +1121,7 @@ function buildSkeleton(root, context2) {
     const images = [], decls = [];
     const stack = [];
     let colour;
+    const rings = [], shades = [];
     for (const id of ids ?? []) {
       const layer = byId.get(id), path2 = context2.whole.get(id) ?? context2.assets.get(id);
       const covering = !!size && near(layer.box.x, originX) && near(layer.box.y, originY) && near(layer.box.width, size.width) && near(layer.box.height, size.height);
@@ -1132,15 +1133,42 @@ function buildSkeleton(root, context2) {
         if (layer.kind === "vector" && !layer.fill && layer.box.width >= 8 && layer.box.height >= 8) context2.undrawn?.(layer, "no-file");
         for (const decl of paint(layer)) {
           if (decl[0] === "transform" || decl[0] === "opacity" || decl[0] === "mix-blend-mode") continue;
+          if (decl[0] === "outline" && layer.stroke?.color && layer.stroke.align !== "inside") {
+            rings.push({ width: layer.stroke.width, value: decl[1], colour: layer.stroke.color });
+            continue;
+          }
+          if (decl[0] === "box-shadow") {
+            const inset = layer.stroke?.color && layer.stroke.width > 0 && layer.stroke.align === "inside" && !layer.stroke.dashed ? "inset 0 0 0 " + px2(layer.stroke.width) + " " + layer.stroke.color : void 0;
+            shades.unshift({ value: decl[1], ...inset ? { inset } : {} });
+            continue;
+          }
           if (decl[0] !== "background") {
             if (!decls.some(([property]) => property === decl[0])) decls.push(decl);
             continue;
           }
           colour = decl[1];
+          if (/^#[0-9a-f]{6}$/i.test(decl[1])) {
+            for (const shade of shades) if (shade.inset) {
+              shade.value = shade.value === shade.inset ? "" : shade.value.startsWith(shade.inset + ", ") ? shade.value.slice(shade.inset.length + 2) : shade.value;
+              delete shade.inset;
+            }
+          }
           stack.unshift((/gradient\(/.test(decl[1]) ? decl[1] : "linear-gradient(" + decl[1] + ", " + decl[1] + ")") + " " + spot);
         }
       }
     }
+    const outer = [];
+    if (rings.length && !decls.some(([property]) => property === "outline")) {
+      const top = rings.at(-1);
+      decls.push(["outline", top.value]);
+      let widest = top.width;
+      for (const ring of rings.slice(0, -1).reverse()) if (ring.width > widest + 0.05) {
+        outer.push("0 0 0 " + px2(ring.width) + " " + ring.colour);
+        widest = ring.width;
+      }
+    }
+    const shadow = [...outer, ...shades.map((shade) => shade.value).filter(Boolean)];
+    if (shadow.length) decls.push(["box-shadow", shadow.join(", ")]);
     if (colour && !images.length) decls.push(["background", colour]);
     if (images.length) decls.push(["background", stack.join(", ")]);
     return decls;
@@ -1405,7 +1433,10 @@ function buildSkeleton(root, context2) {
     if (near(left, right) && left > NEAR) decls.push(["justify-content", "center"]);
     else if (left > NEAR) decls.push(["padding-left", px2(left)]);
     if (typeof item.gap === "number" && item.gap > 0) decls.push(["gap", px2(item.gap)]);
+    const scrolls = nodes.length > 1 && right < -NEAR;
+    if (scrolls) decls.push(["overflow-x", "auto"]);
     return { tag: "div", decls, children: nodes.map((child, order) => build(child, [
+      ...scrolls && child.kind !== "text" ? [["flex", "none"]] : [],
       ...centredY || near(child.box.y, rowTop) ? [] : [["margin-top", px2(child.box.y - rowTop)]],
       ...order && typeof item.gap !== "number" ? [["margin-left", px2(child.box.x - (nodes[order - 1].box.x + nodes[order - 1].box.width))]] : []
     ], { inRow: true })) };

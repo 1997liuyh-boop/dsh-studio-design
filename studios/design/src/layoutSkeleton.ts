@@ -188,8 +188,9 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       else if (node.stroke.align === 'outside') decls.push(['-webkit-text-stroke', px(width * 2) + ' ' + colour], ['paint-order', 'stroke fill'])
       else decls.push(['-webkit-text-stroke', px(width) + ' ' + colour])
     }
-    const spacing = lengthOf(run?.letterSpacing)
-    if (spacing) decls.push(['letter-spacing', px(spacing)])
+    // 字间距写成百分比的是字号的百分之几（26 号字的 -2% 是 -0.5px），不是像素数：照像素写，字会挤成一团。
+    const tracking = String(run?.letterSpacing ?? '').trim(), spacing = /%$/.test(tracking) ? (parseFloat(tracking) || 0) / 100 * (run?.size ?? 0) : lengthOf(run?.letterSpacing)
+    if (spacing && Math.abs(spacing) >= 0.05) decls.push(['letter-spacing', px(spacing)])
     // 占满父容器剩余空间的文字（flex: 1）宽度由父容器分，不写。
     const fills = (options.innerWidth !== undefined && near(node.box.width, options.innerWidth)) || placement.some(([property, value]) => property === 'flex' && value === '1')
     // 父容器的盒子对不上自动布局（实例改过文字后没重新排）：单行文字的宽度是组件原来那段文字的，不写，随内容。
@@ -225,6 +226,9 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
     // stack：从上到下的各层（图与底色都在里面）；有背景图时底色也要按图层顺序叠进去，不能只留图。
     const stack: string[] = []
     let colour: string | undefined
+    // 几层铺满的色块各有各的外描边（底下一层浅色 5px、上面一层深色 3px）：上面的描边盖住下面的靠里那部分，下面的只露出多出来的一圈。
+    // rings：自下而上各层的外描边；shades：自上而下各层的阴影（含内描边）。以前都只留第一层的，上面那层的描边就丢了。
+    const rings: { width: number; value: string; colour: string }[] = [], shades: { value: string; inset?: string }[] = []
     for (const id of ids ?? []) {
       const layer = byId.get(id)!, path = context.whole.get(id) ?? context.assets.get(id)
       // 正好铺满容器的一层：位置写 0、尺寸写 100%——容器多大它多大，不留下只在稿面尺寸下成立的像素数。
@@ -238,13 +242,27 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
         for (const decl of paint(layer)) {
           // 图层自己的旋转、不透明度、混合模式不能搬到容器上：那样转的、变淡的是容器里的全部内容。
           if (decl[0] === 'transform' || decl[0] === 'opacity' || decl[0] === 'mix-blend-mode') continue
+          if (decl[0] === 'outline' && layer.stroke?.color && layer.stroke.align !== 'inside') { rings.push({ width: layer.stroke.width, value: decl[1], colour: layer.stroke.color }); continue }
+          if (decl[0] === 'box-shadow') { const inset = layer.stroke?.color && layer.stroke.width > 0 && layer.stroke.align === 'inside' && !layer.stroke.dashed ? 'inset 0 0 0 ' + px(layer.stroke.width) + ' ' + layer.stroke.color : undefined; shades.unshift({ value: decl[1], ...(inset ? { inset } : {}) }); continue }
           if (decl[0] !== 'background') { if (!decls.some(([property]) => property === decl[0])) decls.push(decl); continue }
           colour = decl[1]
+          // 不透明的底色把下面各层的内描边盖住了：那几道不再画。
+          if (/^#[0-9a-f]{6}$/i.test(decl[1])) for (const shade of shades) if (shade.inset) { shade.value = shade.value === shade.inset ? '' : shade.value.startsWith(shade.inset + ', ') ? shade.value.slice(shade.inset.length + 2) : shade.value; delete shade.inset }
           // 纯色写成两端同色的渐变，才能当一层背景图按位置叠。
           stack.unshift((/gradient\(/.test(decl[1]) ? decl[1] : 'linear-gradient(' + decl[1] + ', ' + decl[1] + ')') + ' ' + spot)
         }
       }
     }
+    // outline 只能写一道：最上面那层的外描边写成 outline；下面更宽的几道写成向外扩的阴影（先写的在上，所以由窄到宽）。
+    const outer: string[] = []
+    if (rings.length && !decls.some(([property]) => property === 'outline')) {
+      const top = rings.at(-1)!
+      decls.push(['outline', top.value])
+      let widest = top.width
+      for (const ring of rings.slice(0, -1).reverse()) if (ring.width > widest + 0.05) { outer.push('0 0 0 ' + px(ring.width) + ' ' + ring.colour); widest = ring.width }
+    }
+    const shadow = [...outer, ...shades.map(shade => shade.value).filter(Boolean)]
+    if (shadow.length) decls.push(['box-shadow', shadow.join(', ')])
     if (colour && !images.length) decls.push(['background', colour])
     // 以前这里只留背景图：与图并存的渐变底色被丢掉，面板就成了另一种颜色。
     if (images.length) decls.push(['background', stack.join(', ')])
@@ -546,7 +564,11 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
     if (near(left, right) && left > NEAR) decls.push(['justify-content', 'center'])
     else if (left > NEAR) decls.push(['padding-left', px(left)])
     if (typeof item.gap === 'number' && item.gap > 0) decls.push(['gap', px(item.gap)])
+    // 这一行排出了容器（横向滑动的列表）：横向滚动，各项不随容器收缩——否则定宽的项被压窄，后面的整组跟着往左挪。
+    const scrolls = nodes.length > 1 && right < -NEAR
+    if (scrolls) decls.push(['overflow-x', 'auto'])
     return { tag: 'div', decls, children: nodes.map((child, order) => build(child, [
+      ...(scrolls && child.kind !== 'text' ? [['flex', 'none'] as Decl] : []),
       ...(centredY || near(child.box.y, rowTop) ? [] : [['margin-top', px(child.box.y - rowTop)] as Decl]),
       ...(order && typeof item.gap !== 'number' ? [['margin-left', px(child.box.x - (nodes[order - 1]!.box.x + nodes[order - 1]!.box.width))] as Decl] : []),
     ], { inRow: true })) }
