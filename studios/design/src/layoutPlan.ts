@@ -236,6 +236,73 @@ export function inferLayout(node: DesignTreeNode): LayoutHint | undefined {
   return hint
 }
 
+/**
+ * 压在面板上的内容归进面板。设计师常把一段说明文字、几张卡片和面板放成同级：面板里空出一截，内容摆在那截空白上。
+ * 照图层关系写，这些内容只能绝对定位在面板上面、面板里用一大段间距给它们留位置——文字多一行就压到下面的内容。
+ * 这里把这样的同级项改挂到面板下面，让它们成为面板自上而下的内容里的几项。
+ * 只在不会把面板的排布弄乱时才挂：内容完全落在面板里；挂进去之后各自单独占一带，或几项自己排成一行；
+ * 面板原来的各项（单独的、成行的、叠放的、钉住的、图层）都和原来一样。伸出面板的角标、压着面板内容的徽章不满足，照旧钉住。
+ * 同一块面板上的几项一起判断：并排的两张卡要么一起进去成一行，要么都不动，不把一行拆散。
+ * @param skip 不参与的节点：整个用一张节点整图实现的（它里面不再排版，挂进去的内容会丢）。
+ * @returns 改挂了哪些节点。直接改传入的树（children 与 parent）；盒子是整页坐标，不用动。
+ */
+export function adoptOverlays(root: DesignTreeNode, skip: ReadonlySet<string> = new Set()): { node: string; from: string; into: string }[] {
+  const moved: { node: string; from: string; into: string }[] = []
+  const within = (inner: DesignTreeNode, outer: DesignTreeNode) => inner.box.x >= outer.box.x - TOLERANCE && inner.box.y >= outer.box.y - TOLERANCE && rightOf(inner) <= rightOf(outer) + TOLERANCE && bottomOf(inner) <= bottomOf(outer) + TOLERANCE
+  // 蒙版按同级先后裁切、旋转过的盒子只是外接矩形：都不动。
+  const steady = (node: DesignTreeNode) => !node.rotate && !skip.has(node.id) && !(node.children ?? []).some(child => child.mask !== undefined)
+  const keyOf = (item: string | LayoutRow | LayoutPile) => typeof item === 'string' ? item : 'row' in item ? 'row:' + item.row.join(',') : 'pile:' + item.overlay.join(',')
+  // 纵向交叠超过较矮那项的一半：算同一排的。
+  const sameBand = (a: DesignTreeNode, b: DesignTreeNode) => Math.min(bottomOf(a), bottomOf(b)) - Math.max(a.box.y, b.box.y) > Math.min(a.box.height, b.box.height) * 0.5
+  const fits = (host: DesignTreeNode, guests: readonly DesignTreeNode[]): boolean => {
+    const before = inferLayout(host)
+    if (before?.mode !== 'stack' || before.stage || !before.flow) return false
+    const after = inferLayout({ ...host, children: [...host.children!, ...guests] })
+    if (after?.mode !== 'stack' || after.stage || !after.flow) return false
+    if ((after.pinned ?? []).length !== (before.pinned ?? []).length || (after.layers ?? []).length !== (before.layers ?? []).length) return false
+    const old = new Set(before.flow.map(keyOf)), kept = after.flow.filter(item => old.has(keyOf(item))).length
+    if (kept !== before.flow.length) return false
+    // 新出现的只能是挂进来的内容自己：单独一项，或它们之间排成的一行。
+    const ids = new Set(guests.map(guest => guest.id)), placed = new Set<string>()
+    for (const item of after.flow) {
+      if (old.has(keyOf(item))) continue
+      const members = typeof item === 'string' ? [item] : 'row' in item ? item.row : undefined
+      if (!members || !members.every(id => ids.has(id))) return false
+      for (const id of members) placed.add(id)
+    }
+    return placed.size === ids.size
+  }
+  const visit = (node: DesignTreeNode) => {
+    const hint = node.children?.length && steady(node) ? inferLayout(node) : undefined
+    if (hint?.mode === 'stack' && !hint.stage && hint.pinned?.length) {
+      const byId: Map<string, DesignTreeNode> = new Map(node.children!.map(child => [child.id, child] as const))
+      const pinned = hint.pinned.map(id => byId.get(id)).filter((item): item is DesignTreeNode => !!item)
+      const taken = new Set<DesignTreeNode>()
+      for (const entry of hint.flow ?? []) {
+        const host = typeof entry === 'string' ? byId.get(entry) : undefined
+        if (!host || !containers.has(host.kind) || host.flex || !host.children?.length || !steady(host)) continue
+        const candidates = pinned.filter(guest => !taken.has(guest) && !guest.rotate && textual(guest) && within(guest, host)).sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x)
+        if (!candidates.length) continue
+        let chosen = fits(host, candidates) ? candidates : candidates.reduce<DesignTreeNode[]>((list, guest) => fits(host, [...list, guest]) ? [...list, guest] : list, [])
+        // 同一排里还有留在外面的（伸出面板的、挂不进去的）：这一排都不动。
+        for (let changed = true; changed && chosen.length;) {
+          const left = pinned.filter(item => !chosen.includes(item) && !taken.has(item))
+          const next = chosen.filter(guest => !left.some(item => sameBand(item, guest)))
+          changed = next.length !== chosen.length
+          chosen = changed && next.length && !fits(host, next) ? [] : next
+        }
+        if (!chosen.length) continue
+        host.children = [...host.children, ...chosen]
+        for (const guest of chosen) { taken.add(guest); guest.parent = host.id; moved.push({ node: guest.id, from: node.id, into: host.id }) }
+      }
+      if (taken.size) node.children = node.children!.filter(child => !taken.has(child))
+    }
+    for (const child of node.children ?? []) visit(child)
+  }
+  visit(root)
+  return moved
+}
+
 /** 把几带内容排成自上而下的一列：每带是一项、一行或一组叠放；gap 是各带上方的间距，第一个数从 start 算起。 */
 function arrange(bands: readonly (readonly DesignTreeNode[])[], container: DesignTreeNode, start: number): { flow: (string | LayoutRow | LayoutPile)[]; gap: number[]; left?: number | number[]; align?: 'center'; end: number } {
   const rows = bands.map(band => band.length === 1 ? band[0]! : rowOf(band, container) ?? pileOf(band))

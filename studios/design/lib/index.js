@@ -428,6 +428,18 @@ function restoreBrief(input) {
   if (stack && stack.styles === "css" && kind !== "html") lines.push("- \u7C7B\u540D\uFF1A\u9AA8\u67B6\u91CC\u7684\u7C7B\u540D\u662F\u6309\u5143\u7D20\u79CD\u7C7B\u8D77\u7684\uFF08box \u5BB9\u5668\u3001text \u6587\u5B57\u3001pic \u56FE\u7247\u52A0\u5E8F\u53F7\uFF09\uFF0C\u62C6\u7EC4\u4EF6\u65F6\u53EF\u4EE5\u6362\u6210\u6709\u610F\u4E49\u7684\u540D\u5B57");
   if (kind === "uniapp") lines.push("- \u5C0F\u7A0B\u5E8F\uFF1A\u6837\u5F0F\u8868\u91CC\u7684\u672C\u5730\u80CC\u666F\u56FE\u53EA\u6709 40KB \u4EE5\u5185\u7684\u4F1A\u88AB uni-app \u8F6C\u6210 base64\uFF0C\u66F4\u5927\u7684\u80CC\u666F\u5207\u56FE\u5728\u5C0F\u7A0B\u5E8F\u7AEF\u663E\u793A\u4E0D\u51FA\u6765\uFF0C\u8981\u653E\u5230\u670D\u52A1\u5668\u4E0A\u6539\u7528\u7F51\u7EDC\u5730\u5740\uFF08\u53EA\u53D1 H5 \u4E0D\u53D7\u5F71\u54CD\uFF09");
   if (conventions.rules) lines.push("- \u9879\u76EE\u89C4\u5219\uFF1A\u9075\u5B88 `" + conventions.rules + "`");
+  if (input.previous?.page) {
+    const { page, parts: parts2, shared = [] } = input.previous;
+    lines.push(
+      "",
+      "### \u56DB\u3001\u5DF2\u6709\u9875\u9762",
+      "",
+      "\u8FD9\u5F20\u7A3F\u4EE5\u524D\u8FD8\u539F\u8FC7\uFF1A\u9875\u9762 `" + page + "`" + (parts2.length ? "\uFF0C\u53E6\u6709 " + parts2.length + " \u4E2A\u4ECE\u5B83\u62C6\u51FA\u53BB\u7684\u6587\u4EF6\uFF08" + parts2.slice(0, 3).map((file) => "`" + file + "`").join("\u3001") + (parts2.length > 3 ? " \u7B49" : "") + "\uFF09" : "") + "\u3002",
+      "\u8FD9\u6B21\u6309**\u6574\u9875\u91CD\u505A**\u5904\u7406\uFF1A\u786E\u8BA4\u540E\uFF0C\u5DE5\u4F5C\u5BA4\u628A\u8FD9" + (parts2.length ? " " + (parts2.length + 1) + " \u4E2A" : "\u4EFD") + "\u65E7\u6587\u4EF6\u5907\u4EFD\u5230 `docs/design/backup/` \u4E0B\uFF08\u6309\u65F6\u95F4\u5EFA\u76EE\u5F55\uFF0C\u539F\u6837\u4FDD\u7559\uFF09" + (parts2.length ? "\uFF0C\u62C6\u51FA\u53BB\u7684\u90A3\u4E9B\u4ECE\u539F\u5904\u79FB\u8D70" : "") + "\uFF0C\u518D\u628A\u65B0\u7684\u9875\u9762\u9AA8\u67B6\u5199\u6210 `" + page + "`\u3002\u4E0D\u5728\u65E7\u9875\u9762\u4E0A\u4FEE\u8865\u2014\u2014\u65B0\u65E7\u4E24\u5957\u5199\u6CD5\u6DF7\u5728\u4E00\u8D77\uFF0C\u5C31\u4F1A\u51FA\u73B0\u6587\u5B57\u538B\u5728\u5DF2\u7ECF\u5E26\u5B57\u7684\u5207\u56FE\u4E0A\u3001\u65E7\u7684\u5B9A\u4F4D\u56FE\u5C42\u548C\u65B0\u7684\u6392\u5E03\u4E92\u76F8\u91CD\u53E0\u3002\u65E7\u9875\u9762\u91CC\u624B\u5199\u7684\u4E1A\u52A1\u903B\u8F91\uFF08\u63A5\u53E3\u3001\u72B6\u6001\u3001\u8DF3\u8F6C\uFF09\u9700\u8981\u7684\u8BDD\u4ECE\u5907\u4EFD\u91CC\u642C\u3002",
+      ...shared.length ? ["\u6709 " + shared.length + " \u4E2A\u5E26\u8FD9\u5F20\u7A3F\u8282\u70B9\u6807\u8BB0\u7684\u6587\u4EF6\u8FD8\u88AB\u522B\u7684\u6587\u4EF6\u5F15\u7528\u7740\uFF08" + shared.slice(0, 3).map((file) => "`" + file + "`").join("\u3001") + (shared.length > 3 ? " \u7B49" : "") + "\uFF09\uFF1A\u4E0D\u52A8\u5B83\u4EEC\u3002"] : [],
+      "\u60F3\u4FDD\u7559\u65E7\u9875\u9762\u3001\u53EA\u5728\u5B83\u4E0A\u9762\u4FEE\u6539\uFF0C\u56DE\u590D\u300C\u4FDD\u7559\u65E7\u9875\u9762\u300D\u3002"
+    );
+  }
   lines.push("", "\u4EE5\u4E0A\u6CA1\u6709\u95EE\u9898\u8BF7\u56DE\u590D\u300C\u786E\u8BA4\u300D\uFF1B\u8981\u8C03\u6574\u54EA\u4E00\u9879\u76F4\u63A5\u8BF4\uFF08\u4F8B\u5982\u300C\u5355\u4F4D\u7528 px\u300D\u300C\u5956\u54C1\u533A\u4E0D\u8981\u62C6\u7EC4\u4EF6\u300D\u300C\u6807\u9898\u7528\u6587\u5B57\u4E0D\u7528\u6574\u56FE\u300D" + (others.length ? "\u300C\u6280\u672F\u6808\u7528 " + others[0] + "\u300D" : "") + "\uFF09\u3002");
   return {
     layout: { ...plan ? { plan: plan.path, preview: plan.preview, skeleton: plan.skeleton, census: plan.census } : {}, outline: plan?.outline ?? [] },
@@ -597,6 +609,62 @@ function inferLayout(node) {
     hint.left = round1(used[0][0].box.x - node.box.x);
   } else hint.mode = rows2.length === 1 && "row" in rows2[0] ? "row" : "stack";
   return hint;
+}
+function adoptOverlays(root, skip = /* @__PURE__ */ new Set()) {
+  const moved = [];
+  const within2 = (inner, outer) => inner.box.x >= outer.box.x - TOLERANCE && inner.box.y >= outer.box.y - TOLERANCE && rightOf(inner) <= rightOf(outer) + TOLERANCE && bottomOf(inner) <= bottomOf(outer) + TOLERANCE;
+  const steady = (node) => !node.rotate && !skip.has(node.id) && !(node.children ?? []).some((child) => child.mask !== void 0);
+  const keyOf2 = (item) => typeof item === "string" ? item : "row" in item ? "row:" + item.row.join(",") : "pile:" + item.overlay.join(",");
+  const sameBand = (a, b) => Math.min(bottomOf(a), bottomOf(b)) - Math.max(a.box.y, b.box.y) > Math.min(a.box.height, b.box.height) * 0.5;
+  const fits = (host, guests) => {
+    const before = inferLayout(host);
+    if (before?.mode !== "stack" || before.stage || !before.flow) return false;
+    const after = inferLayout({ ...host, children: [...host.children, ...guests] });
+    if (after?.mode !== "stack" || after.stage || !after.flow) return false;
+    if ((after.pinned ?? []).length !== (before.pinned ?? []).length || (after.layers ?? []).length !== (before.layers ?? []).length) return false;
+    const old = new Set(before.flow.map(keyOf2)), kept = after.flow.filter((item) => old.has(keyOf2(item))).length;
+    if (kept !== before.flow.length) return false;
+    const ids = new Set(guests.map((guest) => guest.id)), placed = /* @__PURE__ */ new Set();
+    for (const item of after.flow) {
+      if (old.has(keyOf2(item))) continue;
+      const members = typeof item === "string" ? [item] : "row" in item ? item.row : void 0;
+      if (!members || !members.every((id) => ids.has(id))) return false;
+      for (const id of members) placed.add(id);
+    }
+    return placed.size === ids.size;
+  };
+  const visit = (node) => {
+    const hint = node.children?.length && steady(node) ? inferLayout(node) : void 0;
+    if (hint?.mode === "stack" && !hint.stage && hint.pinned?.length) {
+      const byId = new Map(node.children.map((child) => [child.id, child]));
+      const pinned = hint.pinned.map((id) => byId.get(id)).filter((item) => !!item);
+      const taken = /* @__PURE__ */ new Set();
+      for (const entry of hint.flow ?? []) {
+        const host = typeof entry === "string" ? byId.get(entry) : void 0;
+        if (!host || !containers.has(host.kind) || host.flex || !host.children?.length || !steady(host)) continue;
+        const candidates = pinned.filter((guest) => !taken.has(guest) && !guest.rotate && textual(guest) && within2(guest, host)).sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+        if (!candidates.length) continue;
+        let chosen = fits(host, candidates) ? candidates : candidates.reduce((list3, guest) => fits(host, [...list3, guest]) ? [...list3, guest] : list3, []);
+        for (let changed = true; changed && chosen.length; ) {
+          const left = pinned.filter((item) => !chosen.includes(item) && !taken.has(item));
+          const next = chosen.filter((guest) => !left.some((item) => sameBand(item, guest)));
+          changed = next.length !== chosen.length;
+          chosen = changed && next.length && !fits(host, next) ? [] : next;
+        }
+        if (!chosen.length) continue;
+        host.children = [...host.children, ...chosen];
+        for (const guest of chosen) {
+          taken.add(guest);
+          guest.parent = host.id;
+          moved.push({ node: guest.id, from: node.id, into: host.id });
+        }
+      }
+      if (taken.size) node.children = node.children.filter((child) => !taken.has(child));
+    }
+    for (const child of node.children ?? []) visit(child);
+  };
+  visit(root);
+  return moved;
 }
 function arrange(bands, container, start2) {
   const rows2 = bands.map((band) => band.length === 1 ? band[0] : rowOf(band, container) ?? pileOf(band));
@@ -1496,7 +1564,7 @@ function skeletonVue(page, unit) {
     const attrs = [merged.length ? ' class="' + merged.join(" ") + '"' : "", ...Object.entries(element.attrs ?? {}).map(([key, value]) => " " + key + '="' + escapeAttribute(value) + '"'), element.id ? ' data-design="' + escapeAttribute(element.id) + '"' : ""].join("");
     const comment2 = element.name && element.children.length && element.tag !== "span" && element.tag !== "p" ? pad + "<!-- " + element.name.replace(/--/g, "\u2014") + " -->\n" : "";
     if (element.tag === "img") return pad + "<img" + attrs + ">\n";
-    if (element.text !== void 0) return pad + "<" + element.tag + attrs + ">" + escapeHtml2(element.text) + "</" + element.tag + ">\n";
+    if (element.text !== void 0) return pad + "<" + element.tag + attrs + ">" + vueText(element.text) + "</" + element.tag + ">\n";
     if (!element.children.length) return pad + "<" + element.tag + attrs + " />\n";
     return comment2 + pad + "<" + element.tag + attrs + ">\n" + element.children.map((child) => render(child, depth2 + 1)).join("") + pad + "</" + element.tag + ">\n";
   };
@@ -1515,7 +1583,7 @@ function skeletonCensus(page) {
   visit(page);
   return census;
 }
-var round13, px2, NEAR, OVERFULL, near, lengthOf, escapeHtml2, escapeAttribute, arbitrary, keywords, prefixes;
+var round13, px2, NEAR, OVERFULL, near, lengthOf, escapeHtml2, escapeAttribute, vueText, arbitrary, keywords, prefixes;
 var init_layoutSkeleton = __esm({
   "studios/design/src/layoutSkeleton.ts"() {
     "use strict";
@@ -1533,6 +1601,7 @@ var init_layoutSkeleton = __esm({
     };
     escapeHtml2 = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     escapeAttribute = (value) => escapeHtml2(value).replace(/"/g, "&quot;");
+    vueText = (value) => /[\n\r]|\{\{/.test(value) ? "{{ " + JSON.stringify(value).replace(/[<>&}]/g, (char) => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0")) + " }}" : escapeHtml2(value);
     arbitrary = (value) => value.trim().replace(/,\s+/g, ",").replace(/\s+/g, "_");
     keywords = {
       position: { relative: "relative", absolute: "absolute" },
@@ -1655,7 +1724,7 @@ function styleSheet(page, unit, selfContained, uniapp = false) {
   visit(page, true);
   return { names, rules };
 }
-function markup(page, classOf, depth2, tight = false, uniapp = false) {
+function markup(page, classOf, depth2, tight = false, uniapp = false, vue = false) {
   const render = (element, level, bare = false) => {
     const pad = "  ".repeat(level), name3 = classOf(element);
     const tag = !uniapp ? element.tag : element.tag === "img" ? "image" : element.tag === "span" ? "text" : "view";
@@ -1664,7 +1733,7 @@ function markup(page, classOf, depth2, tight = false, uniapp = false) {
     const attrs = [name3 ? ' class="' + escapeAttribute2(name3) + '"' : "", ...Object.entries(element.attrs ?? {}).filter(([key]) => !(uniapp && key === "alt")).map(([key, value]) => " " + key + '="' + escapeAttribute2(value) + '"'), mode, element.id ? ' data-design="' + escapeAttribute2(element.id) + '"' : ""].join("");
     const label2 = !bare && element.name && element.children.length && element.tag !== "span" && element.tag !== "p" ? pad + "<!-- " + comment(element.name) + " -->\n" : "";
     if (element.tag === "img") return pad + (uniapp ? "<image" + attrs + " />\n" : "<img" + attrs + ">\n");
-    if (element.text !== void 0) return pad + "<" + tag + attrs + ">" + escapeHtml3(element.text) + "</" + tag + ">\n";
+    if (element.text !== void 0) return pad + "<" + tag + attrs + ">" + (vue ? vueText(element.text) : escapeHtml3(element.text)) + "</" + tag + ">\n";
     if (!element.children.length) return pad + "<" + tag + attrs + "></" + tag + ">\n";
     if (tight && (tight === "runs" ? element.children.every((child) => child.tag === "span") : element.children.some((child) => child.tag === "span"))) return label2 + pad + "<" + tag + attrs + ">" + element.children.map((child) => render(child, level + 1, true).trim()).join("") + "</" + tag + ">\n";
     return label2 + pad + "<" + tag + attrs + ">\n" + element.children.map((child) => render(child, level + 1)).join("") + pad + "</" + tag + ">\n";
@@ -1687,10 +1756,10 @@ function renderSkeleton(page, stack, unit, meta = {}) {
   const sheet = stack.styles === "css" ? styleSheet(page, unit, stack.framework !== "html", stack.framework === "uniapp") : void 0;
   const tailwind = (element) => tailwindClasses(element, unit).join(" ");
   if (stack.framework === "uniapp") {
-    return { main: "<!--\n" + NOTE.map((line) => "  " + line + "\n").join("") + "  \u8FD9\u662F uni-app \u7684\u5199\u6CD5\uFF1A\u5BB9\u5668\u662F view\u3001\u6587\u5B57\u662F text\u3001\u56FE\u7247\u662F image\uFF0C\u4E0D\u8981\u6362\u56DE div / span / img\u3002\n  \u6837\u5F0F\u5728\u4E0B\u9762\u7684 <style scoped> \u91CC\uFF1A\u7C7B\u540D\u662F\u5DE5\u4F5C\u5BA4\u6309\u5143\u7D20\u79CD\u7C7B\u8D77\u7684\uFF08box \u5BB9\u5668\u3001text \u6587\u5B57\u3001pic \u56FE\u7247\uFF09\uFF0C\u62C6\u7EC4\u4EF6\u65F6\u628A\u7528\u5230\u7684\u89C4\u5219\u4E00\u8D77\u642C\u8D70\u3002\n-->\n<template>\n" + markup(page, (element) => sheet.names.get(element) ?? "", 1, "runs", true) + "</template>\n\n<style scoped>\n" + cssText(sheet) + "</style>\n" };
+    return { main: "<!--\n" + NOTE.map((line) => "  " + line + "\n").join("") + "  \u8FD9\u662F uni-app \u7684\u5199\u6CD5\uFF1A\u5BB9\u5668\u662F view\u3001\u6587\u5B57\u662F text\u3001\u56FE\u7247\u662F image\uFF0C\u4E0D\u8981\u6362\u56DE div / span / img\u3002\n  \u6837\u5F0F\u5728\u4E0B\u9762\u7684 <style scoped> \u91CC\uFF1A\u7C7B\u540D\u662F\u5DE5\u4F5C\u5BA4\u6309\u5143\u7D20\u79CD\u7C7B\u8D77\u7684\uFF08box \u5BB9\u5668\u3001text \u6587\u5B57\u3001pic \u56FE\u7247\uFF09\uFF0C\u62C6\u7EC4\u4EF6\u65F6\u628A\u7528\u5230\u7684\u89C4\u5219\u4E00\u8D77\u642C\u8D70\u3002\n-->\n<template>\n" + markup(page, (element) => sheet.names.get(element) ?? "", 1, "runs", true, true) + "</template>\n\n<style scoped>\n" + cssText(sheet) + "</style>\n" };
   }
   if (stack.framework === "vue") {
-    return { main: "<!--\n" + NOTE.map((line) => "  " + line + "\n").join("") + "  \u6837\u5F0F\u5728\u4E0B\u9762\u7684 <style scoped> \u91CC\uFF1A\u7C7B\u540D\u662F\u5DE5\u4F5C\u5BA4\u6309\u5143\u7D20\u79CD\u7C7B\u8D77\u7684\uFF08box \u5BB9\u5668\u3001text \u6587\u5B57\u3001pic \u56FE\u7247\uFF09\uFF0C\u62C6\u7EC4\u4EF6\u65F6\u628A\u7528\u5230\u7684\u89C4\u5219\u4E00\u8D77\u642C\u8D70\u3002\n-->\n<template>\n" + markup(page, (element) => sheet.names.get(element) ?? "", 1) + "</template>\n\n<style scoped>\n" + cssText(sheet) + "</style>\n" };
+    return { main: "<!--\n" + NOTE.map((line) => "  " + line + "\n").join("") + "  \u6837\u5F0F\u5728\u4E0B\u9762\u7684 <style scoped> \u91CC\uFF1A\u7C7B\u540D\u662F\u5DE5\u4F5C\u5BA4\u6309\u5143\u7D20\u79CD\u7C7B\u8D77\u7684\uFF08box \u5BB9\u5668\u3001text \u6587\u5B57\u3001pic \u56FE\u7247\uFF09\uFF0C\u62C6\u7EC4\u4EF6\u65F6\u628A\u7528\u5230\u7684\u89C4\u5219\u4E00\u8D77\u642C\u8D70\u3002\n-->\n<template>\n" + markup(page, (element) => sheet.names.get(element) ?? "", 1, false, false, true) + "</template>\n\n<style scoped>\n" + cssText(sheet) + "</style>\n" };
   }
   if (stack.framework === "react") {
     const head = NOTE.map((line) => "// " + line + "\n").join("");
@@ -1762,14 +1831,150 @@ var init_skeletonStack = __esm({
   }
 });
 
-// studios/design/src/measure.ts
-import { readdir as readdir2, stat as stat4 } from "node:fs/promises";
-import { createRequire } from "node:module";
+// studios/design/src/rounds.ts
+import { copyFile as copyFile2, mkdir as mkdir6, readdir as readdir3, readFile as readFile4, rm as rm4, stat as stat4, writeFile as writeFile5 } from "node:fs/promises";
 import { dirname as dirname3, join as join5 } from "node:path";
+async function implementationFiles(root, ids) {
+  const found = [];
+  let budget = 800;
+  const visit = async (dir, depth2, extension = /\.(?:vue|[jt]sx|html?)$/) => {
+    if (depth2 > 6 || budget <= 0) return;
+    let entries;
+    try {
+      entries = await readdir3(join5(root, dir), { withFileTypes: true });
+    } catch (error) {
+      return;
+    }
+    for (const entry of entries) {
+      if (budget <= 0) return;
+      const path2 = dir ? dir + "/" + entry.name : entry.name;
+      if (entry.isSymbolicLink() || entry.name.startsWith(".") || entry.name === "node_modules") continue;
+      if (entry.isDirectory()) {
+        if (dir) await visit(path2, depth2 + 1, extension);
+        continue;
+      }
+      if (!entry.isFile() || !extension.test(entry.name)) continue;
+      budget -= 1;
+      try {
+        if ((await stat4(join5(root, path2))).size > 2e6) continue;
+        const text3 = await readFile4(join5(root, path2), "utf8");
+        if (ids.some((id) => text3.includes('data-design="' + id + '"') || text3.includes("data-design='" + id + "'"))) found.push(path2);
+      } catch (error) {
+      }
+    }
+  };
+  for (const dir of ["app", "src", "pages", "components", "layouts"]) await visit(dir, 0);
+  await visit("public", 0, /\.html?$/);
+  await visit("", 0, /\.html?$/);
+  return found.slice(0, 60);
+}
+async function restoreRound(root, design, round) {
+  const record3 = (await readHistory(root, design)).rounds.find((item) => item.round === round);
+  const restored = [];
+  for (const file of record3?.files ?? []) {
+    try {
+      await copyFile2(join5(root, ROUNDS_DIR, String(round), file), join5(root, file));
+      restored.push(file);
+    } catch (error) {
+    }
+  }
+  return restored;
+}
+async function resetRounds(root) {
+  await rm4(join5(root, HISTORY_PATH), { force: true }).catch(() => void 0);
+  await rm4(join5(root, ROUNDS_DIR), { recursive: true, force: true }).catch(() => void 0);
+}
+async function readHistory(root, design) {
+  try {
+    const history = JSON.parse(await readFile4(join5(root, HISTORY_PATH), "utf8"));
+    if (history.design === design && Array.isArray(history.rounds)) return history;
+  } catch (error) {
+  }
+  return { design, rounds: [] };
+}
+async function trackRound(root, input) {
+  const history = await readHistory(root, input.design);
+  const previous = history.rounds.at(-1), round = (previous?.round ?? 0) + 1;
+  const regressions = [];
+  if (previous) {
+    const now = new Set(input.measured), gone = previous.measured.filter((id) => !now.has(id) && input.expected.has(id));
+    const byBlock = /* @__PURE__ */ new Map();
+    for (const id of gone) {
+      const block = input.expected.get(id).block;
+      byBlock.set(block, [...byBlock.get(block) ?? [], id]);
+    }
+    for (const [block, ids] of byBlock) {
+      regressions.push({
+        kind: "removed",
+        block,
+        node: ids[0],
+        name: input.blockNames[block],
+        round: previous.round,
+        nodes: ids.slice(0, 12),
+        expected: "\u7B2C " + previous.round + " \u8F6E\u9875\u9762\u4E0A\u6709\u8FD9 " + ids.length + " \u4E2A\u8282\u70B9\uFF08" + ids.slice(0, 5).map((id) => input.expected.get(id).name ?? id).join("\u3001") + (ids.length > 5 ? " \u7B49" : "") + "\uFF09",
+        actual: "\u8FD9\u4E00\u8F6E\u627E\u4E0D\u5230\u4E86\uFF1A\u8FD9\u4E00\u8F6E\u7684\u4FEE\u6539\u628A\u5B83\u4EEC\u5220\u6389\u4E86\uFF0C\u6216\u5220\u6389\u4E86\u5B83\u4EEC\u7684 data-design\u3002\u4ECE " + ROUNDS_DIR + "/" + previous.round + "/ \u7684\u6587\u4EF6\u5FEB\u7167\u91CC\u628A\u8FD9\u51E0\u5904\u6062\u590D\u56DE\u6765\uFF1B\u4FEE\u590D\u53EA\u6539\u5DEE\u5F02\u6E05\u5355\u70B9\u540D\u7684\u5730\u65B9\uFF0C\u4E0D\u8981\u6574\u6BB5\u91CD\u5199\u7EC4\u4EF6"
+      });
+    }
+    for (const [block, similarity] of Object.entries(input.blocks)) {
+      let best2;
+      for (const record3 of history.rounds) if (record3.blocks[block] !== void 0 && (!best2 || record3.blocks[block] > best2.blocks[block])) best2 = record3;
+      if (!best2 || best2.blocks[block] - similarity < REGRESSION_DROP) continue;
+      regressions.push({
+        kind: "regressed",
+        block,
+        node: block,
+        name: input.blockNames[block],
+        round: best2.round,
+        expected: "\u7B2C " + best2.round + " \u8F6E\u8FD9\u4E2A\u533A\u5757\u4E0E\u8BBE\u8BA1\u7A3F\u7684\u76F8\u4F3C\u5EA6 " + best2.blocks[block],
+        actual: "\u8FD9\u4E00\u8F6E\u964D\u5230 " + similarity + "\uFF1A\u8FD9\u4E00\u8F6E\u7684\u4FEE\u6539\u628A\u5B83\u6539\u574F\u4E86\u3002\u5BF9\u7167 " + ROUNDS_DIR + "/" + best2.round + "/ \u7684\u6587\u4EF6\u5FEB\u7167\uFF0C\u628A\u8FD9\u4E2A\u533A\u5757\u6062\u590D\u6210\u90A3\u4E00\u8F6E\u7684\u5199\u6CD5\uFF0C\u518D\u53EA\u5904\u7406\u5DEE\u5F02\u6E05\u5355\u91CC\u70B9\u540D\u7684\u5730\u65B9"
+      });
+    }
+  }
+  const files = await implementationFiles(root, input.ids);
+  for (const file of files) {
+    try {
+      const target = join5(root, ROUNDS_DIR, String(round), file);
+      await mkdir6(dirname3(target), { recursive: true });
+      await copyFile2(join5(root, file), target);
+    } catch (error) {
+    }
+  }
+  history.rounds.push({ round, at: (/* @__PURE__ */ new Date()).toISOString(), ...input.pageSimilarity === void 0 ? {} : { pageSimilarity: input.pageSimilarity }, failures: input.failures, blocks: input.blocks, measured: [...input.measured], files });
+  const scored = history.rounds.filter((record3) => record3.pageSimilarity !== void 0);
+  const top = scored.length ? scored.reduce((a, b) => b.pageSimilarity > a.pageSimilarity ? b : a) : void 0;
+  const keep = /* @__PURE__ */ new Set([...history.rounds.slice(-KEEP_ROUNDS).map((record3) => record3.round), ...top ? [top.round] : []]);
+  for (const record3 of history.rounds) if (!keep.has(record3.round) && record3.files.length) {
+    await rm4(join5(root, ROUNDS_DIR, String(record3.round)), { recursive: true, force: true }).catch(() => void 0);
+    record3.files = [];
+  }
+  history.rounds = history.rounds.slice(-40);
+  await mkdir6(join5(root, dirname3(HISTORY_PATH)), { recursive: true });
+  await writeFile5(join5(root, HISTORY_PATH), JSON.stringify(history));
+  const earlier = scored.filter((record3) => record3.round !== round);
+  const best = earlier.length ? earlier.reduce((a, b) => b.pageSimilarity > a.pageSimilarity ? b : a) : void 0;
+  return { round, regressions, ...best ? { best: { round: best.round, pageSimilarity: best.pageSimilarity } } : {} };
+}
+var ROUNDS_DIR, HISTORY_PATH, REGRESSION_DROP, RESTORE_DROP, KEEP_ROUNDS;
+var init_rounds = __esm({
+  "studios/design/src/rounds.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    ROUNDS_DIR = "docs/design/compare/rounds";
+    HISTORY_PATH = "docs/design/compare/history.json";
+    REGRESSION_DROP = 0.08;
+    RESTORE_DROP = 0.05;
+    KEEP_ROUNDS = 3;
+  }
+});
+
+// studios/design/src/measure.ts
+import { readdir as readdir4, stat as stat5 } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { dirname as dirname4, join as join6 } from "node:path";
 import { pathToFileURL } from "node:url";
 async function exists2(path2) {
   try {
-    return (await stat4(path2)).isFile();
+    return (await stat5(path2)).isFile();
   } catch (error) {
     return false;
   }
@@ -1790,7 +1995,7 @@ async function locatePlaywright(options) {
   if (options.explicit) return await exists2(options.explicit) ? options.explicit : void 0;
   const roots = [...new Set(options.roots.filter(Boolean))];
   for (const root of roots) {
-    const require2 = createRequire(join5(root, "noop.js"));
+    const require2 = createRequire(join6(root, "noop.js"));
     for (const name3 of ["playwright", "playwright-core"]) {
       try {
         const entry = require2.resolve(name3);
@@ -1803,22 +2008,22 @@ async function locatePlaywright(options) {
     let dir = root;
     for (let depth2 = 0; depth2 < 8; depth2 += 1) {
       for (const name3 of ["playwright", "playwright-core"]) {
-        const direct = join5(dir, "node_modules", name3, "index.js");
+        const direct = join6(dir, "node_modules", name3, "index.js");
         if (await exists2(direct)) return direct;
-        const store = join5(dir, "node_modules", ".pnpm");
+        const store = join6(dir, "node_modules", ".pnpm");
         let entries = [];
         try {
-          entries = (await readdir2(store)).filter((entry) => entry.startsWith(name3 + "@"));
+          entries = (await readdir4(store)).filter((entry) => entry.startsWith(name3 + "@"));
         } catch (error) {
           entries = [];
         }
         const best = newest(entries);
         if (best) {
-          const entry = join5(store, best, "node_modules", name3, "index.js");
+          const entry = join6(store, best, "node_modules", name3, "index.js");
           if (await exists2(entry)) return entry;
         }
       }
-      const parent = dirname3(dir);
+      const parent = dirname4(dir);
       if (parent === dir) break;
       dir = parent;
     }
@@ -1925,6 +2130,24 @@ function collect(input) {
       ...element.tagName !== "IMG" && element.querySelector(":scope > img.peer") ? { rebornImage: true } : {},
       // 整个元素就是一张图：它自己是 img，或只包着一个 img、没有别的内容。用节点整图实现的节点，里面的子节点在页面上本来就不存在。
       ...element.tagName === "IMG" || element.childElementCount === 1 && element.firstElementChild instanceof HTMLImageElement && !(element.textContent ?? "").trim() ? { wholeImage: true } : {},
+      // 元素里有图片、同时还有看得见的文字或别的带标记的元素：图片文件名、文字与带标记元素的个数。
+      // 用来查「节点整图上又叠了一遍文字 / 图层」——整图里已经画着这些内容，再叠就出现两遍。
+      ...(() => {
+        if (element.tagName === "IMG") return {};
+        const images = [...element.querySelectorAll("img")].map((image) => (image.currentSrc || image.src).split(/[?#]/)[0].split("/").pop() ?? "").filter(Boolean);
+        if (!images.length) return {};
+        let seen = "";
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node && seen.length < 60; node = walker.nextNode()) {
+          const value = node.textContent?.trim(), parent = node.parentElement;
+          if (!value || !parent) continue;
+          const box = parent.getBoundingClientRect(), look = getComputedStyle(parent);
+          if (box.width < 4 || box.height < 4 || look.visibility === "hidden" || Number(look.opacity) === 0) continue;
+          seen += (seen ? " " : "") + value;
+        }
+        const marked = element.querySelectorAll("[" + input.attribute + "]").length;
+        return seen || marked ? { around: { images: images.slice(0, 12), text: seen.slice(0, 60), marked } } : {};
+      })(),
       text: own.replace(/\s+/g, " ").trim().slice(0, 200),
       // 定位基准：最近的已定位祖先上的节点标记（没有标记记空串）。
       ...element instanceof HTMLElement && element.offsetParent ? { offsetParent: element.offsetParent.getAttribute(input.attribute) ?? "" } : {},
@@ -2412,8 +2635,8 @@ var init_geometry = __esm({
 
 // studios/design/src/visualAudit.ts
 import { createHash as createHash2 } from "node:crypto";
-import { readFile as readFile4 } from "node:fs/promises";
-import { join as join6 } from "node:path";
+import { readFile as readFile5 } from "node:fs/promises";
+import { join as join7 } from "node:path";
 function pickVisualRegions(regions, max = VISUAL_MAX_TILES) {
   const chosen = [];
   const ranked = regions.filter((region) => region.ratio >= 0.25 && area(region) >= 4e3).sort((a, b) => b.ratio * area(b) - a.ratio * area(a));
@@ -2540,7 +2763,7 @@ async function runVisualAudit(root, tiles, ask, options) {
     options.signal?.throwIfAborted();
     let bytes;
     try {
-      bytes = await readFile4(join6(root, tile.image));
+      bytes = await readFile5(join7(root, tile.image));
     } catch {
       reports.push({ ...tile, findings: [], error: "\u5BF9\u7167\u56FE\u8BFB\u4E0D\u5230" });
       continue;
@@ -2560,7 +2783,7 @@ async function runVisualAudit(root, tiles, ask, options) {
     const onAbort = () => controller.abort(options.signal?.reason);
     options.signal?.addEventListener("abort", onAbort, { once: true });
     try {
-      const parsed = parseVisualAnswer(await ask(join6(root, tile.image), visualQuestion(tile.name), controller.signal));
+      const parsed = parseVisualAnswer(await ask(join7(root, tile.image), visualQuestion(tile.name), controller.signal));
       if ("failed" in parsed) {
         if (parsed.backend) down = parsed.failed;
         reports.push({ ...tile, findings: [], error: parsed.failed });
@@ -3916,8 +4139,8 @@ var init_states = __esm({
 // studios/design/src/reader.ts
 import { createHash as createHash3, randomUUID as randomUUID3 } from "node:crypto";
 import { pathToFileURL as pathToFileURL2 } from "node:url";
-import { copyFile as copyFile2, mkdir as mkdir6, readdir as readdir3, readFile as readFile5, rename as rename3, rm as rm3, stat as stat5, writeFile as writeFile5 } from "node:fs/promises";
-import { dirname as dirname4, isAbsolute as isAbsolute4, join as join7, relative as relative4, resolve as resolve4, sep as sep3 } from "node:path";
+import { copyFile as copyFile3, mkdir as mkdir7, readdir as readdir5, readFile as readFile6, rename as rename3, rm as rm5, stat as stat6, writeFile as writeFile6 } from "node:fs/promises";
+import { dirname as dirname5, isAbsolute as isAbsolute4, join as join8, relative as relative4, resolve as resolve4, sep as sep3 } from "node:path";
 function artboardCollection(root, request2 = "") {
   const withId = root.children.filter((child) => child.id);
   const boards = withId.filter((child) => child.width !== void 0 && child.height !== void 0);
@@ -4216,7 +4439,7 @@ function collectImages(tree) {
 async function listFiles(dir) {
   let entries;
   try {
-    entries = await readdir3(dir, { withFileTypes: true });
+    entries = await readdir5(dir, { withFileTypes: true });
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") return [];
     throw error;
@@ -4224,7 +4447,7 @@ async function listFiles(dir) {
   const files = [];
   for (const entry of entries) {
     if (entry.isSymbolicLink()) continue;
-    const path2 = join7(dir, entry.name);
+    const path2 = join8(dir, entry.name);
     if (entry.isDirectory()) files.push(...await listFiles(path2));
     else if (entry.isFile()) files.push(path2);
   }
@@ -4249,10 +4472,10 @@ async function validateExport(root, dir, htmlFiles) {
       if (!reference || reference.startsWith("#") || reference.startsWith("data:")) continue;
       if (/^(?:[A-Za-z]+:|\/\/)/.test(reference)) throw new Error("\u5BFC\u51FA\u7D20\u6750\u4ECD\u4E3A\u8FDC\u7A0B\u6216\u4E34\u65F6\u5730\u5740\uFF0C\u8BF7\u901A\u8FC7 MasterGo MCP \u91CD\u65B0\u5BFC\u51FA\u843D\u76D8");
       const clean = decodeURIComponent(reference.split(/[?#]/)[0]);
-      const asset = await inside(root, relative4(root, resolve4(dirname4(path2), clean)));
+      const asset = await inside(root, relative4(root, resolve4(dirname5(path2), clean)));
       const assetWithin = relative4(base, asset);
       if (assetWithin === ".." || assetWithin.startsWith(".." + sep3) || isAbsolute4(assetWithin)) throw new Error("\u5F15\u7528\u7D20\u6750\u4E0D\u5728\u5F53\u524D\u533A\u5757\u5BFC\u51FA\u76EE\u5F55\u5185");
-      const info2 = await stat5(asset);
+      const info2 = await stat6(asset);
       if (!info2.isFile() || info2.size === 0 || info2.size > 32e6) throw new Error("\u5BFC\u51FA\u7D20\u6750\u4E3A\u7A7A\u3001\u4E0D\u662F\u6587\u4EF6\u6216\u8D85\u8FC7\u5927\u5C0F\u4E0A\u9650");
     }
   }
@@ -4270,14 +4493,14 @@ async function scanAssets(root, dir, htmlFiles, context2) {
   }
   const base = await inside(root, dir);
   const assets = [];
-  for (const file of await listFiles(join7(base, "asset"))) {
+  for (const file of await listFiles(join8(base, "asset"))) {
     const relativeToBlock = relative4(base, file).split(sep3).join("/");
-    const info2 = await stat5(file);
+    const info2 = await stat6(file);
     if (info2.size === 0 || info2.size > 32e6) throw new Error("\u5BFC\u51FA\u7D20\u6750\u4E3A\u7A7A\u6216\u8D85\u8FC7\u5927\u5C0F\u4E0A\u9650\uFF1A" + relativeToBlock);
-    const size = imageSize(await readFile5(file), file);
+    const size = imageSize(await readFile6(file), file);
     const usage = images.get(relativeToBlock);
     const asset = { path: (dir + "/" + relativeToBlock).replaceAll("\\", "/"), kind: kindOf(file), width: size?.width, height: size?.height, cssWidth: usage?.cssWidth, cssHeight: usage?.cssHeight, usedBy: usage?.usedBy };
-    if (asset.kind === "image" && size && usage?.usedBy) asset.flattened = flattenedRegion(size, usage.usedBy, trees, /\.png$/i.test(file) ? await readFile5(file) : void 0);
+    if (asset.kind === "image" && size && usage?.usedBy) asset.flattened = flattenedRegion(size, usage.usedBy, trees, /\.png$/i.test(file) ? await readFile6(file) : void 0);
     if (asset.flattened) {
       assets.push(asset);
       continue;
@@ -4336,14 +4559,14 @@ function applyFlattened(spec, assets) {
   }
 }
 async function writeJsonAtomic(root, path2, value) {
-  const target = join7(root, path2);
-  await mkdir6(join7(target, ".."), { recursive: true });
-  const temp = join7(root, path2 + "." + randomUUID3() + ".tmp");
+  const target = join8(root, path2);
+  await mkdir7(join8(target, ".."), { recursive: true });
+  const temp = join8(root, path2 + "." + randomUUID3() + ".tmp");
   try {
-    await writeFile5(temp, JSON.stringify(value, null, 2) + "\n", "utf8");
+    await writeFile6(temp, JSON.stringify(value, null, 2) + "\n", "utf8");
     await rename3(temp, target);
   } finally {
-    await rm3(temp, { force: true });
+    await rm5(temp, { force: true });
   }
 }
 function checklistSkeleton(manifest) {
@@ -4411,9 +4634,9 @@ async function localizeScreenshot(root, dir, source) {
   if (!isAbsolute4(source) || !/\.(?:png|jpe?g|webp)$/i.test(source)) return { source, status: "missing" };
   try {
     const extension = source.slice(source.lastIndexOf(".")).toLowerCase();
-    const target = join7(root, dir, "preview" + extension);
-    if (!(await stat5(source)).isFile()) return { source, status: "missing" };
-    if (resolve4(source) !== resolve4(target)) await copyFile2(source, target);
+    const target = join8(root, dir, "preview" + extension);
+    if (!(await stat6(source)).isFile()) return { source, status: "missing" };
+    if (resolve4(source) !== resolve4(target)) await copyFile3(source, target);
     return { path: (dir + "/preview" + extension).replaceAll("\\", "/"), source, status: "ok" };
   } catch (error) {
     return { source, status: "missing" };
@@ -4454,8 +4677,8 @@ async function preRead(host, input) {
   }
   const source = { fileId: input.target.fileId, pageId: input.target.pageId, nodeId: input.collection?.nodeId || (input.target.nodeId ?? header.nodeId ?? rootNode.id) };
   const rootDir = EXPORT_DIR + "/" + slugFor(0, "root", rootNode.id);
-  await mkdir6(join7(input.root, rootDir), { recursive: true });
-  await writeFile5(join7(input.root, rootDir, "root.html"), rootHtml, "utf8");
+  await mkdir7(join8(input.root, rootDir), { recursive: true });
+  await writeFile6(join8(input.root, rootDir, "root.html"), rootHtml, "utf8");
   const remainingBudget = () => budget - ((host.now ?? Date.now)() - started);
   const frames = input.frames?.length ? await readFrameRoots(reader, host, input, rootNode, remainingBudget) : void 0;
   const { blocks, pending } = selectBlocks(rootNode, input.select);
@@ -4604,6 +4827,7 @@ async function preRead(host, input) {
       if (host.signal.aborted) throw error;
     }
   }
+  if (design) adoptOverlays(design.root, new Set(wholeImages.filter((whole) => whole.status === "ok" && whole.image).map((whole) => whole.nodeId)));
   for (const whole of wholeImages) {
     const alias = aliasMap.get(whole.nodeId);
     if (alias) whole.alias = alias.alias;
@@ -4617,13 +4841,13 @@ async function preRead(host, input) {
     for (const record3 of records) for (const asset of record3.assets) if (asset.usedBy && !assetOf.has(asset.usedBy)) assetOf.set(asset.usedBy, asset.path);
     const compact = compactTree(design.root, assetOf, new Map([...aliasMap].map(([id, alias]) => [id, alias.alias])));
     const lines = treeLines(compact);
-    await mkdir6(join7(input.root, "docs/design"), { recursive: true });
-    await writeFile5(join7(input.root, DESIGN_TREE_PATH), '{"schemaVersion":1,"source":' + JSON.stringify(source) + ',"note":"\u76D2\u5B50 box \u4E3A [\u76F8\u5BF9\u7236\u8282\u70B9\u7684 x, y, \u5BBD, \u9AD8]\uFF0C\u5355\u4F4D\u662F\u8BBE\u8BA1\u7A3F\u50CF\u7D20\uFF1Bkind=vector \u7684\u8282\u70B9\u662F\u4E00\u5F20\u56FE\u5F62\u6587\u4EF6\uFF08asset\uFF09\uFF0C\u5185\u90E8\u4E0D\u5C55\u5F00\uFF1BsameAs \u8868\u793A\u4E0E\u90A3\u4E2A\u5B9E\u4F8B\u7ED3\u6784\u76F8\u540C\uFF0C\u53EA\u6709 texts \u4E0D\u540C\uFF1Bflex \u662F\u7A3F\u9762\u7684\u81EA\u52A8\u5E03\u5C40\uFF0Clayout \u662F\u5DE5\u4F5C\u5BA4\u6309\u51E0\u4F55\u5173\u7CFB\u5BF9\u6CA1\u5F00\u81EA\u52A8\u5E03\u5C40\u7684\u5BB9\u5668\u505A\u7684\u5E03\u5C40\u63A8\u65AD\uFF08flow \u8FDB\u6587\u6863\u6D41\u3001gap \u662F\u5404\u9879\u4E0A\u65B9\u7684\u95F4\u8DDD\u3001backgrounds \u662F\u94FA\u6EE1\u5BB9\u5668\u7684\u5E95\u8272\u4E0E\u5E95\u56FE\uFF08\u5199\u6210\u5BB9\u5668\u81EA\u5DF1\u7684 background\uFF09\u3001layers \u662F\u6CA1\u94FA\u6EE1\u7684\u88C5\u9970\u56FE\u5C42\u3001pinned \u662F\u642D\u5728\u4E3B\u4F53\u8FB9\u4E0A\u7684\u5C0F\u4EF6\u3001stage \u662F\u4E3B\u89C6\u89C9\uFF1A\u5B9A\u9AD8\u7684 flex \u7EB5\u5411\u76D2\u5B50\uFF0Cstage.flow \u7167\u5E38\u6392\u3001stage.push \u90A3\u4E00\u9879\u8D77\u8D34\u5E95\u3001\u53EA\u6709 stage.items \u7EDD\u5BF9\u5B9A\u4F4D\uFF09","root":\n' + lines.join("\n") + "\n}\n", "utf8");
+    await mkdir7(join8(input.root, "docs/design"), { recursive: true });
+    await writeFile6(join8(input.root, DESIGN_TREE_PATH), '{"schemaVersion":1,"source":' + JSON.stringify(source) + ',"note":"\u76D2\u5B50 box \u4E3A [\u76F8\u5BF9\u7236\u8282\u70B9\u7684 x, y, \u5BBD, \u9AD8]\uFF0C\u5355\u4F4D\u662F\u8BBE\u8BA1\u7A3F\u50CF\u7D20\uFF1Bkind=vector \u7684\u8282\u70B9\u662F\u4E00\u5F20\u56FE\u5F62\u6587\u4EF6\uFF08asset\uFF09\uFF0C\u5185\u90E8\u4E0D\u5C55\u5F00\uFF1BsameAs \u8868\u793A\u4E0E\u90A3\u4E2A\u5B9E\u4F8B\u7ED3\u6784\u76F8\u540C\uFF0C\u53EA\u6709 texts \u4E0D\u540C\uFF1Bflex \u662F\u7A3F\u9762\u7684\u81EA\u52A8\u5E03\u5C40\uFF0Clayout \u662F\u5DE5\u4F5C\u5BA4\u6309\u51E0\u4F55\u5173\u7CFB\u5BF9\u6CA1\u5F00\u81EA\u52A8\u5E03\u5C40\u7684\u5BB9\u5668\u505A\u7684\u5E03\u5C40\u63A8\u65AD\uFF08flow \u8FDB\u6587\u6863\u6D41\u3001gap \u662F\u5404\u9879\u4E0A\u65B9\u7684\u95F4\u8DDD\u3001backgrounds \u662F\u94FA\u6EE1\u5BB9\u5668\u7684\u5E95\u8272\u4E0E\u5E95\u56FE\uFF08\u5199\u6210\u5BB9\u5668\u81EA\u5DF1\u7684 background\uFF09\u3001layers \u662F\u6CA1\u94FA\u6EE1\u7684\u88C5\u9970\u56FE\u5C42\u3001pinned \u662F\u642D\u5728\u4E3B\u4F53\u8FB9\u4E0A\u7684\u5C0F\u4EF6\u3001stage \u662F\u4E3B\u89C6\u89C9\uFF1A\u5B9A\u9AD8\u7684 flex \u7EB5\u5411\u76D2\u5B50\uFF0Cstage.flow \u7167\u5E38\u6392\u3001stage.push \u90A3\u4E00\u9879\u8D77\u8D34\u5E95\u3001\u53EA\u6709 stage.items \u7EDD\u5BF9\u5B9A\u4F4D\uFF09","root":\n' + lines.join("\n") + "\n}\n", "utf8");
     designTreeFile = { path: DESIGN_TREE_PATH, nodes: lines.length };
     const names = new Map([...aliasMap].map(([id, alias]) => [id, alias.alias]));
     const outlineText = layoutOutline(design.root, names);
-    await writeFile5(join7(input.root, LAYOUT_PLAN_PATH), outlineText);
-    await writeFile5(join7(input.root, LAYOUT_PREVIEW_PATH), layoutWireframe(design.root, names));
+    await writeFile6(join8(input.root, LAYOUT_PLAN_PATH), outlineText);
+    await writeFile6(join8(input.root, LAYOUT_PREVIEW_PATH), layoutWireframe(design.root, names));
     const outline = outlineTree(outlineText).filter((line) => /^(?: {2})?- /.test(line) && !/^ {2}- 〔(?:图层|背景)/.test(line)).slice(0, 24).map((line) => line.length > 150 ? line.slice(0, 150) + "\u2026" : line);
     layoutPlanFile = { path: LAYOUT_PLAN_PATH, preview: LAYOUT_PREVIEW_PATH, census: layoutCensus(design.root), outline };
     composeSkeleton = async () => {
@@ -4662,10 +4886,10 @@ async function preRead(host, input) {
       const stack = stackOf(input.stack) ?? stackOf(LEGACY_STACK), standalone = stack.framework === "html";
       const unitName = standalone ? "px" : input.unit?.unit ?? (narrow ? "rpx" : "px");
       const factor = standalone ? 1 : input.unit?.factor ?? (unitName === "rpx" && design.root.box.width > 0 ? Math.round(750 / design.root.box.width * 1e4) / 1e4 : 1);
-      await writeFile5(join7(input.root, LAYOUT_SKELETON_TREE_PATH), JSON.stringify({ schemaVersion: 1, title: design.root.name, width: design.root.box.width, page }));
+      await writeFile6(join8(input.root, LAYOUT_SKELETON_TREE_PATH), JSON.stringify({ schemaVersion: 1, title: design.root.name, width: design.root.box.width, page }));
       const skeletonFiles = await writeSkeletonFiles(input.root, page, stack, { unit: unitName, factor }, { title: design.root.name, width: design.root.box.width });
       const previewHtml = skeletonHtml(page);
-      await writeFile5(join7(input.root, LAYOUT_SKELETON_PREVIEW_PATH), previewHtml);
+      await writeFile6(join8(input.root, LAYOUT_SKELETON_PREVIEW_PATH), previewHtml);
       for (const slice of externalSlices) if (slice.status === "ok") {
         slice.applied = slice.images.every((image) => !!image.path && previewHtml.includes("/" + image.path));
         if (!slice.applied && !slice.note) slice.note = "\u9875\u9762\u9AA8\u67B6\u6CA1\u6709\u7528\u4E0A\u8FD9\u5F20\u56FE\uFF1A\u8FD9\u4E2A\u8282\u70B9\u5728\u53E6\u4E00\u5F20\u6574\u56FE\u91CC\u9762\uFF0C\u6216\u4E0D\u5728\u9AA8\u67B6\u91CC";
@@ -4754,16 +4978,16 @@ async function preRead(host, input) {
   };
   try {
     const list3 = sliceList(manifest);
-    await mkdir6(join7(input.root, "docs/design"), { recursive: true });
-    await writeFile5(join7(input.root, SLICES_PATH), sliceMarkdown(list3));
+    await mkdir7(join8(input.root, "docs/design"), { recursive: true });
+    await writeFile6(join8(input.root, SLICES_PATH), sliceMarkdown(list3));
     manifest.slices = { path: SLICES_PATH, total: list3.rows.length, pending: list3.pending.length };
   } catch (error) {
     if (host.signal.aborted) throw error;
   }
   await writeJsonAtomic(input.root, MANIFEST_PATH, manifest);
   if (await readOptional(input.root, CHECKLIST_PATH) === null) {
-    await mkdir6(join7(input.root, "docs/design"), { recursive: true });
-    await writeFile5(join7(input.root, CHECKLIST_PATH), checklistSkeleton(manifest), "utf8");
+    await mkdir7(join8(input.root, "docs/design"), { recursive: true });
+    await writeFile6(join8(input.root, CHECKLIST_PATH), checklistSkeleton(manifest), "utf8");
   }
   return { ok: true, manifest };
 }
@@ -4799,8 +5023,8 @@ async function capturePageReference(reader, host, input, rootNode, rootDir, rema
       const source = parseScreenshotResult(reply)[0];
       if (!source || !isAbsolute4(source) || !/\.(?:png|jpe?g|webp)$/i.test(source)) throw new Error("\u622A\u56FE\u6CA1\u6709\u8FD4\u56DE\u672C\u5730\u6587\u4EF6\uFF0C\u753B\u5E03\u7684\u56DE\u590D\u662F\uFF1A" + reply.replace(/\s+/g, " ").trim().slice(0, 200));
       const path2 = rootDir + "/page" + source.slice(source.lastIndexOf(".")).toLowerCase();
-      await copyFile2(source, join7(input.root, path2));
-      const size = imageSize(await readFile5(join7(input.root, path2)), path2);
+      await copyFile3(source, join8(input.root, path2));
+      const size = imageSize(await readFile6(join8(input.root, path2)), path2);
       if (!size) throw new Error("\u622A\u56FE\u6587\u4EF6\u8BFB\u4E0D\u51FA\u5C3A\u5BF8");
       return { path: path2, width: size.width, height: size.height, scale, status: "ok" };
     } catch (error) {
@@ -4815,7 +5039,7 @@ async function selfCheckSkeleton(input) {
   const rootBox = input.design.root.box;
   if (input.reference.status !== "ok" || !input.reference.path) return skipped2("\u6CA1\u6709\u6574\u9875\u53C2\u8003\u56FE\uFF0C\u9AA8\u67B6\u6CA1\u6CD5\u548C\u7A3F\u9762\u6BD4");
   if (!/\.png$/i.test(input.reference.path) || !(rootBox.width > 0) || !(rootBox.height > 0)) return skipped2("\u6574\u9875\u53C2\u8003\u56FE\u4E0D\u662F PNG\uFF0C\u6CA1\u6709\u6BD4");
-  const design = decodePng(await readFile5(join7(input.root, input.reference.path)));
+  const design = decodePng(await readFile6(join8(input.root, input.reference.path)));
   const designScale = design.width / rootBox.width;
   if (Math.abs(design.height / designScale - rootBox.height) > Math.max(4, rootBox.height * 0.02)) return skipped2("\u6574\u9875\u53C2\u8003\u56FE\u7684\u8303\u56F4\u548C\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u5BF9\u4E0D\u4E0A\uFF0C\u6CA1\u6709\u6BD4");
   const designBoxes = /* @__PURE__ */ new Map(), twins = /* @__PURE__ */ new Map();
@@ -4826,14 +5050,14 @@ async function selfCheckSkeleton(input) {
     if (twin && !twin.id.includes("/") && Math.abs(twin.box.width - node.box.width) <= 0.5 && Math.abs(twin.box.height - node.box.height) <= 0.5) twins.set(id, twin.id);
   }
   const shoot = async (page2) => {
-    const scratch = join7(input.root, "docs/design/.self-check-preview.html");
-    await mkdir6(dirname4(scratch), { recursive: true });
-    await writeFile5(scratch, standalonePreview(page2), "utf8");
+    const scratch = join8(input.root, "docs/design/.self-check-preview.html");
+    await mkdir7(dirname5(scratch), { recursive: true });
+    await writeFile6(scratch, standalonePreview(page2), "utf8");
     let shot2;
     try {
       shot2 = await input.snapshot({ url: pathToFileURL2(scratch).href, width: rootBox.width });
     } finally {
-      await rm3(scratch, { force: true }).catch(() => void 0);
+      await rm5(scratch, { force: true }).catch(() => void 0);
     }
     if (!shot2) return void 0;
     const drawn = /* @__PURE__ */ new Map();
@@ -4867,7 +5091,7 @@ async function selfCheckSkeleton(input) {
       let entry = from;
       if (finding.source !== finding.nodeId) {
         const path2 = from.image.replace(/[^/]+(\.[A-Za-z0-9]+)$/, finding.nodeId.replace(/[^A-Za-z0-9]+/g, "-") + "$1");
-        await copyFile2(join7(input.root, from.image), join7(input.root, path2));
+        await copyFile3(join8(input.root, from.image), join8(input.root, path2));
         const { alias: _alias, covers: _covers, note: _note, ...rest } = from;
         entry = { ...rest, nodeId: finding.nodeId, ...finding.name ? { name: finding.name } : {}, image: path2, reason: "recommended" };
       }
@@ -4909,15 +5133,15 @@ async function selfCheckSkeleton(input) {
       }
     }
     const keptImages = new Set(input.wholeImages.map((whole) => whole.image));
-    for (const image of new Set([...captured, ...added.map((item) => item.entry)].map((whole) => whole.image))) if (image && !keptImages.has(image)) await rm3(join7(input.root, image), { force: true }).catch(() => void 0);
+    for (const image of new Set([...captured, ...added.map((item) => item.entry)].map((whole) => whole.image))) if (image && !keptImages.has(image)) await rm5(join8(input.root, image), { force: true }).catch(() => void 0);
     for (const item of fixed) {
       const label2 = "\u300C" + (item.name ?? item.nodeId) + "\u300D";
       input.anomalies.push({ kind: "skeleton-mismatch", nodeId: item.nodeId, ...item.name ? { name: item.name } : {}, detail: label2 + "\u7167\u8BBE\u8BA1\u6570\u636E\u753B\u51FA\u6765\u548C\u7A3F\u9762\u5BF9\u4E0D\u4E0A\uFF08\u6309\u5C0F\u683C\u6BD4\u6709 " + Math.round(item.before * 100) + "% \u4E0D\u4E00\u81F4\uFF0C\u591A\u534A\u662F\u8499\u7248\u3001\u6DF7\u5408\u8FD9\u7C7B\u6570\u636E\u91CC\u8868\u8FBE\u4E0D\u5168\u7684\u6548\u679C\uFF09\uFF0C\u9AA8\u67B6\u81EA\u68C0\u65F6\u5DF2\u6362\u6210\u8282\u70B9\u6574\u56FE\uFF08\u6362\u540E " + Math.round(item.after * 100) + "%\uFF09", fix: "\u7528\u5DE5\u4F5C\u5BA4\u5BFC\u51FA\u7684\u8282\u70B9\u6574\u56FE\u5B9E\u73B0\uFF0C\u4E0D\u8981\u6309\u91CC\u9762\u7684\u56FE\u5C42\u91CD\u6392", wholeImage: "recommended" });
     }
   }
-  await rm3(join7(input.root, SELF_CHECK_DIR), { recursive: true, force: true }).catch(() => void 0);
-  await mkdir6(join7(input.root, SELF_CHECK_DIR), { recursive: true });
-  await writeFile5(join7(input.root, SELF_CHECK_SHOT_PATH), shot.buffer);
+  await rm5(join8(input.root, SELF_CHECK_DIR), { recursive: true, force: true }).catch(() => void 0);
+  await mkdir7(join8(input.root, SELF_CHECK_DIR), { recursive: true });
+  await writeFile6(join8(input.root, SELF_CHECK_SHOT_PATH), shot.buffer);
   const actual = shot.image;
   const flagged = [];
   for (const finding of [...result.findings].sort((a, b) => weight(b) - weight(a)).slice(0, CHECK_MAX_FLAGS)) {
@@ -4931,7 +5155,7 @@ async function selfCheckSkeleton(input) {
       const left = cut(design, finding.box, designScale), right = cut(actual, finding.drawn, 1);
       if (left && right) {
         pair = SELF_CHECK_DIR + "/" + finding.nodeId.replace(/[^A-Za-z0-9]+/g, "-") + ".png";
-        await writeFile5(join7(input.root, pair), encodePng(pairImage(left, right)));
+        await writeFile6(join8(input.root, pair), encodePng(pairImage(left, right)));
       }
     } catch (error) {
       if (input.signal.aborted) throw error;
@@ -5026,9 +5250,9 @@ async function captureWholeImages(reader, host, input, records, anomalies, trees
       if (!source || !isAbsolute4(source) || !/\.(?:png|jpe?g|webp)$/i.test(source)) throw new Error("\u622A\u56FE\u6CA1\u6709\u8FD4\u56DE\u672C\u5730\u6587\u4EF6");
       const extension = source.slice(source.lastIndexOf(".")).toLowerCase();
       const path2 = dir + "/" + anomaly.nodeId.replace(/[^A-Za-z0-9]+/g, "-") + extension;
-      await mkdir6(join7(input.root, dir), { recursive: true });
-      await copyFile2(source, join7(input.root, path2));
-      const size = imageSize(await readFile5(join7(input.root, path2)), path2);
+      await mkdir7(join8(input.root, dir), { recursive: true });
+      await copyFile3(source, join8(input.root, path2));
+      const size = imageSize(await readFile6(join8(input.root, path2)), path2);
       entry.image = path2;
       entry.pixelWidth = size?.width;
       entry.pixelHeight = size?.height;
@@ -5042,7 +5266,7 @@ async function captureWholeImages(reader, host, input, records, anomalies, trees
       if (inset) entry.bleed = inset;
       else if (size && entry.width && entry.height && extension === ".png" && (size.width > entry.width * 2 * 1.03 || size.height > entry.height * 2 * 1.03)) {
         try {
-          entry.bleed = wholeBleed(decodePng(await readFile5(join7(input.root, path2))), entry.width, entry.height, 2);
+          entry.bleed = wholeBleed(decodePng(await readFile6(join8(input.root, path2))), entry.width, entry.height, 2);
         } catch (error) {
         }
       }
@@ -5139,7 +5363,7 @@ async function captureExternalSlices(reader, host, input, records, trees, rootNo
           } catch (error) {
             throw new Error(error instanceof Error && "code" in error && error.code === "ENOENT" ? "\u9879\u76EE\u91CC\u6CA1\u6709\u8FD9\u4E2A\u6587\u4EF6\uFF08\u8DEF\u5F84\u76F8\u5BF9\u9879\u76EE\u6839\u76EE\u5F55\uFF09" : "\u6587\u4EF6\u4E0D\u5728\u9879\u76EE\u76EE\u5F55\u91CC");
           }
-          const info2 = await stat5(from);
+          const info2 = await stat6(from);
           if (!info2.isFile() || info2.size === 0) throw new Error("\u4E0D\u662F\u4E00\u5F20\u56FE\u7247\u6587\u4EF6");
           if (info2.size > 3e7) throw new Error("\u6587\u4EF6\u8D85\u8FC7 30MB");
         } else {
@@ -5150,10 +5374,10 @@ async function captureExternalSlices(reader, host, input, records, trees, rootNo
           from = shots[0];
           image.scale = 2;
         }
-        const extension = from.slice(from.lastIndexOf(".")).toLowerCase(), path2 = stem + extension, to = join7(input.root, path2);
-        await mkdir6(join7(input.root, SLICE_DIR), { recursive: true });
-        if (pathResolve(from) !== pathResolve(to)) await copyFile2(from, to);
-        const size = extension === ".svg" ? void 0 : imageSize(await readFile5(to), path2);
+        const extension = from.slice(from.lastIndexOf(".")).toLowerCase(), path2 = stem + extension, to = join8(input.root, path2);
+        await mkdir7(join8(input.root, SLICE_DIR), { recursive: true });
+        if (pathResolve(from) !== pathResolve(to)) await copyFile3(from, to);
+        const size = extension === ".svg" ? void 0 : imageSize(await readFile6(to), path2);
         image.path = path2;
         if (size) {
           image.pixelWidth = size.width;
@@ -5188,10 +5412,10 @@ async function captureExternalSlices(reader, host, input, records, trees, rootNo
 }
 async function writeSkeletonFiles(root, page, stack, unit, meta) {
   const rendered = renderSkeleton(page, stack, (value) => Math.round(value * unit.factor * 100) / 100 + unit.unit, meta), path2 = skeletonPathFor(stack);
-  await mkdir6(join7(root, "docs/design"), { recursive: true });
-  for (const stale of [".vue", ".tsx", ".html"].map((extension) => LAYOUT_SKELETON_PATH.replace(/\.vue$/, extension)).concat(LAYOUT_SKELETON_STYLES_PATH)) if (stale !== path2 && !(rendered.styles !== void 0 && stale === LAYOUT_SKELETON_STYLES_PATH)) await rm3(join7(root, stale), { force: true });
-  await writeFile5(join7(root, path2), rendered.main);
-  if (rendered.styles !== void 0) await writeFile5(join7(root, LAYOUT_SKELETON_STYLES_PATH), rendered.styles);
+  await mkdir7(join8(root, "docs/design"), { recursive: true });
+  for (const stale of [".vue", ".tsx", ".html"].map((extension) => LAYOUT_SKELETON_PATH.replace(/\.vue$/, extension)).concat(LAYOUT_SKELETON_STYLES_PATH)) if (stale !== path2 && !(rendered.styles !== void 0 && stale === LAYOUT_SKELETON_STYLES_PATH)) await rm5(join8(root, stale), { force: true });
+  await writeFile6(join8(root, path2), rendered.main);
+  if (rendered.styles !== void 0) await writeFile6(join8(root, LAYOUT_SKELETON_STYLES_PATH), rendered.styles);
   return { skeleton: path2, ...rendered.styles !== void 0 ? { skeletonStyles: LAYOUT_SKELETON_STYLES_PATH } : {} };
 }
 async function restackSkeleton(root, manifest, stackId) {
@@ -5200,7 +5424,7 @@ async function restackSkeleton(root, manifest, stackId) {
   if (stack.framework === "html" && plan.unit.unit !== "px") return void 0;
   let tree;
   try {
-    tree = JSON.parse(await readFile5(await inside(root, plan.skeletonTree), "utf8"));
+    tree = JSON.parse(await readFile6(await inside(root, plan.skeletonTree), "utf8"));
   } catch (error) {
     return void 0;
   }
@@ -5214,17 +5438,17 @@ async function restackSkeleton(root, manifest, stackId) {
 async function mergeBackdrops(root, page, width, capture) {
   const groups = backdropGroups(page);
   if (!groups.length) return void 0;
-  const scratch = join7(root, "docs/design/.backdrop-preview.html");
-  await mkdir6(dirname4(scratch), { recursive: true });
-  await writeFile5(scratch, standalonePreview(page), "utf8");
+  const scratch = join8(root, "docs/design/.backdrop-preview.html");
+  await mkdir7(dirname5(scratch), { recursive: true });
+  await writeFile6(scratch, standalonePreview(page), "utf8");
   let captures;
   try {
     captures = await capture({ url: pathToFileURL2(scratch).href, width }, groups);
   } finally {
-    await rm3(scratch, { force: true }).catch(() => void 0);
+    await rm5(scratch, { force: true }).catch(() => void 0);
   }
   if (!captures.length) return void 0;
-  await mkdir6(join7(root, BACKDROP_DIR), { recursive: true });
+  await mkdir7(join8(root, BACKDROP_DIR), { recursive: true });
   const shots = /* @__PURE__ */ new Map(), stored = /* @__PURE__ */ new Map();
   for (const { image, ...shot } of captures) {
     if (!image) {
@@ -5235,7 +5459,7 @@ async function mergeBackdrops(root, page, width, capture) {
     let path2 = stored.get(digest2);
     if (!path2) {
       path2 = BACKDROP_DIR + "/" + shot.key.replace(/[^A-Za-z0-9]+/g, "-") + ".png";
-      await writeFile5(join7(root, path2), image);
+      await writeFile6(join8(root, path2), image);
       stored.set(digest2, path2);
     }
     shots.set(shot.key, { ...shot, path: path2 });
@@ -5259,10 +5483,10 @@ async function recoverPartialAssets(reader, host, input, record3, remainingBudge
     const name3 = asset.path.split("/").pop();
     try {
       await reader.call("get_frontend_code", { targetNodeIds: [routedNode(target, input.target)], frontendFramework: "html", writeToFile: true, outDir: dir }, CALL_TIMEOUT_MS);
-      const base = join7(input.root, dir);
+      const base = join8(input.root, dir);
       let best;
-      for (const file of await listFiles(join7(base, "asset"))) {
-        const size = imageSize(await readFile5(file), file);
+      for (const file of await listFiles(join8(base, "asset"))) {
+        const size = imageSize(await readFile6(file), file);
         if (!size || /\.svg$/i.test(file)) continue;
         const candidate = { path: (dir + "/" + relative4(base, file).split(sep3).join("/")).replaceAll("\\", "/"), width: size.width, height: size.height, same: file.split(sep3).pop() === name3 };
         if (!best || candidate.same && !best.same || candidate.same === best.same && size.width * size.height > best.width * best.height) best = candidate;
@@ -5275,7 +5499,7 @@ async function recoverPartialAssets(reader, host, input, record3, remainingBudge
       }
       const shots = parseScreenshotResult(await reader.call("get_screenshot", { targetNodeId: routedNode(target, input.target), scale: 2 }, 9e4));
       const shot = shots[0] ? await localizeScreenshot(input.root, dir, shots[0]) : void 0;
-      const shotSize = shot?.path ? imageSize(await readFile5(join7(input.root, shot.path)), shot.path) : void 0;
+      const shotSize = shot?.path ? imageSize(await readFile6(join8(input.root, shot.path)), shot.path) : void 0;
       if (shot?.path && shotSize && shotSize.width > (asset.width ?? 0) * 1.05) {
         asset.fullImage = shot.path;
         asset.fullWidth = shotSize.width;
@@ -5457,8 +5681,8 @@ async function readFrameRoots(reader, host, input, base, remaining) {
     const named = frameState(record3.name);
     record3.state = frame.label?.trim() || (related.scope === "frame" ? named : propState(root.props) ?? (named === "\u9ED8\u8BA4" ? record3.name : named));
     const dir = EXPORT_DIR + "/frames/" + slugFor(index + 1, record3.state, frame.nodeId);
-    await mkdir6(join7(input.root, dir), { recursive: true });
-    await writeFile5(join7(input.root, dir, "root.html"), html, "utf8");
+    await mkdir7(join8(input.root, dir), { recursive: true });
+    await writeFile6(join8(input.root, dir, "root.html"), html, "utf8");
     record3.html = dir + "/root.html";
     record3.blocks = selectBlocks(root, input.select).blocks.map((block) => ({ nodeId: block.nodeId, name: block.name, tag: block.tag, width: block.width, height: block.height }));
     record3.status = "ok";
@@ -5527,7 +5751,7 @@ async function reusableManifest(root, nodeId2, request2, target, frameIds = [], 
     if (value.designTree && !value.layoutPlan?.skeleton) return null;
     if (value.root.screenshot === void 0) return null;
     if (value.root.screenshot.status === "ok" && value.root.screenshot.path) {
-      const info2 = await stat5(await inside(root, value.root.screenshot.path));
+      const info2 = await stat6(await inside(root, value.root.screenshot.path));
       if (!info2.isFile() || info2.size === 0) return null;
     }
     if (target && (value.source.fileId !== target.fileId || value.source.pageId !== target.pageId)) return null;
@@ -5545,11 +5769,11 @@ async function reusableManifest(root, nodeId2, request2, target, frameIds = [], 
       if (!block.html) return null;
       await validateExport(root, block.dir, [block.html]);
       for (const asset of block.assets) {
-        const info2 = await stat5(await inside(root, asset.path));
+        const info2 = await stat6(await inside(root, asset.path));
         if (!info2.isFile() || info2.size === 0) return null;
       }
       if (block.screenshot?.path) {
-        const info2 = await stat5(await inside(root, block.screenshot.path));
+        const info2 = await stat6(await inside(root, block.screenshot.path));
         if (!info2.isFile() || info2.size === 0) return null;
       }
       if (block.screenshot?.status === "ok" && !block.screenshot.path) return null;
@@ -5922,141 +6146,11 @@ var init_regions = __esm({
   }
 });
 
-// studios/design/src/rounds.ts
-import { copyFile as copyFile3, mkdir as mkdir7, readdir as readdir4, readFile as readFile6, rm as rm4, stat as stat6, writeFile as writeFile6 } from "node:fs/promises";
-import { dirname as dirname5, join as join8 } from "node:path";
-async function implementationFiles(root, ids) {
-  const found = [];
-  let budget = 800;
-  const visit = async (dir, depth2, extension = /\.(?:vue|[jt]sx|html?)$/) => {
-    if (depth2 > 6 || budget <= 0) return;
-    let entries;
-    try {
-      entries = await readdir4(join8(root, dir), { withFileTypes: true });
-    } catch (error) {
-      return;
-    }
-    for (const entry of entries) {
-      if (budget <= 0) return;
-      const path2 = dir ? dir + "/" + entry.name : entry.name;
-      if (entry.isSymbolicLink() || entry.name.startsWith(".") || entry.name === "node_modules") continue;
-      if (entry.isDirectory()) {
-        if (dir) await visit(path2, depth2 + 1, extension);
-        continue;
-      }
-      if (!entry.isFile() || !extension.test(entry.name)) continue;
-      budget -= 1;
-      try {
-        if ((await stat6(join8(root, path2))).size > 2e6) continue;
-        const text3 = await readFile6(join8(root, path2), "utf8");
-        if (ids.some((id) => text3.includes('data-design="' + id + '"') || text3.includes("data-design='" + id + "'"))) found.push(path2);
-      } catch (error) {
-      }
-    }
-  };
-  for (const dir of ["app", "src", "pages", "components", "layouts"]) await visit(dir, 0);
-  await visit("public", 0, /\.html?$/);
-  await visit("", 0, /\.html?$/);
-  return found.slice(0, 60);
-}
-async function restoreRound(root, design, round) {
-  const record3 = (await readHistory(root, design)).rounds.find((item) => item.round === round);
-  const restored = [];
-  for (const file of record3?.files ?? []) {
-    try {
-      await copyFile3(join8(root, ROUNDS_DIR, String(round), file), join8(root, file));
-      restored.push(file);
-    } catch (error) {
-    }
-  }
-  return restored;
-}
-async function readHistory(root, design) {
-  try {
-    const history = JSON.parse(await readFile6(join8(root, HISTORY_PATH), "utf8"));
-    if (history.design === design && Array.isArray(history.rounds)) return history;
-  } catch (error) {
-  }
-  return { design, rounds: [] };
-}
-async function trackRound(root, input) {
-  const history = await readHistory(root, input.design);
-  const previous = history.rounds.at(-1), round = (previous?.round ?? 0) + 1;
-  const regressions = [];
-  if (previous) {
-    const now = new Set(input.measured), gone = previous.measured.filter((id) => !now.has(id) && input.expected.has(id));
-    const byBlock = /* @__PURE__ */ new Map();
-    for (const id of gone) {
-      const block = input.expected.get(id).block;
-      byBlock.set(block, [...byBlock.get(block) ?? [], id]);
-    }
-    for (const [block, ids] of byBlock) {
-      regressions.push({
-        kind: "removed",
-        block,
-        node: ids[0],
-        name: input.blockNames[block],
-        round: previous.round,
-        nodes: ids.slice(0, 12),
-        expected: "\u7B2C " + previous.round + " \u8F6E\u9875\u9762\u4E0A\u6709\u8FD9 " + ids.length + " \u4E2A\u8282\u70B9\uFF08" + ids.slice(0, 5).map((id) => input.expected.get(id).name ?? id).join("\u3001") + (ids.length > 5 ? " \u7B49" : "") + "\uFF09",
-        actual: "\u8FD9\u4E00\u8F6E\u627E\u4E0D\u5230\u4E86\uFF1A\u8FD9\u4E00\u8F6E\u7684\u4FEE\u6539\u628A\u5B83\u4EEC\u5220\u6389\u4E86\uFF0C\u6216\u5220\u6389\u4E86\u5B83\u4EEC\u7684 data-design\u3002\u4ECE " + ROUNDS_DIR + "/" + previous.round + "/ \u7684\u6587\u4EF6\u5FEB\u7167\u91CC\u628A\u8FD9\u51E0\u5904\u6062\u590D\u56DE\u6765\uFF1B\u4FEE\u590D\u53EA\u6539\u5DEE\u5F02\u6E05\u5355\u70B9\u540D\u7684\u5730\u65B9\uFF0C\u4E0D\u8981\u6574\u6BB5\u91CD\u5199\u7EC4\u4EF6"
-      });
-    }
-    for (const [block, similarity] of Object.entries(input.blocks)) {
-      let best2;
-      for (const record3 of history.rounds) if (record3.blocks[block] !== void 0 && (!best2 || record3.blocks[block] > best2.blocks[block])) best2 = record3;
-      if (!best2 || best2.blocks[block] - similarity < REGRESSION_DROP) continue;
-      regressions.push({
-        kind: "regressed",
-        block,
-        node: block,
-        name: input.blockNames[block],
-        round: best2.round,
-        expected: "\u7B2C " + best2.round + " \u8F6E\u8FD9\u4E2A\u533A\u5757\u4E0E\u8BBE\u8BA1\u7A3F\u7684\u76F8\u4F3C\u5EA6 " + best2.blocks[block],
-        actual: "\u8FD9\u4E00\u8F6E\u964D\u5230 " + similarity + "\uFF1A\u8FD9\u4E00\u8F6E\u7684\u4FEE\u6539\u628A\u5B83\u6539\u574F\u4E86\u3002\u5BF9\u7167 " + ROUNDS_DIR + "/" + best2.round + "/ \u7684\u6587\u4EF6\u5FEB\u7167\uFF0C\u628A\u8FD9\u4E2A\u533A\u5757\u6062\u590D\u6210\u90A3\u4E00\u8F6E\u7684\u5199\u6CD5\uFF0C\u518D\u53EA\u5904\u7406\u5DEE\u5F02\u6E05\u5355\u91CC\u70B9\u540D\u7684\u5730\u65B9"
-      });
-    }
-  }
-  const files = await implementationFiles(root, input.ids);
-  for (const file of files) {
-    try {
-      const target = join8(root, ROUNDS_DIR, String(round), file);
-      await mkdir7(dirname5(target), { recursive: true });
-      await copyFile3(join8(root, file), target);
-    } catch (error) {
-    }
-  }
-  history.rounds.push({ round, at: (/* @__PURE__ */ new Date()).toISOString(), ...input.pageSimilarity === void 0 ? {} : { pageSimilarity: input.pageSimilarity }, failures: input.failures, blocks: input.blocks, measured: [...input.measured], files });
-  const scored = history.rounds.filter((record3) => record3.pageSimilarity !== void 0);
-  const top = scored.length ? scored.reduce((a, b) => b.pageSimilarity > a.pageSimilarity ? b : a) : void 0;
-  const keep = /* @__PURE__ */ new Set([...history.rounds.slice(-KEEP_ROUNDS).map((record3) => record3.round), ...top ? [top.round] : []]);
-  for (const record3 of history.rounds) if (!keep.has(record3.round) && record3.files.length) {
-    await rm4(join8(root, ROUNDS_DIR, String(record3.round)), { recursive: true, force: true }).catch(() => void 0);
-    record3.files = [];
-  }
-  history.rounds = history.rounds.slice(-40);
-  await mkdir7(join8(root, dirname5(HISTORY_PATH)), { recursive: true });
-  await writeFile6(join8(root, HISTORY_PATH), JSON.stringify(history));
-  const earlier = scored.filter((record3) => record3.round !== round);
-  const best = earlier.length ? earlier.reduce((a, b) => b.pageSimilarity > a.pageSimilarity ? b : a) : void 0;
-  return { round, regressions, ...best ? { best: { round: best.round, pageSimilarity: best.pageSimilarity } } : {} };
-}
-var ROUNDS_DIR, HISTORY_PATH, REGRESSION_DROP, RESTORE_DROP, KEEP_ROUNDS;
-var init_rounds = __esm({
-  "studios/design/src/rounds.ts"() {
-    "use strict";
-    init_define_STUDIO_PROJECT();
-    ROUNDS_DIR = "docs/design/compare/rounds";
-    HISTORY_PATH = "docs/design/compare/history.json";
-    REGRESSION_DROP = 0.08;
-    RESTORE_DROP = 0.05;
-    KEEP_ROUNDS = 3;
-  }
-});
-
 // studios/design/src/compare.ts
 var compare_exports = {};
 __export(compare_exports, {
+  BASELINE_DROP: () => BASELINE_DROP,
+  BASELINE_MIN: () => BASELINE_MIN,
   BLOCKING_FIELDS: () => BLOCKING_FIELDS,
   COMPARE_DIR: () => COMPARE_DIR,
   COMPARE_REPORT_PATH: () => COMPARE_REPORT_PATH,
@@ -6579,9 +6673,19 @@ async function runCompare(input) {
   const expectedNodes = /* @__PURE__ */ new Map(), measuredIds = /* @__PURE__ */ new Set();
   const wholeUsed = new Set((manifest.wholeImages ?? []).filter((whole) => whole.image && shown.has(whole.image.split("/").pop())).map((whole) => whole.nodeId));
   let skeletonIds;
+  const skeletonWhole = /* @__PURE__ */ new Map(), stackedSeen = /* @__PURE__ */ new Set();
+  let skeletonText = "";
   try {
     const skeleton = manifest.layoutPlan?.skeleton ? await readOptional(root, manifest.layoutPlan.skeleton, 4e6) : null;
-    if (skeleton) skeletonIds = new Set([...skeleton.matchAll(/data-design="([^"]+)"/g)].map((match) => match[1]));
+    if (skeleton) {
+      skeletonText = skeleton;
+      skeletonIds = new Set([...skeleton.matchAll(/data-design="([^"]+)"/g)].map((match) => match[1]));
+      const fileOf2 = new Map((manifest.wholeImages ?? []).filter((whole) => whole.image).map((whole) => [whole.nodeId, whole.image.split("/").pop()]));
+      for (const tag of skeleton.match(/<(?:img|image)\b[^>]*>/g) ?? []) {
+        const id = /data-design="([^"]+)"/.exec(tag)?.[1], file = id ? fileOf2.get(id) : void 0;
+        if (id && file && tag.includes(file)) skeletonWhole.set(id, file);
+      }
+    }
   } catch (error) {
   }
   const mergedIds = /* @__PURE__ */ new Set([...(manifest.layoutPlan?.backdrops ?? []).flatMap((item) => item.nodes), ...(manifest.externalSlices ?? []).filter((slice) => slice.status === "ok").flatMap((slice) => slice.dropped ?? [])]);
@@ -6689,6 +6793,14 @@ async function runCompare(input) {
       }
       const what = spec.text !== void 0 ? "\u6587\u5B57\u300C" + spec.text.slice(0, 20) + "\u300D" : spec.bitmap ? "\u56FE\u7247" : spec.tag === "img" ? "\u56FE\u6807" : "\u5E26\u5185\u8FB9\u8DDD\u7684\u5BB9\u5668";
       differences.push({ block: block.nodeId, node: id, name: spec.name, field: "data-design", expected: what + '\u5E26 data-design="' + id + '"', actual: "\u9875\u9762\u4E0A\u627E\u4E0D\u5230", level: "fail", weight: weights.coverage });
+      report.failures += 1;
+    }
+    for (const [id, file] of skeletonWhole) {
+      const node = result.nodes[id], around = node?.around;
+      if (!node || node.wholeImage || !around?.images.includes(file) || stackedSeen.has(id)) continue;
+      stackedSeen.add(id);
+      const extra = [around.text ? "\u6587\u5B57\u300C" + around.text.slice(0, 24) + "\u300D" : "", around.marked ? around.marked + " \u4E2A\u5E26 data-design \u7684\u5B50\u5143\u7D20" : ""].filter(Boolean).join("\u548C ");
+      differences.push({ block: block.nodeId, node: id, name: block.spec.find((item) => item.id === id)?.name, field: "whole-image", expected: "\u9875\u9762\u9AA8\u67B6\u91CC\u8FD9\u4E2A\u8282\u70B9\u662F\u4E00\u5F20\u8282\u70B9\u6574\u56FE\uFF08" + file + "\uFF09\uFF1A\u6587\u5B57\u3001\u56FE\u6807\u3001\u5E95\u56FE\u90FD\u5DF2\u7ECF\u753B\u5728\u56FE\u91CC\uFF0C\u5143\u7D20\u91CC\u53EA\u6709\u8FD9\u5F20\u56FE", actual: "\u9875\u9762\u4E0A\u8FD9\u5F20\u56FE\u8FD8\u5728\uFF0C\u91CC\u9762\u53C8\u53E0\u7740" + extra + "\u2014\u2014\u540C\u6837\u7684\u5185\u5BB9\u51FA\u73B0\u4E24\u904D\u3002\u6539\u6CD5\uFF1A\u628A\u53E0\u4E0A\u53BB\u7684\u8FD9\u4E9B\u5168\u90E8\u5220\u6389\uFF0C\u53EA\u7559\u90A3\u5F20\u56FE\uFF08\u7167\u9875\u9762\u9AA8\u67B6 " + manifest.layoutPlan.skeleton + " \u91CC\u8FD9\u4E2A\u8282\u70B9\u7684\u5199\u6CD5\uFF09\uFF1B\u8981\u80FD\u70B9\u51FB\u5C31\u628A\u56FE\u5305\u8FDB button / a\uFF0C\u8BFB\u5C4F\u6587\u5B57\u5199\u5728 alt \u6216 aria-label \u91CC", level: "fail", weight: weights.color });
       report.failures += 1;
     }
     report.unmeasured = unmeasured.slice(0, 50);
@@ -6825,6 +6937,35 @@ async function runCompare(input) {
         if (report && region.width * region.height >= 4e3 && (region.designColor || region.ratio >= 0.5)) report.failures += 1;
       }
       for (const region of regions.filter((item) => reference && item.ratio >= 0.25)) differences.push({ block: region.nodeId, node: region.nodeId, name: region.name, field: "page-pixel", expected: "\u4E0E\u8BBE\u8BA1\u7A3F\u6574\u9875\u53C2\u8003\u56FE\u4E00\u81F4", actual: "\u8FD9\u4E2A\u533A\u5757\u6240\u5728\u7684\u533A\u57DF\u6709 " + Math.round(region.ratio * 100) + "% \u7684\u50CF\u7D20\u4E0E\u8BBE\u8BA1\u7A3F\u4E0D\u540C\uFF08\u770B " + sidePath + "\uFF09\uFF1A" + (region.designColor ? "\u7A3F\u9762\u8FD9\u7247\u4E3B\u8981\u662F " + region.designColor + "\uFF0C\u9875\u9762\u4E0A\u662F " + region.actualColor + "\u2014\u2014\u5927\u9762\u79EF\u5E95\u8272\u4E0D\u540C\uFF1A\u7F3A\u4E86\u5E95\u8272\u6216\u5E95\u56FE\uFF0C\u6216\u6709\u522B\u7684\u56FE\u5C42\u76D6\u5728\u5B83\u4E0A\u9762\uFF08\u8BBE\u8BA1\u6811\u91CC children \u9760\u540E\u7684\u753B\u5728\u4E0A\u9762\uFF0C\u9875\u9762\u91CC\u5143\u7D20\u7684\u5148\u540E\u987A\u5E8F\u4E0E\u5D4C\u5957\u8981\u4E0E\u5B83\u4E00\u81F4\uFF09" : "\u591A\u534A\u662F\u7F3A\u5143\u7D20\u3001\u7528\u9519\u56FE\u3001\u4F4D\u7F6E\u6216\u5C3A\u5BF8\u4E0D\u5BF9"), level: region.width * region.height >= 4e3 && (region.designColor || region.ratio >= 0.5) ? "fail" : "hint", weight: region.width * region.height < 4e3 ? 0 : region.designColor ? 505 : region.ratio >= 0.5 ? 495 : 0 });
+      const baselinePath = reference ? manifest.layoutPlan?.selfCheck?.image : void 0;
+      if (baselinePath) {
+        try {
+          const drawn = decodePng(await readBinary2(await inside(root, baselinePath)));
+          const base = diffImages(drawn, design), before = new Map(attributeDiff(base.mask, base.width, base.height, boxes, drawn.width / width).map((item) => [item.nodeId, item]));
+          const sized = drawn.width === actual.width ? drawn : scaleImage(drawn, actual.width, Math.max(1, Math.round(drawn.height * actual.width / drawn.width)));
+          const lineOf = (id) => {
+            const at = skeletonText.indexOf('data-design="' + id + '"');
+            return at < 0 ? "" : ":" + skeletonText.slice(0, at).split("\n").length;
+          };
+          const worse = attributed.map((item) => ({ item, was: before.get(item.nodeId) })).filter(({ item, was }) => !!was && was.total >= 400 && item.total >= 400 && item.box.width * item.box.height >= 4e3 && item.ratio >= BASELINE_MIN && item.ratio - was.ratio >= BASELINE_DROP).sort((a, b) => (b.item.ratio - b.was.ratio) * b.item.total - (a.item.ratio - a.was.ratio) * a.item.total).slice(0, 8);
+          const regressed = [];
+          for (const { item, was } of worse) {
+            const left = Math.max(0, Math.floor(item.box.x * factor)), top = Math.max(0, Math.floor(item.box.y * factor));
+            const wide = Math.min(Math.ceil(item.box.width * factor), diff.width - left), tall = Math.min(Math.ceil(item.box.height * factor), diff.height - top, sized.height - top, 1600);
+            let image;
+            if (wide >= 24 && tall >= 24) {
+              image = COMPARE_DIR + "/baseline-" + item.nodeId.replace(/[^A-Za-z0-9]+/g, "-") + ".png";
+              await writeFile7(join9(root, image), encodePng(sideBySide(cropImage(reference2, left, top, wide, tall), cropImage(sized, left, top, wide, tall), cropImage(actual, left, top, wide, tall))));
+            }
+            regressed.push({ nodeId: item.nodeId, name: item.name, skeleton: was.ratio, page: item.ratio, ...image ? { image } : {} });
+            differences.push({ block: item.nodeId, node: item.nodeId, name: item.name, field: "skeleton-regress", expected: "\u4E0D\u6BD4\u9875\u9762\u9AA8\u67B6\u5DEE\uFF1A\u5DE5\u4F5C\u5BA4\u5199\u7684\u9AA8\u67B6\u5728\u8FD9\u4E2A\u533A\u5757\u4E0A\u548C\u8BBE\u8BA1\u7A3F\u53EA\u6709 " + Math.round(was.ratio * 100) + "% \u7684\u50CF\u7D20\u4E0D\u540C", actual: "\u9875\u9762\u4E0A\u8FD9\u4E2A\u533A\u5757\u6709 " + Math.round(item.ratio * 100) + "% \u4E0D\u540C\u2014\u2014\u662F\u6539\u5199\u65F6\u6539\u574F\u7684\uFF0C\u4E0D\u662F\u8BBE\u8BA1\u6570\u636E\u7684\u95EE\u9898" + (image ? "\uFF08\u5BF9\u7167\u56FE " + image + "\uFF1A\u5DE6\u8BBE\u8BA1\u7A3F\u3001\u4E2D\u9AA8\u67B6\u3001\u53F3\u9875\u9762\uFF09" : "") + "\u3002\u6539\u6CD5\uFF1A\u4E0D\u8981\u5728\u73B0\u5728\u7684\u5199\u6CD5\u4E0A\u4E00\u70B9\u70B9\u8C03\uFF0C\u628A\u9875\u9762\u9AA8\u67B6 " + manifest.layoutPlan.skeleton + lineOf(item.nodeId) + ' \u91CC data-design="' + item.nodeId + '" \u8FD9\u4E00\u6574\u6BB5\u539F\u6837\u642C\u56DE\u6765\u66FF\u6362\u9875\u9762\u4E0A\u73B0\u5728\u7684\u8FD9\u4E00\u6BB5\uFF08\u7ED3\u6784\u3001\u7C7B\u540D\u3001\u56FE\u7247\u5730\u5740\u90FD\u7167\u9AA8\u67B6\uFF09\uFF0C\u65E7\u7684\u90A3\u6BB5\u6574\u6BB5\u5220\u6389\uFF0C\u9700\u8981\u7684\u4E1A\u52A1\u7ED1\u5B9A\u518D\u5728\u5B83\u4E0A\u9762\u52A0', level: "fail", weight: 506 });
+            const report = blocks.find((block) => block.nodeId === item.nodeId);
+            if (report) report.failures += 1;
+          }
+          pageCompare.baseline = { similarity: base.similarity, regressed };
+        } catch (error) {
+        }
+      }
     } catch (error) {
       warnings.push("\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u6CA1\u6709\u5B8C\u6210\uFF1A" + (error instanceof Error ? error.message : String(error)).slice(0, 200));
     }
@@ -6916,11 +7057,13 @@ async function runCompare(input) {
   };
   const ready2 = issues.length === 0 && summary.failures === 0 && measuredBlocks.length === blocks.length;
   const next = ready2 ? "\u51E0\u4F55\u4E0E\u6837\u5F0F\u6BD4\u5BF9\u5168\u90E8\u5728\u5BB9\u5DEE\u5185\u3002\u50CF\u7D20\u76F8\u4F3C\u5EA6\u53EA\u53CD\u6620\u8D8B\u52BF\uFF08\u5B57\u4F53\u6E32\u67D3\u5DEE\u5F02\u4F1A\u8BA1\u5165\uFF09\uFF0C\u8BF7\u5BF9\u7167 " + COMPARE_DIR + "/ \u4E0B\u7684\u5DEE\u5F02\u56FE\u786E\u8BA4\uFF1B\u518D\u8C03\u7528 design_review(stage=verify) \u767B\u8BB0\u8BC1\u636E\u3002" : "\u7B2C " + round + " \u8F6E\u6BD4\u5BF9\u8FD8\u6709\u5DEE\u5F02\uFF1A\u73B0\u5728\u5C31\u6309\u5DEE\u5F02\u6E05\u5355\u4ECE\u4E0A\u5F80\u4E0B\u9010\u6761\u5B9A\u70B9\u4FEE\u6539\uFF08\u6BCF\u6761\u7684 where \u662F\u5B83\u5728\u5B9E\u73B0\u6587\u4EF6\u91CC\u7684\u4F4D\u7F6E\uFF09\uFF0C\u6539\u5B8C\u7ACB\u5373\u518D\u6B21\u8C03\u7528 design_review(stage=compare)\uFF0C\u4E0D\u8981\u505C\u4E0B\u6765\u7B49\u7528\u6237\u786E\u8BA4\uFF0C\u4E5F\u4E0D\u8981\u5148\u5199\u300C\u5269\u4F59\u5DEE\u5F02\u300D\u2014\u2014\u53EA\u8981\u6BD4\u4E0A\u4E00\u8F6E\u6709\u8FDB\u6B65\uFF08\u6574\u9875\u76F8\u4F3C\u5EA6\u63D0\u9AD8\u6216\u5931\u8D25\u6761\u6570\u51CF\u5C11\uFF09\u5C31\u53EF\u4EE5\u7EE7\u7EED\u6BD4\uFF0C\u8FDE\u7EED\u4E24\u8F6E\u6CA1\u6709\u8FDB\u5C55\u5DE5\u4F5C\u5BA4\u624D\u4F1A\u53EB\u505C\uFF0C\u90A3\u65F6\u518D\u628A\u786E\u5B9E\u6D88\u4E0D\u6389\u7684\u5DEE\u5F02\u5199\u8FDB " + CHECKLIST_PATH + " \u7684\u300C\u56DB\u3001\u5269\u4F59\u5DEE\u5F02\u300D\u3002\u5904\u7406\u987A\u5E8F\uFF0C\u5148\u56E0\u540E\u679C\uFF1Apage-x / page-y\uFF08\u533A\u5757\u5728\u6574\u9875\u91CC\u7684\u4F4D\u7F6E\uFF09\u4E0E\u5E26 count \u7684\u5408\u5E76\u9879\uFF08\u4E00\u6279\u5B50\u8282\u70B9\u4E00\u81F4\u504F\u79FB\uFF0C\u6539 node \u6307\u5411\u7684\u7236\u5BB9\u5668\uFF09\u6392\u5728\u6700\u524D\uFF0C\u6539\u5B8C\u5B83\u4EEC\u540E\u9762\u8BB8\u591A\u5355\u8282\u70B9\u5DEE\u5F02\u4F1A\u4E00\u8D77\u6D88\u5931\uFF1B\u7F3A\u5C11 data-design \u7684\u533A\u5757\u6839\u5148\u8865\u5C5E\u6027\u3002\u76F8\u4F3C\u5EA6\u504F\u4F4E\u7684\u533A\u5757\u770B blocks[].pixel.hotspots \u5B9A\u4F4D\u3002";
-  const blockingNote = !ready2 && (summary.blocking?.length || issues.length) ? "\u6709\u4E0D\u80FD\u9760\u8BF4\u660E\u653E\u884C\u7684\u95EE\u9898\uFF08" + [...(summary.blocking ?? []).map((item) => item.field + " " + item.count + " \u6761"), ...issues.length ? ["issues " + issues.length + " \u6761"] : []].join("\u3001") + "\uFF09\uFF1A\u6587\u5B57\u88AB\u9690\u85CF\u6216\u88C1\u6389\u3001\u56FE\u7247\u88AB\u62C9\u4F38\u3001\u5C0F\u5C4F\u4E0B\u6CA1\u6709\u7F29\u653E\u3001\u5143\u7D20\u627E\u4E0D\u5230\u90FD\u662F\u7528\u6237\u4E00\u773C\u80FD\u770B\u5230\u7684\u7F3A\u9677\uFF0C\u5FC5\u987B\u4FEE\u590D\u540E\u91CD\u65B0 compare\u3002" : "";
+  const blockingNote = !ready2 && (summary.blocking?.length || issues.length) ? "\u6709\u4E0D\u80FD\u9760\u8BF4\u660E\u653E\u884C\u7684\u95EE\u9898\uFF08" + [...(summary.blocking ?? []).map((item) => item.field + " " + item.count + " \u6761"), ...issues.length ? ["issues " + issues.length + " \u6761"] : []].join("\u3001") + "\uFF09\uFF1A\u6587\u5B57\u88AB\u9690\u85CF\u6216\u88C1\u6389\u3001\u56FE\u7247\u88AB\u62C9\u4F38\u3001\u6574\u56FE\u4E0A\u53C8\u53E0\u4E86\u4E00\u904D\u6587\u5B57\u3001\u5C0F\u5C4F\u4E0B\u6CA1\u6709\u7F29\u653E\u3001\u5143\u7D20\u627E\u4E0D\u5230\u90FD\u662F\u7528\u6237\u4E00\u773C\u80FD\u770B\u5230\u7684\u7F3A\u9677\uFF0C\u5FC5\u987B\u4FEE\u590D\u540E\u91CD\u65B0 compare\u3002" : "";
+  const fallen = pageCompare?.baseline && pageScore && (pageCompare.baseline.regressed.length || pageScore.similarity < pageCompare.baseline.similarity - 0.03) ? pageCompare.baseline : void 0;
+  const baselineNote = fallen ? "\u5DE5\u4F5C\u5BA4\u5199\u7684\u9875\u9762\u9AA8\u67B6\u5BF9\u7740\u540C\u4E00\u5F20\u8BBE\u8BA1\u7A3F\u7684\u76F8\u4F3C\u5EA6\u662F " + fallen.similarity + "\uFF0C\u9875\u9762\u73B0\u5728\u662F " + pageScore.similarity + "\uFF1A\u9875\u9762\u6BD4\u5B83\u7684\u8D77\u70B9\u8FD8\u5DEE\uFF0C\u5DEE\u5F02\u662F\u6539\u5199\u65F6\u5E26\u8FDB\u6765\u7684\u3002" + (fallen.regressed.length ? "\u5DEE\u5F97\u6700\u591A\u7684\u662F " + fallen.regressed.slice(0, 5).map((item) => item.name + "\uFF08" + item.nodeId + "\uFF0C\u9AA8\u67B6 " + Math.round(item.skeleton * 100) + "% \u2192 \u9875\u9762 " + Math.round(item.page * 100) + "%\uFF09").join("\u3001") + "\uFF1A\u5148\u6309\u5DEE\u5F02\u6E05\u5355\u91CC skeleton-regress \u7684\u6761\u76EE\uFF0C\u628A\u8FD9\u4E9B\u533A\u5757\u4ECE\u9875\u9762\u9AA8\u67B6\u91CC\u6574\u6BB5\u642C\u56DE\u6765\uFF0C\u518D\u770B\u5176\u4F59\u5DEE\u5F02\u3002" : "\u5148\u5BF9\u7167\u9875\u9762\u9AA8\u67B6\u627E\u51FA\u6539\u52A8\u8FC7\u7684\u7ED3\u6784\uFF0C\u7167\u9AA8\u67B6\u6539\u56DE\u53BB\uFF0C\u518D\u770B\u5176\u4F59\u5DEE\u5F02\u3002") : "";
   const pageNote = pageCompare ? (pageCompare.reference === "skeleton" ? "\u5E76\u6392\u5BF9\u6BD4\u56FE\uFF08\u5DE6\u4FA7\u662F\u5DE5\u4F5C\u5BA4\u6309\u8BBE\u8BA1\u6570\u636E\u6E32\u67D3\u7684\u53C2\u8003\u9875\uFF0C\u753B\u5E03\u622A\u56FE\u6CA1\u62FF\u5230\uFF09" : "\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u76F8\u4F3C\u5EA6 " + pageCompare.similarity + (pageCompare.regions.length ? "\uFF0C\u4E0D\u4E00\u81F4\u6700\u96C6\u4E2D\u7684\u533A\u5757\uFF1A" + pageCompare.regions.slice(0, 5).map((region) => region.name + "\uFF08" + region.nodeId + "\uFF0C" + Math.round(region.ratio * 100) + "%\uFF09").join("\u3001") : "") + "\uFF1B\u5E76\u6392\u5BF9\u6BD4\u56FE") + " " + pageCompare.sideImage + "\u2014\u2014\u4EA4\u4ED8\u65F6\u628A\u8FD9\u5F20\u56FE\u7ED9\u7528\u6237\u3002" : "";
   const full = { stage: "compare", generatedAt: (/* @__PURE__ */ new Date()).toISOString(), round, url: url2, width, thresholdPx: tolerance, issues, warnings, blocks, differences, summary, layout, ...pageCompare ? { page: pageCompare } : {}, ...history ? { history } : {} };
   await writeJsonAtomic(root, COMPARE_REPORT_PATH, full);
-  return { stage: "compare", ready: ready2, round, url: url2, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, layout, ...pageCompare ? { page: pageCompare } : {}, ...history ? { history } : {}, report: COMPARE_REPORT_PATH, next: regressionNote + blockingNote + pageNote + next };
+  return { stage: "compare", ready: ready2, round, url: url2, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, layout, ...pageCompare ? { page: pageCompare } : {}, ...history ? { history } : {}, report: COMPARE_REPORT_PATH, next: regressionNote + baselineNote + blockingNote + pageNote + next };
 }
 async function previewWidth(root, block) {
   return (await previewSize(root, block))?.width;
@@ -6994,7 +7137,7 @@ async function readManifestForCompare(root) {
   if (manifest.schemaVersion !== 1 || !Array.isArray(manifest.blocks)) throw new Error("\u9884\u8BFB\u6E05\u5355\u65E0\u6548");
   return manifest;
 }
-var COMPARE_REPORT_PATH, COMPARE_DIR, POSITION_TOLERANCE, PIXEL_THRESHOLD, MAX_DIFFERENCES, BLOCKING_FIELDS, REGRESSION_WEIGHT, LAYOUT_MODE_WEIGHT, POSITION_WEIGHT, weights, loopback, relative5, round17, px6, family, signature, MAX_NARROW_DIFFERENCES;
+var COMPARE_REPORT_PATH, COMPARE_DIR, POSITION_TOLERANCE, PIXEL_THRESHOLD, MAX_DIFFERENCES, BLOCKING_FIELDS, BASELINE_DROP, BASELINE_MIN, REGRESSION_WEIGHT, LAYOUT_MODE_WEIGHT, POSITION_WEIGHT, weights, loopback, relative5, round17, px6, family, signature, MAX_NARROW_DIFFERENCES;
 var init_compare = __esm({
   "studios/design/src/compare.ts"() {
     "use strict";
@@ -7015,7 +7158,9 @@ var init_compare = __esm({
     POSITION_TOLERANCE = 2;
     PIXEL_THRESHOLD = 0.1;
     MAX_DIFFERENCES = 150;
-    BLOCKING_FIELDS = ["text-hidden", "text-clipped", "stretch", "narrow-size", "data-design", "layout-mode", "removed"];
+    BLOCKING_FIELDS = ["text-hidden", "text-clipped", "stretch", "narrow-size", "data-design", "layout-mode", "removed", "whole-image"];
+    BASELINE_DROP = 0.15;
+    BASELINE_MIN = 0.2;
     REGRESSION_WEIGHT = 700;
     LAYOUT_MODE_WEIGHT = 540;
     POSITION_WEIGHT = 520;
@@ -12513,7 +12658,7 @@ function unitSection(plan, plain) {
     "\u3010\u5C3A\u5BF8\u5355\u4F4D\u3011\u672C\u6B21\u4EFB\u52A1\u7684\u57FA\u7840\u5355\u4F4D\u662F rpx\uFF08" + origin + "\uFF09\uFF1A\u6574\u5F20\u8BBE\u8BA1\u7A3F\u7684\u5BBD\u5EA6\u8BB0\u4E3A " + RPX_BASE + "rpx\uFF0C\u9875\u9762\u968F\u5C4F\u5E55\u5BBD\u5EA6\u7B49\u6BD4\u7F29\u653E\u3002" + (plan.factor ? "\u8BBE\u8BA1\u7A3F\u5BBD " + plan.designWidth + "px\uFF0C\u6362\u7B97\u7CFB\u6570 " + plan.factor + "\uFF1A\u89C4\u683C\u8868\u4E0E\u5BFC\u51FA HTML \u91CC\u7684\u6BCF\u4E2A px \u6570\u503C\u4E58\u4EE5\u5B83\u5199\u6210 rpx\uFF08" + example(343) + "\u3001" + example(28) + "\uFF09\u3002" : "\u6362\u7B97\u7CFB\u6570 = " + RPX_BASE + " \xF7 \u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u5BBD\u5EA6\uFF08" + RPX_BASE + " \u5BBD\u7684\u7A3F\u662F 1\uFF0C375 \u5BBD\u7684\u7A3F\u662F 2\uFF09\uFF1A\u89C4\u683C\u8868\u4E0E\u5BFC\u51FA HTML \u91CC\u7684\u6BCF\u4E2A px \u6570\u503C\u4E58\u4EE5\u5B83\u5199\u6210 rpx\u3002") + "\u5BBD\u9AD8\u3001left / top\u3001\u5185\u5916\u8FB9\u8DDD\u3001gap\u3001\u5B57\u53F7\u3001\u884C\u9AD8\u3001\u5706\u89D2\u3001\u63CF\u8FB9\u5BBD\u5EA6\u3001\u9634\u5F71\u7684\u504F\u79FB\u4E0E\u6A21\u7CCA\u5168\u90E8\u7528 rpx\uFF1B\u53EA\u6709 0 \u548C 1px \u7684\u7EC6\u7EBF\u53EF\u4EE5\u4FDD\u7559 px\u3002Tailwind \u4EFB\u610F\u503C\u7167\u5E38\u5199\uFF1Aw-[343rpx]\u3001left-[24rpx]\u3001rounded-[20rpx]\u3001leading-[40rpx]\uFF1B\u5B57\u53F7\u5FC5\u987B\u5199\u6210 text-[length:28rpx]\uFF08\u4E0D\u5E26 length: \u63D0\u793A\u4F1A\u88AB\u5F53\u6210\u989C\u8272\uFF09\uFF1B<style> \u91CC\u540C\u6837\u5199 rpx\u3002\u56FE\u7247\u4E0E SVG \u56FE\u6807\u7684\u5C3A\u5BF8\u5199\u5728 class \u6216\u6837\u5F0F\u91CC\uFF08w-[118rpx] h-[130rpx]\uFF09\uFF0C\u4E0D\u80FD\u53EA\u5199 width / height \u5C5E\u6027\u2014\u2014\u5C5E\u6027\u662F\u56FA\u5B9A\u50CF\u7D20\uFF0C\u4E0D\u968F\u5C4F\u5E55\u7F29\u653E\uFF0C\u5C0F\u5C4F\u4E0B\u56FE\u7247\u4F1A\u6BD4\u5468\u56F4\u5185\u5BB9\u5927\uFF1B\u5C5E\u6027\u53EF\u4EE5\u4FDD\u7559\u7528\u6765\u5360\u4F4D\u3002" + (plain ? "" : 'Reborn \u7EC4\u4EF6\u7684\u6570\u503C\u578B\u5C3A\u5BF8\u53C2\u6570\uFF08\u5982 RebornImage \u7684 :width / :height\uFF09\u6309\u50CF\u7D20\u89E3\u91CA\uFF1Arpx \u4EFB\u52A1\u91CC\u6539\u4F20\u5E26\u5355\u4F4D\u7684\u5B57\u7B26\u4E32\uFF08width="343rpx"\uFF09\u6216\u7528 class \u5199\u5C3A\u5BF8\uFF0C\u4F20\u4E4B\u524D\u8BFB\u5DF2\u5B89\u88C5\u7684\u7EC4\u4EF6\u6E90\u7801\u786E\u8BA4\u5B83\u63A5\u53D7\u5B57\u7B26\u4E32\u3002') + "\u4E0D\u8981\u7528 html \u6839\u5B57\u53F7\uFF08rem\uFF09\u3001vw \u6216 transform: scale \u53E6\u505A\u4E00\u5957\u6574\u9875\u7F29\u653E\uFF1A\u6839\u5B57\u53F7\u4E00\u65E6\u88AB\u653E\u5927\uFF0C\u6CA1\u6709\u81EA\u5DF1\u5199\u5B57\u53F7\u7684\u6587\u5B57\u5BB9\u5668\u4F1A\u7EE7\u627F\u5B83\uFF0C\u884C\u6846\u88AB\u6491\u9AD8\uFF0C\u6587\u5B57\u4E0B\u6C89\u3001\u884C\u8DDD\u53D8\u5927\u3002\u5305\u7740\u591A\u6BB5\u6587\u5B57\u7684\u5BB9\u5668\uFF08p\u3001span\u3001div\uFF09\u81EA\u5DF1\u5199 font-size \u4E0E line-height\uFF0C\u4E0D\u4F9D\u8D56\u7EE7\u627F\u3002\u9875\u9762\u91CC\u5BF9\u5E94\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u7684\u6700\u5916\u5C42\u5143\u7D20\u5199 w-[" + RPX_BASE + "rpx] \u5E76\u6C34\u5E73\u5C45\u4E2D\u3002" + (plan.projectReady ? "\u9879\u76EE\u91CC\u5DF2\u7ECF\u6709 rpx \u7684\u8F6C\u6362\u914D\u7F6E\uFF0C\u76F4\u63A5\u5199 rpx\u3002" : "rpx \u4E0D\u662F\u6D4F\u89C8\u5668\u539F\u751F\u5355\u4F4D\uFF0C\u8FD9\u4E2A\u9879\u76EE\u8FD8\u6CA1\u6709\u8F6C\u6362\u914D\u7F6E\uFF1A\u5148\u6309 design_workspace \u8FD4\u56DE\u7684 unit.setup \u63A5\u5165\uFF08\u4E00\u4E2A\u628A Nrpx \u6362\u6210 calc(N * var(--rpx)) \u7684 PostCSS \u63D2\u4EF6\uFF0C\u52A0\u4E0A :root \u91CC\u7684 --rpx \u5B9A\u4E49\uFF1B\u684C\u9762\u7AEF\u7531\u5B83\u9650\u5BBD\uFF09\uFF0C\u63A5\u5165\u540E\u5728\u6D4F\u89C8\u5668\u91CC\u786E\u8BA4 " + NARROW_WIDTH + " \u5BBD\u89C6\u53E3\u4E0B\u9875\u9762\u6839\u5143\u7D20\u5BBD " + NARROW_WIDTH + "px\uFF0C\u518D\u5199\u9875\u9762\u3002\u9879\u76EE\u5DF2\u6709\u522B\u7684 rpx \u65B9\u6848\u65F6\u6CBF\u7528\u5B83\uFF0C\u4E0D\u53E6\u88C5\u4E00\u5957\u3002") + "design_review(stage=check) \u4F1A\u62D2\u7EDD rpx \u4EFB\u52A1\u91CC\u7684\u56FA\u5B9A\u50CF\u7D20\u3001\u53EA\u6709\u5BBD\u9AD8\u5C5E\u6027\u7684\u56FE\u7247\u4E0E\u6839\u5B57\u53F7\u7F29\u653E\uFF1Bdesign_review(stage=compare) \u5728\u8BBE\u8BA1\u7A3F\u5BBD\u5EA6\uFF08\u6B64\u65F6 1rpx = 1px\uFF0C\u5B9E\u6D4B\u503C\u76F4\u63A5\u5BF9\u89C4\u683C\u8868\uFF09\u4E4B\u5916\uFF0C\u518D\u7528 " + NARROW_WIDTH + " \u5BBD\u6D4B\u4E00\u8F6E\uFF0C\u6838\u5BF9\u6BCF\u4E2A\u8282\u70B9\u662F\u5426\u7B49\u6BD4\u7F29\u5C0F\u3001\u6709\u6CA1\u6709\u6A2A\u5411\u6EA2\u51FA\u3002"
   ];
 }
-var workspaceInstructions = "\u7528\u6237\u901A\u8FC7 @\u5DE5\u4F5C\u5BA4:design \u6216 @\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4 \u6307\u5B9A\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u3002\u8BBE\u8BA1\u3001\u5B9E\u73B0\u9875\u9762\u3001\u4F18\u5316\u6307\u5B9A\u8282\u70B9\u3001\u8BFB\u53D6 MasterGo\u3001\u751F\u6210\u9879\u76EE\u8BBE\u8BA1\u89C4\u5219\u65F6\uFF0C\u5148\u8C03\u7528 design_workspace\uFF0Ctask \u5206\u522B\u4E3A generate\u3001optimize\u3001read\u3001rules\uFF08\u4EC5\u660E\u786E\u8981\u6C42\u5199\u56DE\u753B\u5E03\u65F6\u4F7F\u7528 sync\uFF09\uFF0Crequest \u4FDD\u7559\u7528\u6237\u9700\u6C42\u3002\u7528\u6237\u53EA\u7ED9\u51FA MasterGo \u94FE\u63A5\uFF08\u53EF\u5E26\u5C11\u91CF\u8BF4\u660E\uFF09\u65F6\uFF0C\u76F4\u63A5\u8C03\u7528 design_workspace(task=generate, request=\u7528\u6237\u539F\u6587)\uFF0C\u4E0D\u8981\u5148\u8FFD\u95EE\u9700\u6C42\uFF1B\u5DE5\u5177\u4F1A\u81EA\u884C\u6309\u533A\u5757\u9884\u8BFB\u8BBE\u8BA1\u7A3F\u5E76\u843D\u76D8\uFF0C\u8FD4\u56DE\u7684 manifest \u5C31\u662F\u7ED3\u6784\u3001\u7D20\u6750\u4E0E\u9884\u89C8\u56FE\u6E05\u5355\uFF0C\u4E4B\u540E\u53EA\u8BFB\u672C\u5730\u6587\u4EF6\uFF0C\u4E0D\u518D\u6574\u9875\u8BFB\u53D6\u753B\u5E03\u3002\u8BE5\u5DE5\u5177\u8FD4\u56DE\u5F53\u524D\u6267\u884C\u4F1A\u8BDD\u7684\u771F\u5B9E\u5DE5\u4F5C\u533A\u548C\u6240\u9700\u89C4\u5219\uFF1B\u6309\u8FD4\u56DE\u8D44\u6599\u7EE7\u7EED\u5728\u5F53\u524D\u4F1A\u8BDD\u64CD\u4F5C\uFF0C\u65E0\u9700\u8BA9\u7528\u6237\u5728\u5DE5\u4F5C\u5BA4\u91CD\u65B0\u9009\u62E9\u76EE\u5F55\u6216\u521B\u5EFA\u4F1A\u8BDD\u3002\u591A\u4E2A\u5DE5\u4F5C\u533A\u72EC\u7ACB\uFF0C\u4E0D\u501F\u7528\u8BBE\u7F6E\u4E2D\u7684\u65E7\u9879\u76EE\u76EE\u5F55\u6216\u5176\u4ED6\u4F1A\u8BDD\u7684 MCP\u3002\u6CA1\u6709\u5DE5\u4F5C\u533A\u65F6\u8BF7\u7528\u6237\u5728 dsh \u5DE5\u4F5C\u533A\u4E2D\u6253\u5F00\u9879\u76EE\u3002\u4EC5\u660E\u786E\u8981\u6C42\u6253\u5F00\u8BBE\u7F6E\u65F6\u4F7F\u7528 studio open\uFF1B@\u6307\u5B9A\u80FD\u529B\u672C\u8EAB\u4E0D\u6253\u5F00\u9762\u677F\u3002\u8BBE\u8BA1\u7A3F\u8BFB\u53D6\u5931\u8D25\u6216\u8D85\u65F6\u65F6\u7981\u6B62\u6839\u636E\u60F3\u8C61\u7EE7\u7EED\u6539\u5199\u9875\u9762\uFF1A\u8D85\u65F6\u5148\u6309\u533A\u5757\u8282\u70B9\u62C6\u5206\u91CD\u8BD5\uFF0C\u4E0D\u6574\u9875\u91CD\u590D\u8BFB\u53D6\uFF1B\u56FE\u6807\u4E0E\u56FE\u7247\u5FC5\u987B\u4E0B\u8F7D\u5E76\u4F7F\u7528\u5BF9\u5E94\u8282\u70B9\u7684\u539F\u59CB\u7D20\u6750\uFF0C\u4E0D\u7528\u9879\u76EE\u56FE\u6807\u5E93\u7684\u76F8\u4F3C\u56FE\u6807\u66FF\u6362\uFF0C\u7981\u6B62\u4ECE\u622A\u56FE\u88C1\u5207\uFF1B\u4F18\u5316\u5DF2\u6709\u8282\u70B9\u65F6\u4F7F\u7528 task=optimize\uFF0C\u5148\u8BFB MCP \u518D\u5BF9\u7167\u5DF2\u6709\u5B9E\u73B0\uFF1B\u641C\u7D22\u3001\u8F6E\u64AD\u3001\u4E0B\u62C9\u7B49\u590D\u6742\u63A7\u4EF6\u4E0D\u80FD\u5168\u90E8\u7528 Button \u52A0 CSS \u5B9E\u73B0\u3002design_workspace \u8FD4\u56DE\u7684 library \u8BF4\u660E\u672C\u6B21\u662F\u5426\u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF1A\u7528\u6237\u8BF4\u300C\u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\u300D\u300C\u4E0D\u7528 Reborn\u300D\u300C\u7EAF\u539F\u751F\u5B9E\u73B0\u300D\uFF0C\u6216\u9879\u76EE\u8BBE\u7F6E\u4E3A\u4E0D\u4F7F\u7528\u65F6\u662F none\uFF08\u7528\u6237\u660E\u786E\u8FD9\u6837\u8981\u6C42\u65F6\u8C03\u7528\u53EF\u4F20 library=none\uFF09\uFF0C\u6B64\u65F6\u6309\u8FD4\u56DE\u7684\u539F\u751F\u5B9E\u73B0\u6307\u5F15\u505A\uFF0C\u4E0D\u8C03\u7528 Reborn MCP\u3001\u4E0D\u5B89\u88C5\u7EC4\u4EF6\uFF1B\u662F reborn \u65F6\u7EC4\u4EF6\u53D6\u503C\u4EE5\u9879\u76EE\u5185\u5DF2\u5B89\u88C5\u6E90\u7801\u4E3A\u51C6\uFF0C\u6837\u5F0F\u53EA\u7ECF props \u4E0E ui \u8C03\u6574\u3002\u8BF7\u6C42\u91CC\u53EF\u4EE5\u7ED9\u540C\u4E00\u6587\u4EF6\u7684\u591A\u6761\u94FE\u63A5\uFF1A\u7B2C\u4E00\u6761\u662F\u9ED8\u8BA4\u6001\uFF0C\u5176\u4F59\u662F\u5176\u4ED6\u72B6\u6001\u2014\u2014\u6574\u9875\u7684\u72B6\u6001\u753B\u677F\uFF08\u5982\u300C\u9996\u9875/\u641C\u7D22\u5C55\u5F00\u300D\u300C\u9996\u9875/\u767B\u5F55\u6001\u300D\uFF09\uFF0C\u4E5F\u53EF\u4EE5\u53EA\u662F\u67D0\u4E2A\u7EC4\u4EF6\u7684\u53E6\u4E00\u4E2A\u53D8\u4F53\u6216\u4E00\u4E2A\u5F39\u5C42\uFF0C\u53EF\u5199\u6210\u300C\u72B6\u6001 \u60AC\u505C\uFF1A<\u94FE\u63A5>\u300D\u6807\u660E\u72B6\u6001\u540D\uFF1B\u5DE5\u4F5C\u5BA4\u9010\u4E2A\u9884\u8BFB\u5E76\u628A\u72B6\u6001\u5DEE\u5F02\u3001\u7A3F\u9762\u91CC\u5DF2\u7ECF\u7ED9\u51FA\u7684\u72B6\u6001\u6837\u5F0F\u8868\u4E0E docs/design/interactions.yaml \u4EA4\u4E92\u89C4\u8303\u4E00\u5E76\u8FD4\u56DE\uFF1B\u7528\u6237\u7528\u300C\u4EA4\u4E92 <\u8282\u70B9>\uFF1A<\u89E6\u53D1> \u2192 <\u54CD\u5E94>\u300D\u8865\u5145\u7684\u4EA4\u4E92\u7531\u5DE5\u4F5C\u5BA4\u5199\u56DE\u89C4\u8303\u6587\u4EF6\u3002\u5B9E\u73B0\u6216\u4F18\u5316\u9875\u9762\u5206\u4E94\u6B65\uFF1A\u4E00\u3001\u786E\u5B9A\u5E03\u5C40\uFF1B\u4E8C\u3001\u786E\u5B9A\u5207\u56FE\uFF1B\u4E09\u3001\u786E\u8BA4\u6846\u67B6\u5199\u6CD5\u4E0E\u57FA\u7840\u5355\u4F4D\uFF08rpx = \u79FB\u52A8\u7AEF\u7A3F\u3001\u968F\u5C4F\u5E55\u7B49\u6BD4\u7F29\u653E\uFF1Bpx = \u684C\u9762\u7A3F\u3001\u539F\u6837\u50CF\u7D20\uFF09\uFF1B\u56DB\u3001\u8FD8\u539F\uFF1B\u4E94\u3001\u6BD4\u5BF9\u5E76\u8C03\u6574\u3002\u524D\u4E09\u6B65\u7531\u5DE5\u4F5C\u5BA4\u8BFB\u7A3F\u540E\u6574\u7406\u6210\u4E00\u9875\u300C\u8FD8\u539F\u65B9\u6848\u300D\uFF1Agenerate / optimize \u7B2C\u4E00\u6B21\u8C03\u7528 design_workspace \u4F1A\u8FD4\u56DE needs=confirm \u548C question\uFF0C\u8FD9\u65F6\u505C\u4E0B\u6765\u628A question \u539F\u6837\u53D1\u7ED9\u7528\u6237\uFF08\u4E0D\u8981\u6539\u5199\u3001\u4E0D\u8981\u66FF\u7528\u6237\u786E\u8BA4\uFF0C\u4E5F\u4E0D\u8981\u5148\u52A8\u624B\u5199\u9875\u9762\uFF09\uFF0C\u7528\u6237\u56DE\u590D\u540E\u518D\u8C03\u7528\u4E00\u6B21 design_workspace\uFF1Arequest \u4FDD\u6301\u539F\u6587\uFF0Cconfirm=true\uFF0C\u7528\u6237\u6539\u4E86\u5355\u4F4D\u5C31\u5E26 unit\uFF0C\u6539\u4E86\u6280\u672F\u6808\u5C31\u5E26 stack\uFF08vue-tailwind\u3001vue-css\u3001uniapp-css\u3001react-tailwind\u3001react-css\u3001html-tailwind\u3001html-css \u4E4B\u4E00\uFF09\uFF0C\u63D0\u4E86\u522B\u7684\u8C03\u6574\u5C31\u628A\u539F\u8BDD\u653E\u8FDB adjustments\uFF1B\u8FD9\u6B21\u8FD4\u56DE\u7684 instructions \u624D\u662F\u8FD8\u539F\u8BF4\u660E\u3002\u7528\u6237\u5728\u9700\u6C42\u91CC\u5199\u4E86\u300C\u5355\u4F4D rpx\u300D\u300C\u4F7F\u7528 px\u300D\u4E4B\u7C7B\u7684\u8BDD\u65F6\uFF0C\u539F\u6587\u7167\u4F20\u7ED9 request \u5373\u53EF\u3002\u8FD8\u539F\u8FC7\u7A0B\u4E2D\u9047\u5230\u7684\u62A5\u9519\uFF08\u6784\u5EFA\u5931\u8D25\u3001\u547D\u4EE4\u51FA\u9519\u3001\u9884\u89C8\u8D77\u4E0D\u6765\uFF09\u7528 design_review(stage=note) \u8BB0\u8FDB\u8FC7\u7A0B\u65E5\u5FD7 docs/design/journal.md\u3002";
+var workspaceInstructions = "\u7528\u6237\u901A\u8FC7 @\u5DE5\u4F5C\u5BA4:design \u6216 @\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4 \u6307\u5B9A\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u3002\u8BBE\u8BA1\u3001\u5B9E\u73B0\u9875\u9762\u3001\u4F18\u5316\u6307\u5B9A\u8282\u70B9\u3001\u8BFB\u53D6 MasterGo\u3001\u751F\u6210\u9879\u76EE\u8BBE\u8BA1\u89C4\u5219\u65F6\uFF0C\u5148\u8C03\u7528 design_workspace\uFF0Ctask \u5206\u522B\u4E3A generate\u3001optimize\u3001read\u3001rules\uFF08\u4EC5\u660E\u786E\u8981\u6C42\u5199\u56DE\u753B\u5E03\u65F6\u4F7F\u7528 sync\uFF09\uFF0Crequest \u4FDD\u7559\u7528\u6237\u9700\u6C42\u3002\u7528\u6237\u53EA\u7ED9\u51FA MasterGo \u94FE\u63A5\uFF08\u53EF\u5E26\u5C11\u91CF\u8BF4\u660E\uFF09\u65F6\uFF0C\u76F4\u63A5\u8C03\u7528 design_workspace(task=generate, request=\u7528\u6237\u539F\u6587)\uFF0C\u4E0D\u8981\u5148\u8FFD\u95EE\u9700\u6C42\uFF1B\u5DE5\u5177\u4F1A\u81EA\u884C\u6309\u533A\u5757\u9884\u8BFB\u8BBE\u8BA1\u7A3F\u5E76\u843D\u76D8\uFF0C\u8FD4\u56DE\u7684 manifest \u5C31\u662F\u7ED3\u6784\u3001\u7D20\u6750\u4E0E\u9884\u89C8\u56FE\u6E05\u5355\uFF0C\u4E4B\u540E\u53EA\u8BFB\u672C\u5730\u6587\u4EF6\uFF0C\u4E0D\u518D\u6574\u9875\u8BFB\u53D6\u753B\u5E03\u3002\u8BE5\u5DE5\u5177\u8FD4\u56DE\u5F53\u524D\u6267\u884C\u4F1A\u8BDD\u7684\u771F\u5B9E\u5DE5\u4F5C\u533A\u548C\u6240\u9700\u89C4\u5219\uFF1B\u6309\u8FD4\u56DE\u8D44\u6599\u7EE7\u7EED\u5728\u5F53\u524D\u4F1A\u8BDD\u64CD\u4F5C\uFF0C\u65E0\u9700\u8BA9\u7528\u6237\u5728\u5DE5\u4F5C\u5BA4\u91CD\u65B0\u9009\u62E9\u76EE\u5F55\u6216\u521B\u5EFA\u4F1A\u8BDD\u3002\u591A\u4E2A\u5DE5\u4F5C\u533A\u72EC\u7ACB\uFF0C\u4E0D\u501F\u7528\u8BBE\u7F6E\u4E2D\u7684\u65E7\u9879\u76EE\u76EE\u5F55\u6216\u5176\u4ED6\u4F1A\u8BDD\u7684 MCP\u3002\u6CA1\u6709\u5DE5\u4F5C\u533A\u65F6\u8BF7\u7528\u6237\u5728 dsh \u5DE5\u4F5C\u533A\u4E2D\u6253\u5F00\u9879\u76EE\u3002\u4EC5\u660E\u786E\u8981\u6C42\u6253\u5F00\u8BBE\u7F6E\u65F6\u4F7F\u7528 studio open\uFF1B@\u6307\u5B9A\u80FD\u529B\u672C\u8EAB\u4E0D\u6253\u5F00\u9762\u677F\u3002\u8BBE\u8BA1\u7A3F\u8BFB\u53D6\u5931\u8D25\u6216\u8D85\u65F6\u65F6\u7981\u6B62\u6839\u636E\u60F3\u8C61\u7EE7\u7EED\u6539\u5199\u9875\u9762\uFF1A\u8D85\u65F6\u5148\u6309\u533A\u5757\u8282\u70B9\u62C6\u5206\u91CD\u8BD5\uFF0C\u4E0D\u6574\u9875\u91CD\u590D\u8BFB\u53D6\uFF1B\u56FE\u6807\u4E0E\u56FE\u7247\u5FC5\u987B\u4E0B\u8F7D\u5E76\u4F7F\u7528\u5BF9\u5E94\u8282\u70B9\u7684\u539F\u59CB\u7D20\u6750\uFF0C\u4E0D\u7528\u9879\u76EE\u56FE\u6807\u5E93\u7684\u76F8\u4F3C\u56FE\u6807\u66FF\u6362\uFF0C\u7981\u6B62\u4ECE\u622A\u56FE\u88C1\u5207\uFF1B\u4F18\u5316\u5DF2\u6709\u8282\u70B9\u65F6\u4F7F\u7528 task=optimize\uFF0C\u5148\u8BFB MCP \u518D\u5BF9\u7167\u5DF2\u6709\u5B9E\u73B0\uFF1B\u641C\u7D22\u3001\u8F6E\u64AD\u3001\u4E0B\u62C9\u7B49\u590D\u6742\u63A7\u4EF6\u4E0D\u80FD\u5168\u90E8\u7528 Button \u52A0 CSS \u5B9E\u73B0\u3002design_workspace \u8FD4\u56DE\u7684 library \u8BF4\u660E\u672C\u6B21\u662F\u5426\u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF1A\u7528\u6237\u8BF4\u300C\u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\u300D\u300C\u4E0D\u7528 Reborn\u300D\u300C\u7EAF\u539F\u751F\u5B9E\u73B0\u300D\uFF0C\u6216\u9879\u76EE\u8BBE\u7F6E\u4E3A\u4E0D\u4F7F\u7528\u65F6\u662F none\uFF08\u7528\u6237\u660E\u786E\u8FD9\u6837\u8981\u6C42\u65F6\u8C03\u7528\u53EF\u4F20 library=none\uFF09\uFF0C\u6B64\u65F6\u6309\u8FD4\u56DE\u7684\u539F\u751F\u5B9E\u73B0\u6307\u5F15\u505A\uFF0C\u4E0D\u8C03\u7528 Reborn MCP\u3001\u4E0D\u5B89\u88C5\u7EC4\u4EF6\uFF1B\u662F reborn \u65F6\u7EC4\u4EF6\u53D6\u503C\u4EE5\u9879\u76EE\u5185\u5DF2\u5B89\u88C5\u6E90\u7801\u4E3A\u51C6\uFF0C\u6837\u5F0F\u53EA\u7ECF props \u4E0E ui \u8C03\u6574\u3002\u8BF7\u6C42\u91CC\u53EF\u4EE5\u7ED9\u540C\u4E00\u6587\u4EF6\u7684\u591A\u6761\u94FE\u63A5\uFF1A\u7B2C\u4E00\u6761\u662F\u9ED8\u8BA4\u6001\uFF0C\u5176\u4F59\u662F\u5176\u4ED6\u72B6\u6001\u2014\u2014\u6574\u9875\u7684\u72B6\u6001\u753B\u677F\uFF08\u5982\u300C\u9996\u9875/\u641C\u7D22\u5C55\u5F00\u300D\u300C\u9996\u9875/\u767B\u5F55\u6001\u300D\uFF09\uFF0C\u4E5F\u53EF\u4EE5\u53EA\u662F\u67D0\u4E2A\u7EC4\u4EF6\u7684\u53E6\u4E00\u4E2A\u53D8\u4F53\u6216\u4E00\u4E2A\u5F39\u5C42\uFF0C\u53EF\u5199\u6210\u300C\u72B6\u6001 \u60AC\u505C\uFF1A<\u94FE\u63A5>\u300D\u6807\u660E\u72B6\u6001\u540D\uFF1B\u5DE5\u4F5C\u5BA4\u9010\u4E2A\u9884\u8BFB\u5E76\u628A\u72B6\u6001\u5DEE\u5F02\u3001\u7A3F\u9762\u91CC\u5DF2\u7ECF\u7ED9\u51FA\u7684\u72B6\u6001\u6837\u5F0F\u8868\u4E0E docs/design/interactions.yaml \u4EA4\u4E92\u89C4\u8303\u4E00\u5E76\u8FD4\u56DE\uFF1B\u7528\u6237\u7528\u300C\u4EA4\u4E92 <\u8282\u70B9>\uFF1A<\u89E6\u53D1> \u2192 <\u54CD\u5E94>\u300D\u8865\u5145\u7684\u4EA4\u4E92\u7531\u5DE5\u4F5C\u5BA4\u5199\u56DE\u89C4\u8303\u6587\u4EF6\u3002\u5B9E\u73B0\u6216\u4F18\u5316\u9875\u9762\u5206\u4E94\u6B65\uFF1A\u4E00\u3001\u786E\u5B9A\u5E03\u5C40\uFF1B\u4E8C\u3001\u786E\u5B9A\u5207\u56FE\uFF1B\u4E09\u3001\u786E\u8BA4\u6846\u67B6\u5199\u6CD5\u4E0E\u57FA\u7840\u5355\u4F4D\uFF08rpx = \u79FB\u52A8\u7AEF\u7A3F\u3001\u968F\u5C4F\u5E55\u7B49\u6BD4\u7F29\u653E\uFF1Bpx = \u684C\u9762\u7A3F\u3001\u539F\u6837\u50CF\u7D20\uFF09\uFF1B\u56DB\u3001\u8FD8\u539F\uFF1B\u4E94\u3001\u6BD4\u5BF9\u5E76\u8C03\u6574\u3002\u524D\u4E09\u6B65\u7531\u5DE5\u4F5C\u5BA4\u8BFB\u7A3F\u540E\u6574\u7406\u6210\u4E00\u9875\u300C\u8FD8\u539F\u65B9\u6848\u300D\uFF1Agenerate / optimize \u7B2C\u4E00\u6B21\u8C03\u7528 design_workspace \u4F1A\u8FD4\u56DE needs=confirm \u548C question\uFF0C\u8FD9\u65F6\u505C\u4E0B\u6765\u628A question \u539F\u6837\u53D1\u7ED9\u7528\u6237\uFF08\u4E0D\u8981\u6539\u5199\u3001\u4E0D\u8981\u66FF\u7528\u6237\u786E\u8BA4\uFF0C\u4E5F\u4E0D\u8981\u5148\u52A8\u624B\u5199\u9875\u9762\uFF09\uFF0C\u7528\u6237\u56DE\u590D\u540E\u518D\u8C03\u7528\u4E00\u6B21 design_workspace\uFF1Arequest \u4FDD\u6301\u539F\u6587\uFF0Cconfirm=true\uFF0C\u7528\u6237\u6539\u4E86\u5355\u4F4D\u5C31\u5E26 unit\uFF0C\u6539\u4E86\u6280\u672F\u6808\u5C31\u5E26 stack\uFF08vue-tailwind\u3001vue-css\u3001uniapp-css\u3001react-tailwind\u3001react-css\u3001html-tailwind\u3001html-css \u4E4B\u4E00\uFF09\uFF0C\u63D0\u4E86\u522B\u7684\u8C03\u6574\u5C31\u628A\u539F\u8BDD\u653E\u8FDB adjustments\uFF1B\u8FD9\u6B21\u8FD4\u56DE\u7684 instructions \u624D\u662F\u8FD8\u539F\u8BF4\u660E\u3002\u8FD9\u5F20\u7A3F\u4EE5\u524D\u8FD8\u539F\u8FC7\u65F6\uFF0C\u65B9\u6848\u91CC\u6709\u4E00\u8282\u300C\u5DF2\u6709\u9875\u9762\u300D\uFF1A\u7528\u6237\u786E\u8BA4\u5C31\u662F\u540C\u610F\u6574\u9875\u91CD\u505A\uFF08\u65E7\u6587\u4EF6\u7531\u5DE5\u4F5C\u5BA4\u5907\u4EFD\u540E\u8BA9\u4F4D\uFF0C\u4E0D\u8981\u81EA\u5DF1\u53BB\u5220\u6216\u8986\u76D6\uFF09\uFF0C\u7528\u6237\u56DE\u590D\u300C\u4FDD\u7559\u65E7\u9875\u9762\u300D\u5C31\u5E26 overwrite=false\uFF1B\u8FD4\u56DE needs=overwrite \u65F6\u540C\u6837\u628A question \u539F\u6837\u53D1\u7ED9\u7528\u6237\uFF0C\u6309\u56DE\u590D\u5E26 overwrite=true / false \u6216\u6362\u4E00\u4E2A page \u518D\u8C03\u7528\uFF0C\u4E0D\u8981\u66FF\u7528\u6237\u51B3\u5B9A\u3002\u7528\u6237\u5728\u9700\u6C42\u91CC\u5199\u4E86\u300C\u5355\u4F4D rpx\u300D\u300C\u4F7F\u7528 px\u300D\u4E4B\u7C7B\u7684\u8BDD\u65F6\uFF0C\u539F\u6587\u7167\u4F20\u7ED9 request \u5373\u53EF\u3002\u8FD8\u539F\u8FC7\u7A0B\u4E2D\u9047\u5230\u7684\u62A5\u9519\uFF08\u6784\u5EFA\u5931\u8D25\u3001\u547D\u4EE4\u51FA\u9519\u3001\u9884\u89C8\u8D77\u4E0D\u6765\uFF09\u7528 design_review(stage=note) \u8BB0\u8FDB\u8FC7\u7A0B\u65E5\u5FD7 docs/design/journal.md\u3002";
 function designPrompt(project, workspace, request2, kind = "generate", source, mastergoTools2 = [], imageInput = "unknown", manifest, mapping, interactions, extras = {}) {
   const plain = extras.library === "none";
   if (kind === "rules" && plain) return [
@@ -12674,8 +12819,8 @@ function restorePrompt(input) {
   const source = "\u5B83\u662F\u8FD9\u5F20\u8BBE\u8BA1\u7A3F\u7ED3\u6784\u4E0E\u6837\u5F0F\u7684\u552F\u4E00\u6765\u6E90\u2014\u2014\u4E0D\u8981\u53BB\u8BFB\u6216\u8F6C\u5199 .mastergo/export \u4E0B\u7684\u5BFC\u51FA HTML\uFF0C\u4E5F\u4E0D\u8981\u6309 docs/design/mastergo-manifest.json \u91CC\u7684\u89C4\u683C\u8868\u91CD\u6392\u7ED3\u6784\uFF08\u90A3\u4EFD\u53EA\u7ED9\u6BD4\u5BF9\u7528\uFF09\u3002";
   const filled = "\u6392\u5E03\u3001\u95F4\u8DDD\u3001\u5185\u8FB9\u8DDD\u3001\u5C3A\u5BF8\u7B56\u7565\u3001\u6587\u5B57\u5185\u5BB9\u4E0E\u5B57\u53F7\u989C\u8272\u3001\u5E95\u8272\u5706\u89D2\u63CF\u8FB9\u90FD\u5DF2\u7ECF\u5199\u597D\uFF0C\u6BCF\u4E2A\u8BBE\u8BA1\u8282\u70B9\u5E26 data-design";
   if (input.hasSkeleton && skeleton) lines.push(
-    input.page?.written ? "1. \u9875\u9762\u5DF2\u7ECF\u7531\u5DE5\u4F5C\u5BA4\u5199\u597D\uFF1A" + input.page.path + "\uFF08\u7167\u9875\u9762\u9AA8\u67B6 " + skeleton + " \u539F\u6837\u751F\u6210\uFF09\u3002" + filled + "\u3002\u4E0D\u8981\u91CD\u5199\u8FD9\u4EFD\u6587\u4EF6\uFF0C\u4E5F\u4E0D\u8981\u7167\u7740\u5B83\u53E6\u6572\u4E00\u4EFD\u2014\u2014\u5148\u539F\u6837\u8DD1\u7B2C\u4E00\u8F6E\u6BD4\u5BF9\uFF08\u7B2C\u4E94\u6B65\uFF09\uFF0C\u518D\u5728\u8FD9\u4EFD\u6587\u4EF6\u4E0A" + (kind === "html" ? "\u7EE7\u7EED\uFF1A" : "\u505A\u4E09\u4EF6\u4E8B\uFF1A") + followUp + (input.page.styles ? "\u6837\u5F0F\u8868\u5728 " + input.page.styles + "\uFF08\u548C\u9875\u9762\u4E00\u8D77\u5199\u597D\u4E86\uFF09\u3002" : "") + source : "1. " + (input.page?.reason === "exists" ? input.page.path + " \u5DF2\u7ECF\u5B58\u5728\uFF0C\u5DE5\u4F5C\u5BA4\u6CA1\u6709\u8986\u76D6\u5B83\uFF1A\u662F\u4FEE\u6539\u5DF2\u6709\u9875\u9762\uFF0C\u5C31\u5BF9\u7167\u9875\u9762\u9AA8\u67B6\u6539\uFF1B\u8981\u6574\u9875\u91CD\u505A\uFF0C\u5148\u95EE\u7528\u6237\u80FD\u4E0D\u80FD\u8986\u76D6\uFF0C\u540C\u610F\u540E\u7528\u590D\u5236\u547D\u4EE4\u628A\u9AA8\u67B6\u6574\u4EFD\u62F7\u8FC7\u53BB\u3002" : input.page?.reason === "invalid" ? "\u7ED9\u7684\u9875\u9762\u8DEF\u5F84 " + input.page.path + " \u4E0D\u5728\u9879\u76EE\u91CC\u6216\u4E0D\u662F " + extension + " \u6587\u4EF6\uFF0C\u5DE5\u4F5C\u5BA4\u6CA1\u6709\u5199\u9875\u9762\uFF1A\u7528\u590D\u5236\u547D\u4EE4\u628A\u9AA8\u67B6\u6574\u4EFD\u62F7\u6210\u9875\u9762\u6587\u4EF6\u3002" : "") + "\u8D77\u70B9\u662F\u9875\u9762\u9AA8\u67B6 " + skeleton + "\uFF08\u5DE5\u4F5C\u5BA4\u7167\u5E03\u5C40\u65B9\u6848\u751F\u6210\u7684" + (stack ? " " + stack.label + " \u5199\u6CD5" : " Vue \u6A21\u677F") + "\uFF09\uFF1A" + filled + "\u3002" + (kind === "html" ? "\u628A\u5B83\u6574\u4EFD\u62F7\u6210\u9875\u9762\u6587\u4EF6\uFF08\u7528\u590D\u5236\u547D\u4EE4\uFF0C\u4E0D\u8981\u7167\u7740\u91CD\u65B0\u6572\u4E00\u904D\uFF09\uFF0C\u8DD1\u901A\u7B2C\u4E00\u8F6E\u6BD4\u5BF9\u540E\u518D\u8865\u4EA4\u4E92\u3002" : "\u628A\u5B83\u62F7\u6210\u9875\u9762\uFF0C\u6309\u300C" + brief2.conventions.components + "\u300D\u62C6\u5F00\u2014\u2014\u5148\u7528\u590D\u5236\u547D\u4EE4\u628A\u9AA8\u67B6\u6574\u4EFD\u62F7\u6210\u9875\u9762\u6587\u4EF6\u8DD1\u901A\u7B2C\u4E00\u8F6E\u6BD4\u5BF9\uFF0C\u518D\u5F80\u7EC4\u4EF6\u91CC\u642C\uFF0C\u4E0D\u8981\u7167\u7740\u91CD\u65B0\u6572\u4E00\u904D\u3002") + (stack?.id === "react-css" ? "\u6837\u5F0F\u8868 docs/design/layout-skeleton.module.css \u4E00\u8D77\u62F7\u5230\u9875\u9762\u65C1\u8FB9\uFF0C\u6539\u6210\u4E0E\u9875\u9762\u540C\u540D\uFF0C\u5E76\u628A\u9875\u9762\u91CC\u5F15\u5165\u5B83\u7684\u90A3\u4E00\u884C\u6539\u8FC7\u6765\u3002" : "") + source,
-    "2. \u4FDD\u6301\u9AA8\u67B6\u7684\u6392\u5E03\u65B9\u5F0F\uFF1Aflex / grid / \u6587\u6863\u6D41\u7684\u5730\u65B9\u4E0D\u8981\u6539\u6210 absolute\uFF1B\u9AA8\u67B6\u91CC\u6CA1\u5199\u5BBD\u5EA6\u3001\u9AD8\u5EA6\u7684\u5143\u7D20\u4E0D\u8981\u8865\uFF08\u6587\u5B57\u4E0D\u5199\u5BBD\u9AD8\uFF0C\u968F\u5185\u5BB9\u7684\u5BB9\u5668\u4E0D\u5199\u9AD8\u5EA6\uFF09\u3002\u9AA8\u67B6\u91CC\u4ECD\u662F absolute \u7684\uFF0C\u662F\u88C5\u9970\u56FE\u5C42\u3001\u8D34\u8FB9\u7684\u60AC\u6D6E\u4EF6\u548C\u771F\u6B63\u53E0\u5728\u4E00\u8D77\u7684\u56FE\u5F62\uFF0C\u7167\u539F\u6837\u4FDD\u7559\u3002\u9875\u9762\u6700\u5916\u5C42\u5143\u7D20\u4E0A\u7684 overflow-hidden\uFF08\u88C1\u6389\u4F38\u51FA\u753B\u677F\u7684\u88C5\u9970\u56FE\u5C42\uFF0C\u53BB\u6389\u5B83\u9875\u9762\u4F1A\u6A2A\u5411\u6EDA\u52A8\uFF09\u4E0E font-family\uFF08\u7A3F\u9762\u7684\u5B57\u4F53\uFF0C\u91CC\u9762\u7684\u6587\u5B57\u9760\u7EE7\u627F\uFF09\u62C6\u7EC4\u4EF6\u65F6\u7559\u5728\u6700\u5916\u5C42\uFF1B\u5143\u7D20\u4E0A\u7684 flex-1\u3001rotate \u4E0E mix-blend \u4E5F\u7167\u539F\u6837\u4FDD\u7559\u3002" + (input.backdrops ? "\u6709 " + input.backdrops + " \u5904\u57AB\u5728\u5185\u5BB9\u4E0B\u9762\u7684\u88C5\u9970\u56FE\u5C42\uFF0C\u5DE5\u4F5C\u5BA4\u5DF2\u7ECF\u5404\u5408\u6210\u4E86\u4E00\u5F20\u56FE\uFF08\u5199\u5728\u5BB9\u5668\u7684 background \u91CC\uFF0C\u6216\u4E00\u5F20\u540D\u4E3A\u300C\u88C5\u9970\u5408\u6210\u56FE\u300D\u7684 img\uFF09\uFF1A\u7167\u539F\u6837\u4FDD\u7559\uFF0C\u4E0D\u8981\u62C6\u56DE\u4E00\u5C42\u5C42\u7684\u5B9A\u4F4D\u5143\u7D20\u3002" : "") + (sheet ? "\u8FD9\u6B21\u6837\u5F0F\u5199\u5728\u6837\u5F0F\u8868\u91CC\uFF1A\u4E0A\u9762\u8BF4\u7684\u90A3\u4E9B\u5728\u9AA8\u67B6\u91CC\u662F\u89C4\u5219\u91CC\u7684 overflow: hidden\u3001font-family\u3001flex: 1\u3001transform \u4E0E mix-blend-mode\uFF0C\u540C\u6837\u4FDD\u7559\uFF1B\u7C7B\u540D\uFF08box / text / pic \u52A0\u5E8F\u53F7\uFF09\u53EF\u4EE5\u6362\u6210\u6709\u610F\u4E49\u7684\u540D\u5B57\uFF0C\u89C4\u5219\u5185\u5BB9\u4E0D\u52A8\u3002" + (kind === "html" ? "" : kind === "uniapp" ? "\u89C4\u5219\u5DF2\u7ECF\u81EA\u5E26 box-sizing\uFF1Bimage \u7EC4\u4EF6\u6CA1\u5199\u5BBD\u9AD8\u65F6\u662F 320\xD7240\uFF0C\u9AA8\u67B6\u91CC\u6BCF\u5F20\u56FE\u7684\u5BBD\u9AD8\u90FD\u5728\u5B83\u7684\u89C4\u5219\u91CC\uFF0C\u642C\u7EC4\u4EF6\u65F6\u522B\u6F0F\u3002" : "\u89C4\u5219\u5DF2\u7ECF\u81EA\u5E26 box-sizing \u4E0E\u6BB5\u843D\u5916\u8FB9\u8DDD\u7684\u91CD\u7F6E\uFF1B\u9879\u76EE\u91CC\u6CA1\u6709\u5168\u5C40\u91CD\u7F6E\u65F6\uFF0C\u7ED9 body \u52A0\u4E0A margin: 0\u3002") : "") + (kind === "html" && /视口宽度/.test(brief2.conventions.unit) ? "<head> \u91CC viewport \u90A3\u4E00\u884C\uFF08width \u7B49\u4E8E\u8BBE\u8BA1\u7A3F\u5BBD\u5EA6\uFF09\u4FDD\u7559\u2014\u2014\u624B\u673A\u4E0A\u9760\u5B83\u6574\u9875\u7B49\u6BD4\u7F29\u653E\u3002" : "")
+    input.page?.written ? "1. \u9875\u9762\u5DF2\u7ECF\u7531\u5DE5\u4F5C\u5BA4" + (input.retired ? "\u91CD\u65B0" : "") + "\u5199\u597D\uFF1A" + input.page.path + "\uFF08\u7167\u9875\u9762\u9AA8\u67B6 " + skeleton + " \u539F\u6837\u751F\u6210\uFF09\u3002" + (input.retired ? "\u8FD9\u6B21\u662F\u6574\u9875\u91CD\u505A\uFF1A\u8FD9\u5F20\u7A3F\u4E0A\u6B21\u8FD8\u539F\u7684 " + input.retired.files.length + " \u4E2A\u6587\u4EF6\uFF08" + input.retired.files.slice(0, 4).join("\u3001") + (input.retired.files.length > 4 ? " \u7B49" : "") + "\uFF09\u5DF2\u7ECF\u5907\u4EFD\u5230 " + input.retired.backup + "/\uFF0C\u539F\u5904\u7684\u5DF2\u7ECF\u79FB\u8D70\u3002\u5907\u4EFD\u91CC\u662F\u65E7\u5199\u6CD5\uFF1A\u4E0D\u8981\u628A\u91CC\u9762\u7684\u6A21\u677F\u3001\u6837\u5F0F\u642C\u56DE\u65B0\u9875\u9762\uFF0C\u4E5F\u4E0D\u8981\u7167\u7740\u5B83\u6062\u590D\u65E7\u7EC4\u4EF6\u2014\u2014\u53EA\u6709\u7528\u6237\u8981\u4FDD\u7559\u7684\u4E1A\u52A1\u903B\u8F91\uFF08\u63A5\u53E3\u3001\u72B6\u6001\u3001\u8DF3\u8F6C\uFF09\u624D\u53BB\u90A3\u91CC\u627E\u3002" + (input.retired.shared?.length ? input.retired.shared.slice(0, 4).join("\u3001") + " \u4E5F\u5E26\u7740\u8FD9\u5F20\u7A3F\u7684\u8282\u70B9\u6807\u8BB0\uFF0C\u4F46\u522B\u7684\u6587\u4EF6\u8FD8\u5728\u5F15\u7528\uFF0C\u5DE5\u4F5C\u5BA4\u6CA1\u6709\u52A8\uFF1A\u65B0\u9875\u9762\u4E0D\u8981\u5F15\u7528\u5B83\u4EEC\uFF0C\u6BD4\u5BF9\u70B9\u540D\u7684\u4F4D\u7F6E\u843D\u5728\u8FD9\u4E9B\u6587\u4EF6\u91CC\u65F6\u4E0D\u7528\u6539\u3002" : "") : "") + filled + "\u3002\u4E0D\u8981\u91CD\u5199\u8FD9\u4EFD\u6587\u4EF6\uFF0C\u4E5F\u4E0D\u8981\u7167\u7740\u5B83\u53E6\u6572\u4E00\u4EFD\u2014\u2014\u5148\u539F\u6837\u8DD1\u7B2C\u4E00\u8F6E\u6BD4\u5BF9\uFF08\u7B2C\u4E94\u6B65\uFF09\uFF0C\u518D\u5728\u8FD9\u4EFD\u6587\u4EF6\u4E0A" + (kind === "html" ? "\u7EE7\u7EED\uFF1A" : "\u505A\u4E09\u4EF6\u4E8B\uFF1A") + followUp + (input.page.styles ? "\u6837\u5F0F\u8868\u5728 " + input.page.styles + "\uFF08\u548C\u9875\u9762\u4E00\u8D77\u5199\u597D\u4E86\uFF09\u3002" : "") + source : "1. " + (input.page?.reason === "exists" ? input.page.path + " \u5DF2\u7ECF\u5B58\u5728\uFF0C\u8FD9\u6B21\u4FDD\u7559\u5B83\u3001\u5728\u5B83\u4E0A\u9762\u4FEE\u6539\uFF1A\u9010\u5757\u5BF9\u7167\u9875\u9762\u9AA8\u67B6\uFF0C\u54EA\u4E00\u5757\u548C\u9AA8\u67B6\u7684\u7ED3\u6784\u4E0D\u4E00\u6837\uFF0C\u5C31\u628A\u9AA8\u67B6\u91CC\u90A3\u4E00\u5757\uFF08\u6309 data-design \u627E\u5230\u5BF9\u5E94\u7684\u90A3\u6BB5\uFF09\u6574\u6BB5\u6362\u8FDB\u53BB\uFF0C\u65E7\u7684\u90A3\u6BB5\u6574\u6BB5\u5220\u6389\u2014\u2014\u540C\u4E00\u4E2A\u8282\u70B9\u53EA\u7559\u4E00\u79CD\u5199\u6CD5\uFF0C\u4E0D\u8981\u65B0\u65E7\u5404\u7559\u4E00\u534A\uFF1B\u9AA8\u67B6\u91CC\u662F\u4E00\u5F20\u6574\u56FE\u7684\u8282\u70B9\uFF0C\u9875\u9762\u91CC\u5C31\u53EA\u7559\u90A3\u5F20\u56FE\uFF0C\u539F\u6765\u53E0\u5728\u91CC\u9762\u7684\u6587\u5B57\u3001\u56FE\u5C42\u5168\u90E8\u5220\u6389\u3002\u7528\u6237\u6539\u4E3B\u610F\u8981\u6574\u9875\u91CD\u505A\u65F6\uFF0C\u91CD\u65B0\u8C03\u7528 design_workspace \u5E76\u5E26 overwrite=true\uFF0C\u4E0D\u8981\u81EA\u5DF1\u8986\u76D6\u3002" : input.page?.reason === "invalid" ? "\u7ED9\u7684\u9875\u9762\u8DEF\u5F84 " + input.page.path + " \u4E0D\u5728\u9879\u76EE\u91CC\u6216\u4E0D\u662F " + extension + " \u6587\u4EF6\uFF0C\u5DE5\u4F5C\u5BA4\u6CA1\u6709\u5199\u9875\u9762\uFF1A\u7528\u590D\u5236\u547D\u4EE4\u628A\u9AA8\u67B6\u6574\u4EFD\u62F7\u6210\u9875\u9762\u6587\u4EF6\u3002" : "") + "\u8D77\u70B9\u662F\u9875\u9762\u9AA8\u67B6 " + skeleton + "\uFF08\u5DE5\u4F5C\u5BA4\u7167\u5E03\u5C40\u65B9\u6848\u751F\u6210\u7684" + (stack ? " " + stack.label + " \u5199\u6CD5" : " Vue \u6A21\u677F") + "\uFF09\uFF1A" + filled + "\u3002" + (kind === "html" ? "\u628A\u5B83\u6574\u4EFD\u62F7\u6210\u9875\u9762\u6587\u4EF6\uFF08\u7528\u590D\u5236\u547D\u4EE4\uFF0C\u4E0D\u8981\u7167\u7740\u91CD\u65B0\u6572\u4E00\u904D\uFF09\uFF0C\u8DD1\u901A\u7B2C\u4E00\u8F6E\u6BD4\u5BF9\u540E\u518D\u8865\u4EA4\u4E92\u3002" : "\u628A\u5B83\u62F7\u6210\u9875\u9762\uFF0C\u6309\u300C" + brief2.conventions.components + "\u300D\u62C6\u5F00\u2014\u2014\u5148\u7528\u590D\u5236\u547D\u4EE4\u628A\u9AA8\u67B6\u6574\u4EFD\u62F7\u6210\u9875\u9762\u6587\u4EF6\u8DD1\u901A\u7B2C\u4E00\u8F6E\u6BD4\u5BF9\uFF0C\u518D\u5F80\u7EC4\u4EF6\u91CC\u642C\uFF0C\u4E0D\u8981\u7167\u7740\u91CD\u65B0\u6572\u4E00\u904D\u3002") + (stack?.id === "react-css" ? "\u6837\u5F0F\u8868 docs/design/layout-skeleton.module.css \u4E00\u8D77\u62F7\u5230\u9875\u9762\u65C1\u8FB9\uFF0C\u6539\u6210\u4E0E\u9875\u9762\u540C\u540D\uFF0C\u5E76\u628A\u9875\u9762\u91CC\u5F15\u5165\u5B83\u7684\u90A3\u4E00\u884C\u6539\u8FC7\u6765\u3002" : "") + source,
+    "2. \u4FDD\u6301\u9AA8\u67B6\u7684\u6392\u5E03\u65B9\u5F0F\uFF1Aflex / grid / \u6587\u6863\u6D41\u7684\u5730\u65B9\u4E0D\u8981\u6539\u6210 absolute\uFF1B\u9AA8\u67B6\u91CC\u6CA1\u5199\u5BBD\u5EA6\u3001\u9AD8\u5EA6\u7684\u5143\u7D20\u4E0D\u8981\u8865\uFF08\u6587\u5B57\u4E0D\u5199\u5BBD\u9AD8\uFF0C\u968F\u5185\u5BB9\u7684\u5BB9\u5668\u4E0D\u5199\u9AD8\u5EA6\uFF09\u3002\u9AA8\u67B6\u91CC\u4ECD\u662F absolute \u7684\uFF0C\u662F\u88C5\u9970\u56FE\u5C42\u3001\u8D34\u8FB9\u7684\u60AC\u6D6E\u4EF6\u548C\u771F\u6B63\u53E0\u5728\u4E00\u8D77\u7684\u56FE\u5F62\uFF0C\u7167\u539F\u6837\u4FDD\u7559\u3002\u9875\u9762\u6700\u5916\u5C42\u5143\u7D20\u4E0A\u7684 overflow-hidden\uFF08\u88C1\u6389\u4F38\u51FA\u753B\u677F\u7684\u88C5\u9970\u56FE\u5C42\uFF0C\u53BB\u6389\u5B83\u9875\u9762\u4F1A\u6A2A\u5411\u6EDA\u52A8\uFF09\u4E0E font-family\uFF08\u7A3F\u9762\u7684\u5B57\u4F53\uFF0C\u91CC\u9762\u7684\u6587\u5B57\u9760\u7EE7\u627F\uFF09\u62C6\u7EC4\u4EF6\u65F6\u7559\u5728\u6700\u5916\u5C42\uFF1B\u5143\u7D20\u4E0A\u7684 flex-1\u3001rotate \u4E0E mix-blend \u4E5F\u7167\u539F\u6837\u4FDD\u7559\u3002\u7528\u8282\u70B9\u6574\u56FE\u5B9E\u73B0\u7684\u8282\u70B9\uFF08\u9AA8\u67B6\u91CC\u4E00\u5F20 src \u5E26 /whole/ \u7684\u56FE\uFF0C\u6216\u53EA\u5305\u7740\u8FD9\u6837\u4E00\u5F20\u56FE\u7684\u76D2\u5B50\uFF09\uFF1A\u6587\u5B57\u3001\u56FE\u6807\u3001\u5E95\u56FE\u90FD\u5DF2\u7ECF\u753B\u5728\u56FE\u91CC\uFF0C\u4E0D\u8981\u518D\u5F80\u91CC\u53E0\u6587\u5B57\u6216\u56FE\u5C42\uFF08\u5207\u56FE\u4E0A\u7684\u5B57\u4F1A\u51FA\u73B0\u4E24\u904D\uFF09\uFF1B" + (kind === "uniapp" ? "\u5B83\u8981\u80FD\u70B9\u51FB\u5C31\u5728\u5916\u9762\u5957\u4E00\u4E2A\u5E26 @tap \u7684 view\u3002" : "\u5B83\u8981\u80FD\u70B9\u51FB\u5C31\u628A\u5B83\u6574\u4E2A\u5305\u8FDB button / a\uFF0C\u8BFB\u5C4F\u7528\u7684\u6587\u5B57\u5199\u5728 aria-label \u6216 alt \u91CC\u3002") + (input.backdrops ? "\u6709 " + input.backdrops + " \u5904\u57AB\u5728\u5185\u5BB9\u4E0B\u9762\u7684\u88C5\u9970\u56FE\u5C42\uFF0C\u5DE5\u4F5C\u5BA4\u5DF2\u7ECF\u5404\u5408\u6210\u4E86\u4E00\u5F20\u56FE\uFF08\u5199\u5728\u5BB9\u5668\u7684 background \u91CC\uFF0C\u6216\u4E00\u5F20\u540D\u4E3A\u300C\u88C5\u9970\u5408\u6210\u56FE\u300D\u7684 img\uFF09\uFF1A\u7167\u539F\u6837\u4FDD\u7559\uFF0C\u4E0D\u8981\u62C6\u56DE\u4E00\u5C42\u5C42\u7684\u5B9A\u4F4D\u5143\u7D20\u3002" : "") + (sheet ? "\u8FD9\u6B21\u6837\u5F0F\u5199\u5728\u6837\u5F0F\u8868\u91CC\uFF1A\u4E0A\u9762\u8BF4\u7684\u90A3\u4E9B\u5728\u9AA8\u67B6\u91CC\u662F\u89C4\u5219\u91CC\u7684 overflow: hidden\u3001font-family\u3001flex: 1\u3001transform \u4E0E mix-blend-mode\uFF0C\u540C\u6837\u4FDD\u7559\uFF1B\u7C7B\u540D\uFF08box / text / pic \u52A0\u5E8F\u53F7\uFF09\u53EF\u4EE5\u6362\u6210\u6709\u610F\u4E49\u7684\u540D\u5B57\uFF0C\u89C4\u5219\u5185\u5BB9\u4E0D\u52A8\u3002" + (kind === "html" ? "" : kind === "uniapp" ? "\u89C4\u5219\u5DF2\u7ECF\u81EA\u5E26 box-sizing\uFF1Bimage \u7EC4\u4EF6\u6CA1\u5199\u5BBD\u9AD8\u65F6\u662F 320\xD7240\uFF0C\u9AA8\u67B6\u91CC\u6BCF\u5F20\u56FE\u7684\u5BBD\u9AD8\u90FD\u5728\u5B83\u7684\u89C4\u5219\u91CC\uFF0C\u642C\u7EC4\u4EF6\u65F6\u522B\u6F0F\u3002" : "\u89C4\u5219\u5DF2\u7ECF\u81EA\u5E26 box-sizing \u4E0E\u6BB5\u843D\u5916\u8FB9\u8DDD\u7684\u91CD\u7F6E\uFF1B\u9879\u76EE\u91CC\u6CA1\u6709\u5168\u5C40\u91CD\u7F6E\u65F6\uFF0C\u7ED9 body \u52A0\u4E0A margin: 0\u3002") : "") + (kind === "html" && /视口宽度/.test(brief2.conventions.unit) ? "<head> \u91CC viewport \u90A3\u4E00\u884C\uFF08width \u7B49\u4E8E\u8BBE\u8BA1\u7A3F\u5BBD\u5EA6\uFF09\u4FDD\u7559\u2014\u2014\u624B\u673A\u4E0A\u9760\u5B83\u6574\u9875\u7B49\u6BD4\u7F29\u653E\u3002" : "")
   );
   const check = input.hasSkeleton && skeleton && input.selfCheck?.status === "ok" ? input.selfCheck : void 0;
   if (check?.fixed?.length) lines.push("   \u9AA8\u67B6\u81EA\u68C0\uFF1A\u5DE5\u4F5C\u5BA4\u628A\u9AA8\u67B6\u6E32\u67D3\u51FA\u6765\u548C\u6574\u9875\u53C2\u8003\u56FE\u6BD4\u8FC7\uFF0C\u6709 " + check.fixed.length + " \u5904\u7167\u8BBE\u8BA1\u6570\u636E\u753B\u51FA\u6765\u548C\u7A3F\u9762\u5BF9\u4E0D\u4E0A\uFF08" + [...new Set(check.fixed.map((item) => "\u300C" + (item.name ?? item.nodeId) + "\u300D"))].slice(0, 6).join("\u3001") + "\uFF09\uFF0C\u9AA8\u67B6\u91CC\u5DF2\u7ECF\u6362\u6210\u8282\u70B9\u6574\u56FE\uFF1A\u7167\u9AA8\u67B6\u91CC\u7684\u90A3\u5F20\u56FE\u7528\uFF0C\u4E0D\u8981\u62C6\u56DE\u56FE\u5C42\u91CD\u753B\u3002");
@@ -12708,7 +12853,7 @@ function restorePrompt(input) {
 // studios/design/src/skeletonAssets.ts
 init_define_STUDIO_PROJECT();
 init_skeletonStack();
-import { copyFile, mkdir as mkdir5, readFile as readFile3, stat as stat3, writeFile as writeFile4 } from "node:fs/promises";
+import { copyFile, mkdir as mkdir5, readdir as readdir2, readFile as readFile3, rm as rm3, stat as stat3, writeFile as writeFile4 } from "node:fs/promises";
 import { dirname as dirname2, join as join4, relative as relative3, resolve as resolve3, sep as sep2 } from "node:path";
 var EXPORT_URL = /\/\.mastergo\/export\/[^"')\s]+?\.(?:png|jpe?g|webp|svg|gif|avif)(?=["')\s])/gi;
 var exists = async (path2) => {
@@ -12780,6 +12925,87 @@ async function placeSkeletonAssets(root, platform, rootId, skeleton, styles, uni
   const backgrounds = [...source.matchAll(/url\((\/\.mastergo\/export\/[^)\s]+)\)/g)].map((match) => targets.get(match[1])).filter((to) => !!to).map((to) => to.slice(home.base.length + 1));
   return { ...home, files: targets.size, missing, ...await heavyOf(backgrounds) };
 }
+var pagePathOf = (page) => page.trim().split("\\").join("/").replace(/^(?:\.\/)+/, "").replace(/^\/+/, "");
+var pageExists = (root, page) => exists(resolve3(root, pagePathOf(page)));
+async function previousRestore(root, rootId, ids) {
+  const files = [];
+  let budget = 800;
+  const visit = async (dir, depth2, extension = /\.(?:vue|[jt]sx?|html?)$/) => {
+    if (depth2 > 6 || budget <= 0) return;
+    let entries;
+    try {
+      entries = await readdir2(join4(root, dir), { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (budget <= 0) return;
+      const path2 = dir ? dir + "/" + entry.name : entry.name;
+      if (entry.isSymbolicLink() || entry.name.startsWith(".") || entry.name === "node_modules") continue;
+      if (entry.isDirectory()) {
+        if (dir) await visit(path2, depth2 + 1, extension);
+        continue;
+      }
+      if (!entry.isFile() || !extension.test(entry.name)) continue;
+      budget -= 1;
+      try {
+        if ((await stat3(join4(root, path2))).size > 2e6) continue;
+        const text3 = await readFile3(join4(root, path2), "utf8");
+        const marks = [...text3.matchAll(/data-design=["']([^"']+)["']/g)].map((match) => match[1]);
+        files.push({ path: path2, text: text3, own: marks.filter((id) => ids.has(id)).length, total: marks.length, isPage: marks.includes(rootId) });
+      } catch {
+      }
+    }
+  };
+  for (const dir of ["app", "src", "pages", "components", "layouts"]) await visit(dir, 0);
+  await visit("public", 0, /\.html?$/);
+  await visit("", 0, /\.html?$/);
+  const page = files.filter((file) => file.isPage).sort((a, b) => b.own - a.own)[0];
+  const marked = files.filter((file) => file !== page && file.own > 0 && file.own * 2 >= file.total);
+  const mine = /* @__PURE__ */ new Set([...page ? [page.path] : [], ...marked.map((file) => file.path)]);
+  const mentions = /* @__PURE__ */ new Map();
+  for (const file of marked) {
+    const name3 = (file.path.split("/").pop() ?? "").replace(/\.[^.]+$/, ""), kebab2 = (value) => value.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+    const pascal3 = (value) => value.split(/[-_\s]+/).filter(Boolean).map((part) => part[0].toUpperCase() + part.slice(1)).join("");
+    const folders = file.path.split("/").slice(0, -1), from = folders.lastIndexOf("components");
+    const prefixed = from < 0 ? name3 : [...folders.slice(from + 1), name3].map(pascal3).reduce((full, part) => full.toLowerCase().endsWith(part.toLowerCase()) ? full : part.toLowerCase().startsWith(full.toLowerCase()) ? part : full + part, "");
+    const names = [...new Set([name3, kebab2(name3), prefixed, kebab2(prefixed)].filter(Boolean))];
+    const mention = /^(?:index|page)$/i.test(name3) ? void 0 : new RegExp("(?<![A-Za-z0-9_-])(?:Lazy|lazy-)?(?:" + names.map((value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")(?![A-Za-z0-9_-])");
+    mentions.set(file.path, mention);
+  }
+  const kept = /* @__PURE__ */ new Set();
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const file of marked) {
+      if (kept.has(file.path)) continue;
+      const mention = mentions.get(file.path);
+      if (mention && !files.some((other) => other !== file && (!mine.has(other.path) || kept.has(other.path)) && mention.test(other.text))) continue;
+      kept.add(file.path);
+      changed = true;
+    }
+  }
+  const parts2 = marked.filter((file) => !kept.has(file.path)).map((file) => file.path), shared = marked.filter((file) => kept.has(file.path)).map((file) => file.path);
+  return { ...page ? { page: page.path } : {}, parts: parts2.slice(0, 60), shared: shared.slice(0, 20) };
+}
+function backupDir(now = /* @__PURE__ */ new Date()) {
+  const two = (value) => String(value).padStart(2, "0");
+  return "docs/design/backup/" + now.getFullYear() + two(now.getMonth() + 1) + two(now.getDate()) + "-" + two(now.getHours()) + two(now.getMinutes()) + two(now.getSeconds());
+}
+async function retireFiles(root, files, backup) {
+  const moved = [];
+  for (const file of files) {
+    const from = resolve3(root, file), to = resolve3(root, backup, file);
+    if (!(from + sep2).startsWith(resolve3(root) + sep2) || !await exists(from)) continue;
+    try {
+      await mkdir5(dirname2(to), { recursive: true });
+      await copyFile(from, to);
+      await rm3(from);
+      moved.push(file);
+    } catch {
+    }
+  }
+  return moved;
+}
 var PAGE_EXTENSION = { vue: /\.vue$/i, uniapp: /\.vue$/i, react: /\.[jt]sx$/i, html: /\.html?$/i };
 function componentName(path2) {
   const parts2 = path2.split("/"), file = (parts2.pop() ?? "").replace(/\.[^.]+$/, "");
@@ -12789,10 +13015,24 @@ function componentName(path2) {
 }
 async function writeSkeletonPage(root, skeleton, page, title, rootId, options = {}) {
   const framework = options.stack?.framework ?? "vue";
-  const path2 = page.trim().split("\\").join("/").replace(/^(?:\.\/)+/, "").replace(/^\/+/, "");
+  const path2 = pagePathOf(page);
   const target = resolve3(root, path2);
   if (!PAGE_EXTENSION[framework].test(path2) || !(target + sep2).startsWith(resolve3(root) + sep2) || /(?:^|\/)(?:node_modules|\.mastergo|\.git)\//.test(path2)) return { path: path2, written: false, reason: "invalid" };
-  if (await exists(target)) return { path: path2, written: false, reason: "exists" };
+  const replace = async (existing) => {
+    if (!await exists(resolve3(root, existing))) return void 0;
+    if (!options.backup) return false;
+    const kept2 = options.backup + "/" + existing;
+    try {
+      await mkdir5(dirname2(resolve3(root, kept2)), { recursive: true });
+      await copyFile(resolve3(root, existing), resolve3(root, kept2));
+      return kept2;
+    } catch {
+      return false;
+    }
+  };
+  const replaced = await replace(path2);
+  if (replaced === false) return { path: path2, written: false, reason: "exists" };
+  const kept = replaced ? { replaced } : {};
   let source;
   try {
     source = await readFile3(join4(root, skeleton), "utf8");
@@ -12806,14 +13046,14 @@ async function writeSkeletonPage(root, skeleton, page, title, rootId, options = 
     const head = ['<script setup lang="ts">', "// " + about, "// " + keep, "</script>", ""].join("\n");
     await mkdir5(dirname2(target), { recursive: true });
     await writeFile4(target, head + "\n" + template);
-    return { path: path2, written: true };
+    return { path: path2, written: true, ...kept };
   }
   if (framework === "react") {
     let body3 = source.replace(/^(?:\/\/[^\n]*\n)+/, "").replace("export default function " + COMPONENT_NAME + "(", "export default function " + componentName(path2) + "(");
     let styles;
     if (options.styles) {
       const sheet = path2.replace(/\.[jt]sx$/i, ".module.css");
-      if (await exists(resolve3(root, sheet))) return { path: sheet, written: false, reason: "exists" };
+      if (await replace(sheet) === false) return { path: sheet, written: false, reason: "exists" };
       let css2;
       try {
         css2 = await readFile3(join4(root, options.styles), "utf8");
@@ -12827,7 +13067,7 @@ async function writeSkeletonPage(root, skeleton, page, title, rootId, options = 
     }
     await mkdir5(dirname2(target), { recursive: true });
     await writeFile4(target, "// " + about + "\n// " + keep + "\n" + (styles ? "// \u6837\u5F0F\u5728\u540C\u540D\u7684 .module.css \u91CC\uFF1A\u62C6\u7EC4\u4EF6\u65F6\u628A\u7528\u5230\u7684\u89C4\u5219\u4E00\u8D77\u642C\u8D70\u3002\n" : "") + body3);
-    return { path: path2, written: true, ...styles ? { styles } : {} };
+    return { path: path2, written: true, ...styles ? { styles } : {}, ...kept };
   }
   const note = ["<!--", "  " + about, "  \u5728\u8FD9\u4EFD\u6587\u4EF6\u4E0A\u8865\u4EA4\u4E92\uFF08\u53EF\u70B9\u51FB\u7684\u5143\u7D20\u6362\u6210 button / a\uFF0C\u811A\u672C\u5199\u5728\u9875\u9762\u91CC\uFF09\uFF1B\u4E0D\u8981\u91CD\u65B0\u6392\u7248\u3002data-design \u662F\u6BD4\u5BF9\u7528\u7684\u8282\u70B9\u6807\u8BB0\uFF0C\u4FDD\u7559\u3002", ...source.includes("@tailwindcss/browser") ? ["  Tailwind \u7528\u7684\u662F\u6D4F\u89C8\u5668\u91CC\u5373\u65F6\u751F\u6210\u6837\u5F0F\u7684 Play CDN\uFF0C\u53EA\u9002\u5408\u5F00\u53D1\u4E0E\u9884\u89C8\uFF1B\u4E0A\u7EBF\u524D\u6362\u6210\u6784\u5EFA\u51FA\u6765\u7684\u6837\u5F0F\u8868\u3002"] : [], "-->"].join("\n");
   let body2 = source.replace(/^(<!DOCTYPE html>\n)<!--[\s\S]*?-->\n/, (_match, doctype) => doctype + note + "\n");
@@ -12837,10 +13077,11 @@ async function writeSkeletonPage(root, skeleton, page, title, rootId, options = 
   }
   await mkdir5(dirname2(target), { recursive: true });
   await writeFile4(target, body2);
-  return { path: path2, written: true };
+  return { path: path2, written: true, ...kept };
 }
 
 // studios/design/src/index.ts
+init_rounds();
 init_skeletonBackdrop();
 
 // studios/design/src/skeletonSnapshot.ts
@@ -12889,7 +13130,7 @@ init_define_STUDIO_PROJECT();
 init_project();
 init_reader();
 import { createHash as createHash5 } from "node:crypto";
-import { readdir as readdir5, readFile as readFile10, stat as stat7 } from "node:fs/promises";
+import { readdir as readdir6, readFile as readFile10, stat as stat7 } from "node:fs/promises";
 import { join as join13 } from "node:path";
 
 // studios/design/src/installed.ts
@@ -13927,7 +14168,7 @@ async function transpiledPages(root, nodeIds) {
     if (depth2 > 6 || budget <= 0) return;
     let entries;
     try {
-      entries = await readdir5(join13(root, dir), { withFileTypes: true });
+      entries = await readdir6(join13(root, dir), { withFileTypes: true });
     } catch (error) {
       return;
     }
@@ -14666,7 +14907,7 @@ init_measure();
 init_define_STUDIO_PROJECT();
 init_project();
 import { spawn } from "node:child_process";
-import { access, mkdir as mkdir11, readFile as readFile11, readdir as readdir6, writeFile as writeFile11 } from "node:fs/promises";
+import { access, mkdir as mkdir11, readFile as readFile11, readdir as readdir7, writeFile as writeFile11 } from "node:fs/promises";
 import { dirname as dirname6, join as join14 } from "node:path";
 async function exists3(path2) {
   try {
@@ -14698,7 +14939,7 @@ async function componentsBase(root) {
   const bases = [componentsDir, "app/" + componentsDir, "src/" + componentsDir];
   for (const base of bases) {
     try {
-      if ((await readdir6(join14(root, base))).some((entry) => entry.startsWith("reborn-"))) return { dir: base, alias, lib: base.replace(/components$/, lib) };
+      if ((await readdir7(join14(root, base))).some((entry) => entry.startsWith("reborn-"))) return { dir: base, alias, lib: base.replace(/components$/, lib) };
     } catch (error) {
     }
   }
@@ -16545,7 +16786,7 @@ init_visualAudit();
 init_define_STUDIO_PROJECT();
 init_project();
 import { execFile } from "node:child_process";
-import { mkdir as mkdir13, mkdtemp, rename as rename5, rm as rm5, realpath as realpath2, stat as stat8 } from "node:fs/promises";
+import { mkdir as mkdir13, mkdtemp, rename as rename5, rm as rm6, realpath as realpath2, stat as stat8 } from "node:fs/promises";
 import { join as join17, relative as relative7, isAbsolute as isAbsolute6, basename as basename2, dirname as dirname8 } from "node:path";
 import { promisify } from "node:util";
 var execute = promisify(execFile);
@@ -16628,13 +16869,13 @@ async function syncSource(base, repository, ref, signal) {
     throw new Error("\u65E0\u6CD5\u83B7\u53D6\u6216\u9A8C\u8BC1 GitHub \u77E5\u8BC6\u5E93\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u3001Git \u548C\u5206\u652F\uFF1B\u5F53\u524D\u8D44\u6599\u4FDD\u6301\u539F\u7248\u672C", { cause: error });
   } finally {
     const child = relative7(base, temporary);
-    if (child && !child.startsWith("..") && !isAbsolute6(child)) await rm5(temporary, { recursive: true, force: true });
+    if (child && !child.startsWith("..") && !isAbsolute6(child)) await rm6(temporary, { recursive: true, force: true });
   }
 }
 
 // studios/design/src/preview.ts
 init_define_STUDIO_PROJECT();
-import { readdir as readdir7, stat as stat9 } from "node:fs/promises";
+import { readdir as readdir8, stat as stat9 } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join as join18 } from "node:path";
 var SKIPPED = /* @__PURE__ */ new Set(["node_modules", ".nuxt", ".output", ".git", "dist", "docs", ".mastergo", ".playwright-mcp", "coverage", ".dsh", ".claude"]);
@@ -16644,7 +16885,7 @@ async function newestSource(root) {
     if (depth2 > 8 || seen > 6e3) return;
     let entries = [];
     try {
-      entries = await readdir7(dir, { withFileTypes: true });
+      entries = await readdir8(dir, { withFileTypes: true });
     } catch (error) {
       return;
     }
@@ -17001,7 +17242,7 @@ async function workingChanges(root, base = "HEAD", signal) {
 // studios/design/src/engineering/graph/engine.ts
 init_define_STUDIO_PROJECT();
 import { createHash as createHash7, randomUUID as randomUUID5 } from "node:crypto";
-import { mkdir as mkdir14, readFile as readFile15, readdir as readdir9, realpath as realpath3, rename as rename6, rm as rm6, stat as stat10, writeFile as writeFile13 } from "node:fs/promises";
+import { mkdir as mkdir14, readFile as readFile15, readdir as readdir10, realpath as realpath3, rename as rename6, rm as rm7, stat as stat10, writeFile as writeFile13 } from "node:fs/promises";
 import { homedir as homedir3 } from "node:os";
 import { isAbsolute as isAbsolute7, join as join22 } from "node:path";
 
@@ -22496,7 +22737,7 @@ async function detectRoutes(root, layout, configs) {
 
 // studios/design/src/engineering/graph/scan.ts
 init_define_STUDIO_PROJECT();
-import { lstat, readdir as readdir8 } from "node:fs/promises";
+import { lstat, readdir as readdir9 } from "node:fs/promises";
 import { join as join21 } from "node:path";
 var ignoredDirs = /* @__PURE__ */ new Set(["node_modules", ".git", "dist", "build", "out", ".nuxt", ".output", ".next", ".vite", ".turbo", ".cache", "coverage", "vendor", ".venv", "__pycache__", ".idea", ".vscode", ".dsh", ".claude-tmp", ".playwright-mcp"]);
 var configNames = /^(package\.json|tsconfig(\.[\w-]+)?\.json|jsconfig\.json|nuxt\.config\.(ts|js|mjs|mts)|pages\.json)$/;
@@ -22507,7 +22748,7 @@ async function walk3(root, signal) {
   const files = [];
   const visit = async (dir) => {
     signal?.throwIfAborted();
-    for (const entry of await readdir8(join21(root, dir), { withFileTypes: true })) {
+    for (const entry of await readdir9(join21(root, dir), { withFileTypes: true })) {
       if (entry.isSymbolicLink() || ignoredDirs.has(entry.name)) continue;
       const path2 = dir ? dir + "/" + entry.name : entry.name;
       if (entry.isDirectory()) {
@@ -22594,7 +22835,7 @@ var GraphEngine = class {
       await writeFile13(temp, JSON.stringify(value));
       await rename6(temp, join22(path2, name3));
     } catch (error) {
-      await rm6(temp, { force: true });
+      await rm7(temp, { force: true });
       throw error;
     }
   }
@@ -22711,7 +22952,7 @@ var GraphEngine = class {
   async list() {
     let names;
     try {
-      names = await readdir9(this.dir);
+      names = await readdir10(this.dir);
     } catch {
       return [];
     }
@@ -22728,7 +22969,7 @@ var GraphEngine = class {
   async remove(root) {
     const folder = await this.folder(root);
     this.loaded.delete(folder.key);
-    await rm6(folder.path, { recursive: true, force: true });
+    await rm7(folder.path, { recursive: true, force: true });
   }
 };
 
@@ -23487,7 +23728,7 @@ async function readHistory2(root, commit, months = 12, signal) {
 
 // studios/design/src/engineering/project.ts
 init_define_STUDIO_PROJECT();
-import { access as access3, readFile as readFile16, readdir as readdir10, realpath as realpath4 } from "node:fs/promises";
+import { access as access3, readFile as readFile16, readdir as readdir11, realpath as realpath4 } from "node:fs/promises";
 import { isAbsolute as isAbsolute8, join as join23 } from "node:path";
 var object2 = (value) => {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("\u9700\u8981 JSON \u5BF9\u8C61");
@@ -23522,7 +23763,7 @@ async function inspectProject2(input) {
   for (const file of conventionFiles) if (await exists5(join23(root, file))) conventions.push(file);
   let iterations = [];
   try {
-    iterations = (await readdir10(join23(root, "docs/iterations"), { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+    iterations = (await readdir11(join23(root, "docs/iterations"), { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
   } catch {
   }
   return { root, name: typeof pkg.name === "string" ? pkg.name : root.split(/[\\/]/).pop() ?? root, frameworks: frameworkPackages.filter(([name3]) => name3 in dependencies).map(([, label2]) => label2), packageManager, scripts, conventions, iterations };
@@ -23539,7 +23780,7 @@ async function readManifest2(root) {
 async function readPlans(root) {
   let names;
   try {
-    names = (await readdir10(join23(root, "docs/iterations"), { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+    names = (await readdir11(join23(root, "docs/iterations"), { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
   } catch {
     return [];
   }
@@ -23642,7 +23883,7 @@ function studioTasks() {
 
 // studios/design/src/engineering/skills.ts
 init_define_STUDIO_PROJECT();
-import { readFile as readFile17, readdir as readdir11 } from "node:fs/promises";
+import { readFile as readFile17, readdir as readdir12 } from "node:fs/promises";
 import { join as join24, sep as sep5 } from "node:path";
 var BUNDLED_RANK = 600;
 var PROVIDER_NAME = "dsh-studio-design";
@@ -23656,7 +23897,7 @@ function parseSkill(raw, path2) {
 }
 async function loadSkills(root) {
   const skills = [];
-  for (const entry of await readdir11(root, { withFileTypes: true })) {
+  for (const entry of await readdir12(root, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const directory = join24(root, entry.name), path2 = join24(directory, "SKILL.md");
     const parsed = parseSkill(await readFile17(path2, "utf8"), path2);
@@ -23691,7 +23932,7 @@ function skillProvider(skills) {
 // studios/design/src/engineering/settings.ts
 init_define_STUDIO_PROJECT();
 import { randomUUID as randomUUID6 } from "node:crypto";
-import { mkdir as mkdir15, readFile as readFile18, rename as rename7, rm as rm7, writeFile as writeFile14 } from "node:fs/promises";
+import { mkdir as mkdir15, readFile as readFile18, rename as rename7, rm as rm8, writeFile as writeFile14 } from "node:fs/promises";
 import { dirname as dirname11 } from "node:path";
 function parseSettings(value, previous = { schemaVersion: 1, principles: true, customRules: "" }) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("\u7F16\u7801\u51C6\u5219\u8BBE\u7F6E\u683C\u5F0F\u65E0\u6548");
@@ -23730,7 +23971,7 @@ var SettingsStore = class {
         await writeFile14(temporary, JSON.stringify(next, null, 2) + "\n");
         await rename7(temporary, this.path);
       } catch (error) {
-        await rm7(temporary, { force: true });
+        await rm8(temporary, { force: true });
         throw error;
       }
       this.current = next;
@@ -24181,6 +24422,7 @@ async function apply(ctx) {
   const units = /* @__PURE__ */ new WeakMap();
   const stacks = /* @__PURE__ */ new WeakMap();
   const briefed = /* @__PURE__ */ new WeakMap();
+  const redo = /* @__PURE__ */ new WeakMap();
   const visualSeen = /* @__PURE__ */ new WeakMap();
   const visualDown = /* @__PURE__ */ new WeakMap();
   const lastUnits = /* @__PURE__ */ new Map();
@@ -24362,7 +24604,7 @@ async function apply(ctx) {
   ctx.effect(() => ctx.tools.register({
     name: "design_workspace",
     description: "\u51C6\u5907\u5F53\u524D\u4F1A\u8BDD\u7684\u8BBE\u8BA1\u4EFB\u52A1\uFF0C\u8BFB\u53D6\u5B9E\u9645\u5DE5\u4F5C\u533A\u3001\u7EC4\u4EF6\u6620\u5C04\u5E76\u8FD4\u56DE\u5B9E\u65BD\u6307\u5F15\u3002rules \u5F52\u7EB3\u9879\u76EE\u8BBE\u8BA1\u89C4\u5219\uFF0C\u65E0\u9700 MasterGo\uFF1Bread \u53EA\u8BFB\u9009\u533A\uFF1Bgenerate \u5B9E\u73B0\u7528\u6237\u9700\u6C42\uFF08task \u7F3A\u7701\u5373 generate\uFF0Crequest \u53EA\u7ED9 MasterGo \u94FE\u63A5\u4E5F\u53EF\uFF09\uFF1Boptimize \u91CD\u65B0\u901A\u8FC7 MCP \u8BFB\u53D6\u6307\u5B9A\u8282\u70B9\u5E76\u4F18\u5316\u5DF2\u6709\u5B9E\u73B0\uFF1Bsync \u4EC5\u7528\u4E8E\u660E\u786E\u6388\u6743\u7684\u753B\u5E03\u540C\u6B65\u3002\u81EA\u52A8\u51C6\u5907\u5F53\u524D\u4F1A\u8BDD\u7684 MasterGo\uFF1B\u8BF7\u6C42\u542B layer_id \u94FE\u63A5\u65F6\u7531\u5DE5\u4F5C\u5BA4\u6309\u533A\u5757\u9884\u8BFB\u8BBE\u8BA1\u7A3F\u3001\u5BFC\u51FA\u7D20\u6750\u5E76\u5199\u5165 docs/design/mastergo-manifest.json\uFF0C\u5E76\u628A\u7EC4\u4EF6\u5B9E\u4F8B\u4E0E\u8BC6\u522B\u51FA\u7684\u7ED3\u6784\uFF08\u4E0B\u5212\u7EBF\u8F93\u5165\u3001\u89D2\u6807\u3001\u4E92\u65A5\u9009\u62E9\u7EC4\u3001\u5C55\u5F00\u6536\u8D77\u5217\u8868\uFF09\u4EA4\u7ED9 Reborn \u77E5\u8BC6\u5E93\u5224\u5B9A\u7EC4\u4EF6\u4E0E\u53D6\u503C\uFF0C\u518D\u628A\u6E05\u5355\u4E0E\u5224\u5B9A\u4EA4\u7ED9\u6A21\u578B\uFF1B\u9884\u8BFB\u6761\u4EF6\u4E0D\u6EE1\u8DB3\u65F6\u8FD4\u56DE preRead.reason \u8BF4\u660E\u539F\u56E0\uFF1Brequest \u91CC\u53EF\u542B\u540C\u4E00\u6587\u4EF6\u7684\u591A\u6761\u753B\u677F\u94FE\u63A5\uFF0C\u7B2C\u4E00\u6761\u4E3A\u9ED8\u8BA4\u6001\uFF0C\u5176\u4F59\u4E3A\u72B6\u6001\u5E27\uFF0C\u5DEE\u5F02\u5199\u5165 manifest.stateDeltas\uFF0C\u4EA4\u4E92\u89C4\u8303\u540C\u6B65\u5230 docs/design/interactions.yaml\uFF1B\u5176\u4F59\u94FE\u63A5\u4E5F\u53EF\u4EE5\u53EA\u662F\u67D0\u4E2A\u7EC4\u4EF6\u7684\u53E6\u4E00\u4E2A\u53D8\u4F53\u6216\u4E00\u4E2A\u5F39\u5C42\uFF08\u53EF\u5199\u6210\u300C\u72B6\u6001 \u60AC\u505C\uFF1A<\u94FE\u63A5>\u300D\uFF09\uFF0C\u5DE5\u4F5C\u5BA4\u5224\u65AD\u5B83\u662F\u6574\u9875\u72B6\u6001\u3001\u67D0\u4E2A\u8282\u70B9\u7684\u53E6\u4E00\u4E2A\u72B6\u6001\u8FD8\u662F\u65B0\u589E\u5185\u5BB9\u518D\u6BD4\u8F83\u3002\u8FD4\u56DE\u7684\u9884\u8BFB\u6458\u8981\u91CC states \u662F\u7A3F\u9762\u5DF2\u7ECF\u7ED9\u51FA\u7684\u72B6\u6001\u6837\u5F0F\u8868\uFF08\u540C\u6B3E\u8282\u70B9\u4E4B\u95F4\u771F\u6B63\u4E0D\u540C\u7684\u6837\u5F0F\uFF09\u4E0E\u53EA\u51FA\u73B0\u4E00\u79CD\u72B6\u6001\u7684\u7EC4\u4EF6\u3002library \u51B3\u5B9A\u662F\u5426\u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF1Anone \u65F6\u4E0D\u5EFA\u6620\u5C04\u8868\u3001\u4E0D\u95EE\u77E5\u8BC6\u5E93\u3001\u4E0D\u5B89\u88C5\u7EC4\u4EF6\uFF0C\u8FD4\u56DE\u4E00\u5957\u539F\u751F\u5B9E\u73B0\u6307\u5F15\uFF1B\u4E0D\u4F20\u65F6\u6309\u9700\u6C42\u539F\u6587\u4E0E\u9879\u76EE\u8BBE\u7F6E\u51B3\u5B9A\u3002generate \u4E0E optimize \u5FC5\u987B\u6709\u57FA\u7840\u5355\u4F4D\uFF08rpx = \u79FB\u52A8\u7AEF\u7A3F\u3001\u968F\u5C4F\u5E55\u7B49\u6BD4\u7F29\u653E\uFF1Bpx = \u684C\u9762\u7A3F\u3001\u539F\u6837\u50CF\u7D20\uFF09\uFF1A\u7528\u6237\u5728\u9700\u6C42\u91CC\u5199\u4E86\uFF08\u300C\u5355\u4F4D rpx\u300D\u300C\u4F7F\u7528 px\u300D\uFF09\u5C31\u76F4\u63A5\u7528\uFF1B\u6CA1\u5199\u65F6\u672C\u5DE5\u5177\u8FD4\u56DE needs=unit \u4E0E\u4E00\u4E2A\u63D0\u95EE\uFF0C\u6B64\u65F6\u4E0D\u8BFB\u8BBE\u8BA1\u7A3F\uFF0C\u628A\u63D0\u95EE\u539F\u6837\u8F6C\u7ED9\u7528\u6237\uFF0C\u62FF\u5230\u56DE\u7B54\u540E\u5E26 unit \u91CD\u65B0\u8C03\u7528\u3002",
-    parameters: { type: "object", properties: { task: { type: "string", enum: ["rules", "read", "generate", "optimize", "sync"] }, request: { type: "string", maxLength: 8e3, description: "\u7528\u6237\u9700\u6C42\u539F\u6587\uFF1B\u53EF\u542B\u591A\u6761 MasterGo \u94FE\u63A5\uFF08\u7B2C\u4E00\u6761\u9ED8\u8BA4\u6001\uFF0C\u5176\u4F59\u72B6\u6001\u753B\u677F\uFF09\u4E0E\u300C\u4EA4\u4E92 <\u8282\u70B9>\uFF1A<\u89E6\u53D1> \u2192 <\u54CD\u5E94>\u300D\u884C\u3001\u300C\u5207\u56FE <\u7A3F\u9762\u8282\u70B9>[ \u80CC\u666F]\uFF1A<\u5207\u56FE\u56FE\u5C42\u7684\u94FE\u63A5 / \u8282\u70B9 ID / \u9879\u76EE\u91CC\u7684\u56FE\u7247\u8DEF\u5F84>\u300D\u884C\uFF08\u8BBE\u8BA1\u7A3F\u5916\u7684\u5207\u56FE\u5BF9\u5E94\u54EA\u4E2A\u8282\u70B9\uFF09" }, preRead: { type: "boolean", description: "\u662F\u5426\u7531\u5DE5\u4F5C\u5BA4\u9884\u8BFB\u8BBE\u8BA1\u7A3F\uFF0C\u9ED8\u8BA4 true\uFF1B\u4F20 false \u65F6\u6A21\u578B\u81EA\u884C\u6309\u533A\u5757\u8BFB\u53D6" }, confirm: { type: "boolean", description: "\u7528\u6237\u5DF2\u7ECF\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\uFF1Agenerate / optimize \u7B2C\u4E00\u6B21\u8C03\u7528\u4F1A\u8FD4\u56DE needs=confirm \u4E0E\u4E00\u9875\u8FD8\u539F\u65B9\u6848\uFF0C\u628A\u5B83\u539F\u6837\u7ED9\u7528\u6237\uFF0C\u7528\u6237\u786E\u8BA4\u540E\u5E26 confirm=true \u518D\u8C03\u7528\u4E00\u6B21\uFF08request \u4FDD\u6301\u539F\u6587\uFF09" }, adjustments: { type: "string", maxLength: 2e3, description: "\u7528\u6237\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\u65F6\u63D0\u7684\u8C03\u6574\uFF0C\u539F\u8BDD\uFF08\u5982\u300C\u6807\u9898\u7528\u6587\u5B57\u4E0D\u7528\u6574\u56FE\u300D\u300C\u5956\u54C1\u533A\u4E0D\u8981\u62C6\u7EC4\u4EF6\u300D\uFF09\uFF1B\u6CA1\u6709\u5C31\u4E0D\u4F20" }, page: { type: "string", maxLength: 300, description: "\u9875\u9762\u6587\u4EF6\u8DEF\u5F84\uFF0C\u76F8\u5BF9\u9879\u76EE\u6839\uFF08\u5982 app/pages/activity.vue\u3001src/pages/activity/index.vue\uFF1B\u6269\u5C55\u540D\u8DDF\u6280\u672F\u6808\u8D70\u2014\u2014Vue \u662F .vue\uFF0CReact \u662F .tsx\uFF0C\u5355\u9875 HTML \u662F .html\uFF09\u3002confirm=true \u65F6\u5E26\u4E0A\uFF1A\u5DE5\u4F5C\u5BA4\u4F1A\u628A\u9875\u9762\u9AA8\u67B6\u76F4\u63A5\u5199\u6210\u8FD9\u4E2A\u6587\u4EF6\uFF0C\u4F60\u4E0D\u7528\u81EA\u5DF1\u628A\u9AA8\u67B6\u6284\u6210\u9875\u9762\u3002\u8DEF\u5F84\u7531\u4F60\u6309\u9879\u76EE\u7684\u8DEF\u7531\u7EA6\u5B9A\u548C\u7528\u6237\u7684\u9700\u6C42\u5B9A\uFF0C\u4E0D\u7528\u95EE\u7528\u6237\uFF1B\u6587\u4EF6\u5DF2\u5B58\u5728\u65F6\u4E0D\u4F1A\u8986\u76D6" }, library: { type: "string", enum: ["reborn", "none"], description: "\u672C\u6B21\u4EFB\u52A1\u7684\u5B9E\u73B0\u65B9\u5F0F\uFF1Areborn \u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF0Cnone \u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\uFF08\u8BED\u4E49\u5316\u539F\u751F\u6807\u7B7E + Tailwind\uFF0C\u590D\u7528\u9879\u76EE\u5DF2\u6709\u7EC4\u4EF6\uFF09\u3002\u7528\u6237\u660E\u786E\u8BF4\u4E86\u624D\u4F20\uFF1B\u4E0D\u4F20\u65F6\u6309\u9700\u6C42\u539F\u6587\u91CC\u7684\u8BF4\u6CD5\u3001\u518D\u6309\u9879\u76EE\u8BBE\u7F6E\u51B3\u5B9A\uFF0C\u9ED8\u8BA4 reborn" }, stack: { type: "string", enum: [...stackIds], description: "\u672C\u6B21\u8FD8\u539F\u7684\u6280\u672F\u6808\uFF1Avue-tailwind / vue-css\uFF08Vue \u5355\u6587\u4EF6\u7EC4\u4EF6\uFF0C\u6837\u5F0F\u5199 Tailwind \u7C7B\u6216 <style scoped>\uFF09\u3001uniapp-css\uFF08uni-app \u9875\u9762\uFF1A\u6807\u7B7E\u662F view / text / image\uFF0C\u6837\u5F0F\u5199 <style scoped>\uFF09\u3001react-tailwind / react-css\uFF08React \u51FD\u6570\u7EC4\u4EF6\uFF0C\u6837\u5F0F\u5199 Tailwind \u7C7B\u6216 CSS Modules\uFF09\u3001html-tailwind / html-css\uFF08\u4E00\u4EFD\u72EC\u7ACB\u7684 HTML \u9875\u9762\uFF09\u3002\u7528\u6237\u70B9\u540D\u4E86\u624D\u4F20\uFF08\u5982\u770B\u8FC7\u8FD8\u539F\u65B9\u6848\u540E\u8BF4\u300C\u6280\u672F\u6808\u7528 React + Tailwind\u300D\uFF09\uFF1B\u4E0D\u4F20\u65F6\u6309\u9700\u6C42\u539F\u6587\u91CC\u7684\u8BF4\u6CD5\u3001\u518D\u6309\u9879\u76EE\u4F9D\u8D56\u51B3\u5B9A\u3002\u9009 uni-app\u3001React \u6216\u5355\u9875 HTML \u65F6\u4E0D\u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF1B\u5355\u9875 HTML \u7684\u5355\u4F4D\u56FA\u5B9A\u662F px" }, unit: { type: "string", enum: ["rpx", "px"], description: "\u672C\u6B21\u8BBE\u8BA1\u7A3F\u7684\u57FA\u7840\u5355\u4F4D\u3002\u53EA\u5728\u672C\u5DE5\u5177\u4E0A\u4E00\u6B21\u8FD4\u56DE needs=unit\u3001\u5E76\u4E14\u7528\u6237\u5DF2\u7ECF\u56DE\u7B54\u4E4B\u540E\u624D\u4F20\uFF0C\u503C\u4E3A\u7528\u6237\u7684\u56DE\u7B54\uFF1B\u5176\u4F59\u60C5\u51B5\u4E0D\u8981\u4F20\u2014\u2014\u9700\u6C42\u539F\u6587\u91CC\u5199\u4E86\u5355\u4F4D\u65F6\u5DE5\u5177\u81EA\u5DF1\u4F1A\u8BFB\u5230\uFF0C\u6CA1\u5199\u65F6\u5DE5\u5177\u4F1A\u5148\u63D0\u95EE\uFF0C\u4E0D\u5F97\u66FF\u7528\u6237\u9009\u62E9" } }, required: ["request"], additionalProperties: false },
+    parameters: { type: "object", properties: { task: { type: "string", enum: ["rules", "read", "generate", "optimize", "sync"] }, request: { type: "string", maxLength: 8e3, description: "\u7528\u6237\u9700\u6C42\u539F\u6587\uFF1B\u53EF\u542B\u591A\u6761 MasterGo \u94FE\u63A5\uFF08\u7B2C\u4E00\u6761\u9ED8\u8BA4\u6001\uFF0C\u5176\u4F59\u72B6\u6001\u753B\u677F\uFF09\u4E0E\u300C\u4EA4\u4E92 <\u8282\u70B9>\uFF1A<\u89E6\u53D1> \u2192 <\u54CD\u5E94>\u300D\u884C\u3001\u300C\u5207\u56FE <\u7A3F\u9762\u8282\u70B9>[ \u80CC\u666F]\uFF1A<\u5207\u56FE\u56FE\u5C42\u7684\u94FE\u63A5 / \u8282\u70B9 ID / \u9879\u76EE\u91CC\u7684\u56FE\u7247\u8DEF\u5F84>\u300D\u884C\uFF08\u8BBE\u8BA1\u7A3F\u5916\u7684\u5207\u56FE\u5BF9\u5E94\u54EA\u4E2A\u8282\u70B9\uFF09" }, preRead: { type: "boolean", description: "\u662F\u5426\u7531\u5DE5\u4F5C\u5BA4\u9884\u8BFB\u8BBE\u8BA1\u7A3F\uFF0C\u9ED8\u8BA4 true\uFF1B\u4F20 false \u65F6\u6A21\u578B\u81EA\u884C\u6309\u533A\u5757\u8BFB\u53D6" }, confirm: { type: "boolean", description: "\u7528\u6237\u5DF2\u7ECF\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\uFF1Agenerate / optimize \u7B2C\u4E00\u6B21\u8C03\u7528\u4F1A\u8FD4\u56DE needs=confirm \u4E0E\u4E00\u9875\u8FD8\u539F\u65B9\u6848\uFF0C\u628A\u5B83\u539F\u6837\u7ED9\u7528\u6237\uFF0C\u7528\u6237\u786E\u8BA4\u540E\u5E26 confirm=true \u518D\u8C03\u7528\u4E00\u6B21\uFF08request \u4FDD\u6301\u539F\u6587\uFF09" }, adjustments: { type: "string", maxLength: 2e3, description: "\u7528\u6237\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\u65F6\u63D0\u7684\u8C03\u6574\uFF0C\u539F\u8BDD\uFF08\u5982\u300C\u6807\u9898\u7528\u6587\u5B57\u4E0D\u7528\u6574\u56FE\u300D\u300C\u5956\u54C1\u533A\u4E0D\u8981\u62C6\u7EC4\u4EF6\u300D\uFF09\uFF1B\u6CA1\u6709\u5C31\u4E0D\u4F20" }, page: { type: "string", maxLength: 300, description: "\u9875\u9762\u6587\u4EF6\u8DEF\u5F84\uFF0C\u76F8\u5BF9\u9879\u76EE\u6839\uFF08\u5982 app/pages/activity.vue\u3001src/pages/activity/index.vue\uFF1B\u6269\u5C55\u540D\u8DDF\u6280\u672F\u6808\u8D70\u2014\u2014Vue \u662F .vue\uFF0CReact \u662F .tsx\uFF0C\u5355\u9875 HTML \u662F .html\uFF09\u3002confirm=true \u65F6\u5E26\u4E0A\uFF1A\u5DE5\u4F5C\u5BA4\u4F1A\u628A\u9875\u9762\u9AA8\u67B6\u76F4\u63A5\u5199\u6210\u8FD9\u4E2A\u6587\u4EF6\uFF0C\u4F60\u4E0D\u7528\u81EA\u5DF1\u628A\u9AA8\u67B6\u6284\u6210\u9875\u9762\u3002\u8DEF\u5F84\u7531\u4F60\u6309\u9879\u76EE\u7684\u8DEF\u7531\u7EA6\u5B9A\u548C\u7528\u6237\u7684\u9700\u6C42\u5B9A\uFF0C\u4E0D\u7528\u95EE\u7528\u6237\uFF1B\u8FD8\u539F\u65B9\u6848\u91CC\u6709\u300C\u5DF2\u6709\u9875\u9762\u300D\u4E00\u8282\u65F6\u5C31\u4F20\u90A3\u91CC\u5199\u7684\u8DEF\u5F84\uFF08\u7528\u6237\u786E\u8BA4\u65B9\u6848\u5373\u540C\u610F\u6574\u9875\u91CD\u505A\uFF0C\u65E7\u6587\u4EF6\u5148\u5907\u4EFD\u518D\u8986\u76D6\uFF09\uFF1B\u522B\u7684\u5DF2\u6709\u6587\u4EF6\u4E0D\u4F1A\u88AB\u8986\u76D6\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u8BA9\u4F60\u5148\u95EE\u7528\u6237" }, overwrite: { type: "boolean", description: "page \u6307\u5411\u7684\u6587\u4EF6\u5DF2\u7ECF\u5B58\u5728\u65F6\u600E\u4E48\u529E\uFF0C\u7167\u7528\u6237\u7684\u56DE\u7B54\u4F20\uFF1Atrue = \u6574\u9875\u91CD\u505A\uFF08\u65E7\u6587\u4EF6\u5907\u4EFD\u5230 docs/design/backup/ \u540E\u7528\u9875\u9762\u9AA8\u67B6\u8986\u76D6\uFF09\uFF1Bfalse = \u4FDD\u7559\u65E7\u9875\u9762\uFF0C\u5728\u5B83\u4E0A\u9762\u4FEE\u6539\u3002\u7528\u6237\u6CA1\u6709\u8868\u6001\u65F6\u4E0D\u8981\u4F20" }, library: { type: "string", enum: ["reborn", "none"], description: "\u672C\u6B21\u4EFB\u52A1\u7684\u5B9E\u73B0\u65B9\u5F0F\uFF1Areborn \u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF0Cnone \u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\uFF08\u8BED\u4E49\u5316\u539F\u751F\u6807\u7B7E + Tailwind\uFF0C\u590D\u7528\u9879\u76EE\u5DF2\u6709\u7EC4\u4EF6\uFF09\u3002\u7528\u6237\u660E\u786E\u8BF4\u4E86\u624D\u4F20\uFF1B\u4E0D\u4F20\u65F6\u6309\u9700\u6C42\u539F\u6587\u91CC\u7684\u8BF4\u6CD5\u3001\u518D\u6309\u9879\u76EE\u8BBE\u7F6E\u51B3\u5B9A\uFF0C\u9ED8\u8BA4 reborn" }, stack: { type: "string", enum: [...stackIds], description: "\u672C\u6B21\u8FD8\u539F\u7684\u6280\u672F\u6808\uFF1Avue-tailwind / vue-css\uFF08Vue \u5355\u6587\u4EF6\u7EC4\u4EF6\uFF0C\u6837\u5F0F\u5199 Tailwind \u7C7B\u6216 <style scoped>\uFF09\u3001uniapp-css\uFF08uni-app \u9875\u9762\uFF1A\u6807\u7B7E\u662F view / text / image\uFF0C\u6837\u5F0F\u5199 <style scoped>\uFF09\u3001react-tailwind / react-css\uFF08React \u51FD\u6570\u7EC4\u4EF6\uFF0C\u6837\u5F0F\u5199 Tailwind \u7C7B\u6216 CSS Modules\uFF09\u3001html-tailwind / html-css\uFF08\u4E00\u4EFD\u72EC\u7ACB\u7684 HTML \u9875\u9762\uFF09\u3002\u7528\u6237\u70B9\u540D\u4E86\u624D\u4F20\uFF08\u5982\u770B\u8FC7\u8FD8\u539F\u65B9\u6848\u540E\u8BF4\u300C\u6280\u672F\u6808\u7528 React + Tailwind\u300D\uFF09\uFF1B\u4E0D\u4F20\u65F6\u6309\u9700\u6C42\u539F\u6587\u91CC\u7684\u8BF4\u6CD5\u3001\u518D\u6309\u9879\u76EE\u4F9D\u8D56\u51B3\u5B9A\u3002\u9009 uni-app\u3001React \u6216\u5355\u9875 HTML \u65F6\u4E0D\u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF1B\u5355\u9875 HTML \u7684\u5355\u4F4D\u56FA\u5B9A\u662F px" }, unit: { type: "string", enum: ["rpx", "px"], description: "\u672C\u6B21\u8BBE\u8BA1\u7A3F\u7684\u57FA\u7840\u5355\u4F4D\u3002\u53EA\u5728\u672C\u5DE5\u5177\u4E0A\u4E00\u6B21\u8FD4\u56DE needs=unit\u3001\u5E76\u4E14\u7528\u6237\u5DF2\u7ECF\u56DE\u7B54\u4E4B\u540E\u624D\u4F20\uFF0C\u503C\u4E3A\u7528\u6237\u7684\u56DE\u7B54\uFF1B\u5176\u4F59\u60C5\u51B5\u4E0D\u8981\u4F20\u2014\u2014\u9700\u6C42\u539F\u6587\u91CC\u5199\u4E86\u5355\u4F4D\u65F6\u5DE5\u5177\u81EA\u5DF1\u4F1A\u8BFB\u5230\uFF0C\u6CA1\u5199\u65F6\u5DE5\u5177\u4F1A\u5148\u63D0\u95EE\uFF0C\u4E0D\u5F97\u66FF\u7528\u6237\u9009\u62E9" } }, required: ["request"], additionalProperties: false },
     output: { schema: { type: "string" }, render: (_args, value) => [{ type: "text", text: String(value) }] },
     async execute(input, execution) {
       const args2 = object(input), task = args2.task === void 0 ? "generate" : text(args2.task, 32);
@@ -24542,16 +24784,29 @@ async function apply(ctx) {
       let brief2;
       let placed;
       let written;
+      let retired;
       if ((task === "generate" || task === "optimize") && rawManifest && unitPlan && !preReadIssue) {
         let rules;
         try {
           if (await readOptional(project.root, "docs/design-rules.md")) rules = "docs/design-rules.md";
         } catch (error) {
         }
-        brief2 = restoreBrief({ manifest: rawManifest, project, unit: { unit: unitPlan.unit, factor: unitPlan.factor, designWidth: unitPlan.designWidth, proposed: proposedUnit }, plain, rules, ...plain || stackPicked ? { stack, ...plain ? { stackChoices: stackChoices(project) } : {} } : {} });
+        let previous;
+        if (plain && task === "generate" && rawManifest.layoutPlan?.skeleton) {
+          try {
+            const skeletonText = await readOptional(project.root, rawManifest.layoutPlan.skeleton, 4e6);
+            const found = await previousRestore(project.root, rawManifest.root.nodeId, new Set([...(skeletonText ?? "").matchAll(/data-design="([^"]+)"/g)].map((match) => match[1])));
+            if (found.page) previous = found;
+          } catch (error) {
+            if (execution.signal.aborted) throw error;
+          }
+        }
+        brief2 = restoreBrief({ manifest: rawManifest, project, ...previous ? { previous } : {}, unit: { unit: unitPlan.unit, factor: unitPlan.factor, designWidth: unitPlan.designWidth, proposed: proposedUnit }, plain, rules, ...plain || stackPicked ? { stack, ...plain ? { stackChoices: stackChoices(project) } : {} } : {} });
         const key = rawManifest.source.nodeId || rawManifest.root.nodeId;
         if (args2.confirm !== true || briefed.get(agent) !== key && briefed.get(agent) !== rawManifest.root.nodeId) {
           briefed.set(agent, key);
+          if (previous) redo.set(agent, previous);
+          else redo.delete(agent);
           const checked = reused ? void 0 : rawManifest.layoutPlan?.selfCheck;
           if (checked) await appendJournal(project.root, checked.status === "ok" ? "step" : "note", "\u9AA8\u67B6\u81EA\u68C0", describeSelfCheck(checked).join("\uFF1B"));
           await appendJournal(project.root, "step", "\u7B2C\u4E00\u81F3\u4E09\u6B65 \xB7 \u8FD8\u539F\u65B9\u6848\u5DF2\u7ED9\u51FA\uFF0C\u7B49\u7528\u6237\u786E\u8BA4", "\u8282\u70B9 " + rawManifest.root.nodeId + "\u300C" + rawManifest.root.name + "\u300D\uFF0C" + (reused ? "\u6CBF\u7528\u4E0A\u6B21\u9884\u8BFB" : "\u5DF2\u9884\u8BFB " + rawManifest.blocks.length + " \u4E2A\u533A\u5757") + "\uFF1B\u5355\u4F4D " + unitPlan.unit + (proposedUnit ? "\uFF08\u5EFA\u8BAE\uFF09" : "") + "\uFF1B\u5207\u56FE " + (brief2.slices.whole + brief2.slices.bitmap + brief2.slices.vector) + " \u5F20\uFF0C\u8FD8\u7F3A " + brief2.slices.pending.length + " \u5F20");
@@ -24564,7 +24819,7 @@ async function apply(ctx) {
             target,
             brief: { layout: brief2.layout, slices: brief2.slices, conventions: brief2.conventions },
             question: brief2.markdown,
-            instructions: (stale ? "\u3010\u5148\u91CD\u542F DSH\u3011" + stale + "\n\n" : "") + "\u8BBE\u8BA1\u7A3F\u5DF2\u8BFB\u5B8C\uFF0C\u4F46\u8FD8\u6CA1\u6709\u5F00\u59CB\u8FD8\u539F\u3002\u628A question \u91CC\u7684\u300C\u8FD8\u539F\u65B9\u6848\u300D\u539F\u6837\u53D1\u7ED9\u7528\u6237\uFF08\u4E0D\u8981\u6539\u5199\u3001\u4E0D\u8981\u7701\u7565\uFF0C\u4E5F\u4E0D\u8981\u66FF\u7528\u6237\u505A\u51B3\u5B9A\uFF09\uFF0C\u7B49\u7528\u6237\u56DE\u590D\u3002\u7528\u6237\u786E\u8BA4\u540E\u91CD\u65B0\u8C03\u7528 design_workspace\uFF1Arequest \u4FDD\u6301\u7528\u6237\u539F\u6765\u7684\u9700\u6C42\u539F\u6587\uFF0Cconfirm \u4F20 true\uFF1B\u7528\u6237\u6539\u4E86\u5355\u4F4D\u5C31\u5E26\u4E0A unit\uFF0C\u6539\u4E86\u6280\u672F\u6808\u5C31\u5E26\u4E0A stack\uFF08" + stackIds.join(" / ") + "\uFF09\uFF0C\u63D0\u4E86\u522B\u7684\u8C03\u6574\u5C31\u628A\u539F\u8BDD\u653E\u8FDB adjustments\u3002\u7528\u6237\u56DE\u590D\u7684\u662F\u8BBE\u8BA1\u7A3F\u5916\u7684\u5207\u56FE\u5BF9\u5E94\u5173\u7CFB\uFF08\u300C\u5207\u56FE <\u7A3F\u9762\u8282\u70B9>\uFF1A<\u6765\u6E90>\u300D\u8FD9\u6837\u7684\u884C\uFF0C\u6216\u7528\u81EA\u5DF1\u7684\u8BDD\u8BF4\u54EA\u5F20\u5207\u56FE\u5BF9\u5E94\u54EA\u4E00\u5757\uFF09\u65F6\uFF0C\u8FD9\u4E0D\u662F\u786E\u8BA4\uFF1A\u628A\u5B83\u6574\u7406\u6210\u4E00\u884C\u4E00\u6761\u7684\u300C\u5207\u56FE \u2026\u300D\u63A5\u5728 request \u540E\u9762\u91CD\u65B0\u8C03\u7528\uFF08\u4E0D\u5E26 confirm\uFF09\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u53D6\u56FE\u3001\u91CD\u6392\u9AA8\u67B6\u5E76\u7ED9\u51FA\u65B0\u7684\u65B9\u6848" + (plain && rawManifest.layoutPlan?.skeleton ? "\uFF1B\u540C\u65F6\u5E26\u4E0A page\u2014\u2014\u8FD9\u5F20\u9875\u9762\u7684\u6587\u4EF6\u8DEF\u5F84\uFF08\u76F8\u5BF9\u9879\u76EE\u6839\uFF0C\u6269\u5C55\u540D " + stack.extension + "\uFF0C\u6309\u9879\u76EE\u7684\u8DEF\u7531\u7EA6\u5B9A\u548C\u7528\u6237\u7684\u9700\u6C42\u5B9A\uFF0C\u4E0D\u7528\u95EE\u7528\u6237\uFF1B\u7528\u6237\u8FD9\u6B21\u6362\u4E86\u6280\u672F\u6808\u65F6\u6269\u5C55\u540D\u8DDF\u7740\u6362\uFF09\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u628A\u9875\u9762\u9AA8\u67B6\u76F4\u63A5\u5199\u6210\u8FD9\u4E2A\u6587\u4EF6" : "") + "\u3002\u5728\u6B64\u4E4B\u524D\u4E0D\u8981\u5199\u9875\u9762\u3001\u4E0D\u8981\u590D\u5236\u7D20\u6750\u3001\u4E0D\u8981\u8BFB\u5BFC\u51FA\u7684 HTML\u3002"
+            instructions: (stale ? "\u3010\u5148\u91CD\u542F DSH\u3011" + stale + "\n\n" : "") + "\u8BBE\u8BA1\u7A3F\u5DF2\u8BFB\u5B8C\uFF0C\u4F46\u8FD8\u6CA1\u6709\u5F00\u59CB\u8FD8\u539F\u3002\u628A question \u91CC\u7684\u300C\u8FD8\u539F\u65B9\u6848\u300D\u539F\u6837\u53D1\u7ED9\u7528\u6237\uFF08\u4E0D\u8981\u6539\u5199\u3001\u4E0D\u8981\u7701\u7565\uFF0C\u4E5F\u4E0D\u8981\u66FF\u7528\u6237\u505A\u51B3\u5B9A\uFF09\uFF0C\u7B49\u7528\u6237\u56DE\u590D\u3002\u7528\u6237\u786E\u8BA4\u540E\u91CD\u65B0\u8C03\u7528 design_workspace\uFF1Arequest \u4FDD\u6301\u7528\u6237\u539F\u6765\u7684\u9700\u6C42\u539F\u6587\uFF0Cconfirm \u4F20 true\uFF1B\u7528\u6237\u6539\u4E86\u5355\u4F4D\u5C31\u5E26\u4E0A unit\uFF0C\u6539\u4E86\u6280\u672F\u6808\u5C31\u5E26\u4E0A stack\uFF08" + stackIds.join(" / ") + "\uFF09\uFF0C\u63D0\u4E86\u522B\u7684\u8C03\u6574\u5C31\u628A\u539F\u8BDD\u653E\u8FDB adjustments\u3002" + (previous ? "question \u91CC\u6709\u300C\u5DF2\u6709\u9875\u9762\u300D\u4E00\u8282\uFF1A\u7528\u6237\u786E\u8BA4\u65B9\u6848\u5C31\u662F\u540C\u610F\u6574\u9875\u91CD\u505A\uFF0C\u8C03\u7528\u65F6 page \u4F20\u90A3\u4E00\u8282\u5199\u7684\u9875\u9762\u8DEF\u5F84\uFF1B\u7528\u6237\u8BF4\u8981\u4FDD\u7559\u65E7\u9875\u9762\uFF0C\u5C31\u53E6\u5E26 overwrite=false\u3002" : "") + "\u7528\u6237\u56DE\u590D\u7684\u662F\u8BBE\u8BA1\u7A3F\u5916\u7684\u5207\u56FE\u5BF9\u5E94\u5173\u7CFB\uFF08\u300C\u5207\u56FE <\u7A3F\u9762\u8282\u70B9>\uFF1A<\u6765\u6E90>\u300D\u8FD9\u6837\u7684\u884C\uFF0C\u6216\u7528\u81EA\u5DF1\u7684\u8BDD\u8BF4\u54EA\u5F20\u5207\u56FE\u5BF9\u5E94\u54EA\u4E00\u5757\uFF09\u65F6\uFF0C\u8FD9\u4E0D\u662F\u786E\u8BA4\uFF1A\u628A\u5B83\u6574\u7406\u6210\u4E00\u884C\u4E00\u6761\u7684\u300C\u5207\u56FE \u2026\u300D\u63A5\u5728 request \u540E\u9762\u91CD\u65B0\u8C03\u7528\uFF08\u4E0D\u5E26 confirm\uFF09\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u53D6\u56FE\u3001\u91CD\u6392\u9AA8\u67B6\u5E76\u7ED9\u51FA\u65B0\u7684\u65B9\u6848" + (plain && rawManifest.layoutPlan?.skeleton ? "\uFF1B\u540C\u65F6\u5E26\u4E0A page\u2014\u2014\u8FD9\u5F20\u9875\u9762\u7684\u6587\u4EF6\u8DEF\u5F84\uFF08\u76F8\u5BF9\u9879\u76EE\u6839\uFF0C\u6269\u5C55\u540D " + stack.extension + "\uFF0C\u6309\u9879\u76EE\u7684\u8DEF\u7531\u7EA6\u5B9A\u548C\u7528\u6237\u7684\u9700\u6C42\u5B9A\uFF0C\u4E0D\u7528\u95EE\u7528\u6237\uFF1B\u7528\u6237\u8FD9\u6B21\u6362\u4E86\u6280\u672F\u6808\u65F6\u6269\u5C55\u540D\u8DDF\u7740\u6362\uFF09\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u628A\u9875\u9762\u9AA8\u67B6\u76F4\u63A5\u5199\u6210\u8FD9\u4E2A\u6587\u4EF6" : "") + "\u3002\u5728\u6B64\u4E4B\u524D\u4E0D\u8981\u5199\u9875\u9762\u3001\u4E0D\u8981\u590D\u5236\u7D20\u6750\u3001\u4E0D\u8981\u8BFB\u5BFC\u51FA\u7684 HTML\u3002"
           });
         }
         const pagePath = typeof args2.page === "string" ? args2.page.trim() : "";
@@ -24580,7 +24835,25 @@ async function apply(ctx) {
             instructions: "\u7528\u6237\u5DF2\u7ECF\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\uFF0C\u8FD8\u5DEE\u4E00\u9879\u7531\u4F60\u6765\u5B9A\u3001\u4E0D\u7528\u95EE\u7528\u6237\uFF1A\u8FD9\u5F20\u9875\u9762\u7684\u6587\u4EF6\u8DEF\u5F84\u3002\u6309\u9879\u76EE\u7684\u8DEF\u7531\u7EA6\u5B9A\u548C\u7528\u6237\u7684\u9700\u6C42\u51B3\u5B9A\uFF08\u5982 " + (stack.framework === "uniapp" ? "pages/activity/index.vue\u3001src/pages/activity/index.vue" : stack.framework === "react" ? "src/pages/Activity.tsx\u3001app/activity/page.tsx" : stack.framework === "html" ? "public/activity.html\u3001activity.html" : "app/pages/activity.vue\u3001src/pages/activity/index.vue") + "\uFF09\uFF0C\u7136\u540E\u518D\u8C03\u7528\u4E00\u6B21 design_workspace\uFF1Arequest\u3001confirm=true \u4EE5\u53CA unit\u3001stack\u3001adjustments \u4E0E\u521A\u624D\u76F8\u540C\uFF0C\u53E6\u5916\u5E26\u4E0A page\uFF08\u76F8\u5BF9\u9879\u76EE\u6839\u7684 " + stack.extension + " \u8DEF\u5F84\uFF09\u3002\u5DE5\u4F5C\u5BA4\u4F1A\u628A\u9875\u9762\u9AA8\u67B6\u76F4\u63A5\u5199\u6210\u8FD9\u4E2A\u6587\u4EF6\uFF1B\u5728\u6B64\u4E4B\u524D\u4E0D\u8981\u81EA\u5DF1\u5199\u9875\u9762\u3002"
           });
         }
+        const normalized = pagePath ? pagePathOf(pagePath) : "", disclosed = redo.get(agent);
+        const writing = fromSkeleton && task === "generate" && !!normalized;
+        const redoing = writing && !!disclosed?.page && args2.overwrite !== false, agreed = redoing && disclosed.page === normalized;
+        if (writing && !agreed && typeof args2.overwrite !== "boolean" && await pageExists(project.root, normalized)) {
+          const mine = previous?.page === normalized ? previous : void 0;
+          return JSON.stringify({
+            ready: false,
+            needs: "overwrite",
+            studioVersion: runningVersion,
+            ...stale ? { restartRequired: stale } : {},
+            root: project.root,
+            target,
+            page: normalized,
+            question: "\u9875\u9762\u6587\u4EF6 `" + normalized + "` \u5DF2\u7ECF\u5B58\u5728" + (mine ? "\uFF0C\u662F\u8FD9\u5F20\u7A3F\u4E0A\u6B21\u8FD8\u539F\u51FA\u6765\u7684\u9875\u9762" + (mine.parts.length ? "\uFF08\u53E6\u6709 " + mine.parts.length + " \u4E2A\u4ECE\u5B83\u62C6\u51FA\u53BB\u7684\u6587\u4EF6\uFF09" : "") : "\uFF0C\u800C\u4E14\u4E0D\u662F\u8FD9\u5F20\u7A3F\u4E0A\u6B21\u8FD8\u539F\u51FA\u6765\u7684\u9875\u9762") + "\u3002\u8FD9\u6B21\u600E\u4E48\u5904\u7406\uFF1A\n\n- **\u6574\u9875\u91CD\u505A**\uFF1A\u65E7\u6587\u4EF6\u5148\u5907\u4EFD\u5230 `docs/design/backup/` \u4E0B\uFF0C\u518D\u7528\u65B0\u7684\u9875\u9762\u9AA8\u67B6\u8986\u76D6\uFF1B\n- **\u4FDD\u7559\u65E7\u9875\u9762**\uFF1A\u4E0D\u52A8\u5B83\uFF0C\u5BF9\u7167\u9875\u9762\u9AA8\u67B6\u5728\u4E0A\u9762\u4FEE\u6539\uFF1B\n- \u6216\u8005\u544A\u8BC9\u6211\u6362\u4E00\u4E2A\u9875\u9762\u8DEF\u5F84\u3002",
+            instructions: "\u628A question \u539F\u6837\u53D1\u7ED9\u7528\u6237\uFF0C\u7B49\u7528\u6237\u56DE\u590D\u540E\u518D\u8C03\u7528 design_workspace\uFF1Arequest\u3001confirm=true \u4EE5\u53CA unit\u3001stack\u3001adjustments \u4E0E\u521A\u624D\u76F8\u540C\uFF1B\u7528\u6237\u9009\u6574\u9875\u91CD\u505A\u4F20 overwrite=true\uFF0C\u9009\u4FDD\u7559\u65E7\u9875\u9762\u4F20 overwrite=false\uFF0C\u8981\u6362\u8DEF\u5F84\u5C31\u6362 page\u3002\u4E0D\u8981\u66FF\u7528\u6237\u51B3\u5B9A\uFF0C\u5728\u6B64\u4E4B\u524D\u4E0D\u8981\u6539\u90A3\u4E2A\u6587\u4EF6\u3002"
+          });
+        }
         briefed.delete(agent);
+        redo.delete(agent);
         if (plain && rawManifest.layoutPlan?.skeleton) {
           try {
             placed = await placeSkeletonAssets(project.root, project.platform, rawManifest.root.nodeId, rawManifest.layoutPlan.skeleton, rawManifest.layoutPlan.skeletonStyles, stackOf(rawManifest.layoutPlan.stack ?? LEGACY_STACK)?.framework === "uniapp");
@@ -24592,8 +24865,18 @@ async function apply(ctx) {
         }
         if (fromSkeleton && pagePath) {
           try {
-            written = await writeSkeletonPage(project.root, rawManifest.layoutPlan.skeleton, pagePath, rawManifest.root.name, rawManifest.root.nodeId, { stack: stackOf(rawManifest.layoutPlan.stack ?? LEGACY_STACK), styles: rawManifest.layoutPlan.skeletonStyles, ...placed ? { assets: placed } : {} });
-            await appendJournal(project.root, written.written ? "step" : "error", written.written ? "\u9875\u9762\u5DF2\u7531\u5DE5\u4F5C\u5BA4\u5199\u51FA" : "\u9875\u9762\u6CA1\u6709\u5199\u51FA", written.path + (written.written ? "\uFF08\u7167\u9875\u9762\u9AA8\u67B6\u539F\u6837\u751F\u6210" + (written.styles ? "\uFF0C\u6837\u5F0F\u8868 " + written.styles : "") + "\uFF09" : written.reason === "exists" ? "\uFF1A\u6587\u4EF6\u5DF2\u7ECF\u5B58\u5728\uFF0C\u6CA1\u6709\u8986\u76D6" : written.reason === "invalid" ? "\uFF1A\u8DEF\u5F84\u4E0D\u5728\u9879\u76EE\u91CC\u6216\u4E0D\u662F " + stack.extension + " \u6587\u4EF6" : "\uFF1A\u8BFB\u4E0D\u5230\u9875\u9762\u9AA8\u67B6"));
+            const takeOver = writing && (agreed || args2.overwrite === true), stamp2 = backupDir();
+            written = await writeSkeletonPage(project.root, rawManifest.layoutPlan.skeleton, pagePath, rawManifest.root.name, rawManifest.root.nodeId, { stack: stackOf(rawManifest.layoutPlan.stack ?? LEGACY_STACK), styles: rawManifest.layoutPlan.skeletonStyles, ...placed ? { assets: placed } : {}, ...takeOver ? { backup: stamp2 } : {} });
+            if (written.written && (takeOver || redoing)) {
+              const old = previous && (redoing || previous.page === written.path) ? previous : void 0;
+              const moved = old ? await retireFiles(project.root, [...old.page && old.page !== written.path ? [old.page] : [], ...old.parts], stamp2) : [];
+              if (written.replaced || moved.length) {
+                retired = { backup: stamp2, files: [...written.replaced ? [written.path] : [], ...moved], ...old?.shared.length ? { shared: old.shared } : {} };
+                await resetRounds(project.root);
+                await appendJournal(project.root, "step", "\u6574\u9875\u91CD\u505A\uFF1A\u65E7\u6587\u4EF6\u5DF2\u5907\u4EFD", retired.files.length + " \u4E2A\u6587\u4EF6 \u2192 " + stamp2 + "/\uFF08" + retired.files.slice(0, 6).join("\u3001") + (retired.files.length > 6 ? " \u7B49" : "") + "\uFF09\uFF1B\u4E4B\u524D\u5404\u8F6E\u7684\u6BD4\u5BF9\u8BB0\u5F55\u5DF2\u6E05\u7A7A");
+              }
+            }
+            await appendJournal(project.root, written.written ? "step" : "error", written.written ? "\u9875\u9762\u5DF2\u7531\u5DE5\u4F5C\u5BA4\u5199\u51FA" : "\u9875\u9762\u6CA1\u6709\u5199\u51FA", written.path + (written.written ? "\uFF08\u7167\u9875\u9762\u9AA8\u67B6\u539F\u6837\u751F\u6210" + (written.styles ? "\uFF0C\u6837\u5F0F\u8868 " + written.styles : "") + "\uFF09" : written.reason === "exists" ? "\uFF1A\u6587\u4EF6\u5DF2\u7ECF\u5B58\u5728\uFF0C" + (args2.overwrite === false ? "\u7528\u6237\u9009\u62E9\u4FDD\u7559\u65E7\u9875\u9762" : "\u6CA1\u6709\u8986\u76D6") : written.reason === "invalid" ? "\uFF1A\u8DEF\u5F84\u4E0D\u5728\u9879\u76EE\u91CC\u6216\u4E0D\u662F " + stack.extension + " \u6587\u4EF6" : "\uFF1A\u8BFB\u4E0D\u5230\u9875\u9762\u9AA8\u67B6"));
           } catch (error) {
             if (execution.signal.aborted) throw error;
             await appendJournal(project.root, "error", "\u9875\u9762\u6CA1\u6709\u5199\u51FA", error instanceof Error ? error.message : String(error));
@@ -24604,7 +24887,7 @@ async function apply(ctx) {
       const uniappNote = stack.framework === "uniapp" ? "\n\n\u8FD9\u662F uni-app \u9879\u76EE\uFF0C\u6309 uni-app \u7684\u5199\u6CD5\u5B9E\u73B0\uFF1A\u5BB9\u5668\u7528 view\u3001\u6587\u5B57\u7528 text\u3001\u56FE\u7247\u7528 image\uFF08\u4E0D\u5199 div / span / img\uFF09\uFF0C\u6837\u5F0F\u5199\u5728 <style scoped> \u91CC\uFF0C\u4E0D\u4F7F\u7528 Tailwind \u7C7B\u4E0E Reborn \u7EC4\u4EF6\uFF1B\u53EF\u70B9\u51FB\u7684\u5143\u7D20\u7528 button \u7EC4\u4EF6\u6216\u5E26 @tap \u7684 view\uFF0C\u9875\u9762\u5728 pages.json \u91CC\u767B\u8BB0\u3002" : "";
       const legacyInstructions = () => designPrompt(project, workspace, request2, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice2.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan, reader: magicDirect && manifest ? "magic" : void 0 }) + uniappNote + installNote + unreadNote + transpiledNote + (mismatch ? "\n\n\u753B\u5E03\u63D0\u793A\uFF1A" + mismatch : "");
       const compact = !!brief2 && plain;
-      const instructions = compact ? restorePrompt({ request: request2, rootId: rawManifest.root.nodeId, brief: brief2, unit: { unit: unitPlan.unit, designWidth: unitPlan.designWidth, factor: unitPlan.factor, projectReady: unitPlan.projectReady }, adjustments: typeof args2.adjustments === "string" && args2.adjustments.trim() ? args2.adjustments.trim().slice(0, 2e3) : void 0, interactions: interactions ? "docs/design/interactions.yaml" : void 0, imageInput, hasSkeleton: !!rawManifest.layoutPlan?.skeleton, placed, page: written, backdrops: rawManifest.layoutPlan?.backdrops?.length, selfCheck: rawManifest.layoutPlan?.selfCheck }) + transpiledNote + (mismatch ? "\n\n\u753B\u5E03\u63D0\u793A\uFF1A" + mismatch : "") : legacyInstructions();
+      const instructions = compact ? restorePrompt({ request: request2, rootId: rawManifest.root.nodeId, brief: brief2, unit: { unit: unitPlan.unit, designWidth: unitPlan.designWidth, factor: unitPlan.factor, projectReady: unitPlan.projectReady }, adjustments: typeof args2.adjustments === "string" && args2.adjustments.trim() ? args2.adjustments.trim().slice(0, 2e3) : void 0, interactions: interactions ? "docs/design/interactions.yaml" : void 0, imageInput, hasSkeleton: !!rawManifest.layoutPlan?.skeleton, placed, page: written, ...retired ? { retired } : {}, backdrops: rawManifest.layoutPlan?.backdrops?.length, selfCheck: rawManifest.layoutPlan?.selfCheck }) + transpiledNote + (mismatch ? "\n\n\u753B\u5E03\u63D0\u793A\uFF1A" + mismatch : "") : legacyInstructions();
       const delivered = compact && rawManifest ? { root: rawManifest.root, source: rawManifest.source, blocks: rawManifest.blocks.length, layoutPlan: rawManifest.layoutPlan && { path: rawManifest.layoutPlan.path, preview: rawManifest.layoutPlan.preview, skeleton: rawManifest.layoutPlan.skeleton, stack: rawManifest.layoutPlan.stack, skeletonStyles: rawManifest.layoutPlan.skeletonStyles, skeletonPreview: rawManifest.layoutPlan.skeletonPreview, skeletonCensus: rawManifest.layoutPlan.skeletonCensus, unit: rawManifest.layoutPlan.unit, ...rawManifest.layoutPlan.selfCheck ? { selfCheck: rawManifest.layoutPlan.selfCheck } : {} }, slices: rawManifest.slices, pageReference: rawManifest.root.screenshot, journal: JOURNAL_PATH } : manifest;
       execution.signal.throwIfAborted();
       return JSON.stringify({

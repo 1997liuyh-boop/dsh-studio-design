@@ -611,6 +611,12 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
 
 const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const escapeAttribute = (value: string) => escapeHtml(value).replace(/"/g, '&quot;')
+/**
+ * Vue 模板里的文字。模板编译会把文字里的换行连同前后的空白并成一个空格（写了 white-space: pre-line 也保不住，
+ * 分两行的标题、分段的说明到了页面上成了一行），「{{」还会被当成插值：这两种写成字符串表达式，
+ * 换行是字符串里的 \n，渲染到页面上才是真的换行。尖括号、& 与右花括号写成转义，免得被模板当成标签或插值的结尾。
+ */
+export const vueText = (value: string) => /[\n\r]|\{\{/.test(value) ? '{{ ' + JSON.stringify(value).replace(/[<>&}]/g, char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0')) + ' }}' : escapeHtml(value)
 
 /** 预览用的 HTML：行内样式、px。素材按项目内路径引用，把项目根目录当站点根就能打开。 */
 export function skeletonHtml(page: SkeletonElement): string {
@@ -684,7 +690,7 @@ export function skeletonVue(page: SkeletonElement, unit: (px: number) => string)
     const attrs = [merged.length ? ' class="' + merged.join(' ') + '"' : '', ...Object.entries(element.attrs ?? {}).map(([key, value]) => ' ' + key + '="' + escapeAttribute(value) + '"'), element.id ? ' data-design="' + escapeAttribute(element.id) + '"' : ''].join('')
     const comment = element.name && element.children.length && element.tag !== 'span' && element.tag !== 'p' ? pad + '<!-- ' + element.name.replace(/--/g, '—') + ' -->\n' : ''
     if (element.tag === 'img') return pad + '<img' + attrs + '>\n'
-    if (element.text !== undefined) return pad + '<' + element.tag + attrs + '>' + escapeHtml(element.text) + '</' + element.tag + '>\n'
+    if (element.text !== undefined) return pad + '<' + element.tag + attrs + '>' + vueText(element.text) + '</' + element.tag + '>\n'
     if (!element.children.length) return pad + '<' + element.tag + attrs + ' />\n'
     return comment + pad + '<' + element.tag + attrs + '>\n' + element.children.map(child => render(child, depth + 1)).join('') + pad + '</' + element.tag + '>\n'
   }

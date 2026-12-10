@@ -17,7 +17,7 @@ import { CHECK_MAX_FIXES, CHECK_MAX_FLAGS, checkSkeleton, coarseMismatch, flagRe
 import type { SkeletonSnapshot } from './skeletonSnapshot.ts'
 import { detectAnomalies, type Anomaly, type GeometryMap } from './anomalies.ts'
 import { compactTree, designTree, mergeTreeIntoSpec, treeBoxes, type DesignTreeNode, type RawDsl } from './designDsl.ts'
-import { layoutCensus } from './layoutPlan.ts'
+import { adoptOverlays, layoutCensus } from './layoutPlan.ts'
 import { layoutOutline, layoutWireframe } from './layoutDocument.ts'
 import { buildSkeleton, skeletonCensus, skeletonHtml, skeletonVue, type SkeletonElement } from './layoutSkeleton.ts'
 import { applyBackdrops, backdropGroups, type BackdropCapture, type BackdropGroup, type BackdropShot } from './skeletonBackdrop.ts'
@@ -1110,6 +1110,8 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
       }
     } catch (error) { if (host.signal.aborted) throw error }
   }
+  // 压在面板上的同级文字归进面板的文档流：整图都定下来之后再做——整个用一张图实现的节点里面不排版，不往里挂。
+  if (design) adoptOverlays(design.root, new Set(wholeImages.filter(whole => whole.status === 'ok' && whole.image).map(whole => whole.nodeId)))
   for (const whole of wholeImages) { const alias = aliasMap.get(whole.nodeId); if (alias) whole.alias = alias.alias }
   const listed = new Set([...records.map(record => record.nodeId), ...records.map(record => record.parentId ?? ''), ...anomalies.map(anomaly => anomaly.nodeId), ...wholeImages.map(whole => whole.nodeId)])
   const aliases = Object.fromEntries([...aliasMap].filter(([id]) => listed.has(id)))

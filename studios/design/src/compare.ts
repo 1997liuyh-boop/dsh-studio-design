@@ -74,6 +74,8 @@ export interface MeasuredNode {
   rebornImage?: boolean
   /** 整个元素就是一张图（它自己是 img，或只包着一个 img）：用节点整图实现的节点。 */
   wholeImage?: boolean
+  /** 元素里有图片、同时还有看得见的文字或别的带标记的元素：图片文件名、那些文字、带标记元素的个数。 */
+  around?: { images: string[]; text: string; marked: number }
   /** 元素被隐藏：hidden 属性、display: none 或 visibility: hidden（含祖先）。 */
   hidden?: boolean
   /** 没被带 overflow 的祖先裁掉的面积占比（0–1）；老的测量结果没有此字段。 */
@@ -250,6 +252,12 @@ export interface PageCompare {
   visualTiles?: VisualTile[]
   /** 看图验收的结论（视觉模型对照上面几张图的判断）；没做时 status 与 note 说明原因。 */
   visual?: VisualAudit
+  /**
+   * 骨架基线：预读时工作室自己写的页面骨架、同样对着这张参考图算出的相似度，和页面上比骨架差得多的区块
+   * （skeleton / page 是各自不一致的比例；image 是「左稿面、中骨架、右页面」的对照图）。
+   * 页面是从骨架改出来的：骨架对得上、页面对不上的地方，是改写时带进来的。
+   */
+  baseline?: { similarity: number; regressed: { nodeId: string; name: string; skeleton: number; page: number; image?: string }[] }
   regions: { nodeId: string; name: string; /** 这个区块盒子里不一致的比例。 */ ratio: number; x: number; y: number; width: number; height: number; /** 不一致的那些像素在设计稿与页面上各自的平均色；相差很大时才带，说明是大面积底色不同（缺底色、缺底图或图层顺序不对）。 */ designColor?: string; actualColor?: string }[]
 }
 
@@ -299,7 +307,9 @@ export const POSITION_TOLERANCE = 2
 export const PIXEL_THRESHOLD = 0.1
 const MAX_DIFFERENCES = 150
 /** 用户一眼能看到的缺陷：文字被隐藏或裁掉、图片被拉伸、小屏下没有缩放、该有的元素找不到。verify 不接受用说明代替修复。 */
-export const BLOCKING_FIELDS = ['text-hidden', 'text-clipped', 'stretch', 'narrow-size', 'data-design', 'layout-mode', 'removed'] as const
+export const BLOCKING_FIELDS = ['text-hidden', 'text-clipped', 'stretch', 'narrow-size', 'data-design', 'layout-mode', 'removed', 'whole-image'] as const
+/** 骨架基线：页面上某个区块不一致的比例比骨架高出这么多、且自身不低于下面这个比例，才算「改写时改坏了」。 */
+export const BASELINE_DROP = 0.15, BASELINE_MIN = 0.2
 /** 修复把以前还原对的内容删掉或改坏：排在所有差异的最前面。 */
 const REGRESSION_WEIGHT = 700
 /** 文档流内容被写成绝对定位：排在整页位置之后、单节点差异之前。 */
@@ -829,7 +839,21 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
   // 页面骨架里有哪些节点：骨架把铺满容器的色块、蒙版形状写成了父容器的背景与裁切，这些区块根在页面上没有元素是对的，
   // 不该每一轮都报「没有区块根元素」——那是一条实现者改不掉的提示。
   let skeletonIds: Set<string> | undefined
-  try { const skeleton = manifest.layoutPlan?.skeleton ? await readOptional(root, manifest.layoutPlan.skeleton, 4_000_000) : null; if (skeleton) skeletonIds = new Set([...skeleton.matchAll(/data-design="([^"]+)"/g)].map(match => match[1]!)) } catch (error) { /* 读不到骨架就照旧判定 */ }
+  // 骨架里哪些节点是一张节点整图（节点 → 图片文件名）：文字、图标都画在图里，页面上不该再往里叠。
+  const skeletonWhole = new Map<string, string>(), stackedSeen = new Set<string>()
+  let skeletonText = ''
+  try {
+    const skeleton = manifest.layoutPlan?.skeleton ? await readOptional(root, manifest.layoutPlan.skeleton, 4_000_000) : null
+    if (skeleton) {
+      skeletonText = skeleton
+      skeletonIds = new Set([...skeleton.matchAll(/data-design="([^"]+)"/g)].map(match => match[1]!))
+      const fileOf = new Map((manifest.wholeImages ?? []).filter(whole => whole.image).map(whole => [whole.nodeId, whole.image!.split('/').pop()!] as const))
+      for (const tag of skeleton.match(/<(?:img|image)\b[^>]*>/g) ?? []) {
+        const id = /data-design="([^"]+)"/.exec(tag)?.[1], file = id ? fileOf.get(id) : undefined
+        if (id && file && tag.includes(file)) skeletonWhole.set(id, file)
+      }
+    }
+  } catch (error) { /* 读不到骨架就照旧判定 */ }
   // 预读把几层垫底的装饰合成了一张图（写进容器背景，或一张定位的 img）：这些图层在页面上没有各自的元素是对的。
   // 用户指定的外部切图当了容器的背景：被它代替的垫底图层同样不该有各自的元素。
   const mergedIds = new Set([...(manifest.layoutPlan?.backdrops ?? []).flatMap(item => item.nodes), ...(manifest.externalSlices ?? []).filter(slice => slice.status === 'ok').flatMap(slice => slice.dropped ?? [])])
@@ -919,6 +943,16 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
       }
       const what = spec.text !== undefined ? '文字「' + spec.text.slice(0, 20) + '」' : spec.bitmap ? '图片' : spec.tag === 'img' ? '图标' : '带内边距的容器'
       differences.push({ block: block.nodeId, node: id, name: spec.name, field: 'data-design', expected: what + '带 data-design="' + id + '"', actual: '页面上找不到', level: 'fail', weight: weights.coverage })
+      report.failures += 1
+    }
+    // 整图上又叠了一遍：骨架里这个节点只是一张图，页面上那张图还在，里面却多出文字或带标记的图层。
+    // 多半是把新骨架并进旧页面时两套写法各留了一半——切图上已经有的字再写一遍，位置稍有出入就是重影。
+    for (const [id, file] of skeletonWhole) {
+      const node = result.nodes[id], around = node?.around
+      if (!node || node.wholeImage || !around?.images.includes(file) || stackedSeen.has(id)) continue
+      stackedSeen.add(id)
+      const extra = [around.text ? '文字「' + around.text.slice(0, 24) + '」' : '', around.marked ? around.marked + ' 个带 data-design 的子元素' : ''].filter(Boolean).join('和 ')
+      differences.push({ block: block.nodeId, node: id, name: block.spec.find(item => item.id === id)?.name, field: 'whole-image', expected: '页面骨架里这个节点是一张节点整图（' + file + '）：文字、图标、底图都已经画在图里，元素里只有这张图', actual: '页面上这张图还在，里面又叠着' + extra + '——同样的内容出现两遍。改法：把叠上去的这些全部删掉，只留那张图（照页面骨架 ' + manifest.layoutPlan!.skeleton + ' 里这个节点的写法）；要能点击就把图包进 button / a，读屏文字写在 alt 或 aria-label 里', level: 'fail', weight: weights.color })
       report.failures += 1
     }
     report.unmeasured = unmeasured.slice(0, 50)
@@ -1038,6 +1072,36 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
       if (!reference) warnings.push('画布的设计稿整页截图没有拿到（' + (manifest.root.screenshot?.note ?? '原因未记录') + '）：这次的并排对比图 ' + sidePath + ' 左侧是工作室按设计数据渲染的参考页，字体与特效和画布不完全一样，相似度 ' + diff.similarity + ' 只供参考。需求里写「重新读取」可以重新截一次设计稿')
       for (const region of regions.filter(item => reference && item.ratio >= 0.25)) { const report = blocks.find(block => block.nodeId === region.nodeId); if (report && region.width * region.height >= 4000 &&(region.designColor || region.ratio >= 0.5)) report.failures += 1 }
       for (const region of regions.filter(item => reference && item.ratio >= 0.25)) differences.push({ block: region.nodeId, node: region.nodeId, name: region.name, field: 'page-pixel', expected: '与设计稿整页参考图一致', actual: '这个区块所在的区域有 ' + Math.round(region.ratio * 100) + '% 的像素与设计稿不同（看 ' + sidePath + '）：' + (region.designColor ? '稿面这片主要是 ' + region.designColor + '，页面上是 ' + region.actualColor + '——大面积底色不同：缺了底色或底图，或有别的图层盖在它上面（设计树里 children 靠后的画在上面，页面里元素的先后顺序与嵌套要与它一致）' : '多半是缺元素、用错图、位置或尺寸不对'), level: region.width * region.height >= 4000 &&(region.designColor || region.ratio >= 0.5) ? 'fail' : 'hint', weight: region.width * region.height < 4000 ? 0 : region.designColor ? 505 : region.ratio >= 0.5 ? 495 : 0 })
+      // 骨架基线：预读自检时截下的骨架画面，对着同一张参考图、按同样的区块盒子再算一遍。
+      // 页面是从骨架改出来的——骨架对得上而页面对不上的区块，问题不在设计数据也不在骨架，是改写（或并进旧页面）时改坏的，
+      // 这时逐条修差异不如把骨架里那一段整段搬回来。
+      const baselinePath = reference ? manifest.layoutPlan?.selfCheck?.image : undefined
+      if (baselinePath) {
+        try {
+          const drawn = decodePng(await readBinary(await inside(root, baselinePath)))
+          const base = diffImages(drawn, design), before = new Map(attributeDiff(base.mask, base.width, base.height, boxes, drawn.width / width).map(item => [item.nodeId, item] as const))
+          const sized = drawn.width === actual.width ? drawn : scaleImage(drawn, actual.width, Math.max(1, Math.round(drawn.height * actual.width / drawn.width)))
+          const lineOf = (id: string) => { const at = skeletonText.indexOf('data-design="' + id + '"'); return at < 0 ? '' : ':' + skeletonText.slice(0, at).split('\n').length }
+          const worse = attributed.map(item => ({ item, was: before.get(item.nodeId) }))
+            .filter(({ item, was }) => !!was && was.total >= 400 && item.total >= 400 && item.box.width * item.box.height >= 4000 && item.ratio >= BASELINE_MIN && item.ratio - was.ratio >= BASELINE_DROP)
+            .sort((a, b) => (b.item.ratio - b.was!.ratio) * b.item.total - (a.item.ratio - a.was!.ratio) * a.item.total).slice(0, 8)
+          const regressed: NonNullable<PageCompare['baseline']>['regressed'] = []
+          for (const { item, was } of worse) {
+            const left = Math.max(0, Math.floor(item.box.x * factor)), top = Math.max(0, Math.floor(item.box.y * factor))
+            const wide = Math.min(Math.ceil(item.box.width * factor), diff.width - left), tall = Math.min(Math.ceil(item.box.height * factor), diff.height - top, sized.height - top, 1600)
+            let image: string | undefined
+            if (wide >= 24 && tall >= 24) {
+              image = COMPARE_DIR + '/baseline-' + item.nodeId.replace(/[^A-Za-z0-9]+/g, '-') + '.png'
+              await writeFile(join(root, image), encodePng(sideBySide(cropImage(reference2, left, top, wide, tall), cropImage(sized, left, top, wide, tall), cropImage(actual, left, top, wide, tall))))
+            }
+            regressed.push({ nodeId: item.nodeId, name: item.name, skeleton: was!.ratio, page: item.ratio, ...(image ? { image } : {}) })
+            differences.push({ block: item.nodeId, node: item.nodeId, name: item.name, field: 'skeleton-regress', expected: '不比页面骨架差：工作室写的骨架在这个区块上和设计稿只有 ' + Math.round(was!.ratio * 100) + '% 的像素不同', actual: '页面上这个区块有 ' + Math.round(item.ratio * 100) + '% 不同——是改写时改坏的，不是设计数据的问题' + (image ? '（对照图 ' + image + '：左设计稿、中骨架、右页面）' : '') + '。改法：不要在现在的写法上一点点调，把页面骨架 ' + manifest.layoutPlan!.skeleton + lineOf(item.nodeId) + ' 里 data-design="' + item.nodeId + '" 这一整段原样搬回来替换页面上现在的这一段（结构、类名、图片地址都照骨架），旧的那段整段删掉，需要的业务绑定再在它上面加', level: 'fail', weight: 506 })
+            const report = blocks.find(block => block.nodeId === item.nodeId)
+            if (report) report.failures += 1
+          }
+          pageCompare.baseline = { similarity: base.similarity, regressed }
+        } catch (error) { /* 骨架截图读不了就不做这一项，其余照常 */ }
+      }
     } catch (error) { warnings.push('整页图片对比没有完成：' + (error instanceof Error ? error.message : String(error)).slice(0, 200)) }
   } else if (reference || referenceHtml) warnings.push('整页图片对比没有做：测量函数没有返回整页截图' + (referenceHtml && !reference ? '或兜底参考页的截图' : ''))
   else if (!input.only) warnings.push('这次出不了并排对比图：画布的设计稿整页截图没有拿到（' + (manifest.root.screenshot?.note ?? '原因未记录') + '），也没有页面骨架可以兜底。请在需求里写「重新读取」重新读一次设计稿')
@@ -1116,11 +1180,13 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     : '第 ' + round + ' 轮比对还有差异：现在就按差异清单从上往下逐条定点修改（每条的 where 是它在实现文件里的位置），改完立即再次调用 design_review(stage=compare)，不要停下来等用户确认，也不要先写「剩余差异」——只要比上一轮有进步（整页相似度提高或失败条数减少）就可以继续比，连续两轮没有进展工作室才会叫停，那时再把确实消不掉的差异写进 ' + CHECKLIST_PATH + ' 的「四、剩余差异」。'
     + '处理顺序，先因后果：page-x / page-y（区块在整页里的位置）与带 count 的合并项（一批子节点一致偏移，改 node 指向的父容器）排在最前，改完它们后面许多单节点差异会一起消失；缺少 data-design 的区块根先补属性。相似度偏低的区块看 blocks[].pixel.hotspots 定位。'
   // 用户一眼能看到的缺陷排在最前面说：它们不能靠写进「剩余差异」放行，没清完时三轮之后还可以继续查。
-  const blockingNote = !ready && (summary.blocking?.length || issues.length) ? '有不能靠说明放行的问题（' + [...(summary.blocking ?? []).map(item => item.field + ' ' + item.count + ' 条'), ...(issues.length ? ['issues ' + issues.length + ' 条'] : [])].join('、') + '）：文字被隐藏或裁掉、图片被拉伸、小屏下没有缩放、元素找不到都是用户一眼能看到的缺陷，必须修复后重新 compare。' : ''
+  const blockingNote = !ready && (summary.blocking?.length || issues.length) ? '有不能靠说明放行的问题（' + [...(summary.blocking ?? []).map(item => item.field + ' ' + item.count + ' 条'), ...(issues.length ? ['issues ' + issues.length + ' 条'] : [])].join('、') + '）：文字被隐藏或裁掉、图片被拉伸、整图上又叠了一遍文字、小屏下没有缩放、元素找不到都是用户一眼能看到的缺陷，必须修复后重新 compare。' : ''
+  const fallen = pageCompare?.baseline && pageScore && (pageCompare.baseline.regressed.length || pageScore.similarity < pageCompare.baseline.similarity - 0.03) ? pageCompare.baseline : undefined
+  const baselineNote = fallen ? '工作室写的页面骨架对着同一张设计稿的相似度是 ' + fallen.similarity + '，页面现在是 ' + pageScore!.similarity + '：页面比它的起点还差，差异是改写时带进来的。' + (fallen.regressed.length ? '差得最多的是 ' + fallen.regressed.slice(0, 5).map(item => item.name + '（' + item.nodeId + '，骨架 ' + Math.round(item.skeleton * 100) + '% → 页面 ' + Math.round(item.page * 100) + '%）').join('、') + '：先按差异清单里 skeleton-regress 的条目，把这些区块从页面骨架里整段搬回来，再看其余差异。' : '先对照页面骨架找出改动过的结构，照骨架改回去，再看其余差异。') : ''
   const pageNote = pageCompare ? (pageCompare.reference === 'skeleton' ? '并排对比图（左侧是工作室按设计数据渲染的参考页，画布截图没拿到）' : '整页图片对比相似度 ' + pageCompare.similarity + (pageCompare.regions.length ? '，不一致最集中的区块：' + pageCompare.regions.slice(0, 5).map(region => region.name + '（' + region.nodeId + '，' + Math.round(region.ratio * 100) + '%）').join('、') : '') + '；并排对比图') + ' ' + pageCompare.sideImage + '——交付时把这张图给用户。' : ''
   const full = { stage: 'compare' as const, generatedAt: new Date().toISOString(), round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences, summary, layout, ...(pageCompare ? { page: pageCompare } : {}), ...(history ? { history } : {}) }
   await writeJsonAtomic(root, COMPARE_REPORT_PATH, full)
-  return { stage: 'compare', ready, round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, layout, ...(pageCompare ? { page: pageCompare } : {}), ...(history ? { history } : {}), report: COMPARE_REPORT_PATH, next: regressionNote + blockingNote + pageNote + next }
+  return { stage: 'compare', ready, round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, layout, ...(pageCompare ? { page: pageCompare } : {}), ...(history ? { history } : {}), report: COMPARE_REPORT_PATH, next: regressionNote + baselineNote + blockingNote + pageNote + next }
 }
 
 /** 预览图的像素宽度（MasterGo 按节点实际尺寸渲染，1 倍导出时即设计宽度）；读不到返回 undefined。 */

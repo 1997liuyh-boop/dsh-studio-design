@@ -7,7 +7,7 @@
  *   样式  Tailwind 类 / 样式表（Vue 是 <style scoped>，React 是 CSS Modules，HTML 是 <style>）
  * 这里是纯计算：识别用户选的技术栈、按项目给默认值、把元素树写成各技术栈的源码。
  */
-import { declClass, skeletonVue, type SkeletonElement } from './layoutSkeleton.ts'
+import { declClass, skeletonVue, vueText, type SkeletonElement } from './layoutSkeleton.ts'
 
 type Decl = [property: string, value: string]
 
@@ -144,10 +144,11 @@ const comment = (name: string | undefined) => (name ?? '').replace(/--/g, '—')
  * @param tight 行内元素（span）的兄弟之间不留空白。Vue 的模板编译会去掉标签之间带换行的空白，JSX 也会；
  *   原样交给浏览器的 HTML 不会——分段样式的文字各段之间会多出空格，white-space: pre-line 的文字还会多出换行。
  *   'runs' 只收紧子元素全是行内文字的那些（分段样式的文字）：uni-app 的模板同样经过 Vue 编译，这里只是不去赌各端编译器对 text 之间空白的处理。
+ * @param vue 输出是 Vue 模板（会经过模板编译）：带换行的文字写成字符串表达式，见 vueText。
  * @param uniapp 标签换成 uni-app 的内置组件：容器与成段的文字是 view，行内文字是 text（text 里只能再套 text），图片是 image。
  *   image 没写宽高时是 320×240，mode 默认 scaleToFill（拉伸填满）——骨架里的图宽高都写了，和 img 一致；只写了一边的用 widthFix / heightFix。
  */
-function markup(page: SkeletonElement, classOf: (element: SkeletonElement) => string, depth: number, tight: boolean | 'runs' = false, uniapp = false): string {
+function markup(page: SkeletonElement, classOf: (element: SkeletonElement) => string, depth: number, tight: boolean | 'runs' = false, uniapp = false, vue = false): string {
   const render = (element: SkeletonElement, level: number, bare = false): string => {
     const pad = '  '.repeat(level), name = classOf(element)
     const tag = !uniapp ? element.tag : element.tag === 'img' ? 'image' : element.tag === 'span' ? 'text' : 'view'
@@ -156,7 +157,7 @@ function markup(page: SkeletonElement, classOf: (element: SkeletonElement) => st
     const attrs = [name ? ' class="' + escapeAttribute(name) + '"' : '', ...Object.entries(element.attrs ?? {}).filter(([key]) => !(uniapp && key === 'alt')).map(([key, value]) => ' ' + key + '="' + escapeAttribute(value) + '"'), mode, element.id ? ' data-design="' + escapeAttribute(element.id) + '"' : ''].join('')
     const label = !bare && element.name && element.children.length && element.tag !== 'span' && element.tag !== 'p' ? pad + '<!-- ' + comment(element.name) + ' -->\n' : ''
     if (element.tag === 'img') return pad + (uniapp ? '<image' + attrs + ' />\n' : '<img' + attrs + '>\n')
-    if (element.text !== undefined) return pad + '<' + tag + attrs + '>' + escapeHtml(element.text) + '</' + tag + '>\n'
+    if (element.text !== undefined) return pad + '<' + tag + attrs + '>' + (vue ? vueText(element.text) : escapeHtml(element.text)) + '</' + tag + '>\n'
     if (!element.children.length) return pad + '<' + tag + attrs + '></' + tag + '>\n'
     if (tight && (tight === 'runs' ? element.children.every(child => child.tag === 'span') : element.children.some(child => child.tag === 'span'))) return label + pad + '<' + tag + attrs + '>' + element.children.map(child => render(child, level + 1, true).trim()).join('') + '</' + tag + '>\n'
     return label + pad + '<' + tag + attrs + '>\n' + element.children.map(child => render(child, level + 1)).join('') + pad + '</' + tag + '>\n'
@@ -205,10 +206,10 @@ export function renderSkeleton(page: SkeletonElement, stack: Stack, unit: (px: n
   const tailwind = (element: SkeletonElement) => tailwindClasses(element, unit).join(' ')
   if (stack.framework === 'uniapp') {
     // 分段样式的文字各段之间不留空白：小程序的 text 会把内容里的换行原样显示。
-    return { main: '<!--\n' + NOTE.map(line => '  ' + line + '\n').join('') + '  这是 uni-app 的写法：容器是 view、文字是 text、图片是 image，不要换回 div / span / img。\n  样式在下面的 <style scoped> 里：类名是工作室按元素种类起的（box 容器、text 文字、pic 图片），拆组件时把用到的规则一起搬走。\n-->\n<template>\n' + markup(page, element => sheet!.names.get(element) ?? '', 1, 'runs', true) + '</template>\n\n<style scoped>\n' + cssText(sheet!) + '</style>\n' }
+    return { main: '<!--\n' + NOTE.map(line => '  ' + line + '\n').join('') + '  这是 uni-app 的写法：容器是 view、文字是 text、图片是 image，不要换回 div / span / img。\n  样式在下面的 <style scoped> 里：类名是工作室按元素种类起的（box 容器、text 文字、pic 图片），拆组件时把用到的规则一起搬走。\n-->\n<template>\n' + markup(page, element => sheet!.names.get(element) ?? '', 1, 'runs', true, true) + '</template>\n\n<style scoped>\n' + cssText(sheet!) + '</style>\n' }
   }
   if (stack.framework === 'vue') {
-    return { main: '<!--\n' + NOTE.map(line => '  ' + line + '\n').join('') + '  样式在下面的 <style scoped> 里：类名是工作室按元素种类起的（box 容器、text 文字、pic 图片），拆组件时把用到的规则一起搬走。\n-->\n<template>\n' + markup(page, element => sheet!.names.get(element) ?? '', 1) + '</template>\n\n<style scoped>\n' + cssText(sheet!) + '</style>\n' }
+    return { main: '<!--\n' + NOTE.map(line => '  ' + line + '\n').join('') + '  样式在下面的 <style scoped> 里：类名是工作室按元素种类起的（box 容器、text 文字、pic 图片），拆组件时把用到的规则一起搬走。\n-->\n<template>\n' + markup(page, element => sheet!.names.get(element) ?? '', 1, false, false, true) + '</template>\n\n<style scoped>\n' + cssText(sheet!) + '</style>\n' }
   }
   if (stack.framework === 'react') {
     const head = NOTE.map(line => '// ' + line + '\n').join('')

@@ -160,6 +160,25 @@ function collect(input: { attribute: string; ids: string[] }): Record<string, Me
       ...(element.tagName !== 'IMG' && element.querySelector(':scope > img.peer') ? { rebornImage: true } : {}),
       // 整个元素就是一张图：它自己是 img，或只包着一个 img、没有别的内容。用节点整图实现的节点，里面的子节点在页面上本来就不存在。
       ...(element.tagName === 'IMG' || (element.childElementCount === 1 && element.firstElementChild instanceof HTMLImageElement && !(element.textContent ?? '').trim()) ? { wholeImage: true } : {}),
+      // 元素里有图片、同时还有看得见的文字或别的带标记的元素：图片文件名、文字与带标记元素的个数。
+      // 用来查「节点整图上又叠了一遍文字 / 图层」——整图里已经画着这些内容，再叠就出现两遍。
+      ...((() => {
+        if (element.tagName === 'IMG') return {}
+        const images = [...element.querySelectorAll('img')].map(image => (image.currentSrc || image.src).split(/[?#]/)[0]!.split('/').pop() ?? '').filter(Boolean)
+        if (!images.length) return {}
+        let seen = ''
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+        for (let node = walker.nextNode(); node && seen.length < 60; node = walker.nextNode()) {
+          const value = node.textContent?.trim(), parent = node.parentElement
+          if (!value || !parent) continue
+          // 只给读屏用的文字（1px 见方、透明、隐藏）不算叠在图上。
+          const box = parent.getBoundingClientRect(), look = getComputedStyle(parent)
+          if (box.width < 4 || box.height < 4 || look.visibility === 'hidden' || Number(look.opacity) === 0) continue
+          seen += (seen ? ' ' : '') + value
+        }
+        const marked = element.querySelectorAll('[' + input.attribute + ']').length
+        return seen || marked ? { around: { images: images.slice(0, 12), text: seen.slice(0, 60), marked } } : {}
+      })()),
       text: own.replace(/\s+/g, ' ').trim().slice(0, 200),
       // 定位基准：最近的已定位祖先上的节点标记（没有标记记空串）。
       ...(element instanceof HTMLElement && element.offsetParent ? { offsetParent: element.offsetParent.getAttribute(input.attribute) ?? '' } : {}),

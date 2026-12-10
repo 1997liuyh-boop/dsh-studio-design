@@ -93,6 +93,15 @@ export async function restoreRound(root: string, design: string, round: number):
   return restored
 }
 
+/**
+ * 页面被整份换掉（重新生成）之后，之前各轮的记录与快照不再作数。
+ * 不清掉的话，新页面只要比旧页面最好的一轮差一点，就会被「恢复」成旧页面的文件。
+ */
+export async function resetRounds(root: string): Promise<void> {
+  await rm(join(root, HISTORY_PATH), { force: true }).catch(() => undefined)
+  await rm(join(root, ROUNDS_DIR), { recursive: true, force: true }).catch(() => undefined)
+}
+
 async function readHistory(root: string, design: string): Promise<RoundHistory> {
   try {
     const history = JSON.parse(await readFile(join(root, HISTORY_PATH), 'utf8')) as RoundHistory

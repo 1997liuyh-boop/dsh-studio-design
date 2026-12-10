@@ -99,9 +99,10 @@ export interface RestoreBrief {
  * 组装还原方案。
  * @param input.unit 本次的单位；proposed 为真表示是工作室按设计稿宽度建议的，等用户确认。
  * @param input.rules 项目设计规则文件的路径（存在时）。
+ * @param input.previous 这张稿上一次还原留在项目里的文件：方案里交代这次整页重做，旧文件备份后让位。
  * @param input.stack 这次的技术栈；不给时按项目依赖描述写法（用组件库还原、没点名技术栈时就是这样）。input.stackChoices 是可以换成的技术栈。
  */
-export function restoreBrief(input: { manifest: Manifest; project: Pick<Project, 'framework' | 'dependencies'>; unit: { unit: string; factor?: number; designWidth?: number; proposed: boolean }; plain: boolean; rules?: string; stack?: Stack; stackChoices?: readonly Stack[] }): RestoreBrief {
+export function restoreBrief(input: { manifest: Manifest; project: Pick<Project, 'framework' | 'dependencies'>; unit: { unit: string; factor?: number; designWidth?: number; proposed: boolean }; plain: boolean; rules?: string; stack?: Stack; stackChoices?: readonly Stack[]; previous?: { page?: string; parts: readonly string[]; shared?: readonly string[] } }): RestoreBrief {
   const { manifest } = input, plan = manifest.layoutPlan, list = sliceList(manifest)
   const count = (kind: SliceRow['kind']) => list.rows.filter(row => row.kind === kind).length
   const { stack } = input, kind = stack?.framework ?? 'vue'
@@ -137,6 +138,13 @@ export function restoreBrief(input: { manifest: Manifest; project: Pick<Project,
   if (stack && stack.styles === 'css' && kind !== 'html') lines.push('- 类名：骨架里的类名是按元素种类起的（box 容器、text 文字、pic 图片加序号），拆组件时可以换成有意义的名字')
   if (kind === 'uniapp') lines.push('- 小程序：样式表里的本地背景图只有 40KB 以内的会被 uni-app 转成 base64，更大的背景切图在小程序端显示不出来，要放到服务器上改用网络地址（只发 H5 不受影响）')
   if (conventions.rules) lines.push('- 项目规则：遵守 `' + conventions.rules + '`')
+  if (input.previous?.page) {
+    const { page, parts, shared = [] } = input.previous
+    lines.push('', '### 四、已有页面', '', '这张稿以前还原过：页面 `' + page + '`' + (parts.length ? '，另有 ' + parts.length + ' 个从它拆出去的文件（' + parts.slice(0, 3).map(file => '`' + file + '`').join('、') + (parts.length > 3 ? ' 等' : '') + '）' : '') + '。',
+      '这次按**整页重做**处理：确认后，工作室把这' + (parts.length ? ' ' + (parts.length + 1) + ' 个' : '份') + '旧文件备份到 `docs/design/backup/` 下（按时间建目录，原样保留）' + (parts.length ? '，拆出去的那些从原处移走' : '') + '，再把新的页面骨架写成 `' + page + '`。不在旧页面上修补——新旧两套写法混在一起，就会出现文字压在已经带字的切图上、旧的定位图层和新的排布互相重叠。旧页面里手写的业务逻辑（接口、状态、跳转）需要的话从备份里搬。',
+      ...(shared.length ? ['有 ' + shared.length + ' 个带这张稿节点标记的文件还被别的文件引用着（' + shared.slice(0, 3).map(file => '`' + file + '`').join('、') + (shared.length > 3 ? ' 等' : '') + '）：不动它们。'] : []),
+      '想保留旧页面、只在它上面修改，回复「保留旧页面」。')
+  }
   lines.push('', '以上没有问题请回复「确认」；要调整哪一项直接说（例如「单位用 px」「奖品区不要拆组件」「标题用文字不用整图」' + (others.length ? '「技术栈用 ' + others[0] + '」' : '') + '）。')
   return {
     layout: { ...(plan ? { plan: plan.path, preview: plan.preview, skeleton: plan.skeleton, census: plan.census } : {}), outline: plan?.outline ?? [] },
