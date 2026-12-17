@@ -2,12 +2,14 @@ import { readFile } from 'node:fs/promises'
 import type { ConnectionSpec, Project, SetupTarget, SetupTest, Workspace } from './types.ts'
 import { runTest, testMastergo } from './setupTests.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { createReadStream } from 'node:fs'
+import { stat } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { mastergoAdapter, mastergoCanvas, mastergoTarget, mastergoTargets } from './mastergo.ts'
 import { syncInteractions } from './interactions.ts'
 import { Store, settings } from './storage.ts'
-import { catalog, inspectProject, object, readOptional, text } from './project.ts'
+import { catalog, inside, inspectProject, object, readOptional, text } from './project.ts'
 import { Connections } from './connections.ts'
 import { childDirectory } from './childDirectory.ts'
 import { AgentConnections } from './agentConnections.ts'
@@ -17,11 +19,14 @@ import { restoreBrief } from './brief.ts'
 import { restorePrompt } from './restorePrompt.ts'
 import { backupDir, pageExists, pagePathOf, placeSkeletonAssets, previousRestore, retireFiles, writeSkeletonPage, type PlacedAssets, type PreviousRestore, type WrittenPage } from './skeletonAssets.ts'
 import { resetRounds } from './rounds.ts'
+import { ANNOTATION_TASK, BOARD_DIR, annotationBrief, boardView, captureBoard, carryBoard, editBoard, readBoard, resolveAnnotations, type BoardEdit } from './annotations.ts'
+import { capturePage } from './annotationSnapshot.ts'
+import { COMPARE_REPORT_PATH, checklistPreviewUrl, readManifestForCompare } from './compare.ts'
 import { renderBackdrops, type BackdropGroup } from './skeletonBackdrop.ts'
 import { renderSnapshot } from './skeletonSnapshot.ts'
 import { describeSelfCheck } from './skeletonCheck.ts'
 import { JOURNAL_PATH, appendJournal, describeOutcome } from './journal.ts'
-import { Reviews, customAllowances, reviewPatterns, transpiledPages } from './review.ts'
+import { Reviews, customAllowances, reachablePreview, reviewPatterns, transpiledPages } from './review.ts'
 import { ManifestSeals } from './manifestSeal.ts'
 import { locatePlaywright, playwrightMeasurer } from './measure.ts'
 import { playwrightDriver } from './interact.ts'
@@ -484,6 +489,9 @@ export async function apply(ctx: Host): Promise<void> {
               if (written.replaced || moved.length) {
                 retired = { backup: stamp, files: [...(written.replaced ? [written.path] : []), ...moved], ...(old?.shared.length ? { shared: old.shared } : {}) }
                 await resetRounds(project.root)
+                // 旧页面连同按批注改过的地方一起换掉了：批注留着，已处理的改回待处理，等用户对着新页面重新截图。
+                const carried = await carryBoard(project.root).catch(() => 0)
+                if (carried) await appendJournal(project.root, 'note', '整页重做：' + carried + ' 条已处理的批注改回待处理', '旧页面上按批注做过的调整随旧文件一起备份走了；用户在面板的「批注调整」里重新截取页面后，发送「@设计工作室:' + ANNOTATION_TASK + '」可以在新页面上重做')
                 await appendJournal(project.root, 'step', '整页重做：旧文件已备份', retired.files.length + ' 个文件 → ' + stamp + '/（' + retired.files.slice(0, 6).join('、') + (retired.files.length > 6 ? ' 等' : '') + '）；之前各轮的比对记录已清空')
               }
             }
@@ -520,9 +528,10 @@ export async function apply(ctx: Host): Promise<void> {
 
   ctx.effect(() => ctx.tools.register({
     name: 'design_review',
-    description: '固定还原流程的检查：plan 登记节点语义、项目或 Reborn 组件、全部导出素材和应验证交互；check 核对实际组件与原图，按映射表与 Reborn 知识库的结构判定核对组件标签及必须写的属性，并执行知识库的模板用法规则（不存在的 ui 键、用 ui 覆盖仿造已有变体）；compare 用浏览器在设计稿基准宽度实测模板里 data-design 节点的位置、尺寸、字号、颜色、圆角、描边、阴影、渐变、不透明度、文字截断与 flex 间距并与预读规格表比对，把设计稿页面结构按各区块实际尺寸重排后核对区块在整页里的位置（page-x / page-y），把一批朝同一方向偏了同样距离的节点归并到共同父容器，再把区块截图与预览图做像素比对并把不一致的区域对应到节点（hotspots），相似度低的区块另存并排对照图，输出按「先因后果」排序的清单（位置尺寸容差 2px，颜色各通道容差 2，其余精确，字体族只提示）；interact 由工作室在宿主侧用浏览器按 docs/design/interactions.yaml 已填写条目执行交互（trigger 翻译为 点击 / 悬停 / 输入 / 按键 / 滚动，response 里的 出现 / 消失 / 文字 / aria 属性 / 路由 作断言），前后截图写到 docs/design/screenshots/，另截 390 宽窄屏整页图，报告写 docs/design/interaction-report.json；verify 登记证据，有 interact 报告时直接采用其结果与截图。check 与 verify 不修改项目，compare 只把报告与差异图写进 docs/design/compare。本会话的任务不使用组件库（design_workspace 返回 library.value 为 none）时：plan 的 source 用 native 或 project，check 不核对 Reborn 组件与取值，改查原生写法（可点击的 div / span 算问题），compare 不要求位图用 RebornImage。compare 不需要先登记计划或通过 check，写完一个区块就可以带 blocks 比对这一块（不占轮次）；check 之后工作室会自动做一次整页比对，结论在返回的 fidelity 里（verdict 为 not-restored 时本次还原不能按完成交付）。note 把还原过程中遇到的报错记进过程日志 docs/design/journal.md（工作室自己各阶段的结果与报错会自动记录，不用重复记）。',
+    description: '固定还原流程的检查：plan 登记节点语义、项目或 Reborn 组件、全部导出素材和应验证交互；check 核对实际组件与原图，按映射表与 Reborn 知识库的结构判定核对组件标签及必须写的属性，并执行知识库的模板用法规则（不存在的 ui 键、用 ui 覆盖仿造已有变体）；compare 用浏览器在设计稿基准宽度实测模板里 data-design 节点的位置、尺寸、字号、颜色、圆角、描边、阴影、渐变、不透明度、文字截断与 flex 间距并与预读规格表比对，把设计稿页面结构按各区块实际尺寸重排后核对区块在整页里的位置（page-x / page-y），把一批朝同一方向偏了同样距离的节点归并到共同父容器，再把区块截图与预览图做像素比对并把不一致的区域对应到节点（hotspots），相似度低的区块另存并排对照图，输出按「先因后果」排序的清单（位置尺寸容差 2px，颜色各通道容差 2，其余精确，字体族只提示）；interact 由工作室在宿主侧用浏览器按 docs/design/interactions.yaml 已填写条目执行交互（trigger 翻译为 点击 / 悬停 / 输入 / 按键 / 滚动，response 里的 出现 / 消失 / 文字 / aria 属性 / 路由 作断言），前后截图写到 docs/design/screenshots/，另截 390 宽窄屏整页图，报告写 docs/design/interaction-report.json；verify 登记证据，有 interact 报告时直接采用其结果与截图。check 与 verify 不修改项目，compare 只把报告与差异图写进 docs/design/compare。本会话的任务不使用组件库（design_workspace 返回 library.value 为 none）时：plan 的 source 用 native 或 project，check 不核对 Reborn 组件与取值，改查原生写法（可点击的 div / span 算问题），compare 不要求位图用 RebornImage。compare 不需要先登记计划或通过 check，写完一个区块就可以带 blocks 比对这一块（不占轮次）；check 之后工作室会自动做一次整页比对，结论在返回的 fidelity 里（verdict 为 not-restored 时本次还原不能按完成交付）。note 把还原过程中遇到的报错记进过程日志 docs/design/journal.md（工作室自己各阶段的结果与报错会自动记录，不用重复记）。annotations 取走用户在设计工作室面板「批注调整」里对着页面截图提的批注（用户说「按批注调整」「看一下我的批注」时调用）：每条带用户原话、对着的设计节点、它在实现文件里的位置、稿面数值、页面实测与一张对照图，照返回的 next 逐条定点修改；改完带 resolved=[{ id, reply }] 再调用一次登记处理结果。',
     parameters: { type: 'object', properties: {
-      stage: { type: 'string', enum: ['plan', 'check', 'compare', 'interact', 'verify', 'note'] },
+      stage: { type: 'string', enum: ['plan', 'check', 'compare', 'interact', 'verify', 'note', 'annotations'] },
+      resolved: { type: 'array', maxItems: 100, items: { type: 'object', properties: { id: { type: 'integer', description: '批注的序号' }, reply: { type: 'string', maxLength: 400, description: '一句话写改了什么：哪个文件、哪个值从多少改到多少' } }, required: ['id', 'reply'], additionalProperties: false }, description: 'annotations：登记已经改完的批注。不带时只是取走待处理的批注' },
       note: { type: 'string', maxLength: 2000, description: 'note：还原过程中遇到的报错或要留档的说明（构建失败、命令出错、预览起不来、素材缺失等），原样写；工作室追加到 docs/design/journal.md' },
       url: { type: 'string', maxLength: 512, description: 'check / compare / interact：预览地址（本机回环地址）；缺省读实现清单「预览地址」行；地址不可达时工作室用项目自己的 dev 脚本在宿主侧启动' },
       blocks: { type: 'array', maxItems: 100, items: { type: 'string', maxLength: 128 }, description: 'compare：只比对这些区块节点 ID' },
@@ -587,6 +596,27 @@ export async function apply(ctx: Host): Promise<void> {
         await appendJournal(project.root, 'note', note.split('\n')[0].slice(0, 120), note.includes('\n') || note.length > 120 ? note : '')
         return JSON.stringify({ recorded: true, journal: JOURNAL_PATH })
       }
+      // annotations：取走用户在面板上提的批注；带 resolved 时先登记处理结果，再返回还剩下的。
+      if (args.stage === 'annotations') {
+        let manifest: Manifest | undefined
+        try { manifest = await readManifestForCompare(project.root) } catch (error) { manifest = undefined }
+        let marks: { marked?: number[]; unknown?: number[] } = {}
+        if (args.resolved !== undefined) {
+          if (!Array.isArray(args.resolved) || args.resolved.length > 100) throw new Error('resolved 需要数组：[{ id: 批注序号, reply: "改了什么" }]')
+          const resolved = args.resolved.map(value => {
+            const entry = object(value), id = Number(entry.id), reply = typeof entry.reply === 'string' ? entry.reply.trim() : ''
+            if (!Number.isInteger(id)) throw new Error('resolved 里的 id 需要是批注的序号（数字）')
+            if (!reply) throw new Error('resolved 里每一条都要带 reply：一句话写改了什么')
+            return { id, reply }
+          })
+          const outcome = await resolveAnnotations(project.root, resolved)
+          marks = { marked: outcome.marked, unknown: outcome.unknown }
+          await appendJournal(project.root, 'step', '批注已处理 ' + outcome.marked.length + ' 条', resolved.filter(entry => outcome.marked.includes(entry.id)).map(entry => '#' + entry.id + ' ' + entry.reply).join('；'))
+        }
+        const brief = await annotationBrief(project.root, manifest, marks)
+        if (args.resolved === undefined) await appendJournal(project.root, 'step', '批注调整：模型取走批注', '待处理 ' + brief.open + ' 条，已处理 ' + brief.done + ' 条')
+        return JSON.stringify(brief)
+      }
       const stageLabel: Record<string, string> = { plan: '登记计划', check: '第五步 · 检查与自动比对', compare: '第五步 · 比对', interact: '交互断言', verify: '登记证据' }
       let result: Awaited<ReturnType<typeof reviews.plan>> | Awaited<ReturnType<typeof checkWithFidelity>> | Awaited<ReturnType<typeof reviews.verify>> | Awaited<ReturnType<typeof reviews.compare>> | Awaited<ReturnType<typeof reviews.interact>> | null
       try {
@@ -599,12 +629,12 @@ export async function apply(ctx: Host): Promise<void> {
         if (!execution.signal.aborted) await appendJournal(project.root, 'error', (stageLabel[String(args.stage)] ?? String(args.stage)) + ' 失败', error instanceof Error ? error.message : String(error))
         throw error
       }
-      if (!result) throw new Error('未知检查阶段：' + (args.stage === undefined ? '这次调用没有带 stage。' : '') + 'stage 只能是 plan、check、compare、interact、verify、note 之一，参数名也只有 stage、url、blocks、requirements、assets、interactions、visual、visuals、note')
+      if (!result) throw new Error('未知检查阶段：' + (args.stage === undefined ? '这次调用没有带 stage。' : '') + 'stage 只能是 plan、check、compare、interact、verify、note、annotations 之一，参数名也只有 stage、url、blocks、requirements、assets、interactions、visual、visuals、note、resolved')
       execution.signal.throwIfAborted()
       await appendJournal(project.root, 'step', (stageLabel[String(args.stage)] ?? String(args.stage)) + (Array.isArray(args.blocks) && args.blocks.length ? '（区块 ' + args.blocks.length + ' 个）' : ''), describeOutcome(String(args.stage), result as unknown as Record<string, unknown>))
       return JSON.stringify(result)
     },
-    presentCall(input) { const args = object(input); return { card: 'generic', title: '设计工作室 · ' + (args.stage === 'plan' ? '登记还原计划' : args.stage === 'verify' ? '登记交互与视觉证据' : args.stage === 'compare' ? '几何与像素审计' : args.stage === 'interact' ? '执行交互断言' : args.stage === 'note' ? '记录还原过程' : '检查组件与素材'), kind: 'read', rawInput: input } },
+    presentCall(input) { const args = object(input); return { card: 'generic', title: '设计工作室 · ' + (args.stage === 'plan' ? '登记还原计划' : args.stage === 'verify' ? '登记交互与视觉证据' : args.stage === 'compare' ? '几何与像素审计' : args.stage === 'interact' ? '执行交互断言' : args.stage === 'note' ? '记录还原过程' : args.stage === 'annotations' ? (args.resolved === undefined ? '读取批注' : '登记批注处理结果') : '检查组件与素材'), kind: 'read', rawInput: input } },
   }), '设计工作室：还原检查工具')
 
   const dispatch = async (input: Record<string, unknown>) => {
@@ -689,13 +719,75 @@ export async function apply(ctx: Host): Promise<void> {
     } else if (input.action !== 'snapshot' && input.action !== 'refresh') throw new Error('未知工作室操作')
     return snapshot(input.sessionId)
   }
+  // 批注调整（面板）：截取页面、增删批注。截图要起浏览器、可能还要先把预览跑起来，所以不进配置队列；同一个项目同时只截一次。
+  const capturing = new Map<string, Promise<unknown>>()
+  const boardManifest = async (root: string): Promise<Manifest | undefined> => { try { return await readManifestForCompare(root) } catch (error) { return undefined } }
+  /** 页面地址的默认值：上次截图用的 → 最近一次比对用的 → 实现清单里登记的。 */
+  const suggestedUrl = async (root: string): Promise<string> => {
+    const board = await readBoard(root)
+    if (board?.capture?.url) return board.capture.url
+    try { const report = JSON.parse((await readOptional(root, COMPARE_REPORT_PATH, 8_000_000)) ?? '{}') as { url?: unknown }; if (typeof report.url === 'string' && report.url) return report.url } catch (error) { /* 没有比对报告 */ }
+    return checklistPreviewUrl(await readOptional(root, 'docs/design/implementation-checklist.md')) ?? ''
+  }
+  const annotate = async (input: Record<string, unknown>) => {
+    const selected = context(input.sessionId)
+    if (!selected) throw new Error('请先在 dsh 工作区打开项目会话')
+    const project = await inspectProject(selected.root)
+    const manifest = await boardManifest(project.root), rootId = manifest?.root.nodeId ?? ''
+    if (input.action === 'capture') {
+      const module = await playwrightFor(project.root)
+      if (!module) throw new Error('未找到 Playwright，截不了页面：在目标项目或 dsh 目录里安装 playwright，或设置 DSH_PLAYWRIGHT_MODULE 指向 playwright 的 index.js 后重试')
+      if (capturing.has(project.root)) throw new Error('这个项目正在截取页面，请等它完成')
+      const typed = typeof input.url === 'string' ? input.url.trim() : '', fallback = await suggestedUrl(project.root)
+      if (!typed && !fallback) throw new Error('请填写页面的预览地址（本机地址，例如 http://localhost:3000/activity）')
+      const signal = AbortSignal.any([lifetime.signal, AbortSignal.timeout(170_000)])
+      const task = (async () => {
+        const builtUrl = await refreshBuiltPreview(project, selected.sessionId, signal)
+        const url = await reachablePreview(project.root, typed || fallback, { ...(builtUrl ? { builtUrl } : {}), startPreview: () => startPreview(project, selected.sessionId, signal) })
+        // 节点在设计稿里的图层名：面板上显示「活动规则按钮」比显示节点 ID 好认。
+        const names = new Map<string, string>()
+        if (manifest) { names.set(manifest.root.nodeId, manifest.root.name); for (const block of manifest.blocks) for (const spec of block.spec ?? []) if (spec.name && !names.has(spec.id)) names.set(spec.id, spec.name) }
+        const board = await captureBoard(project.root, { rootId, url, width: manifest?.root.width ?? 1440, names, capture: job => capturePage({ module, url: job.url, width: job.width, signal }) })
+        await appendJournal(project.root, 'step', '批注调整：截取页面', url + '，' + board.capture!.nodes.length + ' 个节点，页面高 ' + board.capture!.height + 'px')
+      })()
+      capturing.set(project.root, task)
+      try { await task } finally { capturing.delete(project.root) }
+    } else if (input.action === 'edit') {
+      await editBoard(project.root, rootId, object(input.edit) as unknown as BoardEdit)
+    } else if (input.action !== 'board') throw new Error('未知的批注操作')
+    const view = await boardView(project.root, typeof input.known === 'string' ? input.known : undefined)
+    const reference = manifest?.root.screenshot?.status === 'ok' && !!manifest.root.screenshot.path && /\.png$/i.test(manifest.root.screenshot.path)
+    return { ...view, rootId, rootName: manifest?.root.name ?? '', reference, suggestedUrl: await suggestedUrl(project.root), capturing: capturing.has(project.root), task: '@' + STUDIO_PROJECT.name + ':' + ANNOTATION_TASK }
+  }
+  /** 面板里显示的图：页面截图、设计稿整页参考图、某条批注的对照图。只给这三类，路径都由工作室自己定。 */
+  const boardImage = async (req: IncomingMessage, res: ServerResponse) => {
+    const query = new URL(req.url ?? '', 'http://localhost').searchParams
+    const selected = context(query.get('sessionId') ?? '')
+    if (!selected) throw new Error('请先打开项目会话')
+    const kind = query.get('kind')
+    let path = ''
+    if (kind === 'page') path = (await readBoard(selected.root))?.capture?.image ?? ''
+    else if (kind === 'design') { const manifest = await boardManifest(selected.root); path = manifest?.root.screenshot?.status === 'ok' ? manifest.root.screenshot.path ?? '' : '' }
+    else if (kind === 'note' && /^\d{1,6}$/.test(query.get('id') ?? '')) path = BOARD_DIR + '/note-' + query.get('id') + '.png'
+    if (!path || !/\.png$/i.test(path)) { res.writeHead(404); res.end(); return }
+    let file = ''
+    try { file = await inside(selected.root, path); if (!(await stat(file)).isFile()) throw new Error('不是文件') }
+    catch (error) { res.writeHead(404); res.end(); return }
+    res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' })
+    createReadStream(file).on('error', () => res.destroy()).pipe(res)
+  }
   const send = (res: ServerResponse, status: number, value: object) => {
     res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' })
     res.end(JSON.stringify(value))
   }
   ctx.effect(() => ctx.studioProjects.register({ id: 'design', ...STUDIO_PROJECT, root: fileURLToPath(new URL('../static/', import.meta.url)), async handle(req: IncomingMessage, res, path) {
-    if (path !== 'api' && path !== 'eng') return false
+    if (path !== 'api' && path !== 'eng' && path !== 'annot' && path !== 'annot/image') return false
     try {
+      if (path === 'annot/image') {
+        if (req.method !== 'GET' || req.headers['sec-fetch-site'] === 'cross-site') { send(res, 403, { error: '请求来源或方法无效' }); return true }
+        await boardImage(req, res)
+        return true
+      }
       if (path === 'api' && req.method === 'GET') { send(res, 200, await snapshot()); return true }
       if (req.method !== 'POST') { send(res, 405, { error: '仅支持 GET 与 POST' }); return true }
       if (req.headers['sec-fetch-site'] === 'cross-site' || req.headers['content-type']?.split(';')[0] !== 'application/json') { send(res, 403, { error: '请求来源或格式无效' }); return true }
@@ -710,6 +802,8 @@ export async function apply(ctx: Host): Promise<void> {
         send(res, 200, await engineering.dispatch(input))
         return true
       }
+      // 批注接口同样不进配置队列：截取页面可能要先把预览跑起来。
+      if (path === 'annot') { send(res, 200, await annotate(input)); return true }
       send(res, 200, await enqueue(() => dispatch(input)))
     } catch (error) { send(res, 400, { error: error instanceof Error ? error.message : '工作室操作失败，请查看 dsh 日志' }) }
     return true

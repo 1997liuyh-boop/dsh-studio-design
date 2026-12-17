@@ -41,7 +41,7 @@ export function unitSection(plan: UnitPlan | undefined, plain: boolean): string[
 }
 
 /** 宿主与提示词查看面板共用同一份调用指引。 */
-export const workspaceInstructions = "用户通过 @工作室:design 或 @设计工作室 指定设计工作室。设计、实现页面、优化指定节点、读取 MasterGo、生成项目设计规则时，先调用 design_workspace，task 分别为 generate、optimize、read、rules（仅明确要求写回画布时使用 sync），request 保留用户需求。用户只给出 MasterGo 链接（可带少量说明）时，直接调用 design_workspace(task=generate, request=用户原文)，不要先追问需求；工具会自行按区块预读设计稿并落盘，返回的 manifest 就是结构、素材与预览图清单，之后只读本地文件，不再整页读取画布。该工具返回当前执行会话的真实工作区和所需规则；按返回资料继续在当前会话操作，无需让用户在工作室重新选择目录或创建会话。多个工作区独立，不借用设置中的旧项目目录或其他会话的 MCP。没有工作区时请用户在 dsh 工作区中打开项目。仅明确要求打开设置时使用 studio open；@指定能力本身不打开面板。设计稿读取失败或超时时禁止根据想象继续改写页面：超时先按区块节点拆分重试，不整页重复读取；图标与图片必须下载并使用对应节点的原始素材，不用项目图标库的相似图标替换，禁止从截图裁切；优化已有节点时使用 task=optimize，先读 MCP 再对照已有实现；搜索、轮播、下拉等复杂控件不能全部用 Button 加 CSS 实现。design_workspace 返回的 library 说明本次是否使用 Reborn 组件库：用户说「不使用组件库」「不用 Reborn」「纯原生实现」，或项目设置为不使用时是 none（用户明确这样要求时调用可传 library=none），此时按返回的原生实现指引做，不调用 Reborn MCP、不安装组件；是 reborn 时组件取值以项目内已安装源码为准，样式只经 props 与 ui 调整。请求里可以给同一文件的多条链接：第一条是默认态，其余是其他状态——整页的状态画板（如「首页/搜索展开」「首页/登录态」），也可以只是某个组件的另一个变体或一个弹层，可写成「状态 悬停：<链接>」标明状态名；工作室逐个预读并把状态差异、稿面里已经给出的状态样式表与 docs/design/interactions.yaml 交互规范一并返回；用户用「交互 <节点>：<触发> → <响应>」补充的交互由工作室写回规范文件。实现或优化页面分五步：一、确定布局；二、确定切图；三、确认框架写法与基础单位（rpx = 移动端稿、随屏幕等比缩放；px = 桌面稿、原样像素）；四、还原；五、比对并调整。前三步由工作室读稿后整理成一页「还原方案」：generate / optimize 第一次调用 design_workspace 会返回 needs=confirm 和 question，这时停下来把 question 原样发给用户（不要改写、不要替用户确认，也不要先动手写页面），用户回复后再调用一次 design_workspace：request 保持原文，confirm=true，用户改了单位就带 unit，改了技术栈就带 stack（vue-tailwind、vue-css、uniapp-css、react-tailwind、react-css、html-tailwind、html-css 之一），提了别的调整就把原话放进 adjustments；这次返回的 instructions 才是还原说明。这张稿以前还原过时，方案里有一节「已有页面」：用户确认就是同意整页重做（旧文件由工作室备份后让位，不要自己去删或覆盖），用户回复「保留旧页面」就带 overwrite=false；返回 needs=overwrite 时同样把 question 原样发给用户，按回复带 overwrite=true / false 或换一个 page 再调用，不要替用户决定。用户在需求里写了「单位 rpx」「使用 px」之类的话时，原文照传给 request 即可。还原过程中遇到的报错（构建失败、命令出错、预览起不来）用 design_review(stage=note) 记进过程日志 docs/design/journal.md。"
+export const workspaceInstructions = "用户通过 @工作室:design 或 @设计工作室 指定设计工作室。设计、实现页面、优化指定节点、读取 MasterGo、生成项目设计规则时，先调用 design_workspace，task 分别为 generate、optimize、read、rules（仅明确要求写回画布时使用 sync），request 保留用户需求。用户只给出 MasterGo 链接（可带少量说明）时，直接调用 design_workspace(task=generate, request=用户原文)，不要先追问需求；工具会自行按区块预读设计稿并落盘，返回的 manifest 就是结构、素材与预览图清单，之后只读本地文件，不再整页读取画布。该工具返回当前执行会话的真实工作区和所需规则；按返回资料继续在当前会话操作，无需让用户在工作室重新选择目录或创建会话。多个工作区独立，不借用设置中的旧项目目录或其他会话的 MCP。没有工作区时请用户在 dsh 工作区中打开项目。仅明确要求打开设置时使用 studio open；@指定能力本身不打开面板。设计稿读取失败或超时时禁止根据想象继续改写页面：超时先按区块节点拆分重试，不整页重复读取；图标与图片必须下载并使用对应节点的原始素材，不用项目图标库的相似图标替换，禁止从截图裁切；优化已有节点时使用 task=optimize，先读 MCP 再对照已有实现；搜索、轮播、下拉等复杂控件不能全部用 Button 加 CSS 实现。design_workspace 返回的 library 说明本次是否使用 Reborn 组件库：用户说「不使用组件库」「不用 Reborn」「纯原生实现」，或项目设置为不使用时是 none（用户明确这样要求时调用可传 library=none），此时按返回的原生实现指引做，不调用 Reborn MCP、不安装组件；是 reborn 时组件取值以项目内已安装源码为准，样式只经 props 与 ui 调整。请求里可以给同一文件的多条链接：第一条是默认态，其余是其他状态——整页的状态画板（如「首页/搜索展开」「首页/登录态」），也可以只是某个组件的另一个变体或一个弹层，可写成「状态 悬停：<链接>」标明状态名；工作室逐个预读并把状态差异、稿面里已经给出的状态样式表与 docs/design/interactions.yaml 交互规范一并返回；用户用「交互 <节点>：<触发> → <响应>」补充的交互由工作室写回规范文件。实现或优化页面分五步：一、确定布局；二、确定切图；三、确认框架写法与基础单位（rpx = 移动端稿、随屏幕等比缩放；px = 桌面稿、原样像素）；四、还原；五、比对并调整。前三步由工作室读稿后整理成一页「还原方案」：generate / optimize 第一次调用 design_workspace 会返回 needs=confirm 和 question，这时停下来把 question 原样发给用户（不要改写、不要替用户确认，也不要先动手写页面），用户回复后再调用一次 design_workspace：request 保持原文，confirm=true，用户改了单位就带 unit，改了技术栈就带 stack（vue-tailwind、vue-css、uniapp-css、react-tailwind、react-css、html-tailwind、html-css 之一），提了别的调整就把原话放进 adjustments；这次返回的 instructions 才是还原说明。这张稿以前还原过时，方案里有一节「已有页面」：用户确认就是同意整页重做（旧文件由工作室备份后让位，不要自己去删或覆盖），用户回复「保留旧页面」就带 overwrite=false；返回 needs=overwrite 时同样把 question 原样发给用户，按回复带 overwrite=true / false 或换一个 page 再调用，不要替用户决定。用户在需求里写了「单位 rpx」「使用 px」之类的话时，原文照传给 request 即可。还原过程中遇到的报错（构建失败、命令出错、预览起不来）用 design_review(stage=note) 记进过程日志 docs/design/journal.md。页面还原出来之后，用户可以在设计工作室面板的「批注调整」里对着页面截图点选元素或框选区域、写下要怎么改；用户说「按批注调整」「看一下我的批注」「我批注了几处」时调用 design_review(stage=annotations)，照返回的 next 逐条定点修改（用户的要求优先于设计稿，只改批注点名的地方），改完带 resolved=[{ id, reply }] 再调用一次登记，最后 design_review(stage=compare) 核对没有碰坏别处；这时不要调用 design_workspace，也不要重新读设计稿。"
 
 /**
  * 设计实例到 Reborn 组件的对应表已改为数据：默认表与项目级 docs/design/component-map.json 见 componentMap.ts，
@@ -161,14 +161,16 @@ export function designPrompt(project: Project, workspace: Workspace, request: st
 }
 
 /** 快捷任务的显示名，聊天里写「@设计工作室:<显示名>」即选中该任务类型。 */
-export const taskLabels = { generate: '实现设计稿', read: '查看当前选区', rules: '生成设计规则', optimize: '优化对应节点' } as const
+export const taskLabels = { generate: '实现设计稿', read: '查看当前选区', rules: '生成设计规则', optimize: '优化对应节点', revise: '按批注调整' } as const
 
 /** 页面任务只发送用户可见的需求；具体规则由宿主工具返回并记录。
  * @param kind 任务类型。
  * @param link 用户输入的节点链接；留空使用当前选区。
  * @returns 可发送到当前会话的完整需求。
  */
-export function designTaskRequest(kind: 'rules' | 'read' | 'generate' | 'optimize', link = ''): string {
+export function designTaskRequest(kind: 'rules' | 'read' | 'generate' | 'optimize' | 'revise', link = ''): string {
+  // 按批注调整不读设计稿：批注是用户在面板里对着页面截图提的，由 design_review 取走。
+  if (kind === 'revise') return '【任务类型：' + taskLabels.revise + '】调用 design_review（stage=annotations），取走用户在设计工作室面板「批注调整」里对着页面截图提的批注，按返回的 next 逐条定点修改；改完带 resolved 再调用一次登记处理结果，然后调用 design_review（stage=compare）核对没有碰坏别处。'
   const target = link.trim()
   if (target && !/^https:\/\/mastergo\.com\/file\/\d+[^\s]*$/.test(target)) throw new Error('请填写包含 layer_id 的完整 MasterGo 节点链接')
   if (target && !new URL(target.replaceAll('&amp;', '&')).searchParams.get('layer_id')) throw new Error('链接缺少 layer_id，请复制目标节点的链接')
@@ -187,12 +189,13 @@ export function designTaskRequest(kind: 'rules' | 'read' | 'generate' | 'optimiz
  * 文本与页面按钮共用 designTaskRequest，构建时由 scripts/build.mjs 写入 studio.json 的 tasks。
  * @returns 四个任务的标识、标题、说明与完整任务文本。
  */
-export function designTasks(): { id: 'generate' | 'read' | 'rules' | 'optimize'; label: string; description: string; text: string }[] {
+export function designTasks(): { id: 'generate' | 'read' | 'rules' | 'optimize' | 'revise'; label: string; description: string; text: string }[] {
   const entries = [
     ['generate', taskLabels.generate, '读取指定节点或当前选区并实现页面'],
     ['read', taskLabels.read, '只读节点素材、组件变体与交互，不改代码'],
     ['rules', taskLabels.rules, '按当前项目归纳设计规则，无需 MasterGo'],
     ['optimize', taskLabels.optimize, '重新读取节点并核对、修正已有实现'],
+    ['revise', taskLabels.revise, '按面板里对着页面截图提的批注逐条微调'],
   ] as const
   return entries.map(([id, label, description]) => ({ id, label, description, text: designTaskRequest(id) }))
 }

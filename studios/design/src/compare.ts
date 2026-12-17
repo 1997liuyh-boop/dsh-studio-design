@@ -151,8 +151,8 @@ export interface Difference {
   nodes?: string[]
   /** fail 需要修复；hint 只记录（字体族不同、文字节点的自适应尺寸）。 */
   level: 'fail' | 'hint'
-  /** 降级为 hint 的原因：font = 本机缺字体导致的文字度量差；overflow = 导出 HTML 渲染溢出。 */
-  reason?: 'font' | 'overflow'
+  /** 降级为 hint 的原因：font = 本机缺字体导致的文字度量差；overflow = 导出 HTML 渲染溢出；annotation = 这个节点按用户批注调整过。 */
+  reason?: 'font' | 'overflow' | 'annotation'
   /** 排序权重：越大越靠前。 */
   weight: number
 }
@@ -719,6 +719,11 @@ export interface CompareInput {
   library?: ComponentLibrary
   /** 本次任务的基础单位；rpx 时在设计稿宽度之外再用小屏宽度测一轮。 */
   unit?: UnitPlan
+  /**
+   * 按用户批注调整过的节点（节点 ID → 批注的序号与原话）：这些节点和设计稿不一样是用户要的，
+   * 差异只作提示；页面因此比之前的轮次「变差」时也不把文件恢复回去。
+   */
+  userEdits?: ReadonlyMap<string, string>
 }
 
 /** 小屏复测里最多列出的差异条数；其余只计数。 */
@@ -1137,6 +1142,19 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     }
     for (const item of differences) { const where = located.get(item.node); if (where && item.level === 'fail') item.where = where }
   } catch (error) { /* 定位不到不影响比对 */ }
+  // 按用户批注调整过的节点：它和设计稿不一样是用户要的，差异只作提示，并写明是哪条批注——免得修复者把它改回稿面的样子。
+  let annotated = 0
+  if (input.userEdits?.size) {
+    for (const item of differences) {
+      const edit = input.userEdits.get(item.node)
+      if (!edit || item.level !== 'fail' || (BLOCKING_FIELDS as readonly string[]).includes(item.field)) continue
+      item.level = 'hint'; item.weight = 0; item.reason = 'annotation'
+      item.actual += '（这个节点按用户批注 ' + edit + ' 调整过：与设计稿不同是用户要求的，不要改回去）'
+      const report = blocks.find(block => block.nodeId === item.block)
+      if (report) { report.failures = Math.max(0, report.failures - 1); report.hints += 1 }
+      annotated += 1
+    }
+  }
   // 轮次记录：只有整页比对才记。与之前各轮比，找出被删掉的内容与被改坏的区块，并存下这一轮的实现文件。
   let history: CompareResult['history'], regressionNote = ''
   if (!input.only) {
@@ -1147,19 +1165,26 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
         measured: [...measuredIds], expected: expectedNodes, ids: [manifest.root.nodeId, ...candidates.map(block => block.nodeId)],
       })
       history = { round: tracked.round, ...(tracked.best ? { best: tracked.best } : {}), snapshots: ROUNDS_DIR }
+      // 区块里有按用户批注调整过的节点：相似度下降可能正是那些调整带来的，只作提示，不要求恢复成旧写法。
+      const editedBlocks = new Set([...(input.userEdits?.keys() ?? [])].map(id => expectedNodes.get(id)?.block ?? id))
+      let failedRegressions = 0
       for (const item of tracked.regressions) {
-        differences.push({ block: item.block, node: item.node, ...(item.name ? { name: item.name } : {}), field: item.kind, expected: item.expected, actual: item.actual, level: 'fail', weight: REGRESSION_WEIGHT + (item.kind === 'removed' ? 10 : 0), ...(item.nodes ? { count: item.nodes.length, nodes: item.nodes } : {}) })
+        const edited = item.kind === 'regressed' && editedBlocks.has(item.block)
+        differences.push({ block: item.block, node: item.node, ...(item.name ? { name: item.name } : {}), field: item.kind, expected: item.expected, actual: item.actual + (edited ? '（这个区块里有按用户批注调整过的节点，相似度下降可能来自那些调整：先确认是不是，不要直接恢复成旧写法）' : ''), level: edited ? 'hint' : 'fail', ...(edited ? { reason: 'annotation' as const } : {}), weight: edited ? 0 : REGRESSION_WEIGHT + (item.kind === 'removed' ? 10 : 0), ...(item.nodes ? { count: item.nodes.length, nodes: item.nodes } : {}) })
         const report = blocks.find(block => block.nodeId === item.block)
-        if (report) report.failures += 1
+        if (report) { if (edited) report.hints += 1; else report.failures += 1 }
+        if (!edited) failedRegressions += 1
       }
-      const worse = tracked.best && pageScore && pageScore.similarity < tracked.best.pageSimilarity - 0.01
+      // 按批注调整过的页面，整页相似度略降不算退步。
+      const worse = !input.userEdits?.size && tracked.best && pageScore && pageScore.similarity < tracked.best.pageSimilarity - 0.01
       // 明显退步：不指望修复者自己改回去——工作室直接把实现文件恢复到最好的那一轮（这一轮的文件已经存成快照，随时可以对照）。
-      if (tracked.best && pageScore && pageScore.similarity < tracked.best.pageSimilarity - RESTORE_DROP) {
+      // 页面按用户批注调整过时不恢复：相似度下降可能正是用户要的改动，恢复成旧版本等于把用户的要求撤掉。
+      if (tracked.best && pageScore && pageScore.similarity < tracked.best.pageSimilarity - RESTORE_DROP && !input.userEdits?.size) {
         const files = await restoreRound(root, manifest.generatedAt ?? manifest.root.nodeId, tracked.best.round)
         if (files.length) history.restored = { round: tracked.best.round, files }
       }
       if (history.restored) regressionNote = '这一轮的修改让页面明显变差：整页相似度 ' + pageCompare!.similarity + '，第 ' + history.restored.round + ' 轮是 ' + tracked.best!.pageSimilarity + '。工作室已经把实现文件（' + history.restored.files.slice(0, 6).join('、') + (history.restored.files.length > 6 ? ' 等' : '') + '）恢复成第 ' + history.restored.round + ' 轮的版本，这一轮的版本存在 ' + ROUNDS_DIR + '/' + tracked.round + '/ 供对照。下面的差异清单是恢复之前那一版的，不要照它改：先重新调用 design_review(stage=compare) 拿到恢复后的差异清单，再做定点修改——一次只改几处，改完就比，不要整段重写。'
-      else if (tracked.regressions.length || worse) regressionNote = '这一轮的修改有退步：' + (worse ? '整页相似度 ' + pageCompare!.similarity + '，低于第 ' + tracked.best!.round + ' 轮的 ' + tracked.best!.pageSimilarity + '；' : '') + (tracked.regressions.length ? tracked.regressions.filter(item => item.kind === 'removed').length + ' 处以前还原出来的内容被删掉、' + tracked.regressions.filter(item => item.kind === 'regressed').length + ' 个区块被改坏（差异清单最前面的 removed / regressed）。' : '') + '先把它们恢复：各轮的实现文件快照在 ' + ROUNDS_DIR + '/<轮次>/，对照快照改回去；之后的修复只动差异清单点名的元素，不要整段重写组件文件。'
+      else if (failedRegressions || worse) regressionNote = '这一轮的修改有退步：' + (worse ? '整页相似度 ' + pageCompare!.similarity + '，低于第 ' + tracked.best!.round + ' 轮的 ' + tracked.best!.pageSimilarity + '；' : '') + (tracked.regressions.length ? tracked.regressions.filter(item => item.kind === 'removed').length + ' 处以前还原出来的内容被删掉、' + tracked.regressions.filter(item => item.kind === 'regressed').length + ' 个区块被改坏（差异清单最前面的 removed / regressed）。' : '') + '先把它们恢复：各轮的实现文件快照在 ' + ROUNDS_DIR + '/<轮次>/，对照快照改回去；之后的修复只动差异清单点名的元素，不要整段重写组件文件。'
     } catch (error) { warnings.push('轮次记录没有写成：' + (error instanceof Error ? error.message : String(error)).slice(0, 160)) }
   }
   differences.sort((a, b) => (a.level === b.level ? b.weight - a.weight : a.level === 'fail' ? -1 : 1))
@@ -1184,9 +1209,10 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
   const fallen = pageCompare?.baseline && pageScore && (pageCompare.baseline.regressed.length || pageScore.similarity < pageCompare.baseline.similarity - 0.03) ? pageCompare.baseline : undefined
   const baselineNote = fallen ? '工作室写的页面骨架对着同一张设计稿的相似度是 ' + fallen.similarity + '，页面现在是 ' + pageScore!.similarity + '：页面比它的起点还差，差异是改写时带进来的。' + (fallen.regressed.length ? '差得最多的是 ' + fallen.regressed.slice(0, 5).map(item => item.name + '（' + item.nodeId + '，骨架 ' + Math.round(item.skeleton * 100) + '% → 页面 ' + Math.round(item.page * 100) + '%）').join('、') + '：先按差异清单里 skeleton-regress 的条目，把这些区块从页面骨架里整段搬回来，再看其余差异。' : '先对照页面骨架找出改动过的结构，照骨架改回去，再看其余差异。') : ''
   const pageNote = pageCompare ? (pageCompare.reference === 'skeleton' ? '并排对比图（左侧是工作室按设计数据渲染的参考页，画布截图没拿到）' : '整页图片对比相似度 ' + pageCompare.similarity + (pageCompare.regions.length ? '，不一致最集中的区块：' + pageCompare.regions.slice(0, 5).map(region => region.name + '（' + region.nodeId + '，' + Math.round(region.ratio * 100) + '%）').join('、') : '') + '；并排对比图') + ' ' + pageCompare.sideImage + '——交付时把这张图给用户。' : ''
+  const editNote = input.userEdits?.size ? '这张页面有 ' + input.userEdits.size + ' 个节点按用户批注调整过（' + [...input.userEdits.values()].slice(0, 4).join('、') + (input.userEdits.size > 4 ? ' 等' : '') + '）：' + (annotated ? '这些节点上的 ' + annotated + ' 条差异已降为提示；' : '') + '它们以及被它们带着移动的相邻内容与设计稿不同是用户要求的，不要改回去，工作室也不会因此把文件恢复成之前的版本。' : ''
   const full = { stage: 'compare' as const, generatedAt: new Date().toISOString(), round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences, summary, layout, ...(pageCompare ? { page: pageCompare } : {}), ...(history ? { history } : {}) }
   await writeJsonAtomic(root, COMPARE_REPORT_PATH, full)
-  return { stage: 'compare', ready, round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, layout, ...(pageCompare ? { page: pageCompare } : {}), ...(history ? { history } : {}), report: COMPARE_REPORT_PATH, next: regressionNote + baselineNote + blockingNote + pageNote + next }
+  return { stage: 'compare', ready, round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, layout, ...(pageCompare ? { page: pageCompare } : {}), ...(history ? { history } : {}), report: COMPARE_REPORT_PATH, next: regressionNote + editNote + baselineNote + blockingNote + pageNote + next }
 }
 
 /** 预览图的像素宽度（MasterGo 按节点实际尺寸渲染，1 倍导出时即设计宽度）；读不到返回 undefined。 */

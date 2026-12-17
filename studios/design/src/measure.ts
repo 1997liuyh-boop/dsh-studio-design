@@ -199,7 +199,7 @@ function collect(input: { attribute: string; ids: string[] }): Record<string, Me
 }
 
 /** 页面内执行：逐屏滚动触发懒加载后回到顶部。 */
-async function scrollThrough(): Promise<void> {
+export async function scrollThrough(): Promise<void> {
   const step = Math.max(400, window.innerHeight)
   for (let y = 0; y < document.documentElement.scrollHeight; y += step) { window.scrollTo(0, y); await new Promise(resolve => setTimeout(resolve, 60)) }
   window.scrollTo(0, 0)
@@ -211,7 +211,7 @@ async function scrollThrough(): Promise<void> {
  * 元素截图会先把目标滚进可视区，overflow: hidden 的容器（如整页的根）也会被它在内部滚动——
  * 容器自己的矩形不变，里面所有节点的位置却一起偏了。复位后再量才是页面本来的样子。
  */
-function resetScroll(): void {
+export function resetScroll(): void {
   for (const element of document.querySelectorAll('*')) if (element.scrollTop || element.scrollLeft) { element.scrollTop = 0; element.scrollLeft = 0 }
   window.scrollTo(0, 0)
 }

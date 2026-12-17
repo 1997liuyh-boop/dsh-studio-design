@@ -46,6 +46,12 @@
       "text": "【任务类型：优化对应节点】调用 design_workspace（task=optimize），按返回的内置提示词执行。优化指定节点或当前选区：先通过 MCP 重新读取节点原始素材、组件变体与布局，核对已有实现，修正图标、组件及交互，并实际测试和截图对照。"
     },
     {
+      "id": "revise",
+      "label": "按批注调整",
+      "description": "按面板里对着页面截图提的批注逐条微调",
+      "text": "【任务类型：按批注调整】调用 design_review（stage=annotations），取走用户在设计工作室面板「批注调整」里对着页面截图提的批注，按返回的 next 逐条定点修改；改完带 resolved 再调用一次登记处理结果，然后调用 design_review（stage=compare）核对没有碰坏别处。"
+    },
+    {
       "id": "graph",
       "label": "建立知识图谱",
       "description": "解析项目代码，生成符号与依赖关系图谱",

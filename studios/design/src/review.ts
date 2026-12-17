@@ -16,6 +16,7 @@ import type { Knowledge } from './knowledge.ts'
 import { UNSEALED_MANIFEST } from './manifestSeal.ts'
 import type { ComponentLibrary } from './library.ts'
 import { unitIssues, type UnitPlan } from './unit.ts'
+import { userEdits } from './annotations.ts'
 
 /** 需求里「允许自定义 <节点名>」声明的节点：只有这些节点可以把映射命中的实例登记为 custom。 */
 export function customAllowances(request: string): string[] {
@@ -393,8 +394,8 @@ export interface ReviewResult {
 }
 
 /** 预览地址解析与可达性：工具参数 → 清单 → 工作室设置 → 框架默认；不可达时由宿主用项目脚本启动。 */
-interface PreviewOptions { workspaceUrl?: string; fallbackUrl?: string; /** 工作室用构建产物起的预览（刚按最新源码构建过）：比对用它，页面路径取要比对的地址。 */ builtUrl?: string; startPreview?: () => Promise<string | undefined | { url?: string; /** 没起来时的原因（脚本输出的末尾）。 */ failure?: string }> }
-async function reachablePreview(root: string, override: unknown, options: PreviewOptions): Promise<string> {
+export interface PreviewOptions { workspaceUrl?: string; fallbackUrl?: string; /** 工作室用构建产物起的预览（刚按最新源码构建过）：比对用它，页面路径取要比对的地址。 */ builtUrl?: string; startPreview?: () => Promise<string | undefined | { url?: string; /** 没起来时的原因（脚本输出的末尾）。 */ failure?: string }> }
+export async function reachablePreview(root: string, override: unknown, options: PreviewOptions): Promise<string> {
   let url = resolvePreviewUrl({ override, checklist: await readOptional(root, 'docs/design/implementation-checklist.md'), workspaceUrl: options.workspaceUrl, fallback: options.fallbackUrl })
   const probe = async (target: string) => { try { const response = await fetch(target, { signal: AbortSignal.timeout(5000), redirect: 'manual' }); await response.body?.cancel(); return response.status < 500 } catch (error) { return false } }
   // 工作室自己用构建产物起着预览：它刚按最新源码构建过，模型另起的服务可能还是旧页面，优先用它。
@@ -851,7 +852,7 @@ export class Reviews {
     const manifest = await readManifestForCompare(root)
     const url = await reachablePreview(root, input.url, options)
     if (counted) this.rounds.set(owner, round)
-    const result = await runCompare({ root, manifest, url, measurer: options.measurer, round, only: blocks, library: await this.plain(owner, root) ? 'none' : 'reborn', unit: this.unit?.(owner) })
+    const result = await runCompare({ root, manifest, url, measurer: options.measurer, round, only: blocks, library: await this.plain(owner, root) ? 'none' : 'reborn', unit: this.unit?.(owner), userEdits: await userEdits(root, manifest.root.nodeId) })
     // 看图验收：整页比对出了差异集中的区域时，让视觉模型说出具体是哪里不同。它的结论只补充说明，不改实测的失败数。
     if (!blocks?.length && options.visual && result.page?.visualTiles?.length) {
       try { applyVisualAudit(result, await options.visual(result.page.visualTiles)) }

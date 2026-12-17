@@ -6,6 +6,7 @@ import { mastergoAdapter, mastergoForm, mastergoSpec } from './mastergo.ts'
 import { builtInPrompts } from './prompt.ts'
 import DshSelect from './DshSelect.vue'
 import ProjectWorkbench from './engineering/page/ProjectWorkbench.vue'
+import AnnotationBoard from './AnnotationBoard.vue'
 
 /** GitHub 来源的默认地址：设计工作室每次发布都会把完整知识库同步到这个仓库的 knowledge 分支。 */
 const PUBLISHED_REPOSITORY = 'https://github.com/1997liuyh-boop/dsh-studio-design'
@@ -189,6 +190,9 @@ onUnmounted(() => { mounted = false; clearInterval(timer); lifetime.abort() })
           </template>
         </ol>
       </nav>
+
+      <!-- 批注调整：页面还原出来之后，对着页面截图提批注，让模型逐条微调 -->
+      <AnnotationBoard :session-id="selected?.sessionId ?? ''" />
 
       <section v-if="settingsOpen" id="setup-steps" aria-label="配置步骤" class="flow-steps">
         <!-- 第 1 步：设计稿读取 -->

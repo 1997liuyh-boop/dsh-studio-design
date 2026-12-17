@@ -177,3 +177,37 @@
 .workbench .map-label { fill: var(--color-muted); font-size: 11px; pointer-events: none; paint-order: stroke; stroke: var(--color-panel); stroke-width: 3px; stroke-linejoin: round; }
 .workbench .map-node[data-tone="on"] .map-label { fill: var(--color-ink); font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .workbench *, .workbench *::before, .workbench *::after { transition-duration: 0s !important; animation-duration: 0s !important; } }
+
+/* 批注调整：页面截图上的点选、框选与序号。位置由脚本按截图的缩放比例算，这里只管外观 */
+.note-scroll { max-height: 76vh; overflow: auto; padding: 12px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-canvas); }
+.note-stage { position: relative; width: 100%; line-height: 0; background: var(--color-panel); box-shadow: 0 0 0 1px var(--color-line); cursor: crosshair; user-select: none; touch-action: none; }
+.note-stage[data-readonly="true"] { cursor: default; }
+.note-stage[data-busy="true"] { cursor: progress; }
+.note-stage > img { display: block; width: 100%; height: auto; pointer-events: none; }
+/* 鼠标停着的元素：蓝色细框，角上带名字 */
+.note-hover { position: absolute; box-sizing: border-box; border: 1.5px solid var(--color-accent); background: rgb(68 101 191 / 0.1); pointer-events: none; }
+.note-tip {
+  position: absolute; left: -1.5px; bottom: 100%; max-width: 260px; padding: 2px 6px; overflow: hidden; border-radius: 4px 4px 4px 0;
+  background: var(--color-accent); color: #ffffff; font-size: 11px; line-height: 16px; white-space: nowrap; text-overflow: ellipsis;
+}
+/* 一条批注圈住的范围：待处理橙色，已处理绿色，正在画的是虚线 */
+.note-box { position: absolute; box-sizing: border-box; padding: 0; border: 2px solid #e8590c; border-radius: 2px; background: rgb(232 89 12 / 0.08); line-height: 0; cursor: pointer; }
+.note-box[data-status="done"] { border-color: #17a34a; background: rgb(23 163 74 / 0.08); }
+.note-box[data-status="draft"] { border-style: dashed; background: rgb(232 89 12 / 0.12); pointer-events: none; }
+.note-box[data-on="true"] { z-index: 2; box-shadow: 0 0 0 3px rgb(232 89 12 / 0.25); }
+.note-box[data-status="done"][data-on="true"] { box-shadow: 0 0 0 3px rgb(23 163 74 / 0.25); }
+.note-stage[data-readonly="true"] .note-box { pointer-events: none; }
+.note-pin {
+  position: absolute; left: -2px; top: -2px; display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 10px 10px 10px 2px; background: #e8590c; color: #ffffff; font-size: 11px; font-weight: 600; line-height: 1; transform: translateY(-60%);
+}
+.note-box[data-status="done"] .note-pin, .note-pin[data-status="done"] { background: #17a34a; }
+.note-pin[data-static="true"] { position: static; flex: none; border-radius: 10px; transform: none; }
+/* 输入框浮在截图上，贴着批注的框 */
+.note-editor-host { position: absolute; z-index: 5; line-height: normal; cursor: default; }
+.note-editor { padding: 12px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-panel); box-shadow: 0 8px 28px rgb(34 40 49 / 0.18); user-select: text; }
+/* 右侧的批注列表 */
+.note-list { display: flex; flex-direction: column; gap: 8px; max-height: 76vh; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.note-card { padding: 10px 12px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-panel); transition: border-color 0.15s; }
+.note-card[data-on="true"] { border-color: #e8590c; }
+.note-card[data-status="done"][data-on="true"] { border-color: #17a34a; }

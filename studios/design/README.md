@@ -86,3 +86,11 @@ compare 之后调用 `design_review(stage=interact)`（需本会话 check 通过
 设计中的原始 SVG、图片和形状必须导出落盘并逐项登记使用路径，普通图标也不能遗漏。组件映射记录节点语义及 project/reborn/custom 来源；搜索、标签页、表格、轮播等不能统一映射为 Button 加 CSS。项目组件填写源码依据，自定义组件说明兼容原因。
 
 还原按 plan、check、compare、interact、verify 执行。plan 同时登记真实交互期望，check 校验组件和原图，compare 实测几何与像素，interact 在宿主侧执行交互并截图，verify 登记证据（有 interact 报告时直接采用）。evidence-recorded 只表示证据文件已登记，不能证明像素一致或替代视觉对照；未完成项必须明确保留。
+
+## 批注调整
+
+页面还原出来之后的细节微调：在工作室页面的「批注调整」里截取页面（宿主侧用 Playwright 按设计稿宽度截整页图，并量出每个 `data-design` 节点的盒子、文字与实测样式），对着截图点选元素或拖动框选区域，写下要怎么改。批注、截图与对照图都在项目的 `docs/design/annotations/` 下（`board.json`、`page.png`、`note-<序号>.png`）。
+
+在会话里发送 `@设计工作室:按批注调整`，模型调用 `design_review(stage=annotations)` 取批注：每条带用户原话（note）、对应节点（node）、实现位置（where，文件:行号）、稿面数值（design）、页面实测（page）、框选圈住的节点（covers）和对照图（image）。改完调用 `design_review(stage=annotations, resolved=[{ id, reply }])` 登记，面板随即显示每条的处理结果，用户可以重新打开或继续批注。
+
+用户的要求优先于设计稿：按批注改过的节点在 compare 里降为提示（reason 为 `annotation`），不触发回退与自动恢复。整页重做时旧截图作废，已处理的批注改回待处理。截取页面需要能解析到 Playwright（与几何审计相同）。

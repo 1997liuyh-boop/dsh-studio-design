@@ -88,7 +88,7 @@ export function restorePrompt(input: RestorePromptInput): string {
     '6. 预览由工作室负责：compare 时预览没起来，工作室会自己启动；项目的 dev 脚本在宿主里起不来时，它会自己构建并用构建产物起服务，源码改过会自动重新构建。不要自己写命令起服务、杀进程或换端口，除非 compare 明确报了预览启动失败。',
     '7. 差异里标成 hint 的（字体回落造成的文字宽度差、位图分辨率不够、小面积的抗锯齿）不用改，也不用逐条解释；只处理 level 为 fail 的。field 为 visual 的是例外：那是看图验收在页面上看到的明显不同（实测清单没有单列），找到它说的那个元素对应的代码确认，属实就改。',
     '',
-    '【交付】每次还原完都要给用户一张对比效果图：最后一次 design_review(stage=compare) 或 check 返回的并排对比图（page.sideImage / fidelity.sideImage，一般是 docs/design/compare/page-side.png：左设计稿、中页面、右差异）。报告的第一段写清四件事：对比图的路径、做没做比对、整页相似度是多少、还剩多少条差异及原因；并附上 ' + JOURNAL_PATH + ' 里记到的报错。没有拿到对比图不算完成：先把预览跑起来重新 compare；确实出不了就把返回的 warnings 原话告诉用户，不要用「构建通过」之类代替，也不要说 1:1。',
+    '【交付】每次还原完都要给用户一张对比效果图：最后一次 design_review(stage=compare) 或 check 返回的并排对比图（page.sideImage / fidelity.sideImage，一般是 docs/design/compare/page-side.png：左设计稿、中页面、右差异）。报告的第一段写清四件事：对比图的路径、做没做比对、整页相似度是多少、还剩多少条差异及原因；并附上 ' + JOURNAL_PATH + ' 里记到的报错。没有拿到对比图不算完成：先把预览跑起来重新 compare；确实出不了就把返回的 warnings 原话告诉用户，不要用「构建通过」之类代替，也不要说 1:1。报告最后告诉用户一句：哪里还不满意，可以在设计工作室面板的「批注调整」里点「截取页面」，对着截图点选元素或框选一块、写下要怎么改，再在会话里发送「@设计工作室:按批注调整」，会按批注逐条微调。',
   )
   return lines.join('\n')
 }
