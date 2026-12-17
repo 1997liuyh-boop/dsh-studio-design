@@ -1,12 +1,12 @@
 {
   "name": "dsh-studio-design",
-  "version": "0.20.0",
+  "version": "0.20.1",
   "type": "module",
   "license": "MIT",
   "description": "MasterGo 与 Reborn UI 设计协作、项目代码图谱与迭代方案工作室",
   "engines": {
     "node": ">=22.19",
-    "dsh": "0.2.1-rc.2 || >=0.2.2-rc.1 <0.2.2"
+    "dsh": "0.2.1-rc.2 || >=0.2.2-rc.1 <0.2.2 || >=0.3.0-rc.3 <0.3.1"
   },
   "repository": {
     "type": "git",
@@ -44,9 +44,10 @@
       ]
     },
     "compatibility": {
-      "dsh": "0.2.1-rc.2",
+      "dsh": "0.3.0-rc.3",
       "dshReleases": {
-        "0.2.1-rc.2": "experimental"
+        "0.2.1-rc.2": "experimental",
+        "0.3.0-rc.3": "experimental"
       }
     }
   },
