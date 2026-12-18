@@ -1,4 +1,4 @@
-import type { AgentContext, Execution, ToolCallInput, ToolCallOutcome } from './host.ts'
+import type { AgentContext, DesignAgent, Execution, ToolCallInput, ToolCallOutcome, ToolStepLike } from './host.ts'
 
 type DispatchOutcome = { kind: 'post-result' | 'final-result'; result: ToolCallOutcome }
 type Prepared = { kind: 'dispatch'; exec: Execution } | (DispatchOutcome & { exec: Execution })
@@ -19,6 +19,37 @@ function admission(owner: Execution, name: string): object | undefined {
   return set.view(owner.agent).has(name) ? set : undefined
 }
 
+/** DSH 0.3.0 的工具来源：执行管线靠它按名称和作用域找到要执行的工具。 */
+interface ToolSource {
+  get(name: string, scope: DesignAgent | undefined, toolStep: ToolStepLike | undefined): object | undefined
+}
+
+/**
+ * 与宿主 ctx.tools.execute 同样的查找规则：按调用方作用域解析，带步骤时只认这一步声明过的那个定义。
+ * 0.2.x 的管线构造只收 ctx，多传的来源会被忽略。
+ */
+function toolSource(ctx: AgentContext): ToolSource {
+  return {
+    get(name, scope, toolStep) {
+      const entry = ctx.tools.get(name, scope)
+      return entry !== undefined && (toolStep?.declares(entry) ?? true) ? entry : undefined
+    },
+  }
+}
+
+/**
+ * 0.3.0 起准入集换成模型步骤，处理方式与 admission 相同：步骤声明过被调工具才传步骤；
+ * MasterGo 这类运行中才连上的作用域工具不在步骤里，省略步骤，让宿主按作用域注册表解析。
+ */
+function stepFor(ctx: AgentContext, owner: Execution, name: string): ToolStepLike | undefined {
+  const step = owner.toolStep
+  if (!step || typeof step.declares !== 'function') return undefined
+  try {
+    const entry = ctx.tools.get(name, owner.agent)
+    return entry !== undefined && step.declares(entry) ? step : undefined
+  } catch { return undefined /* 名称有多个定义等组合错误交给管线报告 */ }
+}
+
 /**
  * 从宿主同版本模块创建串行嵌套调用器；每次完整执行策略、派发与结果阶段。
  * @param ctx 宿主上下文，提供作用域工具注册与审批事件。
@@ -27,10 +58,11 @@ function admission(owner: Execution, name: string): object | undefined {
  */
 export async function nestedToolExecutor(ctx: AgentContext, owner: Execution): Promise<(input: ToolCallInput) => Promise<ToolCallOutcome>> {
   const specifier = '@deepseek-ai/dsh-tools/pipeline'
-  const module: { ToolExecutionPipeline: new (ctx: AgentContext) => Pipeline } = await import(specifier)
-  const pipeline = new module.ToolExecutionPipeline(ctx)
+  const module: { ToolExecutionPipeline: new (ctx: AgentContext, source: ToolSource) => Pipeline } = await import(specifier)
+  // DSH 0.3.0 起构造函数要求第二个参数提供工具来源，缺了它管线查工具时会读 undefined.get 而失败
+  const pipeline = new module.ToolExecutionPipeline(ctx, toolSource(ctx))
   return async input => {
-    const prepared = await pipeline.prepare({ ...input, agent: owner.agent, parent: owner.token, rootCallId: owner.rootCallId, toolSet: admission(owner, input.name), signal: AbortSignal.any([owner.signal, input.signal]) })
+    const prepared = await pipeline.prepare({ ...input, agent: owner.agent, parent: owner.token, rootCallId: owner.rootCallId, toolSet: admission(owner, input.name), toolStep: stepFor(ctx, owner, input.name), signal: AbortSignal.any([owner.signal, input.signal]) })
     const outcome = prepared.kind === 'dispatch' ? await pipeline.dispatch(prepared.exec) : prepared
     const result = await pipeline.complete(prepared.exec, outcome)
     for (const context of result.additionalContexts ?? []) owner.deferContext(context)

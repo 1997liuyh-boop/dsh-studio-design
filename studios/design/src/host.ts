@@ -11,9 +11,15 @@ export interface ToolCallInput {
   agent?: DesignAgent
   /** 外层执行令牌；PTC 模式下只有带 parent 的调用才能执行原生工具名。 */
   parent?: symbol
-  /** 外层步骤的工具准入集，保持原对象与 Agent 作用域。 */
+  /** 外层步骤的工具准入集，保持原对象与 Agent 作用域（DSH 0.2.x）。 */
   toolSet?: object
+  /** 外层模型步骤（DSH 0.3.0 起取代 toolSet），只在该步骤声明了被调工具时传入。 */
+  toolStep?: ToolStepLike
   signal: AbortSignal
+}
+/** DSH 0.3.0 的模型步骤：记录这一步向模型声明了哪些工具。 */
+export interface ToolStepLike {
+  declares(definition: object): boolean
 }
 /** 宿主工具运行时的结果：成功带 value / content，失败带 error。 */
 export interface ToolCallOutcome {
@@ -54,6 +60,7 @@ export interface Execution {
   rootCallId: string
   token: symbol
   toolSet?: object
+  toolStep?: ToolStepLike
   deferContext(context: unknown): void
   concludeTurn(): void
 }

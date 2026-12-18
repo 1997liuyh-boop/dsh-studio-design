@@ -17216,12 +17216,30 @@ function admission(owner, name3) {
   if (!set || typeof set.view !== "function") return set;
   return set.view(owner.agent).has(name3) ? set : void 0;
 }
+function toolSource(ctx) {
+  return {
+    get(name3, scope, toolStep) {
+      const entry = ctx.tools.get(name3, scope);
+      return entry !== void 0 && (toolStep?.declares(entry) ?? true) ? entry : void 0;
+    }
+  };
+}
+function stepFor(ctx, owner, name3) {
+  const step = owner.toolStep;
+  if (!step || typeof step.declares !== "function") return void 0;
+  try {
+    const entry = ctx.tools.get(name3, owner.agent);
+    return entry !== void 0 && step.declares(entry) ? step : void 0;
+  } catch {
+    return void 0;
+  }
+}
 async function nestedToolExecutor(ctx, owner) {
   const specifier = "@deepseek-ai/dsh-tools/pipeline";
   const module2 = await import(specifier);
-  const pipeline = new module2.ToolExecutionPipeline(ctx);
+  const pipeline = new module2.ToolExecutionPipeline(ctx, toolSource(ctx));
   return async (input) => {
-    const prepared = await pipeline.prepare({ ...input, agent: owner.agent, parent: owner.token, rootCallId: owner.rootCallId, toolSet: admission(owner, input.name), signal: AbortSignal.any([owner.signal, input.signal]) });
+    const prepared = await pipeline.prepare({ ...input, agent: owner.agent, parent: owner.token, rootCallId: owner.rootCallId, toolSet: admission(owner, input.name), toolStep: stepFor(ctx, owner, input.name), signal: AbortSignal.any([owner.signal, input.signal]) });
     const outcome = prepared.kind === "dispatch" ? await pipeline.dispatch(prepared.exec) : prepared;
     const result = await pipeline.complete(prepared.exec, outcome);
     for (const context2 of result.additionalContexts ?? []) owner.deferContext(context2);
