@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @source "./*.vue";
 @source "./engineering/page/*.vue";
+/* 仓库根的 tests/ 已入库，测试里的类名字符串不能被自动扫描进样式 */
+@source not "../../../tests";
 
 @theme {
   --color-canvas: #f7f8fa;

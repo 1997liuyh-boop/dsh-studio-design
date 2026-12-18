@@ -1,0 +1,860 @@
+✅ 成功获取节点代码
+- 节点: 原文件-首頁-1920 (3:28788)
+- 根节点: 3:28788
+- 父容器方向: row
+- Server 资源上下文: 18 个临时 Artifact。
+- 后续动作: 当前仅做“读取/同步上下文”，等待用户明确说明修改内容。
+- 充满语义提示(parentDirection=row): 宽度充满=主轴充满(优先 flex-1)；高度充满=交叉轴充满(优先 self-stretch)。
+
+代码内容：
+
+<div
+  data-node-id="3:28788"
+  data-name="原文件-首頁-1920"
+  style="width: 1920px; height: 5989px; display: grid; background: #FFFFFF; overflow: hidden; position: relative">
+  <div
+    data-node-id="3:28790"
+    data-name="顶部"
+    style="width: 1920px; height: 472px; display: flex; justify-content: flex-start; align-items: center; flex-direction: column; gap: 16px; position: absolute; left: 0px; top: 0px; z-index: 0">
+    <div
+      data-node-id="3:28827"
+      data-name="容器 129364"
+      style="width: 1920px; display: flex; flex: none; justify-content: flex-start; align-items: center; flex-direction: column; gap: 16px; padding-right: 240px; padding-left: 240px">
+      <ui-component
+        data-node-id="46:96909"
+        data-name="顶栏"
+        style="height: 42px; display: flex; align-self: stretch; justify-content: center; align-items: center; flex-direction: column"
+        name="顶栏"
+        props='{"未登陆":true,"已登录":false}'
+        text='{"下載APP":"下載APP","國際物流":"國際物流","新手指南":"新手指南","常見問題":"常見問題","优惠券":"优惠券","最新資訊":"最新資訊","文本":"登录","註冊":"註冊","她有一个很长的名字":"她有一个很长的名字"}'></ui-component>
+      <ui-component
+        data-node-id="129:96651"
+        data-name="顶部搜索栏"
+        style="display: flex; align-self: stretch; justify-content: flex-start; align-items: center; gap: 64px"
+        name="顶部搜索栏"
+        props='{"属性 1":"PC"}'
+        text='{"Mercari":"Mercari","請輸入關鍵字/商品ID":"請輸入關鍵字/商品ID"}'></ui-component>
+      <ui-component
+        data-node-id="129:77517"
+        data-name="站点导航"
+        style="display: flex; align-self: stretch; justify-content: flex-start; align-items: flex-start; gap: 32px"
+        name="站点导航"
+        props='{"帮你买":false}'></ui-component>
+    </div>
+    <div
+      data-node-id="3:28791"
+      data-name="banner16:9"
+      style="display: flex; justify-content: flex-start; align-items: center; flex-direction: column; gap: 16px">
+      <div
+        data-node-id="3:28799"
+        data-name="Banner位"
+        style="width: 1920px; display: flex; flex-wrap: wrap; flex: none; justify-content: center; align-items: flex-start; row-gap: 24px; position: relative">
+        <div
+          data-node-id="3:28800"
+          data-name="banner位-显示范围"
+          style="width: 1920px; display: flex; flex: none; justify-content: center; align-items: center; flex-direction: column; position: relative; z-index: 0; overflow: hidden">
+          <div
+            data-node-id="3:28801"
+            data-name="banner布局"
+            style="display: flex; justify-content: flex-start; align-items: flex-start; gap: 24px">
+            <img
+              data-node-id="3:28806"
+              data-name="矩形 59067"
+              style="width: 480px; height: 270px; flex: none; border-radius: 12px; object-fit: cover"
+              src="./asset/images/矩形-59067-3-28806.jpg"
+              title="矩形 59067" />
+            <img
+              data-node-id="3:28802"
+              data-name="矩形 59068"
+              style="width: 480px; height: 270px; flex: none; border-radius: 12px; object-fit: cover"
+              src="./asset/images/矩形-59068-3-28802.jpg"
+              title="矩形 59068" />
+            <img
+              data-node-id="3:28804"
+              data-name="矩形 59069"
+              style="width: 480px; height: 270px; flex: none; border-radius: 12px; object-fit: cover"
+              src="./asset/images/矩形-59069-3-28804.jpg"
+              title="矩形 59069" />
+            <img
+              data-node-id="3:28805"
+              data-name="矩形 59070"
+              style="width: 480px; height: 270px; flex: none; border-radius: 12px; object-fit: cover"
+              src="./asset/images/矩形-59070-3-28805.jpg"
+              title="矩形 59070" />
+            <img
+              data-node-id="3:28803"
+              data-name="矩形 59071"
+              style="width: 480px; height: 270px; flex: none; border-radius: 12px; object-fit: cover"
+              src="./asset/images/矩形-59071-3-28803.jpg"
+              title="矩形 59071" />
+          </div>
+        </div>
+        <ui-component
+          data-node-id="3:41402"
+          data-name="icon/44/箭头"
+          style
+          name="icon/44/箭头"
+          props="{}"></ui-component>
+        <ui-component
+          data-node-id="3:41403"
+          data-name="icon/44/箭头"
+          style
+          name="icon/44/箭头"
+          props="{}"></ui-component>
+      </div>
+      <img
+        src="./asset/icons/svg_5c678649.svg"
+        data-node-id="3:28792"
+        data-name="指示器"
+        style="width: 88px; height: 8px" />
+    </div>
+  </div>
+  <div
+    data-node-id="3:28828"
+    data-name="主内容"
+    style="width: 1920px; height: 4607.49px; display: flex; justify-content: flex-start; align-items: center; flex-direction: column; gap: 64px; padding-right: 240px; padding-left: 240px; position: absolute; left: calc(100% - 1920px + 0px); top: 512px; z-index: 1">
+    <div
+      data-node-id="3:60441"
+      data-name="如何使用乐淘一番"
+      data-type="component"
+      style="display: flex; align-self: stretch; justify-content: flex-start; align-items: center; flex-direction: column; gap: 32px">
+      <div
+        data-node-id="3:60442"
+        data-name="标题区域"
+        style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: center; align-items: center; gap: 8px">
+        <span
+          data-node-id="3:60443"
+          data-name="如何使用 “樂淘一番”"
+          style="flex-shrink: 0; color: #252626; font-size: 26px; font-family: PingFang SC; text-align: center; font-weight: 600; line-height: 40px">
+          如何使用 “樂淘一番”
+        </span>
+      </div>
+      <div
+        data-node-id="3:60446"
+        data-name="示意图"
+        style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: center; flex-direction: column; gap: 24px">
+        <div
+          data-node-id="3:60591"
+          data-name="图片区域"
+          style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: center; align-items: flex-start; gap: 24px">
+          <ui-component
+            data-node-id="3:60621"
+            data-name="步骤教程"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: center; flex-direction: column; gap: 16px"
+            name="步骤教程"
+            props="{}"
+            text='{"1":"1","選擇站點搜尋心儀商品":"選擇站點搜尋心儀商品","進入站點尋找喜愛的商品，輪入中文或是商品名稱，也可透過以圖搜物功能。":"尋找喜愛的商品，輪入商品名稱。"}'></ui-component>
+          <ui-component
+            data-node-id="3:60657"
+            data-name="步骤教程"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: center; flex-direction: column; gap: 16px"
+            name="步骤教程"
+            props="{}"
+            text='{"1":"2","選擇站點搜尋心儀商品":"一鍵付款下單更快速","進入站點尋找喜愛的商品，輪入中文或是商品名稱，也可透過以圖搜物功能。":"加入購物車，可直接加購拍照服務。"}'></ui-component>
+          <ui-component
+            data-node-id="3:60609"
+            data-name="步骤教程"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: center; flex-direction: column; gap: 16px"
+            name="步骤教程"
+            props="{}"
+            text='{"1":"3","選擇站點搜尋心儀商品":"商品到達日本倉庫","進入站點尋找喜愛的商品，輪入中文或是商品名稱，也可透過以圖搜物功能。":"寄送到日本倉庫,樂淘一番提供服务"}'></ui-component>
+          <ui-component
+            data-node-id="3:60669"
+            data-name="步骤教程"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: center; flex-direction: column; gap: 16px"
+            name="步骤教程"
+            props="{}"
+            text='{"1":"4","選擇站點搜尋心儀商品":"選擇國際物流並支付運費","進入站點尋找喜愛的商品，輪入中文或是商品名稱，也可透過以圖搜物功能。":"提供多種物流線路選擇關税補。"}'></ui-component>
+          <ui-component
+            data-node-id="3:60645"
+            data-name="步骤教程"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: center; flex-direction: column; gap: 16px"
+            name="步骤教程"
+            props="{}"
+            text='{"1":"5","選擇站點搜尋心儀商品":"增值服務多樣化包裹保障","進入站點尋找喜愛的商品，輪入中文或是商品名稱，也可透過以圖搜物功能。":"選擇合箱發貨節省國際運費。"}'></ui-component>
+          <ui-component
+            data-node-id="3:60633"
+            data-name="步骤教程"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: center; flex-direction: column; gap: 16px"
+            name="步骤教程"
+            props="{}"
+            text='{"1":"6","選擇站點搜尋心儀商品":"順利送達並簽收","進入站點尋找喜愛的商品，輪入中文或是商品名稱，也可透過以圖搜物功能。":"我們配合當地物流郵局直接送貨。"}'></ui-component>
+        </div>
+      </div>
+    </div>
+    <div
+      data-node-id="3:28875"
+      data-name="商品模块-热门商品"
+      style="display: flex; align-self: stretch; justify-content: flex-start; align-items: center; flex-direction: column; gap: 32px">
+      <div
+        data-node-id="3:28876"
+        data-name="商品部分标题"
+        style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: flex-start; flex-direction: column; gap: 16px">
+        <ui-component
+          data-node-id="3:72739"
+          data-name="商品模塊標題"
+          style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: center; align-items: center; gap: 8px"
+          name="商品模塊標題"
+          props="{}"
+          text='{"熱門商品":"精選好物","為您精選":"热门商品","按品類":"熱門商品"}'></ui-component>
+      </div>
+      <div
+        data-node-id="3:28878"
+        data-name="商品内容"
+        style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: flex-start; flex-direction: column; gap: 32px">
+        <div
+          data-node-id="3:28879"
+          data-name="容器 129331"
+          style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: flex-start; gap: 24px; position: relative; z-index: 0">
+          <ui-component
+            data-node-id="129:76914"
+            data-name="首页商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="首页商品卡"
+            props='{"属性 1":"PC"}'
+            text='{"预售":"9折","ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="129:76995"
+            data-name="首页商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="首页商品卡"
+            props='{"属性 1":"PC"}'
+            text='{"预售":"9折","ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="129:77040"
+            data-name="首页商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="首页商品卡"
+            props='{"属性 1":"PC"}'
+            text='{"预售":"9折","ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="129:77085"
+            data-name="首页商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="首页商品卡"
+            props='{"属性 1":"PC"}'
+            text='{"预售":"9折","ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="129:77130"
+            data-name="首页商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="首页商品卡"
+            props='{"属性 1":"PC"}'
+            text='{"预售":"9折","ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+        </div>
+      </div>
+      <div
+        data-node-id="129:78737"
+        data-name="商品内容"
+        style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: flex-start; flex-direction: column; gap: 32px; position: relative">
+        <div
+          data-node-id="129:78738"
+          data-name="容器 129331"
+          style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: flex-start; gap: 24px; position: relative; z-index: 0">
+          <ui-component
+            data-node-id="129:78739"
+            data-name="首页商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="首页商品卡"
+            props='{"属性 1":"PC"}'
+            text='{"预售":"9折","ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="129:78787"
+            data-name="首页商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="首页商品卡"
+            props='{"属性 1":"PC"}'
+            text='{"预售":"9折","ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="129:78763"
+            data-name="首页商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="首页商品卡"
+            props='{"属性 1":"PC"}'
+            text='{"预售":"9折","ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="129:78751"
+            data-name="首页商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="首页商品卡"
+            props='{"属性 1":"PC"}'
+            text='{"预售":"9折","ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="129:78775"
+            data-name="首页商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="首页商品卡"
+            props='{"属性 1":"PC"}'
+            text='{"预售":"9折","ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+        </div>
+        <ui-component
+          data-node-id="129:78799"
+          data-name="icon/44/箭头"
+          style
+          name="icon/44/箭头"
+          props="{}"></ui-component>
+        <ui-component
+          data-node-id="129:78800"
+          data-name="icon/44/箭头"
+          style
+          name="icon/44/箭头"
+          props="{}"></ui-component>
+      </div>
+    </div>
+    <div
+      data-node-id="3:28833"
+      data-name="优惠券通知模块"
+      style="display: flex; align-self: stretch; justify-content: flex-start; align-items: flex-start; gap: 24px">
+      <div
+        data-node-id="3:59592"
+        data-name="优惠券模块"
+        data-type="component"
+        style="width: 830px; display: flex; flex: none; flex-shrink: 0; justify-content: flex-start; align-items: center; flex-direction: column; gap: 4px; padding: 24px; background: #FFF6F7; border-radius: 12px; overflow: hidden">
+        <div
+          data-node-id="3:59593"
+          data-name="容器 129459"
+          style="display: flex; align-self: stretch; justify-content: flex-start; align-items: flex-start; flex-direction: column; gap: 24px; position: relative; z-index: 1">
+          <div
+            data-node-id="3:59594"
+            data-name="组 129402"
+            style="width: 830px; height: 192px; flex: none; position: absolute; left: -24px; top: -23.6px; z-index: 0">
+            <div
+              data-node-id="3:59609"
+              data-name="右侧"
+              style="position: absolute; right: 0px; top: 0px; z-index: 0">
+              <img src="./asset/icons/svg_244c384e.svg" />
+            </div>
+            <div
+              data-node-id="3:59595"
+              data-name="左侧"
+              style="width: 319px; height: 192px; position: absolute; left: 0px; top: 0px; z-index: 1; overflow: hidden">
+              <div
+                data-node-id="3:59598"
+                data-name="容器 129529"
+                style="position: absolute; left: 318.51px; top: 173.88px; z-index: 0">
+                <img
+                  src="./asset/icons/svg_175945d1.svg"
+                  style="color: #FDF0F2" />
+              </div>
+            </div>
+          </div>
+          <div
+            data-node-id="3:59692"
+            data-name="容器 129380"
+            style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: center; gap: 16px; position: relative; z-index: 1">
+            <div
+              data-node-id="3:59693"
+              data-name="优惠券title"
+              style="display: flex; flex: 1; flex-shrink: 0; justify-content: space-between; align-items: center">
+              <span
+                data-node-id="3:59697"
+                data-name="领券中心"
+                style="flex-shrink: 0; color: #252626; font-size: 20px; font-family: PingFang SC; font-weight: 600; line-height: 30px">
+                领券中心
+              </span>
+              <div
+                data-node-id="3:59701"
+                data-name="容器 129372"
+                style="display: flex; flex-shrink: 0; justify-content: flex-start; align-items: flex-start">
+                <ui-icon
+                  data-node-id="3:59703"
+                  data-name="icon/12/下拉選擇"
+                  style="width: 20px; height: 20px; color: #888A8C"
+                  name="icon/12/下拉選擇" />
+              </div>
+            </div>
+          </div>
+          <div
+            data-node-id="3:59622"
+            data-name="优惠券模块"
+            style="display: flex; flex-wrap: wrap; align-self: stretch; flex-shrink: 0; justify-content: center; align-items: flex-start; gap: 24px; border-radius: 8px; position: relative; z-index: 2">
+            <ui-component
+              data-node-id="129:93413"
+              data-name="首页优惠券"
+              style="width: 379px; min-width: 360px; max-width: 500px; display: flex; flex: none; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+              name="首页优惠券"
+              props='{"属性 1":"默认"}'
+              text='{"5000":"5000","Snkrunk":"Mercari","日元":"日元","滿3000日圓可用":"滿3000日圓可用","立即領取":"立即領取"}'></ui-component>
+            <ui-component
+              data-node-id="129:94015"
+              data-name="首页优惠券"
+              style="width: 379px; min-width: 360px; max-width: 500px; display: flex; flex: none; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+              name="首页优惠券"
+              props='{"属性 1":"默认"}'
+              text='{"5000":"5000","Snkrunk":"Snkrdunk","日元":"日元","滿3000日圓可用":"滿3000日圓可用","立即領取":"立即領取"}'></ui-component>
+          </div>
+        </div>
+      </div>
+      <div
+        data-node-id="3:28834"
+        data-name="重要通知"
+        style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start; flex-direction: column; gap: 24px; padding: 24px; background: #F7F7F9; border-radius: 12px">
+        <div
+          data-node-id="3:28863"
+          data-name="容器 129371"
+          style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: space-between; align-items: center">
+          <div
+            data-node-id="3:28870"
+            data-name="重要通知title"
+            style="display: flex; flex-shrink: 0; justify-content: flex-start; align-items: center; gap: 8px">
+            <span
+              data-node-id="3:28871"
+              data-name="重要通知"
+              style="color: #252626; font-size: 20px; font-family: PingFang SC; font-weight: 600; line-height: 30px">
+              重要通知
+            </span>
+          </div>
+          <div
+            data-node-id="3:28864"
+            data-name="容器 129372"
+            style="display: flex; flex-shrink: 0; justify-content: flex-start; align-items: flex-start">
+            <ui-icon
+              data-node-id="3:41301"
+              data-name="icon/12/下拉選擇"
+              style="width: 20px; height: 20px; color: #888A8C"
+              name="icon/12/下拉選擇" />
+          </div>
+        </div>
+        <div
+          data-node-id="3:28835"
+          data-name="内容"
+          style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: flex-start; flex-direction: column; gap: 12px">
+          <div
+            data-node-id="3:28836"
+            data-name="容器 129292"
+            style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: center; gap: 4px">
+            <span
+              data-node-id="3:28837"
+              data-name="清明連續假期客服時間異動"
+              style="flex: 1; color: #252626; font-size: 14px; font-family: PingFang SC; line-height: 22px; --line: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">
+              清明連續假期客服時間異動
+            </span>
+            <span
+              data-node-id="3:28841"
+              data-name="2026/03/25"
+              style="flex-shrink: 0; color: #888A8C; font-size: 14px; font-family: PingFang SC; text-align: right; line-height: 22px">
+              2026/03/25
+            </span>
+          </div>
+          <div
+            data-node-id="3:28854"
+            data-name="容器 129293"
+            style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: center; gap: 4px">
+            <span
+              data-node-id="3:28859"
+              data-name="駿河屋官方倉庫整頓，出入庫將延遲出貨公告"
+              style="flex: 1; color: #252626; font-size: 14px; font-family: PingFang SC; line-height: 22px; --line: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">
+              駿河屋官方倉庫整頓，出入庫將延遲出貨公告
+            </span>
+            <span
+              data-node-id="3:28855"
+              data-name="2026/03/25"
+              style="flex-shrink: 0; color: #888A8C; font-size: 14px; font-family: PingFang SC; text-align: right; line-height: 22px">
+              2026/03/25
+            </span>
+          </div>
+          <div
+            data-node-id="3:28845"
+            data-name="容器 129294"
+            style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: center; gap: 4px">
+            <span
+              data-node-id="3:28846"
+              data-name="通知標題標題內容文本文本放假了不發貨親"
+              style="flex: 1; color: #252626; font-size: 14px; font-family: PingFang SC; line-height: 22px; --line: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">
+              通知標題標題內容文本文本放假了不發貨親
+            </span>
+            <span
+              data-node-id="3:28850"
+              data-name="2026/03/25"
+              style="flex-shrink: 0; color: #888A8C; font-size: 14px; font-family: PingFang SC; text-align: right; line-height: 22px">
+              2026/03/25
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div
+      data-node-id="3:28914"
+      data-name="商品模块-热门商品"
+      style="display: flex; align-self: stretch; justify-content: flex-start; align-items: center; flex-direction: column; gap: 32px">
+      <div
+        data-node-id="3:28922"
+        data-name="商品部分标题"
+        style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: center; flex-direction: column; gap: 16px">
+        <div
+          data-node-id="3:60940"
+          data-name="商品模塊標題"
+          data-type="component"
+          style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: center; align-items: center; gap: 8px; padding-right: 0.14px; padding-left: 0.14px">
+          <span
+            data-node-id="3:60951"
+            data-name="熱門商品"
+            style="flex-shrink: 0; color: #252626; font-size: 26px; font-family: PingFang SC; text-align: center; font-weight: 600; line-height: 40px">
+            熱門商品
+          </span>
+        </div>
+      </div>
+      <div
+        data-node-id="3:28915"
+        data-name="商品内容"
+        style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: flex-start; flex-direction: column; gap: 32px">
+        <div
+          data-node-id="3:28916"
+          data-name="容器 129330"
+          style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: flex-start; gap: 24px">
+          <ui-component
+            data-node-id="3:54197"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54209"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54221"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54173"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54185"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+        </div>
+        <div
+          data-node-id="3:28919"
+          data-name="容器 129331"
+          style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: flex-start; gap: 24px">
+          <ui-component
+            data-node-id="3:54389"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54401"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54365"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54353"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54377"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+        </div>
+        <div
+          data-node-id="3:28917"
+          data-name="容器 129330"
+          style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: flex-start; gap: 24px">
+          <ui-component
+            data-node-id="3:54257"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54245"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54269"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54281"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54233"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+        </div>
+        <div
+          data-node-id="3:28918"
+          data-name="容器 129333"
+          style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: flex-start; gap: 24px">
+          <ui-component
+            data-node-id="3:54317"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54293"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54305"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54341"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54329"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+        </div>
+        <div
+          data-node-id="3:28920"
+          data-name="容器 129334"
+          style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: flex-start; gap: 24px">
+          <ui-component
+            data-node-id="3:54461"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54413"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54449"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54425"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54437"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+        </div>
+        <div
+          data-node-id="3:28921"
+          data-name="容器 129335"
+          style="display: flex; align-self: stretch; flex-shrink: 0; justify-content: flex-start; align-items: flex-start; gap: 24px">
+          <ui-component
+            data-node-id="3:54485"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54521"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54473"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54509"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+          <ui-component
+            data-node-id="3:54497"
+            data-name="商品卡"
+            style="display: flex; flex: 1; flex-shrink: 0; justify-content: flex-start; align-items: flex-start"
+            name="商品卡"
+            props='{"属性 1":"首页2222"}'
+            text='{"ちいかわ　ラメアクリルキーホルダー(古本屋)":"ちいかわ　ラメアクリルキーホルダー(古本屋)","12,550":"12,550","日元":"日元","Mercari":"Mercari"}'></ui-component>
+        </div>
+      </div>
+      <ui-component
+        data-node-id="3:60873"
+        data-name="btn"
+        style="width: 200px; height: 54px; display: flex; flex: none; justify-content: center; align-items: center; flex-direction: column"
+        name="btn"
+        props='{"尺寸":"大-54","颜色":"带图标","状态":"正常"}'
+        text='{"加载更多":"加载更多"}'></ui-component>
+    </div>
+    <div
+      data-node-id="3:28924"
+      data-name="1"
+      style="height: 219px; align-self: stretch; position: relative">
+      <img
+        data-node-id="3:28925"
+        data-name="矩形 58857"
+        style="border-radius: 12px; position: absolute; left: 0px; top: 0px; z-index: 0; width: 1440px; height: 219px; object-fit: cover"
+        src="./asset/images/矩形-58857-3-28925.jpg"
+        title="矩形 58857" />
+    </div>
+    <div
+      data-node-id="3:28829"
+      data-name="2"
+      style="height: 312px; align-self: stretch; position: relative">
+      <div
+        data-node-id="3:28830"
+        data-name="容器 129535"
+        style="width: 1441.71px; height: 312px; display: flex; justify-content: flex-start; align-items: flex-start; gap: 25.71px; position: absolute; left: 0px; top: 0px; z-index: 0">
+        <img
+          data-node-id="3:28832"
+          data-name="1930"
+          style="width: 708px; height: 312px; flex: none; border-radius: 12px; object-fit: cover"
+          src="./asset/images/1930-3-28832.jpg"
+          title="1930" />
+        <img
+          data-node-id="3:28831"
+          data-name="1931"
+          style="width: 708px; height: 312px; flex: none; border-radius: 12px; object-fit: cover"
+          src="./asset/images/1931-3-28831.jpg"
+          title="1931" />
+      </div>
+    </div>
+    <div
+      data-node-id="3:28926"
+      data-name="3"
+      style="height: 203px; align-self: stretch; position: relative">
+      <div
+        data-node-id="3:28927"
+        data-name="容器 129539"
+        style="width: 1440px; height: 203px; display: flex; justify-content: flex-start; align-items: flex-start; gap: 24px; position: absolute; left: 0px; top: 0px; z-index: 0">
+        <img
+          data-node-id="3:28929"
+          data-name="1932"
+          style="width: 464px; height: 203px; flex: none; border-radius: 12px; object-fit: cover"
+          src="./asset/images/1932-3-28929.jpg"
+          title="1932" />
+        <img
+          data-node-id="3:28928"
+          data-name="1933"
+          style="width: 464px; height: 203px; flex: none; border-radius: 12px; object-fit: cover"
+          src="./asset/images/1933-3-28928.jpg"
+          title="1933" />
+        <img
+          data-node-id="3:28930"
+          data-name="1934"
+          style="width: 464px; height: 203px; flex: none; border-radius: 12px; object-fit: cover"
+          src="./asset/images/1934-3-28930.jpg"
+          title="1934" />
+      </div>
+    </div>
+    <div
+      data-node-id="3:28881"
+      data-name="4"
+      style="height: 149.49px; align-self: stretch; position: relative">
+      <div
+        data-node-id="3:28882"
+        data-name="容器 129540"
+        style="width: 1440px; height: 149.49px; display: flex; justify-content: flex-start; align-items: flex-start; gap: 24px; position: absolute; left: 0px; top: 0px; z-index: 0">
+        <img
+          data-node-id="3:28885"
+          data-name="1930"
+          style="width: 342px; height: 149.49px; flex: none; border-radius: 12px; object-fit: cover"
+          src="./asset/images/1930-3-28885.jpg"
+          title="1930" />
+        <img
+          data-node-id="3:28883"
+          data-name="1931"
+          style="width: 342px; height: 149.49px; flex: none; border-radius: 12px; object-fit: cover"
+          src="./asset/images/1931-3-28883.jpg"
+          title="1931" />
+        <img
+          data-node-id="3:28884"
+          data-name="1932"
+          style="width: 342px; height: 149.49px; flex: none; border-radius: 12px; object-fit: cover"
+          src="./asset/images/1932-3-28884.jpg"
+          title="1932" />
+        <img
+          data-node-id="3:28886"
+          data-name="1933"
+          style="width: 342px; height: 149.49px; flex: none; border-radius: 12px; object-fit: cover"
+          src="./asset/images/1933-3-28886.jpg"
+          title="1933" />
+      </div>
+    </div>
+  </div>
+  <ui-component
+    data-node-id="3:73244"
+    data-name="侧边栏"
+    style="width: 52px; height: 112px; display: flex; justify-content: flex-start; align-items: center; flex-direction: column; gap: 8px"
+    name="侧边栏"
+    props='{"属性 1":"正常"}'
+    text='{"收起":"收起"}'></ui-component>
+  <ui-component
+    data-node-id="3:63335"
+    data-name="页脚"
+    style="width: 1920px; height: 359px; display: flex; justify-content: flex-start; align-items: flex-start; flex-direction: column"
+    name="页脚"
+    props='{"属性 1":"pc","边距":"240"}'
+    text='{"客户服务":"客户服务","費用說明":"費用說明","物流說明":"物流說明","禁運說明":"禁運說明","常見問題":"常見問題","關於我們":"關於我們","關於樂淘一番":"關於樂淘一番","使用條款":"使用條款","隱私協議":"隱私協議","聯絡我們":"聯絡我們","客服在線時間：":"客服在線時間：","週一到週五":"週一到週五","9:00 ~ 18:00":"9:00 ~ 18:00","商务合作：":"商务合作：","bd@leyifan.com":"bd@leyifan.com","加入社群：":"加入社群：","加入社群":"加入社群","letaoyifan Inc. - Owned by letaoyifan Inc. Copyright@2026 letaoyifan Inc. ALL Rights Reserved":"letaoyifan Inc. - Owned by letaoyifan Inc. Copyright@2026 letaoyifan Inc. ALL Rights Reserved"}'></ui-component>
+</div>

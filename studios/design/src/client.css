@@ -2,3 +2,5 @@
 @import "tailwindcss/theme.css" layer(theme) prefix(sd);
 @import "tailwindcss/utilities.css" layer(utilities) prefix(sd);
 @source "./client.tsx";
+/* 仓库根的 tests/ 已入库，测试里的类名字符串不能被自动扫描进样式 */
+@source not "../../../tests";

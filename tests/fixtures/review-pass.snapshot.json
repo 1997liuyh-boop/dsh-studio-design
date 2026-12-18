@@ -1,0 +1,16 @@
+{
+  "stage": "check",
+  "ready": true,
+  "issues": [],
+  "warnings": [],
+  "components": 5,
+  "assets": 1,
+  "visualStatus": "pending-comparison",
+  "verificationStatus": "pending",
+  "interactions": [
+    { "node": "搜索", "action": "输入关键词并提交", "expected": "展示匹配结果" },
+    { "node": "轮播", "action": "点击下一张", "expected": "显示下一张并同步指示器" },
+    { "node": "浮动操作", "action": "点击购物车", "expected": "打开购物车面板" }
+  ],
+  "next": "静态检查通过。接着调用 design_review(stage=compare) 做几何与像素审计，再调用 design_review(stage=interact) 由工作室在宿主侧执行交互断言并截图（含窄屏），然后调用 verify 登记结果；不要自己启动浏览器，不能把静态通过当作视觉通过。"
+}
