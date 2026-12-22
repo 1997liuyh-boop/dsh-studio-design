@@ -102,6 +102,10 @@ export interface BlockAsset {
   fullHeight?: number
   /** 补导出没有得到更大的图时的原因。 */
   recovery?: string
+  /** 位图不到稿面盒子的 1.5 倍、也没能换成清晰的：高分屏上会发虚。 */
+  lowResolution?: true
+  /** 原来导出的是这个像素尺寸的小图，预读已按 2 倍截图原地换成清晰的。 */
+  sharpened?: { width: number; height: number }
   /** 原图本身就这么小、是设计稿把它放大到稿面尺寸：实现按 cover 放大即可，check 与 compare 不按拉伸报错。 */
   scaledByDesign?: true
   /**
@@ -265,7 +269,7 @@ export interface ExternalSlice {
 }
 
 /** 一次预读最多导出的节点整图数量，每张约 2–3 秒。 */
-export const MAX_WHOLE_IMAGES = 24
+export const MAX_WHOLE_IMAGES = 40
 
 /** 多画板容器里的一块画板。base = 作为默认态页面预读；state = 与它同宽的其它页面，作为状态帧；extra = 较小的画板（模块、按钮的变体），没有读取。 */
 export interface Artboard { nodeId: string; name: string; width: number; height: number; role: 'base' | 'state' | 'extra' }
@@ -912,7 +916,12 @@ export async function localizeScreenshot(root: string, dir: string, source: stri
   } catch (error) { return { source, status: 'missing' } }
 }
 
-export type PreReadResult = { ok: true; manifest: Manifest } | { ok: false; phase: 'root' | 'aborted'; issue: string }
+export type PreReadResult = { ok: true; manifest: Manifest } | { ok: false; phase: 'root' | 'aborted' | 'design-data'; issue: string }
+
+/** 读设计数据时的报错是不是令牌或权限问题：这类问题换个时间重试也不会好，要用户去处理。 */
+export function authorizationFailure(message: string): boolean {
+  return /HTTP 40[13]\b|令牌无效|没有填写 MasterGo 个人访问令牌|没有这个文件的权限/.test(message)
+}
 
 /** 单请求超时：MasterGo 服务端 120 秒即回 timeout，本地留 150 秒等它返回，客户端上限 180 秒。 */
 export const CALL_TIMEOUT_MS = 150_000
@@ -1008,6 +1017,22 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
   // 状态帧：先读各帧结构并与基础帧比较（每帧一次请求），新增节点等基础区块导出完再导出。
   const remainingBudget = () => budget - ((host.now ?? Date.now)() - started)
   const frames = input.frames?.length ? await readFrameRoots(reader, host, input, rootNode, remainingBudget) : undefined
+  // 整份设计数据放在区块导出之前读：页面骨架、文档流布局、遮罩与压平图的校正全靠它。
+  // 令牌无效或没有文件权限时直接停下——没有它只能照导出的绝对定位抄，还原出来全是定位和写死的高度，白跑十几分钟导出也没用。
+  let geometry: GeometryMap | undefined, geometryState: Manifest['geometry'], design: ReturnType<typeof designTree> | undefined
+  const reason = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, 200)
+  if (input.dsl) {
+    try {
+      const raw = await input.dsl(rootNode.id)
+      if (raw) { design = designTree(raw); geometry = treeBoxes(design.nodes); geometryState = { source: 'magic', status: 'ok', nodes: design.total, detail: 'dsl' } }
+      else geometryState = { source: 'magic', status: 'unavailable', note: '没有返回设计数据' }
+    } catch (error) {
+      if (host.signal.aborted) throw error
+      const note = reason(error)
+      if (authorizationFailure(note)) return { ok: false, phase: 'design-data', issue: '读取完整设计数据失败：' + note + '。设置里的 MasterGo 个人访问令牌读不了文件 ' + (input.target.fileId ?? '（当前文件）') + '：令牌过期、被撤销，或令牌所属账号没有这个团队文件的权限。没有设计数据，工作室生成不了页面骨架和文档流布局，遮罩与压平的切图也校正不了，照导出还原出来会全是绝对定位和写死的高度，所以这次先停下。请在 MasterGo 的个人设置里重新生成令牌（确认账号能打开这个文件），填进设计工作室设置后重新读取。' }
+      geometryState = { source: 'magic', status: 'unavailable', note }
+    }
+  }
   const { blocks, pending } = selectBlocks(rootNode, input.select)
   const records: BlockRecord[] = []
   const exportBlock = async (block: Block, index: number, split: number): Promise<void> => {
@@ -1051,9 +1076,11 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
       try { record.spec = record.html ? await readSpec(input.root, record.html) : undefined; if (record.spec) applyFlattened(record.spec, record.assets) }
       catch (error) { record.status = 'error'; record.error = '规格抽取失败：' + (error instanceof Error ? error.message : String(error)) }
       if (record.status === 'ok' && !input.magic) await recoverPartialAssets(reader, host, input, record, remainingBudget, recoveries)
+      if (record.status === 'ok' && !input.magic) await sharpenAssets(reader, host, input, record, remainingBudget, sharpens)
     }
   }
   const recoveries = { left: MAX_RECOVERIES }
+  const sharpens = { left: MAX_SHARPEN }
   for (const [index, block] of blocks.entries()) await exportBlock(block, index + 1, 0)
   if (frames) await exportFrameAdditions(reader, host, input, frames, remainingBudget)
   let variables: Manifest['variables'] = { status: 'skipped', ...(input.magic ? { summary: '读取方式是 Magic，没有读取变量：颜色与字号按规格表与设计树取值' } : input.readVariables === false ? { summary: '当前活动画布与目标文件不同，变量接口无法指定文件，已跳过以免混入其他文档变量' } : {}) }
@@ -1063,15 +1090,6 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
   }
   const signals = await readSignals(input.root, rootNode, records)
   // 数据异常：导出结构自身能判断的先判断；有第二条几何通道时再用它纠正缺失与写偏的位置。
-  let geometry: GeometryMap | undefined, geometryState: Manifest['geometry'], design: ReturnType<typeof designTree> | undefined
-  const reason = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, 200)
-  if (input.dsl) {
-    try {
-      const raw = await input.dsl(rootNode.id)
-      if (raw) { design = designTree(raw); geometry = treeBoxes(design.nodes); geometryState = { source: 'magic', status: 'ok', nodes: design.total, detail: 'dsl' } }
-      else geometryState = { source: 'magic', status: 'unavailable', note: '没有返回设计数据' }
-    } catch (error) { if (host.signal.aborted) throw error; geometryState = { source: 'magic', status: 'unavailable', note: reason(error) } }
-  }
   if (!geometry && input.geometry) {
     const earlier = geometryState?.note
     try { geometry = await input.geometry(rootNode.id); geometryState = geometry ? { source: 'magic', status: 'ok', nodes: geometry.size, detail: 'sections', ...(earlier ? { note: '整份设计数据没有读到（' + earlier + '），只用了区块坐标' } : {}) } : { source: 'magic', status: 'unavailable', note: earlier ?? '没有返回区块坐标' } }
@@ -1719,13 +1737,55 @@ async function recoverPartialAssets(reader: CanvasReader, host: ReaderHost, inpu
       const shots = parseScreenshotResult(await reader.call('get_screenshot', { targetNodeId: routedNode(target, input.target), scale: 2 }, 90_000))
       const shot = shots[0] ? await localizeScreenshot(input.root, dir, shots[0]) : undefined
       const shotSize = shot?.path ? imageSize(await readFile(join(input.root, shot.path)), shot.path) : undefined
-      if (shot?.path && shotSize && shotSize.width > (asset.width ?? 0) * 1.05) { asset.fullImage = shot.path; asset.fullWidth = shotSize.width; asset.fullHeight = shotSize.height; asset.recovery = '导出文件只有缩略图，已用节点 2 倍截图代替（含该节点自身的背景与描边，按稿面尺寸显示）' }
+      // 实例里的图只能截整个实例：实例比这张图大时截到的是整块卡片（带着底色、描边和别的内容），拿它顶替会多出一圈东西，不用。
+      const shapeOk = target === asset.usedBy || !shotSize || !asset.cssWidth || !asset.cssHeight || sameShape(shotSize, { width: asset.cssWidth, height: asset.cssHeight })
+      if (shot?.path && shotSize && !shapeOk) asset.recovery = '导出文件只有缩略图；节点截图只能截整个实例「' + target + '」（' + shotSize.width + '×' + shotSize.height + '），比这张图大，里面带着别的内容，没有采用：照区块预览图核对这张图，或在需求里点名整图「' + target + '」'
+      else if (shot?.path && shotSize && shotSize.width > (asset.width ?? 0) * 1.05) { asset.fullImage = shot.path; asset.fullWidth = shotSize.width; asset.fullHeight = shotSize.height; asset.recovery = '导出文件只有缩略图，已用节点 2 倍截图代替（含该节点自身的背景与描边，按稿面尺寸显示）' }
       else if (best && best.same && Math.abs(best.width - (asset.width ?? 0)) <= 1) { asset.scaledByDesign = true; asset.recovery = '原图本身就是 ' + best.width + '×' + best.height + '，设计稿把它放大到稿面尺寸，实现时同样按 cover 放大即可' }
       else asset.recovery = '按节点单独导出仍是' + (best ? best.width + '×' + best.height : '无位图') + '，截图也未取得更大的图'
     } catch (error) {
       if (host.signal.aborted) throw error
       asset.recovery = '补导出失败：' + (error instanceof Error ? error.message : String(error)).slice(0, 160)
     }
+  }
+}
+
+/** 两个盒子的宽高比是否一致（差 3% 以内）：用来判断截图截到的是不是同一块东西。 */
+export function sameShape(a: { width: number; height: number }, b: { width: number; height: number }): boolean {
+  if (!a.width || !a.height || !b.width || !b.height) return false
+  const x = a.width / a.height, y = b.width / b.height
+  return Math.abs(x - y) <= y * 0.03
+}
+
+/** 整页最多重截几张发虚的位图；时间另有预算兜底。 */
+export const MAX_SHARPEN = 40
+
+/**
+ * 发虚的位图换成清晰的：导出位图不到稿面盒子 1.5 倍（多半是 1 倍图，或比盒子还小、被放大显示），在高分屏上发虚。
+ * 图片节点自己按 2 倍截一张，形状一致、像素确实更多时原地替换文件——页面、骨架、切图清单引用的路径都不用改。
+ * 实例内部的图片（节点 ID 带斜杠）截不了单张，只标记 lowResolution。
+ */
+async function sharpenAssets(reader: CanvasReader, host: ReaderHost, input: PreReadInput, record: BlockRecord, remainingBudget: () => number, quota: { left: number }): Promise<void> {
+  for (const asset of record.assets) {
+    if (asset.kind !== 'image' || asset.partial !== undefined || asset.flattened || asset.fullImage || asset.scaledByDesign || !asset.usedBy) continue
+    if (!asset.width || !asset.height || !asset.cssWidth || !asset.cssHeight || asset.cssWidth * asset.cssHeight < 48 * 48) continue
+    if (Math.min(asset.width / asset.cssWidth, asset.height / asset.cssHeight) >= 1.5) continue
+    asset.lowResolution = true
+    if (asset.usedBy.includes('/') || !/\.png$/i.test(asset.path) || quota.left <= 0 || remainingBudget() < 60_000) continue
+    quota.left -= 1
+    try {
+      const dir = record.dir + '/sharp/' + asset.usedBy.replace(/[^A-Za-z0-9]+/g, '-')
+      await mkdir(join(input.root, dir), { recursive: true })
+      const shots = parseScreenshotResult(await reader.call('get_screenshot', { targetNodeId: routedNode(asset.usedBy, input.target), scale: 2 }, 90_000))
+      const shot = shots[0] ? await localizeScreenshot(input.root, dir, shots[0]) : undefined
+      if (!shot?.path || !/\.png$/i.test(shot.path)) continue
+      const bytes = await readFile(join(input.root, shot.path)), size = imageSize(bytes, shot.path)
+      if (!size || size.width < asset.width * 1.3 || !sameShape(size, { width: asset.cssWidth, height: asset.cssHeight })) continue
+      await writeFile(join(input.root, asset.path), bytes)
+      asset.sharpened = { width: asset.width, height: asset.height }
+      asset.width = size.width; asset.height = size.height
+      delete asset.lowResolution
+    } catch (error) { if (host.signal.aborted) throw error }
   }
 }
 
@@ -1996,7 +2056,7 @@ export async function reusableManifest(root: string, nodeId: string | undefined,
 export function manifestSummary(manifest: Manifest, reused = false, mapping?: object): object {
   return {
     path: MANIFEST_PATH, reused, root: { nodeId: manifest.root.nodeId, name: manifest.root.name, width: manifest.root.width, height: manifest.root.height, html: manifest.root.html },
-    blocks: manifest.blocks.map(block => ({ nodeId: block.nodeId, name: block.name, ...(block.alias ? { alias: block.alias } : {}), dir: block.dir, html: block.html, screenshot: block.screenshot?.path ?? block.screenshot?.source, status: block.status, assets: block.assets.length, clipped: block.assets.filter(asset => asset.clipped).map(asset => asset.path), partial: block.assets.filter(asset => asset.partial !== undefined).map(asset => ({ path: asset.path, ratio: asset.partial, fullImage: asset.fullImage })), flattened: block.assets.filter(asset => asset.flattened).map(asset => ({ path: asset.path, node: asset.usedBy, ...asset.flattened })), spec: block.spec?.length ?? 0, positioned: block.spec?.filter(node => node.absolute).length ?? 0, components: (block.components ?? []).map(instance => ({ nodeId: instance.nodeId, name: instance.name })) })),
+    blocks: manifest.blocks.map(block => ({ nodeId: block.nodeId, name: block.name, ...(block.alias ? { alias: block.alias } : {}), dir: block.dir, html: block.html, screenshot: block.screenshot?.path ?? block.screenshot?.source, status: block.status, assets: block.assets.length, clipped: block.assets.filter(asset => asset.clipped).map(asset => asset.path), partial: block.assets.filter(asset => asset.partial !== undefined).map(asset => ({ path: asset.path, ratio: asset.partial, fullImage: asset.fullImage })), flattened: block.assets.filter(asset => asset.flattened).map(asset => ({ path: asset.path, node: asset.usedBy, ...asset.flattened })), sharpened: block.assets.filter(asset => asset.sharpened).length, lowResolution: block.assets.filter(asset => asset.lowResolution).map(asset => asset.path), spec: block.spec?.length ?? 0, positioned: block.spec?.filter(node => node.absolute).length ?? 0, components: (block.components ?? []).map(instance => ({ nodeId: instance.nodeId, name: instance.name })) })),
     pending: manifest.pending, variables: manifest.variables.status, calls: manifest.timing.calls, startedAt: manifest.timing.startedAt, finishedAt: manifest.timing.finishedAt,
     // 结构信号：只给节点、文字与依据，样式与成员在 manifest 文件里。
     // 多画板容器：告诉模型取了哪块作默认态、哪些成了状态帧、哪些没有读取。
@@ -2012,6 +2072,8 @@ export function manifestSummary(manifest: Manifest, reused = false, mapping?: ob
     ...(manifest.slices ? { slices: manifest.slices } : {}),
     ...(manifest.root.screenshot ? { pageReference: manifest.root.screenshot } : {}),
     ...(manifest.geometry ? { geometry: manifest.geometry } : {}),
+    // 没有设计数据就没有页面骨架：只剩导出的绝对定位 HTML，模型最容易整段照抄。明说该怎么写，并要求告诉用户。
+    ...(manifest.designTree ? {} : { noDesignData: '这次没有读到完整设计数据（' + (manifest.geometry?.note ?? '设置里没有填 MasterGo 个人访问令牌') + '），没有页面骨架和布局方案。区块导出的 HTML 全是绝对定位与写死的宽高，只能拿来量数值，不能照抄结构：页面与各区块按文档流写（纵向 flex，区块之间用间距，高度由内容和内边距撑开，最多写最小高度），一排同款项用 flex / grid 排，只有压在别的内容上面的装饰件、角标才用绝对定位。报告开头告诉用户这次没有设计数据，在设计工作室设置里填对文件有权限的个人访问令牌后重新读取，骨架、遮罩与压平图的校正才会生效。' }),
     ...(manifest.magic ? { magic: manifest.magic } : {}),
     ...(mapping ? { mapping } : {}),
     // 稿面里已经给出的状态：同款节点之间真正不同的样式，以及只出现一种状态的组件；由清单现算，不占画布请求。

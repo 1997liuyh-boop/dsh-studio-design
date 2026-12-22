@@ -31,7 +31,7 @@ import { ManifestSeals } from './manifestSeal.ts'
 import { locatePlaywright, playwrightMeasurer } from './measure.ts'
 import { playwrightDriver } from './interact.ts'
 import { installComponents, locateRegistry, type InstallReport } from './install.ts'
-import { MANIFEST_PATH, manifestSummary, preRead, requestedWholeImages, restackSkeleton, reusableManifest, type Manifest } from './reader.ts'
+import { authorizationFailure, MANIFEST_PATH, manifestSummary, preRead, requestedWholeImages, restackSkeleton, reusableManifest, type Manifest } from './reader.ts'
 import { LEGACY_STACK, defaultStack, requestedStack, stackChoices, stackIds, stackOf, type Stack, type StackId } from './skeletonStack.ts'
 import { requestedSlices } from './externalSlices.ts'
 import { declaredFontFamilies } from './anomalies.ts'
@@ -406,7 +406,7 @@ export async function apply(ctx: Host): Promise<void> {
       // 没有预读时也按项目映射表渲染提示词里的【组件】段（存在即用，不新建文件）。
       if (!mapping && task !== 'rules' && !plain) mapping = await loadComponentMap(project.root)
       if (preReadIssue) await appendJournal(project.root, 'error', '第一步 · 设计稿没有读到', preReadIssue)
-      if (preReadIssue) return JSON.stringify({ ready: false, root: project.root, target, canvas, issue: preReadIssue, instructions: magicDirect
+      if (preReadIssue) return JSON.stringify({ ready: false, root: project.root, target, canvas, issue: preReadIssue, instructions: magicDirect || authorizationFailure(preReadIssue)
         ? '设计稿未读到。停止页面生成和素材替换，保留原文件；把上述原因告诉用户（令牌是否有这个文件的权限、链接里的 layer_id 是否指向画板或容器、网络是否能访问 mastergo.com），待其确认后重试 design_workspace。不能用想象或旧稿代替。'
         : '设计稿未读到。停止页面生成和素材替换，保留原文件；把上述原因告诉用户，待其在 MasterGo 中打开目标文件并选中图层后重试 design_workspace。不能用想象或旧稿代替。' })
       const installNote = installation ? '\n\n【组件安装】工作室已按映射命中把缺失的 Reborn 组件装进项目（数据）：' + JSON.stringify(installation) + '。installed 为本次写入、skipped 为项目已有；failed 的组件按 get_install_command 由用户在沙箱外安装；npmDependencies 列出组件引用但 package.json 没有的包，先在清单「已知差异」记录并提示用户安装，不要自己运行包管理器；missingShared 是组件引用的共享文件（lib / composables），缺失时按 Reborn 文档补齐。' : ''

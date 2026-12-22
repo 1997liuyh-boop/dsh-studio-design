@@ -183,6 +183,108 @@ export async function transpiledPages(root: string, nodeIds: readonly string[]):
 /** 按节点 ID 批量写出的样式规则数：超过这个数就是把导出 HTML 整树转写成了页面。 */
 const TRANSPILED_RULES = 20
 
+/** 不算容器的标签：图片、图形与表单控件写定高是正常的。 */
+const MEDIA_TAGS = new Set(['img', 'svg', 'path', 'g', 'use', 'image', 'video', 'source', 'picture', 'canvas', 'iframe', 'input', 'textarea', 'select', 'br', 'hr', 'i', 'circle', 'rect', 'line', 'polygon', 'ellipse', 'defs', 'stop', 'lineargradient', 'radialgradient', 'clippath', 'mask', 'nuxtimg', 'nuxt-img', 'image'])
+
+/** 没有结束标签的元素。 */
+const VOID_TAGS = new Set(['img', 'br', 'hr', 'input', 'source', 'meta', 'link', 'area', 'base', 'col', 'embed', 'track', 'wbr', 'use', 'path', 'circle', 'rect', 'line', 'polygon', 'ellipse', 'stop'])
+
+/**
+ * 统计模板里的定位写法：绝对定位并写了 left / top 数值的元素；写死高度、里面又有文档流子元素的容器
+ *（高度本可以由这些子元素撑开）。只装背景的叶子盒子、子元素全是绝对定位的叠层、图片图形写定高都不算。
+ * 类名（Tailwind 任意值）与行内样式两种写法都认；样式块与脚本不算。
+ */
+export function positioningCensus(source: string): { elements: number; pinned: number; containers: number; fixedHeight: number; minHeight: number } {
+  const template = source.replace(/<!--[\s\S]*?-->/g, '').replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1>/g, '')
+  let elements = 0, pinned = 0, containers = 0, fixedHeight = 0, minHeight = 0
+  const stack: { tag: string; fixed: boolean; min: boolean; flow: boolean }[] = []
+  const settle = (frame: { fixed: boolean; min: boolean; flow: boolean }) => {
+    if (!frame.flow) return
+    containers += 1
+    if (frame.fixed) fixedHeight += 1
+    if (frame.min) minHeight += 1
+  }
+  for (const match of template.matchAll(/<(\/?)([A-Za-z][\w.-]*)((?:\s(?:[^<>"']|"[^"]*"|'[^']*')*)?)(\/?)>/g)) {
+    const tag = match[2]!.toLowerCase(), attrs = match[3] ?? ''
+    if (tag === 'template' || tag === 'slot') continue
+    if (match[1]) {
+      // 结束标签：弹到同名的那一层，中间没闭合的一并结算
+      const at = stack.map(frame => frame.tag).lastIndexOf(tag)
+      if (at >= 0) while (stack.length > at) settle(stack.pop()!)
+      continue
+    }
+    elements += 1
+    const absolute = /(?:^|[\s"'`])!?(?:absolute|fixed)(?=[\s"'`])/.test(attrs) || /position\s*:\s*(?:absolute|fixed)/.test(attrs)
+    if (absolute && (/(?:^|[\s"'`])-?(?:left|top)-\[-?\d/.test(attrs) || /(?:^|[;\s"'])(?:left|top)\s*:\s*-?\d/.test(attrs))) pinned += 1
+    // 父容器里有一个不脱离文档流的子元素，它的高度就本可以由内容撑开
+    if (!absolute && stack.length) stack[stack.length - 1]!.flow = true
+    if (match[4] === '/' || VOID_TAGS.has(tag)) continue
+    const cleaned = attrs.replace(/\b(?:min|max)-h-\[[^\]]+\]/g, '')
+    const fixed = !MEDIA_TAGS.has(tag) && (/(?:^|[\s"'`])h-\[\d+(?:\.\d+)?(?:px|rpx)?\]/.test(cleaned) || /(?:^|[;\s"'])height\s*:\s*\d+(?:\.\d+)?(?:px|rpx)/.test(cleaned))
+    stack.push({ tag, fixed, min: /\bmin-h-\[/.test(attrs) || /min-height\s*:/.test(attrs), flow: false })
+  }
+  while (stack.length) settle(stack.pop()!)
+  return { elements, pinned, containers, fixedHeight, minHeight }
+}
+
+/**
+ * 布局写法检查：大部分元素按 left / top 钉在定高的盒子里，就是照导出的绝对定位抄出来的——
+ * 文字一变长就重叠、换个宽度就错位，也不是能维护的代码。
+ * 有页面骨架时和骨架比：骨架是按设计数据排的，稿面本来就定高的盒子它也写定高，超出骨架很多才算问题。
+ * 没有骨架时只按定位占比判断（六份真实稿的骨架最多 34%，照导出抄的页面 43%）；定高占比在真实稿之间差得太多（27%–69%），
+ * 不单独作判断，只在定位超标时一起点出来。
+ * 按这次还原写的所有文件合计：拆成十几个小组件也逃不过去；点名时列出最多的几个文件。
+ * @param files 文件路径 → 源码。
+ * @param skeleton 工作室生成的页面骨架（路径与源码）：有就和它比、并指向它；没有就说明该怎么按文档流写。
+ */
+export function positioningIssues(files: ReadonlyMap<string, string>, skeleton?: { path: string; source?: string }): string[] {
+  const rows = [...files].map(([file, source]) => ({ file, ...positioningCensus(source) }))
+  const sum = (key: 'elements' | 'pinned' | 'containers' | 'fixedHeight' | 'minHeight') => rows.reduce((total, row) => total + row[key], 0)
+  const worst = (key: 'pinned' | 'fixedHeight') => rows.filter(row => row[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, 4).map(row => row.file + '（' + row[key] + ' 处）').join('、')
+  const issues: string[] = []
+  const start = skeleton ? '改用工作室生成的页面骨架 ' + skeleton.path + ' 作起点（排布、间距、尺寸策略已经写好），' : '这次没有页面骨架：'
+  const elements = sum('elements'), pinned = sum('pinned'), containers = sum('containers'), fixed = sum('fixedHeight'), min = sum('minHeight')
+  const base = skeleton?.source ? positioningCensus(skeleton.source) : undefined
+  const ratio = (part: number, whole: number) => whole ? part / whole : 0
+  // 定位：没有骨架按 35%；有骨架时超出骨架 10 个百分点、且多出 20 处以上
+  const tooPinned = base ? ratio(pinned, elements) > ratio(base.pinned, base.elements) + 0.1 && pinned - base.pinned >= 20 : pinned >= 40 && ratio(pinned, elements) > 0.35
+  const heights = '（' + containers + ' 个装着文档流内容的容器里 ' + fixed + ' 个写死了高度，只有 ' + min + ' 个写最小高度，最多的是 ' + worst('fixedHeight') + '）'
+  if (tooPinned) issues.push('布局写法：' + elements + ' 个元素里有 ' + pinned + ' 个写了绝对定位加 left / top 数值' + (base ? '（骨架里是 ' + base.elements + ' 个里 ' + base.pinned + ' 个）' : '') + '，整页是照导出的坐标钉出来的（最多的是 ' + worst('pinned') + '）。' + start + '页面与各区块按文档流写——纵向 flex 依次排开，区块之间写间距，一排同款项用 flex / grid 加 gap，高度由内容、内边距和间距撑开' + (fixed ? heights : '') + '；只有压在别的内容上面的装饰件、角标、贴边的悬浮件才用绝对定位')
+  // 定高：只在有骨架时和骨架比——超出骨架 15 个百分点、且多出 15 处以上
+  if (base && ratio(fixed, containers) > ratio(base.fixedHeight, base.containers) + 0.15 && fixed - base.fixedHeight >= 15) issues.push('布局写法：' + containers + ' 个装着文档流内容的容器里有 ' + fixed + ' 个写死了高度（骨架里是 ' + base.containers + ' 个里 ' + base.fixedHeight + ' 个），只有 ' + min + ' 个写最小高度（最多的是 ' + worst('fixedHeight') + '）。骨架只在稿面本来就定高的盒子上写高度：照骨架去掉多出来的固定高度，让内容、内边距和间距撑开，确实需要保底的写最小高度')
+  return issues
+}
+
+/**
+ * 找出写了这次设计稿节点（data-design）的源码文件：没有登记计划时，静态检查照它们查。
+ * 只看常见源码目录，文件数与大小都有上限。
+ * @param nodeIds 这次设计稿的节点 ID（根与各区块）。
+ */
+export async function designedFiles(root: string, nodeIds: readonly string[]): Promise<Map<string, string>> {
+  const found = new Map<string, string>()
+  let budget = 800
+  const visit = async (dir: string, depth: number): Promise<void> => {
+    if (depth > 6 || budget <= 0 || found.size >= 40) return
+    let entries
+    try { entries = await readdir(join(root, dir), { withFileTypes: true }) } catch (error) { return }
+    for (const entry of entries) {
+      if (budget <= 0) return
+      const path = dir ? dir + '/' + entry.name : entry.name
+      if (entry.isSymbolicLink() || entry.name.startsWith('.') || entry.name === 'node_modules') continue
+      if (entry.isDirectory()) { await visit(path, depth + 1); continue }
+      if (!entry.isFile() || !/\.(?:vue|tsx|jsx|html)$/.test(entry.name)) continue
+      budget -= 1
+      try {
+        if ((await stat(join(root, path))).size > 2_000_000) continue
+        const text = await readFile(join(root, path), 'utf8')
+        if (nodeIds.some(id => text.includes('data-design="' + id + '"'))) found.set(path, text)
+      } catch (error) { /* 读不了的文件不管 */ }
+    }
+  }
+  for (const dir of ['app', 'src', 'pages', 'components', 'layouts']) await visit(dir, 0)
+  return found
+}
+
 /**
  * 实现文件对照数据异常的检查：整树转写、把没有坐标的节点藏起来、对已裁切位图再旋转或拉伸。
  * @param flattened 已裁切位图在页面里的引用路径。
@@ -611,9 +713,20 @@ export class Reviews {
     const plan = this.plans.get(owner)
     // 没登记计划：静态检查做不了，但不抛错——调用方（工作室）仍会接着做整页比对，结论照常返回。
     if (!plan || plan.root !== root) {
-      const issue = '本会话没有登记还原计划，组件与素材的静态检查跳过。不使用组件库的还原不需要登记计划，页面与设计稿的比对结论见 fidelity，以它为准；用组件库还原时才需要先 design_review(stage=plan) 再 check'
-      this.checked.delete(owner); this.failedChecks.set(owner, [issue])
-      return { stage: 'check', ready: false, issues: [issue], warnings: [], components: 0, assets: 0, visualStatus: 'pending-comparison', verificationStatus: 'pending', interactions: [], next: '看 fidelity 里的比对结论并处理差异，以它为交付依据。只有用组件库还原、需要交互断言与验收登记时，才调用 design_review(stage=plan)。' }
+      // 没登记计划时组件与素材查不了，但布局写法照样要查：按 data-design 找到写了这次设计稿节点的文件。
+      const plain = await this.plain(owner, root)
+      const skip = '本会话没有登记还原计划，组件与素材的静态检查跳过' + (plain ? '（不使用组件库的还原不需要登记计划）' : '：用组件库还原时先 design_review(stage=plan) 再 check') + '；页面与设计稿的比对结论见 fidelity'
+      const manifest = await readManifest(root, this.seals).catch(() => undefined)
+      const ids = manifest?.root?.nodeId ? [manifest.root.nodeId, ...manifest.blocks.map(block => block.nodeId), ...Object.keys(manifest.aliases ?? {})] : []
+      const files = ids.length ? await designedFiles(root, ids) : new Map<string, string>()
+      const skeletonPath = manifest?.layoutPlan?.skeleton, skeleton = skeletonPath ? { path: skeletonPath, source: await readOptional(root, skeletonPath).catch(() => null) ?? undefined } : undefined
+      const found: string[] = []
+      found.push(...positioningIssues(files, skeleton))
+      for (const [file, source] of files) found.push(...anomalyIssues(file, source, [], []), ...(manifest?.root?.nodeId ? rootHeightIssues(file, source, manifest.root.nodeId) : []))
+      const issues = plain ? found : [skip, ...found]
+      const warnings = plain ? [skip + '。布局写法按带 data-design 的 ' + files.size + ' 个文件查过' + (files.size ? '' : '（没找到这样的文件：页面元素要带 data-design="节点 ID" 才查得到，比对也靠它)')] : []
+      this.checked.delete(owner); this.failedChecks.set(owner, issues)
+      return { stage: 'check', ready: issues.length === 0, issues, warnings, components: 0, assets: 0, visualStatus: 'pending-comparison', verificationStatus: 'pending', interactions: [], next: found.length ? '先按 issues 改布局写法，再看 fidelity 里的比对结论；改完重新 design_review(stage=check)。' : '看 fidelity 里的比对结论并处理差异，以它为交付依据。只有用组件库还原、需要交互断言与验收登记时，才调用 design_review(stage=plan)。' }
     }
     const issues: string[] = [], warnings: string[] = [], templates = new Map<string, string>(), sources: string[] = [], originals = new Map<string, string>()
     const plain = await this.plain(owner, root)
@@ -662,6 +775,8 @@ export class Reviews {
     const flattenedReferences = manifest?.blocks.flatMap(block => block.assets.filter(asset => asset.flattened).flatMap(asset => usedPath(asset.path))) ?? []
     const unpositioned = manifest?.anomalies?.filter(anomaly => anomaly.kind === 'unpositioned').map(anomaly => anomaly.nodeId) ?? []
     for (const [file, source] of originals) issues.push(...anomalyIssues(file, source, flattenedReferences, unpositioned))
+    const skeletonPath = manifest?.layoutPlan?.skeleton
+    issues.push(...positioningIssues(originals, skeletonPath ? { path: skeletonPath, source: await readOptional(root, skeletonPath).catch(() => null) ?? undefined } : undefined))
     // 布局方式：页面根写死高度，说明各区块是按「距页面顶部多少」钉上去的，而不是在文档流里依次排开。
     if (manifest?.root?.nodeId) for (const [file, source] of originals) issues.push(...rootHeightIssues(file, source, manifest.root.nodeId))
     // 基础单位：rpx 任务里的固定像素、只有宽高属性的图片、根字号缩放都算问题（小屏错位的直接原因）。

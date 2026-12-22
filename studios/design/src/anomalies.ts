@@ -223,8 +223,10 @@ export function detectAnomalies(input: AnomalyInput): Anomaly[] {
     anomalies.push({
       kind: 'mask-lost', nodeId: id, name: expanded.name, block: entry.block,
       detail: '「' + (expanded.name ?? id) + '」是蒙版组：导出里只有被蒙住的内容，蒙版形状与它自己的填充没有导出' + (inner.length ? '（组内还有 ' + inner.length + ' 段文字）' : '（组内没有文字，是纯图形）'),
-      fix: inner.length ? '形状规则（矩形、圆角）时用 overflow-hidden 加圆角还原裁切，底色对照区块预览图补上；形状不规则时把图形部分用节点整图铺底，文字叠在上面' : '用工作室导出的节点整图整体实现，不用 div 拼',
-      ...(inner.length ? {} : { wholeImage: 'recommended' as const }),
+      // 没有设计数据时看不出蒙版是什么形状，照导出拼出来的底图会从形状里漏出来（标题条、按钮、奖品卡最常见）：
+      // 文字不多（三段以内）的也截一张整图备用；正文多的是内容块，不整体出图，文案固定的直接用它，文案要改的拿它当裁切形状与底色的对照。
+      fix: inner.length > 3 ? '形状规则（矩形、圆角）时用 overflow-hidden 加圆角还原裁切，底色对照区块预览图补上；形状不规则时把图形部分用节点整图铺底，文字叠在上面' : inner.length ? '工作室已截了这个组的整图（图里带着文字）：文案固定的标题条、按钮、奖品卡直接用整图实现，文字写进 alt 或 aria-label，不要再用 div 把导出的底图拼一遍——蒙版形状没有导出，拼出来的底图会从形状外面漏出来；文案要可改或要换语言时，整图只当对照：形状规则（矩形、圆角）用 overflow-hidden 加圆角裁，底色照整图补，文字照设计稿原文写' : '用工作室导出的节点整图整体实现，不用 div 拼',
+      ...(inner.length > 3 ? {} : { wholeImage: inner.length ? 'optional' as const : 'recommended' as const }),
     })
   }
 

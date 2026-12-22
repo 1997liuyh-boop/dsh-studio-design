@@ -71,12 +71,49 @@ export async function locatePlaywright(options: { explicit?: string; roots: stri
   return undefined
 }
 
-/** 载入 Playwright 入口并取出 chromium；入口没有 chromium 时抛错并给出路径，便于排查 DSH_PLAYWRIGHT_MODULE。 */
+/** 上一次能启动的兜底方式：同一个进程里不再重复试已知会失败的那个。 */
+let workingFallback: object | undefined
+
+/** 报错是不是「Playwright 自带的浏览器没装」：只有这种情况才改用系统浏览器，其他启动错误照常抛出。 */
+export function browserMissing(message: string): boolean {
+  return /Executable doesn't exist|executable doesn't exist|Looks like Playwright|playwright install|找不到可执行文件/i.test(message)
+}
+
+/**
+ * 启动无头浏览器：先用 Playwright 自带的；它没装（只装了 playwright 包、没下载浏览器）时依次改用
+ * DSH_BROWSER_PATH 指的浏览器、系统装的 Chrome、Edge。比对、骨架自检、交互断言、批注截图都走这里。
+ * @param chromium Playwright 的 chromium 入口。
+ * @throws 自带的和系统的都启动不了时抛出，并说明怎么装。
+ */
+export async function launchBrowser<B>(chromium: { launch(options: object): Promise<B> }, options: object): Promise<B> {
+  if (workingFallback) {
+    try { return await chromium.launch({ ...options, ...workingFallback }) }
+    catch (error) { workingFallback = undefined }
+  }
+  try { return await chromium.launch(options) }
+  catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    if (!browserMissing(message)) throw error
+    const candidates: object[] = [...(process.env.DSH_BROWSER_PATH ? [{ executablePath: process.env.DSH_BROWSER_PATH }] : []), { channel: 'chrome' }, { channel: 'msedge' }]
+    // 调用方指定的浏览器路径就是没装的那个：兜底时去掉，不然它会压过 channel。
+    const { executablePath: _missing, ...rest } = options as { executablePath?: string }
+    for (const candidate of candidates) {
+      try { const browser = await chromium.launch({ ...rest, ...candidate }); workingFallback = candidate; return browser }
+      catch (fallback) { /* 这个也启动不了，试下一个 */ }
+    }
+    throw new Error('Playwright 自带的浏览器没有安装，系统里也没找到能用的 Chrome 或 Edge（' + message.split('\n')[0]!.slice(0, 160) + '）。任选一种：装 Chrome 或 Edge；在目标项目里执行 npx playwright install chromium；或设置 DSH_BROWSER_PATH 指向一个 Chromium 内核浏览器的可执行文件。装好后重试')
+  }
+}
+
+/**
+ * 载入 Playwright 入口并取出 chromium；入口没有 chromium 时抛错并给出路径，便于排查 DSH_PLAYWRIGHT_MODULE。
+ * 返回的 launch 带系统浏览器兜底（见 launchBrowser）。
+ */
 export async function loadChromium(module: string): Promise<Playwright['chromium']> {
   const loaded = await import(pathToFileURL(module).href) as Playwright & { default?: Playwright }
   const chromium = loaded.chromium ?? loaded.default?.chromium
   if (!chromium) throw new Error('Playwright 模块没有 chromium 入口：' + module)
-  return chromium
+  return { launch: options => launchBrowser(chromium, options) }
 }
 
 /** 页面内执行：按属性找节点，返回绝对矩形、文字与计算样式。 */
