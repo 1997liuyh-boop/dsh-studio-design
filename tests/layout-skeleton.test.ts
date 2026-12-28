@@ -52,7 +52,10 @@ test('页面骨架的两种写法：预览是行内样式的 HTML，交给项目
   const html = skeletonHtml(page), vue = skeletonVue(page, rpx)
   assert.match(html, /^<!doctype html>/); assert.match(html, /<main data-design="33:7714" style="margin-left:auto;margin-right:auto;/)
   assert.match(vue, /^<!--\n {2}页面骨架：设计工作室按布局方案生成/); assert.match(vue, /<main class="mx-auto [^"]*w-\[750rpx\] flex flex-col[^"]*" data-design="33:7714">/)
-  assert.match(vue, /class="mt-auto flex items-start[^"]*gap-\[19rpx\]"/)
+  // 原稿三项的左边界是 15、146、444，前两项宽 112、280，间距分别为 19、18。
+  assert.match(vue, /class="mt-auto flex items-start[^"]*"/)
+  assert.match(vue, /class="[^"]*ml-\[19rpx\][^"]*" data-design="53:3326"/)
+  assert.match(vue, /class="[^"]*ml-\[18rpx\][^"]*" data-design="49:3903"/)
   assert.doesNotMatch(vue, /style="/); assert.doesNotMatch(vue, /\d+px/)
   // 单条声明的写法
   assert.equal(declClass(['font-size', '28px'], rpx), 'text-[length:28rpx]')

@@ -12,7 +12,7 @@
  */
 import type { DesignTreeNode } from './designDsl.ts'
 import { boxLoose, boxOvertall, boxOverwide, flexChildren, flexFloating, flexOf, planOf, settle, textual } from './layoutDocument.ts'
-import { distorted, edgeAnchor, gridOfFlex, visibleBox, type EdgeFrame, type LayoutHint, type LayoutPile, type LayoutRow } from './layoutPlan.ts'
+import { commonGap, distorted, edgeAnchor, gridOfFlex, visibleBox, type EdgeFrame, type LayoutHint, type LayoutPile, type LayoutRow } from './layoutPlan.ts'
 
 /** 一条样式声明；长度一律是设计稿像素（带 px）。 */
 type Decl = [property: string, value: string]
@@ -29,6 +29,8 @@ export interface SkeletonElement {
   children: SkeletonElement[]
 }
 export interface SkeletonContext {
+  /** 视觉核对通过的等宽子项可随容器伸缩。 */
+  flexibleRows?: ReadonlySet<string>
   /** 节点 ID → 导出的图形 / 位图文件（项目内相对路径）。 */
   assets: ReadonlyMap<string, string>
   /** 节点 ID → 工作室导出的节点整图。 */
@@ -310,7 +312,7 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
     if (!horizontal && !vertical) return undefined
     const list = ordered(vertical ? 'y' : 'x'), main = vertical ? 'y' : 'x', size = (child: DesignTreeNode, axis: 'x' | 'y') => axis === 'x' ? child.box.width : child.box.height
     const gaps = list.slice(1).map((child, order) => round1(child.box[main] - list[order]!.box[main] - size(list[order]!, main)))
-    const evenGap = gaps.length > 0 && gaps.every(value => near(value, gaps[0]!))
+    const evenGap = commonGap(gaps) !== undefined
     const cross = vertical ? 'x' : 'y', crossSize = vertical ? node.box.width : node.box.height
     // 交叉轴：各项都居中 → 居中对齐；都贴着起始边 → 不写；否则各项单独留白。
     const crossStart = (child: DesignTreeNode) => child.box[cross] - (vertical ? node.box.x : node.box.y)
@@ -441,7 +443,12 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       const hugWidth = !column && !flex.mainFixed && !fillsParent
       // 随内容宽度的块放在纵向容器里会被拉满整行：让它靠起始边（居中的容器里居中）。
       const selfAlign: Decl[] = hugWidth && !absolute && !options.inRow && !placement.some(([property]) => property === 'align-self') ? [['align-self', options.centred ? 'center' : 'flex-start']] : []
-      const decls: Decl[] = [...placement, ...selfAlign, ...self(fillsParent), ...(hugWidth ? [] : width), ...(!column && flex.crossFixed && !tall ? [['height', px(node.box.height)] as Decl] : []), ...look]
+      const decls: Decl[] = [...placement, ...selfAlign, ...self(fillsParent), ...(hugWidth ? [] : width), ...look]
+      // 内容加留白已有正确高度时不锁高。工具栏、按钮留出最小高度，换行后仍可撑开。
+      if (!column && flex.crossFixed && !tall) {
+        const content = Math.max(0, ...flexChildren(node).map(child => child.box.height)) + top + bottom
+        if (round1(node.box.height - content) > 0) decls.push(['min-height', px(node.box.height)])
+      }
       const floating = [...flexFloating(node)], grid = gridOfFlex(node)
       // 盒子对不上自动布局、或高度是旧数据的容器：它的右边、下边在哪说不准，悬浮件只按 left / top 摆。
       const trusted: Frame = boxLoose(node) ? { ...node.box, width: 0, height: 0 } : tall ? { ...node.box, height: 0 } : node.box
@@ -451,7 +458,9 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       if (floating.some(behind)) decls.push(['isolation', 'isolate'])
       if (grid) {
         const cells = grid.items.map(id => byId.get(id)!)
-        decls.push(['display', 'grid'], ['grid-template-columns', cells.slice(0, grid.columns).every(cell => near(cell.box.width, cells[0]!.box.width)) ? 'repeat(' + grid.columns + ', ' + px(cells[0]!.box.width) + ')' : cells.slice(0, grid.columns).map(cell => px(cell.box.width)).join(' ')], ['column-gap', px(grid.columnGap)], ['row-gap', px(grid.rowGap)])
+        const columns = cells.slice(0, grid.columns)
+        const tracks = gridTracks(columns, grid.columnGap, inner)
+        decls.push(['display', 'grid'], ['grid-template-columns', tracks], ['column-gap', px(grid.columnGap)], ['row-gap', px(grid.rowGap)])
         if (flex.padding) decls.push(['padding', flex.padding])
         return element(node, 'div', decls, cells.map(cell => build(cell, [], { fill: true })))
       }
@@ -469,7 +478,7 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       if (column && flex.mainFixed && !boxLoose(node) && flowing.length) {
         const rowGap = lengthOf((flex.gap ?? '').trim().split(/\s+/)[0]) ?? 0
         const filled = top + bottom + flowing.reduce((sum, child) => sum + child.box.height, 0) + rowGap * (flowing.length - 1)
-        if (node.box.height - filled > 1) decls.push(['min-height', px(node.box.height)])
+        if (round1(node.box.height - filled) > 0) decls.push(['min-height', px(node.box.height)])
         // 反过来，内容比定的高度多出一点（三行字加间距是 76，盒子定高 74）：画布上容器就是 74 高，多出来的一两像素伸在外面，后面的内容照 74 接着排。
         // 随内容的话每个这样的块都高出一点，一页几十张卡片累下来整页长出十几像素。只认多出一点的；多出很多的是滚动区或旧数据，照旧随内容。
         else if (filled - node.box.height > 0.5 && filled - node.box.height <= OVERFULL) decls.push(['height', px(node.box.height)])
@@ -482,8 +491,9 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
       const scrolls = decls.some(([property]) => property === 'overflow-x')
       // 只在盒子对得上时才这样写：各项加间距正好排满这一行。标着填充、盒子却没排满的（实例改过尺寸后没重新排）照旧写宽度。
       const mainGap = lengthOf((flex.gap ?? '').trim().split(/\s+/).at(-1)) ?? 0
-      const packed = Math.abs(inner - flowing.reduce((sum, child) => sum + child.box.width, 0) - mainGap * (flowing.length - 1)) <= 2
-      const grows = (child: DesignTreeNode) => !column && !!child.grow && !scrolls && packed && (flex.mainFixed || fillsParent)
+      const packed = round1(inner - flowing.reduce((sum, child) => sum + child.box.width, 0) - mainGap * (flowing.length - 1)) === 0
+      const equal = context.flexibleRows?.has(node.id) && flowing.every(child => stretchable(child))
+      const grows = (child: DesignTreeNode) => !column && (child.grow || equal) && !scrolls && packed && (flex.mainFixed || fillsParent)
       // 几个填充项的左右内边距不一样时，flex: 1 分出来的宽度并不相等（内边距不参与平分）：稿面上它们是按盒子平分的，把各自的宽度写成起始宽度。
       const sidePadding = (child: DesignTreeNode) => { if (!child.flex) return 0; const [first = 0, second = first, , fourth = second] = (flexOf(child).padding ?? '').trim().split(/\s+/).filter(Boolean).map(part => lengthOf(part) ?? 0); return second + fourth }
       const growing = flowing.filter(grows), uneven = growing.length > 1 && growing.some(child => Math.abs(sidePadding(child) - sidePadding(growing[0]!)) > 0.5)
@@ -523,7 +533,10 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
     const decls: Decl[] = [...placement, ...self(fillsParent), ...((hint.layers?.length || hint.pinned?.length) && !absolute ? [['position', 'relative'] as Decl] : []), ...(hint.layers?.length ? [['isolation', 'isolate'] as Decl] : []), ...width, ['display', 'flex'], ['flex-direction', 'column']]
     if (plan.mode === 'grid') {
       const items = (hint.flow as string[]).map(id => byId.get(id)!), columns = items.slice(0, hint.columns)
-      children.push({ tag: 'div', decls: [['display', 'grid'], ['grid-template-columns', columns.map(item => px(item.box.width)).join(' ')], ['column-gap', px(hint.columnGap ?? 0)], ['row-gap', px(hint.rowGap ?? 0)], ['margin-top', px(hint.gap?.[0] ?? 0)], ['margin-left', px(Number(hint.left ?? 0))]], children: items.map(item => build(item, [], { fill: true })) })
+      const last = columns.at(-1)!
+      const right = Math.max(0, box.x + box.width - last.box.x - last.box.width)
+      const tracks = gridTracks(columns, hint.columnGap ?? 0, box.width - Number(hint.left ?? 0) - right)
+      children.push({ tag: 'div', decls: [['display', 'grid'], ['grid-template-columns', tracks], ['margin-right', px(right)], ['column-gap', px(hint.columnGap ?? 0)], ['row-gap', px(hint.rowGap ?? 0)], ['margin-top', px(hint.gap?.[0] ?? 0)], ['margin-left', px(Number(hint.left ?? 0))]], children: items.map(item => build(item, [], { fill: true })) })
     } else {
       const laid = flow(node, hint.flow, hint.gap, hint.align === 'center', box.width)
       decls.push(...laid.decls)
@@ -545,28 +558,33 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
   const flow = (node: DesignTreeNode, items: LayoutHint['flow'], gaps: readonly number[] | undefined, centred: boolean, width: number, push?: number): { decls: Decl[]; children: SkeletonElement[] } => {
     const list = items ?? [], decls: Decl[] = [], children: SkeletonElement[] = []
     const singles = list.filter((item): item is string => typeof item === 'string').map(id => byId.get(id)!)
-    // 左右留白：所有单独成行的项左缘相同、右侧留白也相同时，写成容器的左右内边距。
-    const lefts = singles.map(child => child.box.x - node.box.x), rights = singles.map(child => node.box.x + width - child.box.x - child.box.width)
-    const padded = singles.length > 0 && lefts.every(value => near(value, lefts[0]!)) && rights.every(value => near(value, rights[0]!)) && lefts[0]! >= 0 && rights[0]! >= 0 && (lefts[0]! > NEAR || rights[0]! > NEAR) && lefts[0]! + rights[0]! <= width * 0.5
-    const inner = padded ? width - lefts[0]! - rights[0]! : width
-    if (padded) { if (lefts[0]! > NEAR) decls.push(['padding-left', px(lefts[0]!)]); if (rights[0]! > NEAR) decls.push(['padding-right', px(rights[0]!)]) }
+    // 只有整列都是单项时才共享左右内边距。混排的横行和叠放组已按容器原点计算偏移。
+    const left = commonGap(singles.map(child => round1(child.box.x - node.box.x)))
+    const right = commonGap(singles.map(child => round1(node.box.x + width - child.box.x - child.box.width)))
+    const padded = singles.length === list.length && left !== undefined && right !== undefined && left + right > 0 && left + right <= width * 0.5
+    const inner = padded ? width - left - right : width
+    if (padded) {
+      if (left) decls.push(['padding-left', px(left)])
+      if (right) decls.push(['padding-right', px(right)])
+    }
     // 间距：第一项到顶写成上内边距；其余间距都相等时写成 gap，否则各项写上外边距。
-    const rest = (gaps ?? []).slice(1), uniformGap = push === undefined && rest.length > 0 && rest.every(value => near(value, rest[0]!)) && rest[0]! > 0
+    const uniformGap = push === undefined ? commonGap((gaps ?? []).slice(1)) : undefined
     if ((gaps?.[0] ?? 0) > 0 && push !== 0) decls.push(['padding-top', px(gaps![0]!)])
-    if (uniformGap) decls.push(['gap', px(rest[0]!)])
+    if (uniformGap) decls.push(['gap', px(uniformGap)])
     for (const [order, item] of list.entries()) {
       const gap = gaps?.[order] ?? 0
-      const top: Decl[] = push === order ? [['margin-top', 'auto']] : order === 0 ? (gap < 0 ? [['margin-top', px(gap)]] : []) : uniformGap || near(gap, 0) ? [] : [['margin-top', px(gap)]]
+      const top: Decl[] = push === order ? [['margin-top', 'auto']] : order === 0 ? (gap < 0 ? [['margin-top', px(gap)]] : []) : uniformGap !== undefined || gap === 0 ? [] : [['margin-top', px(gap)]]
       if (typeof item === 'string') {
-        const child = byId.get(item)!, fills = padded || near(child.box.width, width)
-        const before = child.box.x - node.box.x, after = node.box.x + width - child.box.x - child.box.width
+        const child = byId.get(item)!
+        const before = round1(child.box.x - node.box.x), after = round1(node.box.x + width - child.box.x - child.box.width)
+        const fills = padded || (before === 0 && after === 0)
         // 两侧留白相同：这一项是居中的。占了容器大半、宽度又是定下来的容器，写成两侧外边距并撑满中间——
         // 「距左 21、宽 707」读不出它是居中的，容器宽度一变它就偏到一边；随内容宽度的（胶囊、按钮）与图片用居中对齐。
-        const middle = !fills && !centred && before > NEAR && near(before, after)
-        const spans = middle && stretchable(child) && child.box.width >= width * 0.6
-        const side: Decl[] = fills ? [] : spans ? [['margin-left', px(before)], ['margin-right', px(after)]] : centred || middle ? [['align-self', 'center']] : near(child.box.x, node.box.x) ? [['align-self', 'flex-start']]
-          : near(after, 0) ? [['align-self', 'flex-end']] : [['margin-left', px(before)], ['align-self', 'flex-start']]
-        children.push(build(child, [...top, ...side], { innerWidth: inner, fill: (fills || spans) && child.kind !== 'text', centred }))
+        const middle = before === after
+        const spans = !fills && before >= 0 && after >= 0 && (centred || middle) && stretchable(child) && child.box.width >= width * 0.6
+        const side: Decl[] = fills ? [] : spans ? [['margin-left', px(before)], ['margin-right', px(after)]] : middle ? [['align-self', 'center']] : before === 0 ? [['align-self', 'flex-start']]
+          : after === 0 ? [['align-self', 'flex-end']] : [['margin-left', px(before)], ['align-self', 'flex-start']]
+        children.push(build(child, [...top, ...side], { innerWidth: fills || child.kind === 'text' ? inner : undefined, fill: (fills || spans) && child.kind !== 'text', centred }))
         continue
       }
       if ('row' in item) { children.push(row(node, item, top, width)); continue }
@@ -580,19 +598,22 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
     const nodes = item.row.map(id => byId.get(id)!), first = nodes[0]!, last = nodes.at(-1)!
     const rowTop = Math.min(...nodes.map(child => child.box.y)), rowBottom = Math.max(...nodes.map(child => child.box.y + child.box.height))
     const left = first.box.x - container.box.x, right = container.box.x + width - last.box.x - last.box.width
-    const middle = (rowTop + rowBottom) / 2, centredY = nodes.every(child => near(child.box.y + child.box.height / 2, middle))
+    const centredY = nodes.every(({ box }) => round1(box.y - rowTop) === round1(rowBottom - box.y - box.height))
     const decls: Decl[] = [...top, ['display', 'flex'], ['align-items', centredY ? 'center' : 'flex-start']]
-    if (near(left, right) && left > NEAR) decls.push(['justify-content', 'center'])
-    else if (left > NEAR) decls.push(['padding-left', px(left)])
+    const share = context.flexibleRows?.has(container.id) && left >= 0 && right >= 0 && nodes.every(stretchable)
+    if (share) decls.push(['padding-left', px(left)], ['padding-right', px(right)])
+    else if (left > 0 && round1(left - right) === 0) decls.push(['justify-content', 'center'])
+    else if (left > 0) decls.push(['padding-left', px(left)])
     if (typeof item.gap === 'number' && item.gap > 0) decls.push(['gap', px(item.gap)])
     // 这一行排出了容器（横向滑动的列表）：横向滚动，各项不随容器收缩——否则定宽的项被压窄，后面的整组跟着往左挪。
     const scrolls = nodes.length > 1 && right < -NEAR
     if (scrolls) decls.push(['overflow-x', 'auto'])
     return { tag: 'div', decls, children: nodes.map((child, order) => build(child, [
+      ...(share ? [['flex', '1'] as Decl, ['min-width', '0'] as Decl] : []),
       ...(scrolls && child.kind !== 'text' ? [['flex', 'none'] as Decl] : []),
-      ...(centredY || near(child.box.y, rowTop) ? [] : [['margin-top', px(child.box.y - rowTop)] as Decl]),
+      ...(centredY || child.box.y === rowTop ? [] : [['margin-top', px(child.box.y - rowTop)] as Decl]),
       ...(order && typeof item.gap !== 'number' ? [['margin-left', px(child.box.x - (nodes[order - 1]!.box.x + nodes[order - 1]!.box.width))] as Decl] : []),
-    ], { inRow: true })) }
+    ], { inRow: true, fill: share })) }
   }
 
   /** 互相重叠的一组：定高盒子里定位。 */
@@ -601,7 +622,18 @@ export function buildSkeleton(root: DesignTreeNode, context: SkeletonContext): S
     return { tag: 'div', name: '叠放组', decls: [...top, ['position', 'relative'], ['height', px(item.height)]], children: nodes.map(child => build(child, at(child, { x: container.box.x, y: pileTop, width: visibleBox(container).width, height: item.height }))) }
   }
 
+  // 等宽且刚好排满的网格交给浏览器均分，避免小屏上仍按原稿列宽排版。
+  function gridTracks(columns: DesignTreeNode[], gap: number, available: number) {
+    const occupied = columns.reduce((sum, item) => sum + item.box.width, 0) + (columns.length - 1) * gap
+    if (round1(occupied - available) === 0 && columns.every(item => round1(item.box.width - columns[0]!.box.width) === 0)) return 'repeat(' + columns.length + ', minmax(0, 1fr))'
+    return columns.map(item => px(item.box.width)).join(' ')
+  }
+
   const page = build(root, [['margin-left', 'auto'], ['margin-right', 'auto']])
+  // 流式页面以设计宽度为上限，避免把整页锁成固定尺寸的画布。
+  if (page.decls.some(([key]) => key === 'display')) {
+    page.decls = page.decls.map(([key, value]) => key === 'width' ? ['max-width', value] : [key, value])
+  }
   page.tag = 'main'
   // 画板会裁掉伸到外面的内容（比页面宽的光效、彩带、底纹）：页面根不裁的话，这些图层会把页面横向撑宽，手机上能左右拖动。
   if (!page.decls.some(([property]) => property === 'overflow' || property === 'overflow-x')) page.decls.push(['overflow', 'hidden'])

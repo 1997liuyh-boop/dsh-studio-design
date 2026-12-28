@@ -54,7 +54,7 @@ test('布局推断：通栏插画上面的内容是舞台，后面的区块进�
   assert.equal(hint.stage!.height, 1430)
   // 主视觉里只有贴右边的两个悬浮按钮定位；日期在上，「剩餘次數 + 两个按钮」一行与提示条贴底
   assert.deepEqual(hint.stage!.items, ['53:9469', '53:8700'])
-  assert.deepEqual(hint.stage!.flow, ['55:21748', { row: ['53:7319', '53:3326', '49:3903'], gap: 19, left: 15 }, '53:7166'])
+  assert.deepEqual(hint.stage!.flow, ['55:21748', { row: ['53:7319', '53:3326', '49:3903'], gap: [19, 18], left: 15 }, '53:7166'])
   assert.deepEqual(hint.stage!.gap, [374, 808, 24]); assert.equal(hint.stage!.push, 1); assert.equal(hint.stage!.align, 'center'); assert.equal(hint.stage!.bottom, 45)
   assert.equal(hint.flow![0], '55:02833')
   // 主视觉图铺满舞台：是舞台盒子的背景；标题的装饰落在舞台范围里，归舞台

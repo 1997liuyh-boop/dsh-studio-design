@@ -83,7 +83,8 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "node scripts/check-install.mjs"
+    "check": "node scripts/check-install.mjs",
+    "test:layout": "node --import tsx --test tests/layout-plan.test.ts tests/layout-skeleton.test.ts tests/layout-document.test.ts tests/visual-first.test.ts tests/layout-render.test.ts"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.12.0",

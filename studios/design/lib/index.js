@@ -147,8 +147,8 @@ function withDesignWidth(plan, designWidth) {
   if (!designWidth) return plan;
   return { ...plan, designWidth, factor: plan.unit === "rpx" ? Math.round(RPX_BASE / designWidth * 1e4) / 1e4 : 1 };
 }
-function toUnit(px9, plan) {
-  const value = Math.round(px9 * (plan.factor ?? 1) * 100) / 100;
+function toUnit(px10, plan) {
+  const value = Math.round(px10 * (plan.factor ?? 1) * 100) / 100;
   return value + plan.unit;
 }
 function projectConvertsRpx(config, dependencies) {
@@ -412,6 +412,13 @@ function restoreBrief(input) {
     ...input.rules ? { rules: input.rules } : {}
   };
   const lines = ["## \u8FD8\u539F\u65B9\u6848\uFF08\u8BF7\u786E\u8BA4\uFF09", "", "### \u4E00\u3001\u5E03\u5C40"];
+  const visual = manifest.visualPlan;
+  if (visual) {
+    lines.push("", "\u9996\u56FE\u8BC6\u522B\u51FA " + visual.bands + " \u4E2A\u6A2A\u5411\u533A\u57DF\uFF0C\u4E0E\u8282\u70B9\u8FB9\u754C\u543B\u5408 " + visual.matched + " \u5904\u3002\u4E3B\u8272 " + visual.palette.slice(0, 5).join("\u3001") + "\u3002");
+    lines.push("\u767D\u6A21 `" + visual.white + "`\uFF0C\u57FA\u672C\u6837\u5F0F\u7A3F `" + visual.style + "`\uFF0CTailwind \u6846\u67B6 `" + visual.framework + "`\uFF0C\u4EA4\u53C9\u6838\u5BF9 `" + visual.report + "`\u3002");
+    lines.push(...visual.decisions.slice(0, 4).map((decision) => "- " + decision));
+    if (manifest.root.screenshot?.scale !== 1) lines.push("\u9996\u56FE\u4E3A\u7F29\u7565\u56FE\uFF0C\u53EA\u80FD\u68C0\u67E5\u7ED3\u6784\u4E0E\u8D8B\u52BF\uFF0C\u50CF\u7D20\u9A8C\u6536\u9700\u8981\u91CD\u65B0\u83B7\u53D6\u539F\u5C3A\u5BF8\u622A\u56FE\u3002");
+  }
   if (plan?.outline?.length) {
     lines.push("", ...plan.outline.map((line) => line.replace(/^ {2}/, "")), "", "\u5B8C\u6574\u65B9\u6848 `" + plan.path + "`\uFF0C\u7EBF\u6846\u9884\u89C8 `" + plan.preview + "`" + (plan.skeleton ? "\uFF0C\u9875\u9762\u9AA8\u67B6 `" + plan.skeleton + "`" : "") + "\u3002");
     if (plan.selfCheck) lines.push(...describeSelfCheck(plan.selfCheck).map((line) => line + "\u3002"));
@@ -459,6 +466,10 @@ var init_brief = __esm({
 });
 
 // studios/design/src/layoutPlan.ts
+function commonGap(values) {
+  const first = values[0];
+  return first !== void 0 && first >= 0 && values.every((value) => value === first) ? first : void 0;
+}
 function edgeAnchor(box, frame) {
   const tidy = (value) => Math.abs(value) < 0.5 ? 0 : value;
   const left = box.x - frame.x, top = box.y - frame.y;
@@ -682,9 +693,13 @@ function gridOfFlex(node) {
   const direction = (target) => target.flex ? target.flex.flexDirection === "column" ? "column" : "row" : void 0;
   const rows2 = [...node.children ?? []].sort((a, b) => a.box.y - b.box.y);
   if (direction(node) !== "column" || rows2.length < 2 || rows2.some((row) => direction(row) !== "row" || (row.children?.length ?? 0) < 2 || row.children.length !== rows2[0].children.length)) return void 0;
-  const cells = rows2.map((row) => [...row.children].sort((a, b) => a.box.x - b.box.x)), first = cells[0];
-  for (const row of cells) for (const [column, cell3] of row.entries()) if (Math.abs(cell3.box.x - first[column].box.x) > TOLERANCE || Math.abs(cell3.box.width - first[column].box.width) > TOLERANCE) return void 0;
-  return { columns: first.length, columnGap: round1(first[1].box.x - rightOf(first[0])), rowGap: round1(rows2[1].box.y - bottomOf(rows2[0])), items: cells.flat().map((cell3) => cell3.id) };
+  const cells = rows2.map((row) => [...row.children].sort((a, b) => a.box.x - b.box.x));
+  if (rows2.some((row, i2) => {
+    const first = cells[i2][0].box;
+    return round1(first.x - row.box.x) !== 0 || round1(first.y - row.box.y) !== 0 || round1(first.height - row.box.height) !== 0;
+  })) return void 0;
+  const grid = gridOf(cells);
+  return grid && { ...grid, items: cells.flat().map((cell3) => cell3.id) };
 }
 function rowOf(band, container) {
   const ordered = [...band].sort((a, b) => a.box.x - b.box.x);
@@ -694,20 +709,24 @@ function rowOf(band, container) {
     if (gap < -TOLERANCE) return void 0;
     gaps.push(round1(gap));
   }
-  return { row: ordered.map((item) => item.id), gap: uniform(gaps), left: round1(ordered[0].box.x - container.box.x) };
+  return { row: ordered.map((item) => item.id), gap: commonGap(gaps) ?? gaps, left: round1(ordered[0].box.x - container.box.x) };
 }
 function pileOf(band) {
   return { overlay: band.map((item) => item.id), height: round1(Math.max(...band.map(bottomOf)) - Math.min(...band.map((item) => item.box.y))) };
 }
 function gridOf(bands) {
   if (bands.length < 2 || bands[0].length < 2 || bands.some((band) => band.length !== bands[0].length)) return void 0;
-  const ordered = bands.map((band) => [...band].sort((a, b) => a.box.x - b.box.x));
-  const first = ordered[0];
-  for (const row of ordered) for (let column = 0; column < row.length; column++) if (Math.abs(row[column].box.x - first[column].box.x) > TOLERANCE) return void 0;
-  const columnGap = first[1].box.x - rightOf(first[0]);
-  if (columnGap < -TOLERANCE) return void 0;
-  const rowGap = Math.min(...ordered[1].map((item) => item.box.y)) - Math.max(...first.map(bottomOf));
-  return { columns: first.length, columnGap: round1(columnGap), rowGap: round1(rowGap) };
+  const first = bands[0];
+  for (const row of bands) {
+    for (const [index, { box }] of row.entries()) {
+      const column = first[index].box, line = row[0].box;
+      if (round1(box.x - column.x) || round1(box.width - column.width) || round1(box.y - line.y) || round1(box.height - line.height)) return void 0;
+    }
+  }
+  const columnGap = commonGap(first.slice(1).map((cell3, i2) => round1(cell3.box.x - rightOf(first[i2]))));
+  const rowGap = commonGap(bands.slice(1).map((row, i2) => round1(row[0].box.y - bottomOf(bands[i2][0]))));
+  if (columnGap === void 0 || rowGap === void 0) return void 0;
+  return { columns: first.length, columnGap, rowGap };
 }
 function floatingInFlex(children, boxOf2, container) {
   const floating = /* @__PURE__ */ new Set(), kept = [];
@@ -1264,7 +1283,7 @@ function buildSkeleton(root, context2) {
     if (!horizontal && !vertical) return void 0;
     const list3 = ordered(vertical ? "y" : "x"), main = vertical ? "y" : "x", size = (child, axis) => axis === "x" ? child.box.width : child.box.height;
     const gaps = list3.slice(1).map((child, order) => round13(child.box[main] - list3[order].box[main] - size(list3[order], main)));
-    const evenGap = gaps.length > 0 && gaps.every((value) => near(value, gaps[0]));
+    const evenGap = commonGap(gaps) !== void 0;
     const cross = vertical ? "x" : "y", crossSize = vertical ? node.box.width : node.box.height;
     const crossStart = (child) => child.box[cross] - (vertical ? node.box.x : node.box.y);
     const crossCentred = list3.every((child) => near(crossStart(child) + size(child, cross) / 2, crossSize / 2)) && list3.some((child) => crossStart(child) > NEAR);
@@ -1386,7 +1405,11 @@ function buildSkeleton(root, context2) {
       const inner = node.box.width - left - right;
       const hugWidth = !column && !flex.mainFixed && !fillsParent;
       const selfAlign = hugWidth && !absolute && !options.inRow && !placement.some(([property]) => property === "align-self") ? [["align-self", options.centred ? "center" : "flex-start"]] : [];
-      const decls2 = [...placement, ...selfAlign, ...self(fillsParent), ...hugWidth ? [] : width, ...!column && flex.crossFixed && !tall ? [["height", px2(node.box.height)]] : [], ...look];
+      const decls2 = [...placement, ...selfAlign, ...self(fillsParent), ...hugWidth ? [] : width, ...look];
+      if (!column && flex.crossFixed && !tall) {
+        const content = Math.max(0, ...flexChildren(node).map((child) => child.box.height)) + top + bottom;
+        if (round13(node.box.height - content) > 0) decls2.push(["min-height", px2(node.box.height)]);
+      }
       const floating = [...flexFloating(node)], grid = gridOfFlex(node);
       const trusted = boxLoose(node) ? { ...node.box, width: 0, height: 0 } : tall ? { ...node.box, height: 0 } : node.box;
       if (floating.length && !absolute) decls2.push(["position", "relative"]);
@@ -1394,7 +1417,9 @@ function buildSkeleton(root, context2) {
       if (floating.some(behind3)) decls2.push(["isolation", "isolate"]);
       if (grid) {
         const cells = grid.items.map((id) => byId.get(id));
-        decls2.push(["display", "grid"], ["grid-template-columns", cells.slice(0, grid.columns).every((cell3) => near(cell3.box.width, cells[0].box.width)) ? "repeat(" + grid.columns + ", " + px2(cells[0].box.width) + ")" : cells.slice(0, grid.columns).map((cell3) => px2(cell3.box.width)).join(" ")], ["column-gap", px2(grid.columnGap)], ["row-gap", px2(grid.rowGap)]);
+        const columns = cells.slice(0, grid.columns);
+        const tracks = gridTracks(columns, grid.columnGap, inner);
+        decls2.push(["display", "grid"], ["grid-template-columns", tracks], ["column-gap", px2(grid.columnGap)], ["row-gap", px2(grid.rowGap)]);
         if (flex.padding) decls2.push(["padding", flex.padding]);
         return element(node, "div", decls2, cells.map((cell3) => build(cell3, [], { fill: true })));
       }
@@ -1408,7 +1433,7 @@ function buildSkeleton(root, context2) {
       if (column && flex.mainFixed && !boxLoose(node) && flowing.length) {
         const rowGap = lengthOf((flex.gap ?? "").trim().split(/\s+/)[0]) ?? 0;
         const filled = top + bottom + flowing.reduce((sum, child) => sum + child.box.height, 0) + rowGap * (flowing.length - 1);
-        if (node.box.height - filled > 1) decls2.push(["min-height", px2(node.box.height)]);
+        if (round13(node.box.height - filled) > 0) decls2.push(["min-height", px2(node.box.height)]);
         else if (filled - node.box.height > 0.5 && filled - node.box.height <= OVERFULL) decls2.push(["height", px2(node.box.height)]);
       }
       if (flex.justify) decls2.push(["justify-content", flex.justify]);
@@ -1416,8 +1441,9 @@ function buildSkeleton(root, context2) {
       if (flex.wrap) decls2.push(["flex-wrap", flex.wrap]);
       const scrolls = decls2.some(([property]) => property === "overflow-x");
       const mainGap = lengthOf((flex.gap ?? "").trim().split(/\s+/).at(-1)) ?? 0;
-      const packed = Math.abs(inner - flowing.reduce((sum, child) => sum + child.box.width, 0) - mainGap * (flowing.length - 1)) <= 2;
-      const grows = (child) => !column && !!child.grow && !scrolls && packed && (flex.mainFixed || fillsParent);
+      const packed = round13(inner - flowing.reduce((sum, child) => sum + child.box.width, 0) - mainGap * (flowing.length - 1)) === 0;
+      const equal = context2.flexibleRows?.has(node.id) && flowing.every((child) => stretchable(child));
+      const grows = (child) => !column && (child.grow || equal) && !scrolls && packed && (flex.mainFixed || fillsParent);
       const sidePadding = (child) => {
         if (!child.flex) return 0;
         const [first = 0, second = first, , fourth = second] = (flexOf(child).padding ?? "").trim().split(/\s+/).filter(Boolean).map((part) => lengthOf(part) ?? 0);
@@ -1464,7 +1490,10 @@ function buildSkeleton(root, context2) {
     const decls = [...placement, ...self(fillsParent), ...(hint.layers?.length || hint.pinned?.length) && !absolute ? [["position", "relative"]] : [], ...hint.layers?.length ? [["isolation", "isolate"]] : [], ...width, ["display", "flex"], ["flex-direction", "column"]];
     if (plan.mode === "grid") {
       const items = hint.flow.map((id) => byId.get(id)), columns = items.slice(0, hint.columns);
-      children.push({ tag: "div", decls: [["display", "grid"], ["grid-template-columns", columns.map((item) => px2(item.box.width)).join(" ")], ["column-gap", px2(hint.columnGap ?? 0)], ["row-gap", px2(hint.rowGap ?? 0)], ["margin-top", px2(hint.gap?.[0] ?? 0)], ["margin-left", px2(Number(hint.left ?? 0))]], children: items.map((item) => build(item, [], { fill: true })) });
+      const last = columns.at(-1);
+      const right = Math.max(0, box.x + box.width - last.box.x - last.box.width);
+      const tracks = gridTracks(columns, hint.columnGap ?? 0, box.width - Number(hint.left ?? 0) - right);
+      children.push({ tag: "div", decls: [["display", "grid"], ["grid-template-columns", tracks], ["margin-right", px2(right)], ["column-gap", px2(hint.columnGap ?? 0)], ["row-gap", px2(hint.rowGap ?? 0)], ["margin-top", px2(hint.gap?.[0] ?? 0)], ["margin-left", px2(Number(hint.left ?? 0))]], children: items.map((item) => build(item, [], { fill: true })) });
     } else {
       const laid = flow(node, hint.flow, hint.gap, hint.align === "center", box.width);
       decls.push(...laid.decls);
@@ -1478,26 +1507,28 @@ function buildSkeleton(root, context2) {
   const flow = (node, items, gaps, centred, width, push2) => {
     const list3 = items ?? [], decls = [], children = [];
     const singles = list3.filter((item) => typeof item === "string").map((id) => byId.get(id));
-    const lefts = singles.map((child) => child.box.x - node.box.x), rights = singles.map((child) => node.box.x + width - child.box.x - child.box.width);
-    const padded = singles.length > 0 && lefts.every((value) => near(value, lefts[0])) && rights.every((value) => near(value, rights[0])) && lefts[0] >= 0 && rights[0] >= 0 && (lefts[0] > NEAR || rights[0] > NEAR) && lefts[0] + rights[0] <= width * 0.5;
-    const inner = padded ? width - lefts[0] - rights[0] : width;
+    const left = commonGap(singles.map((child) => round13(child.box.x - node.box.x)));
+    const right = commonGap(singles.map((child) => round13(node.box.x + width - child.box.x - child.box.width)));
+    const padded = singles.length === list3.length && left !== void 0 && right !== void 0 && left + right > 0 && left + right <= width * 0.5;
+    const inner = padded ? width - left - right : width;
     if (padded) {
-      if (lefts[0] > NEAR) decls.push(["padding-left", px2(lefts[0])]);
-      if (rights[0] > NEAR) decls.push(["padding-right", px2(rights[0])]);
+      if (left) decls.push(["padding-left", px2(left)]);
+      if (right) decls.push(["padding-right", px2(right)]);
     }
-    const rest = (gaps ?? []).slice(1), uniformGap = push2 === void 0 && rest.length > 0 && rest.every((value) => near(value, rest[0])) && rest[0] > 0;
+    const uniformGap = push2 === void 0 ? commonGap((gaps ?? []).slice(1)) : void 0;
     if ((gaps?.[0] ?? 0) > 0 && push2 !== 0) decls.push(["padding-top", px2(gaps[0])]);
-    if (uniformGap) decls.push(["gap", px2(rest[0])]);
+    if (uniformGap) decls.push(["gap", px2(uniformGap)]);
     for (const [order, item] of list3.entries()) {
       const gap = gaps?.[order] ?? 0;
-      const top = push2 === order ? [["margin-top", "auto"]] : order === 0 ? gap < 0 ? [["margin-top", px2(gap)]] : [] : uniformGap || near(gap, 0) ? [] : [["margin-top", px2(gap)]];
+      const top = push2 === order ? [["margin-top", "auto"]] : order === 0 ? gap < 0 ? [["margin-top", px2(gap)]] : [] : uniformGap !== void 0 || gap === 0 ? [] : [["margin-top", px2(gap)]];
       if (typeof item === "string") {
-        const child = byId.get(item), fills = padded || near(child.box.width, width);
-        const before = child.box.x - node.box.x, after = node.box.x + width - child.box.x - child.box.width;
-        const middle = !fills && !centred && before > NEAR && near(before, after);
-        const spans = middle && stretchable(child) && child.box.width >= width * 0.6;
-        const side = fills ? [] : spans ? [["margin-left", px2(before)], ["margin-right", px2(after)]] : centred || middle ? [["align-self", "center"]] : near(child.box.x, node.box.x) ? [["align-self", "flex-start"]] : near(after, 0) ? [["align-self", "flex-end"]] : [["margin-left", px2(before)], ["align-self", "flex-start"]];
-        children.push(build(child, [...top, ...side], { innerWidth: inner, fill: (fills || spans) && child.kind !== "text", centred }));
+        const child = byId.get(item);
+        const before = round13(child.box.x - node.box.x), after = round13(node.box.x + width - child.box.x - child.box.width);
+        const fills = padded || before === 0 && after === 0;
+        const middle = before === after;
+        const spans = !fills && before >= 0 && after >= 0 && (centred || middle) && stretchable(child) && child.box.width >= width * 0.6;
+        const side = fills ? [] : spans ? [["margin-left", px2(before)], ["margin-right", px2(after)]] : middle ? [["align-self", "center"]] : before === 0 ? [["align-self", "flex-start"]] : after === 0 ? [["align-self", "flex-end"]] : [["margin-left", px2(before)], ["align-self", "flex-start"]];
+        children.push(build(child, [...top, ...side], { innerWidth: fills || child.kind === "text" ? inner : void 0, fill: (fills || spans) && child.kind !== "text", centred }));
         continue;
       }
       if ("row" in item) {
@@ -1512,24 +1543,35 @@ function buildSkeleton(root, context2) {
     const nodes = item.row.map((id) => byId.get(id)), first = nodes[0], last = nodes.at(-1);
     const rowTop = Math.min(...nodes.map((child) => child.box.y)), rowBottom = Math.max(...nodes.map((child) => child.box.y + child.box.height));
     const left = first.box.x - container.box.x, right = container.box.x + width - last.box.x - last.box.width;
-    const middle = (rowTop + rowBottom) / 2, centredY = nodes.every((child) => near(child.box.y + child.box.height / 2, middle));
+    const centredY = nodes.every(({ box }) => round13(box.y - rowTop) === round13(rowBottom - box.y - box.height));
     const decls = [...top, ["display", "flex"], ["align-items", centredY ? "center" : "flex-start"]];
-    if (near(left, right) && left > NEAR) decls.push(["justify-content", "center"]);
-    else if (left > NEAR) decls.push(["padding-left", px2(left)]);
+    const share = context2.flexibleRows?.has(container.id) && left >= 0 && right >= 0 && nodes.every(stretchable);
+    if (share) decls.push(["padding-left", px2(left)], ["padding-right", px2(right)]);
+    else if (left > 0 && round13(left - right) === 0) decls.push(["justify-content", "center"]);
+    else if (left > 0) decls.push(["padding-left", px2(left)]);
     if (typeof item.gap === "number" && item.gap > 0) decls.push(["gap", px2(item.gap)]);
     const scrolls = nodes.length > 1 && right < -NEAR;
     if (scrolls) decls.push(["overflow-x", "auto"]);
     return { tag: "div", decls, children: nodes.map((child, order) => build(child, [
+      ...share ? [["flex", "1"], ["min-width", "0"]] : [],
       ...scrolls && child.kind !== "text" ? [["flex", "none"]] : [],
-      ...centredY || near(child.box.y, rowTop) ? [] : [["margin-top", px2(child.box.y - rowTop)]],
+      ...centredY || child.box.y === rowTop ? [] : [["margin-top", px2(child.box.y - rowTop)]],
       ...order && typeof item.gap !== "number" ? [["margin-left", px2(child.box.x - (nodes[order - 1].box.x + nodes[order - 1].box.width))]] : []
-    ], { inRow: true })) };
+    ], { inRow: true, fill: share })) };
   };
   const pile = (container, item, top) => {
     const nodes = item.overlay.map((id) => byId.get(id)), pileTop = Math.min(...nodes.map((child) => child.box.y));
     return { tag: "div", name: "\u53E0\u653E\u7EC4", decls: [...top, ["position", "relative"], ["height", px2(item.height)]], children: nodes.map((child) => build(child, at(child, { x: container.box.x, y: pileTop, width: visibleBox(container).width, height: item.height }))) };
   };
+  function gridTracks(columns, gap, available) {
+    const occupied = columns.reduce((sum, item) => sum + item.box.width, 0) + (columns.length - 1) * gap;
+    if (round13(occupied - available) === 0 && columns.every((item) => round13(item.box.width - columns[0].box.width) === 0)) return "repeat(" + columns.length + ", minmax(0, 1fr))";
+    return columns.map((item) => px2(item.box.width)).join(" ");
+  }
   const page = build(root, [["margin-left", "auto"], ["margin-right", "auto"]]);
+  if (page.decls.some(([key]) => key === "display")) {
+    page.decls = page.decls.map(([key, value]) => key === "width" ? ["max-width", value] : [key, value]);
+  }
   page.tag = "main";
   if (!page.decls.some(([property]) => property === "overflow" || property === "overflow-x")) page.decls.push(["overflow", "hidden"]);
   if (baseFamily) page.decls.push(["font-family", fontStack(baseFamily)]);
@@ -1995,11 +2037,11 @@ function normalizeColor(value) {
   if (!value) return void 0;
   const input = value.trim().toLowerCase();
   if (namedColors[input]) return namedColors[input];
-  const hex = /^#([0-9a-f]{3,8})$/.exec(input)?.[1];
-  if (hex) {
-    if (hex.length === 3 || hex.length === 4) return normalizeColor("#" + [...hex].map((char) => char + char).join(""));
-    if (hex.length === 6) return "#" + hex;
-    if (hex.length === 8) return hex.endsWith("ff") ? "#" + hex.slice(0, 6) : "#" + hex;
+  const hex2 = /^#([0-9a-f]{3,8})$/.exec(input)?.[1];
+  if (hex2) {
+    if (hex2.length === 3 || hex2.length === 4) return normalizeColor("#" + [...hex2].map((char) => char + char).join(""));
+    if (hex2.length === 6) return "#" + hex2;
+    if (hex2.length === 8) return hex2.endsWith("ff") ? "#" + hex2.slice(0, 6) : "#" + hex2;
     return void 0;
   }
   const fn = /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*(?:[,/]\s*([\d.]+%?))?\s*\)$/.exec(input);
@@ -2271,6 +2313,183 @@ var init_geometry = __esm({
     init_define_STUDIO_PROJECT();
     init_spec();
     round2 = (value) => Math.round(value * 100) / 100;
+  }
+});
+
+// studios/design/src/visualDraft.ts
+function ranges(counts, threshold, gap) {
+  const spans = [];
+  for (let i2 = 0; i2 < counts.length; i2++) {
+    if (counts[i2] < threshold) continue;
+    const last = spans.at(-1);
+    if (last && i2 - last.end < gap) last.end = i2 + 1;
+    else spans.push({ start: i2, end: i2 + 1 });
+  }
+  return spans;
+}
+function analyzeImage({ width, height, data }) {
+  const rgb = (x, y) => {
+    const i2 = (y * width + x) * 4, alpha = data[i2 + 3] / 255;
+    const channel = (k) => Math.round(255 + (data[i2 + k] - 255) * alpha);
+    return channel(0) << 16 | channel(1) << 8 | channel(2);
+  };
+  const rank = (counts) => [...counts].sort((a, b) => b[1] - a[1]);
+  const add = (counts, color) => counts.set(color, (counts.get(color) ?? 0) + 1);
+  const edges = /* @__PURE__ */ new Map(), colors = /* @__PURE__ */ new Map();
+  const step = Math.max(1, Math.ceil(Math.sqrt(width * height / 6e4)));
+  for (let y = 0; y < height; y += step) {
+    add(edges, rgb(0, y));
+    add(edges, rgb(width - 1, y));
+    for (let x = 0; x < width; x += step) add(colors, rgb(x, y));
+  }
+  const bg = rank(edges)[0][0];
+  const distance = (a, b) => Math.abs((a >> 16) - (b >> 16)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255));
+  const foreground = (color) => distance(color, bg) > 18;
+  const rows2 = new Uint32Array(height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (foreground(rgb(x, y))) rows2[y]++;
+  const sections = [];
+  for (const span of ranges(rows2, Math.max(1, Math.ceil(width / 500)), 3)) {
+    let start2 = span.start;
+    for (let y = start2 + 1; y < span.end; y++) {
+      if (y - start2 < 4 || span.end - y < 4 || rows2[y] < width * 0.8 || rows2[y - 1] < width * 0.8) continue;
+      let changed = 0;
+      for (let i2 = 0; i2 < 16; i2++) {
+        const x = Math.floor((i2 + 0.5) * width / 16);
+        if (distance(rgb(x, y), rgb(x, y - 1)) > 96) changed++;
+      }
+      if (changed < 14) continue;
+      sections.push({ start: start2, end: y });
+      start2 = y;
+    }
+    sections.push({ start: start2, end: span.end });
+  }
+  const bands = [];
+  for (const { start: y, end } of sections.slice(0, 240)) {
+    const cols = new Uint32Array(width);
+    for (let j = y; j < end; j++) for (let x = 0; x < width; x++) if (foreground(rgb(x, j))) cols[x]++;
+    const spans = ranges(cols, 1, Math.max(4, Math.round(width / 100)));
+    if (!spans.length) continue;
+    const groups = spans.length > 8 ? [{ start: spans[0].start, end: spans.at(-1).end }] : spans;
+    const tiles = groups.map(({ start: x, end: right }) => {
+      const counts = /* @__PURE__ */ new Map();
+      let total = 0;
+      for (let j = y; j < end; j += step) for (let i2 = x; i2 < right; i2 += step) {
+        const color2 = rgb(i2, j);
+        if (foreground(color2)) add(counts, color2);
+        total++;
+      }
+      const [color, count] = rank(counts)[0] ?? [bg, 0];
+      return { x, y, width: right - x, height: end - y, color: hex(color), coverage: Math.round(count / total * 100) };
+    });
+    bands.push({ y, height: end - y, tiles });
+  }
+  return { width, height, background: hex(bg), palette: rank(colors).slice(0, 8).map(([color]) => hex(color)), bands };
+}
+function draftFiles(draft) {
+  const layout = (white) => {
+    const page = { tag: "main", decls: [["display", "flex"], ["flex-direction", "column"], ["max-width", px3(draft.width)], ["margin-left", "auto"], ["margin-right", "auto"], ["background", white ? "#ffffff" : draft.background]], children: [] };
+    let previous = 0;
+    for (const { y, height, tiles } of draft.bands) {
+      const last = tiles.at(-1);
+      const gaps = tiles.slice(1).map((tile, i2) => tile.x - tiles[i2].x - tiles[i2].width);
+      const gap = Math.min(...gaps, draft.width);
+      const row = { tag: "section", decls: [["display", "flex"], ["margin-top", px3(y - previous)], ["padding-left", px3(tiles[0].x)], ["padding-right", px3(draft.width - last.x - last.width)]], children: [] };
+      if (gaps.length) row.decls.push(["gap", px3(gap)]);
+      for (const [i2, tile] of tiles.entries()) {
+        const box = { tag: "div", decls: [["flex", tile.width + " 1 0%"], ["aspect-ratio", tile.width + "/" + height], ["background", white ? "#e2e8f0" : tile.color]], children: [] };
+        if (i2 && gaps[i2 - 1] > gap) box.decls.push(["margin-left", px3(gaps[i2 - 1] - gap)]);
+        row.children.push(box);
+      }
+      page.children.push(row);
+      previous = y + height;
+    }
+    page.decls.push(["padding-bottom", px3(draft.height - previous)]);
+    return page;
+  };
+  const style = layout(false);
+  return { white: skeletonHtml(layout(true)), style: skeletonHtml(style), framework: skeletonVue(style, px3).replace(/^[\s\S]*?<template>/, "<!-- \u9996\u56FE\u5E03\u5C40\u8349\u7A3F\uFF0C\u6BD4\u4F8B\u5360\u4F4D\u5728\u53D6\u5F97\u5185\u5BB9\u540E\u79FB\u9664 -->\n<template>") };
+}
+function measuredPadding(node, items, row) {
+  const flex = node.flex;
+  if (flex.mainSizing !== "fixed" || flex.crossSizing !== "fixed") return;
+  if (flex.justifyContent && flex.justifyContent !== "flex-start") return;
+  if (flex.alignItems && flex.alignItems !== "flex-start" && flex.alignItems !== "stretch") return;
+  const first = items[0], last = items.at(-1);
+  if (!items.every((item) => row ? item.height === first.height : item.width === first.width)) return;
+  const { x, y, width, height } = node.box;
+  const sides = [first.y - y, x + width - last.x - last.width, y + height - last.y - last.height, first.x - x];
+  if (sides.some((value) => !Number.isInteger(value) || value < 0)) return;
+  const declared = String(flex.padding ?? "0").trim().split(/\s+/);
+  if (!declared.every((value) => /^(?:0|\d+(?:\.\d+)?px)$/.test(value))) return;
+  const [top, right = top, bottom = top, left = right] = declared.map(parseFloat);
+  if (top === sides[0] && left === sides[3] && right <= sides[1] && bottom <= sides[2]) return;
+  return sides.map(px3).join(" ");
+}
+function reconcileDraft(draft, root) {
+  const flexibleRows = [];
+  const evidence = [];
+  const decisions = [], matches = /* @__PURE__ */ new Map();
+  if (draft.width !== root.box.width || draft.height !== root.box.height) {
+    return { matched: 0, flexibleRows, decisions: ["\u622A\u56FE\u4E0E\u8BBE\u8BA1\u6811\u5C3A\u5BF8\u4E0D\u4E00\u81F4\uFF0C\u4FDD\u7559\u539F\u59CB\u6570\u636E\uFF0C\u590D\u6838\u753B\u677F\u4E0E\u622A\u56FE\u8303\u56F4\u3002"] };
+  }
+  const tiles = draft.bands.flatMap((band) => band.tiles);
+  function visit(node) {
+    const { x, y, width, height } = node.box;
+    const children = node.children ?? [];
+    for (const child of children) visit(child);
+    if (node.rotate || node.mirror || node.approximate || node.mask || node.kind === "text") return;
+    const tile = tiles.find((t) => Math.abs(t.x - x) <= 1 && Math.abs(t.y - y) <= 1 && Math.abs(t.width - width) <= 1 && Math.abs(t.height - height) <= 1);
+    if (tile) {
+      matches.set(node, tile);
+      evidence.push({ node: node.id, tile, fill: node.fill });
+      if (tile.coverage >= 70 && node.fill && /^#[\da-f]{6}$/i.test(node.fill) && node.fill.toUpperCase() !== tile.color) {
+        decisions.push(node.id + " \u5E95\u8272\u58F0\u660E " + node.fill + "\uFF0C\u9996\u56FE\u4E3B\u8272 " + tile.color + "\u3002\u68C0\u67E5\u8986\u76D6\u5C42\u4E0E\u900F\u660E\u5EA6\uFF0C\u4FDD\u7559\u539F\u586B\u5145\u7B49\u5F85\u6E32\u67D3\u590D\u6838\u3002");
+      }
+    }
+    if (children.length < 2 || !children.every((child) => {
+      const tile2 = matches.get(child), box = child.box;
+      return tile2 && tile2.x === box.x && tile2.y === box.y && tile2.width === box.width && tile2.height === box.height && box.x >= x && box.y >= y && box.x + box.width <= x + width && box.y + box.height <= y + height;
+    })) return;
+    const items = children.map((child) => matches.get(child));
+    const row = items.every((item) => item.y === items[0].y);
+    if (!row && !items.every((item) => item.x === items[0].x)) return;
+    items.sort((a, b) => row ? a.x - b.x : a.y - b.y);
+    const spacing = commonGap(items.slice(1).map((item, i2) => row ? item.x - items[i2].x - items[i2].width : item.y - items[i2].y - items[i2].height));
+    if (spacing === void 0) return;
+    const direction = row ? "row" : "column", gap = px3(spacing);
+    const flex = node.flex;
+    if (flex?.flexWrap && flex.flexWrap !== "nowrap" || String(flex?.justifyContent).startsWith("space-")) return;
+    if (row && items.every((item) => item.width === items[0].width)) flexibleRows.push(node.id);
+    if (!flex) {
+      decisions.push(node.id + " \u9996\u56FE\u4E0E\u5B50\u9879\u8FB9\u754C\u543B\u5408\uFF0C\u5EFA\u8BAE\u4F7F\u7528 " + (row ? "\u6A2A\u6392" : "\u7EB5\u6392") + "\uFF0C\u95F4\u8DDD " + gap + "\u3002");
+      return;
+    }
+    const padding = measuredPadding(node, items, row);
+    const next = { ...flex };
+    if ((flex.flexDirection ?? "row") !== direction || (flex.gap ?? "0px") !== gap) {
+      decisions.push(node.id + " \u539F\u5E03\u5C40 " + (flex.flexDirection ?? "row") + " / " + (flex.gap ?? "0") + "\uFF0C\u9996\u56FE\u4E0E\u5B50\u9879\u8FB9\u754C\u4E00\u81F4\uFF0C\u6539\u7528 flex " + direction + " / gap " + gap + "\u3002");
+      next.flexDirection = direction;
+      next.gap = gap;
+    }
+    if (padding) {
+      decisions.push(node.id + " \u9996\u56FE\u4E0E\u5168\u90E8\u5B50\u9879\u8FB9\u754C\u4E00\u81F4\uFF0C\u5185\u8FB9\u8DDD\u4ECE " + (flex.padding ?? "0") + " \u6821\u6B63\u4E3A " + padding + "\u3002");
+      next.padding = padding;
+    }
+    node.flex = next;
+  }
+  visit(root);
+  if (!matches.size) decisions.push("\u6CA1\u6709\u53EF\u72EC\u7ACB\u786E\u8BA4\u7684\u533A\u5757\u8FB9\u754C\uFF0C\u6309\u5185\u5BB9\u63A8\u65AD\u6587\u6863\u6D41\uFF0C\u9010\u533A\u590D\u6838\u6E32\u67D3\u5DEE\u5F02\u3002");
+  return { matched: matches.size, flexibleRows, decisions, evidence };
+}
+var hex, px3;
+var init_visualDraft = __esm({
+  "studios/design/src/visualDraft.ts"() {
+    "use strict";
+    init_define_STUDIO_PROJECT();
+    init_layoutPlan();
+    init_layoutSkeleton();
+    hex = (color) => "#" + color.toString(16).padStart(6, "0").toUpperCase();
+    px3 = (n) => n + "px";
   }
 });
 
@@ -3528,8 +3747,8 @@ function anchors(shot) {
 function backgroundLayer(url2, shot) {
   const edge = anchors(shot);
   const keyed = !shot.spanX && !shot.spanY && (edge.right !== void 0 || edge.bottom !== void 0);
-  const position = keyed ? (edge.right !== void 0 ? "right " + px3(edge.right) : "left " + px3(shot.left)) + " " + (edge.bottom !== void 0 ? "bottom " + px3(edge.bottom) : "top " + px3(shot.top)) : (shot.spanX ? "0px" : px3(shot.left)) + " " + (shot.spanY ? "0px" : px3(shot.top));
-  return url2 + " " + position + " / " + (shot.spanX ? "100%" : px3(shot.width)) + " " + (shot.spanY ? "100%" : px3(shot.height)) + " no-repeat";
+  const position = keyed ? (edge.right !== void 0 ? "right " + px4(edge.right) : "left " + px4(shot.left)) + " " + (edge.bottom !== void 0 ? "bottom " + px4(edge.bottom) : "top " + px4(shot.top)) : (shot.spanX ? "0px" : px4(shot.left)) + " " + (shot.spanY ? "0px" : px4(shot.top));
+  return url2 + " " + position + " / " + (shot.spanX ? "100%" : px4(shot.width)) + " " + (shot.spanY ? "100%" : px4(shot.height)) + " no-repeat";
 }
 function applyBackdrops(page, shots) {
   const merged = [];
@@ -3562,11 +3781,11 @@ function applyBackdrops(page, shots) {
         const edge = anchors(shot);
         replaced.set(run2.layers[0], { tag: "img", name: "\u88C5\u9970\u5408\u6210\u56FE", decls: [
           ["position", "absolute"],
-          shot.spanX ? ["left", "0px"] : edge.right !== void 0 ? ["right", px3(edge.right)] : ["left", px3(shot.left)],
-          edge.bottom !== void 0 ? ["bottom", px3(edge.bottom)] : ["top", px3(shot.top)],
+          shot.spanX ? ["left", "0px"] : edge.right !== void 0 ? ["right", px4(edge.right)] : ["left", px4(shot.left)],
+          edge.bottom !== void 0 ? ["bottom", px4(edge.bottom)] : ["top", px4(shot.top)],
           ["z-index", "-1"],
-          ["width", shot.spanX ? "100%" : px3(shot.width)],
-          ["height", px3(shot.height)],
+          ["width", shot.spanX ? "100%" : px4(shot.width)],
+          ["height", px4(shot.height)],
           ["max-width", "none"]
         ], attrs: { src: file, alt: "" }, children: [] });
       }
@@ -3731,7 +3950,7 @@ async function renderBackdrops(options) {
   }
   return result;
 }
-var has, behind, walk2, plainImage, px3, BACKDROP_MAX_AREA, SNAP;
+var has, behind, walk2, plainImage, px4, BACKDROP_MAX_AREA, SNAP;
 var init_skeletonBackdrop = __esm({
   "studios/design/src/skeletonBackdrop.ts"() {
     "use strict";
@@ -3745,7 +3964,7 @@ var init_skeletonBackdrop = __esm({
       for (const child of element.children) walk2(child, visit);
     };
     plainImage = (layer) => layer.tag === "img" && !!layer.attrs?.src && !layer.children.length && layer.decls.every(([property]) => ["position", "left", "top", "right", "bottom", "z-index", "width", "height", "max-width"].includes(property));
-    px3 = (value) => Math.round(value * 10) / 10 + "px";
+    px4 = (value) => Math.round(value * 10) / 10 + "px";
     BACKDROP_MAX_AREA = 25e5;
     SNAP = 0.06;
   }
@@ -3848,10 +4067,10 @@ function externalBackgroundValue(item) {
   const [start2, middle, end] = item.images;
   if (item.axis === "x") {
     const first2 = start2.pixelWidth * item.box.height / start2.pixelHeight, last2 = end.pixelWidth * item.box.height / end.pixelHeight;
-    return [url(start2.path) + " 0px 0px / " + px4(first2) + " 100% no-repeat", url(end.path) + " 100% 0px / " + px4(last2) + " 100% no-repeat", url(middle.path) + " " + px4(first2) + " 0px / calc(100% - " + px4(first2 + last2) + ") 100% no-repeat"].join(", ");
+    return [url(start2.path) + " 0px 0px / " + px5(first2) + " 100% no-repeat", url(end.path) + " 100% 0px / " + px5(last2) + " 100% no-repeat", url(middle.path) + " " + px5(first2) + " 0px / calc(100% - " + px5(first2 + last2) + ") 100% no-repeat"].join(", ");
   }
   const first = start2.pixelHeight * item.box.width / start2.pixelWidth, last = end.pixelHeight * item.box.width / end.pixelWidth;
-  return [url(start2.path) + " 0px 0px / 100% " + px4(first) + " no-repeat", url(end.path) + " 0px 100% / 100% " + px4(last) + " no-repeat", url(middle.path) + " 0px " + px4(first) + " / 100% calc(100% - " + px4(first + last) + ") no-repeat"].join(", ");
+  return [url(start2.path) + " 0px 0px / 100% " + px5(first) + " no-repeat", url(end.path) + " 0px 100% / 100% " + px5(last) + " no-repeat", url(middle.path) + " 0px " + px5(first) + " / 100% calc(100% - " + px5(first + last) + ") no-repeat"].join(", ");
 }
 function applyExternalBackgrounds(page, items) {
   const wanted = new Map(items.map((item) => [item.nodeId, item])), results = /* @__PURE__ */ new Map();
@@ -3885,7 +4104,7 @@ function applyExternalBackgrounds(page, items) {
   for (const item of items) if (!results.has(item.nodeId)) results.set(item.nodeId, { status: "missing", layers: [], nodes: [], replaced: false });
   return { page: next, results };
 }
-var IMAGE_FILE, PART_LABEL, unquote, sliceKeys, has2, behind2, px4, url;
+var IMAGE_FILE, PART_LABEL, unquote, sliceKeys, has2, behind2, px5, url;
 var init_externalSlices = __esm({
   "studios/design/src/externalSlices.ts"() {
     "use strict";
@@ -3911,7 +4130,7 @@ var init_externalSlices = __esm({
     sliceKeys = (keys) => [...keys].sort().join("\n");
     has2 = (element, property, value) => element.decls.some(([name3, current]) => name3 === property && (value === void 0 || current === value));
     behind2 = (element) => has2(element, "position", "absolute") && has2(element, "z-index", "-1");
-    px4 = (value) => Math.round(value * 10) / 10 + "px";
+    px5 = (value) => Math.round(value * 10) / 10 + "px";
     url = (path2) => "url(/" + path2.replace(/^\/+/, "") + ")";
   }
 });
@@ -4063,9 +4282,9 @@ function isHairline(node) {
   return node.children.length === 0 && !node.text && height !== void 0 && height > 0 && height <= 2 && !!backgroundOf(node);
 }
 function lightness(color) {
-  const hex = normalizeColor(color)?.slice(1, 7);
-  if (!hex || hex.length !== 6) return void 0;
-  const [r, g, b] = [0, 2, 4].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255);
+  const hex2 = normalizeColor(color)?.slice(1, 7);
+  if (!hex2 || hex2.length !== 6) return void 0;
+  const [r, g, b] = [0, 2, 4].map((offset) => parseInt(hex2.slice(offset, offset + 2), 16) / 255);
   return (Math.max(r, g, b) + Math.min(r, g, b)) / 2;
 }
 function signalStyle(node) {
@@ -4503,7 +4722,7 @@ function artboardCollection(root, request2 = "") {
     artboards: boards.map((child) => ({ nodeId: child.id, name: child.name ?? child.tag, width: child.width, height: child.height, role: child === base ? "base" : states.includes(child) ? "state" : "extra" }))
   };
 }
-function px5(style, property) {
+function px6(style, property) {
   const match = new RegExp("(?:^|;)\\s*" + property + "\\s*:\\s*(-?[\\d.]+)px").exec(style);
   return match ? Number(match[1]) : void 0;
 }
@@ -4578,10 +4797,10 @@ function parseNodeTree(html) {
       tag,
       id: attribute2("data-node-id")?.[1] ?? attribute2("data-node-id")?.[2],
       name: attribute2("data-name")?.[1] ?? attribute2("data-name")?.[2],
-      width: px5(style, "width"),
-      height: px5(style, "height"),
-      left: px5(style, "left"),
-      top: px5(style, "top"),
+      width: px6(style, "width"),
+      height: px6(style, "height"),
+      left: px6(style, "left"),
+      top: px6(style, "top"),
       src: attribute2("src")?.[1] ?? attribute2("src")?.[2],
       style: style || void 0,
       depth: parent.depth + 1,
@@ -4990,6 +5209,11 @@ async function preRead(host, input) {
   const reader = new CanvasReader(host, input.root);
   const startedAt = (/* @__PURE__ */ new Date()).toISOString(), started = (host.now ?? Date.now)();
   const budget = input.budgetMs ?? 20 * 6e4;
+  const remainingBudget = () => budget - ((host.now ?? Date.now)() - started);
+  const rootDir = EXPORT_DIR + "/" + slugFor(0, "root", input.target.nodeId ?? "selection");
+  const { shot: pageShot, draft, plan: visualPlan } = await prepareVisual(reader, input, rootDir, remainingBudget);
+  if (host.signal.aborted) return { ok: false, phase: "aborted", issue: "\u9884\u8BFB\u5DF2\u53D6\u6D88" };
+  if (!draft || !visualPlan) return { ok: false, phase: "reference", issue: pageShot.note + "\u3002\u5C1A\u672A\u8BFB\u53D6\u8282\u70B9\u7ED3\u6784\uFF0C\u8BF7\u786E\u8BA4\u5DF2\u6253\u5F00\u8BE5\u6587\u4EF6\u548C\u9875\u9762\u6216\u5DF2\u5F00\u901A\u56FE\u5C42\u6E32\u67D3\u3002" };
   let rootHtml = "", header = {};
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
@@ -5012,10 +5236,8 @@ async function preRead(host, input) {
     return preRead(host, { ...input, target: { ...input.target, nodeId: collection.base }, frames: [...given.filter((frame) => frame.nodeId !== collection.base), ...auto], collection: { ...collection, nodeId: collection.nodeId || input.target.nodeId || header.nodeId || rootNode.id } });
   }
   const source = { fileId: input.target.fileId, pageId: input.target.pageId, nodeId: input.collection?.nodeId || (input.target.nodeId ?? header.nodeId ?? rootNode.id) };
-  const rootDir = EXPORT_DIR + "/" + slugFor(0, "root", rootNode.id);
   await mkdir7(join8(input.root, rootDir), { recursive: true });
   await writeFile6(join8(input.root, rootDir, "root.html"), rootHtml, "utf8");
-  const remainingBudget = () => budget - ((host.now ?? Date.now)() - started);
   const frames = input.frames?.length ? await readFrameRoots(reader, host, input, rootNode, remainingBudget) : void 0;
   let geometry, geometryState, design;
   const reason = (error) => (error instanceof Error ? error.message : String(error)).slice(0, 200);
@@ -5034,6 +5256,7 @@ async function preRead(host, input) {
       geometryState = { source: "magic", status: "unavailable", note };
     }
   }
+  const flexibleRows = await compareVisual(input.root, visualPlan, draft, rootNode, design?.root);
   const { blocks, pending } = selectBlocks(rootNode, input.select);
   const records = [];
   const exportBlock = async (block, index, split) => {
@@ -5066,6 +5289,7 @@ async function preRead(host, input) {
     } finally {
       record3.durationMs = (host.now ?? Date.now)() - begin;
     }
+    if (record3.status === "ok" && record3.screenshot?.status !== "ok" && block.nodeId === rootNode.id) record3.screenshot = { path: pageShot.path, status: "ok" };
     if (record3.status === "ok" && record3.screenshot?.status !== "ok") {
       try {
         const shots = parseScreenshotResult(await reader.call("get_screenshot", { targetNodeId: routedNode(block.nodeId, input.target), scale: 1 }, 9e4));
@@ -5194,7 +5418,7 @@ async function preRead(host, input) {
       const wholeOf = new Map(wholeImages.filter((whole) => whole.status === "ok" && whole.image).map((whole) => [whole.nodeId, whole.image]));
       const bleedOf = new Map(wholeImages.filter((whole) => whole.status === "ok" && whole.bleed).map((whole) => [whole.nodeId, whole.bleed]));
       const flattenedOf = turnedBitmaps(records.flatMap((record3) => record3.assets), design.nodes, !!input.magic);
-      let page = buildSkeleton(design.root, { assets: assetOf, whole: wholeOf, bleed: bleedOf, flattened: flattenedOf, names });
+      let page = buildSkeleton(design.root, { flexibleRows, assets: assetOf, whole: wholeOf, bleed: bleedOf, flattened: flattenedOf, names });
       const backgrounds = externalSlices.filter((slice) => slice.status === "ok" && slice.mode === "background");
       if (backgrounds.length) {
         const applied = applyExternalBackgrounds(page, backgrounds.map((slice) => ({ nodeId: slice.nodeId, images: slice.images.map((image) => ({ path: image.path, pixelWidth: image.pixelWidth, pixelHeight: image.pixelHeight })), axis: slice.axis, box: { width: slice.width ?? 0, height: slice.height ?? 0 } })));
@@ -5244,7 +5468,6 @@ async function preRead(host, input) {
       if (host.signal.aborted) throw error;
     }
   }
-  const pageShot = await capturePageReference(reader, host, input, rootNode, rootDir, remainingBudget);
   if (design && skeletonPage && composeSkeleton && layoutPlanFile && input.snapshot) {
     const compose = composeSkeleton;
     try {
@@ -5299,6 +5522,7 @@ async function preRead(host, input) {
     generatedAt: (/* @__PURE__ */ new Date()).toISOString(),
     source,
     root: { nodeId: rootNode.id, name: rootNode.name ?? rootNode.tag, width: rootNode.width, height: rootNode.height, html: rootDir + "/root.html", screenshot: pageShot },
+    visualPlan,
     selection: { rule: "leaf-or-small-subtree", maxBlocks: input.select?.maxBlocks ?? DEFAULT_MAX_BLOCKS },
     blocks: records,
     variables,
@@ -5345,34 +5569,52 @@ function treeLines(node, depth2 = 0) {
   lines.push(indent + "]}");
   return lines;
 }
-async function capturePageReference(reader, host, input, rootNode, rootDir, remaining) {
-  const width = rootNode.width, height = rootNode.height;
-  if (!width || !height) return { status: "skipped", note: "\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u6CA1\u6709\u663E\u5F0F\u5BBD\u9AD8" };
-  const pixels = width * height;
-  if (pixels > MAX_PAGE_SHOT_PIXELS * 4) return { status: "skipped", note: "\u8BBE\u8BA1\u7A3F\u6709 " + Math.round(pixels / 1e6) + " \u767E\u4E07\u50CF\u7D20\uFF0C\u6574\u9875\u622A\u56FE\u4F1A\u8D85\u65F6\uFF0C\u6CA1\u6709\u622A\u53D6\uFF1B\u56FE\u7247\u5BF9\u6BD4\u9000\u56DE\u9010\u533A\u5757" };
-  if (remaining() < 6e4) return { status: "skipped", note: "\u9884\u8BFB\u9884\u7B97\u4E0D\u8DB3\uFF0C\u6CA1\u6709\u622A\u6574\u9875\u53C2\u8003\u56FE" };
-  const scale = pixels <= MAX_PAGE_SHOT_PIXELS ? 1 : 0.5;
-  let failure = "";
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    if (attempt) {
-      if (remaining() < 6e4) break;
-      await new Promise((resolve9) => setTimeout(resolve9, 3e3));
-    }
+async function prepareVisual(reader, input, dir, remaining) {
+  const target = input.target;
+  let failure = "\u9884\u8BFB\u9884\u7B97\u4E0D\u8DB3";
+  for (const scale of [1, 0.5]) {
+    if (remaining() <= 0) break;
     try {
-      const reply = await reader.call("get_screenshot", { targetNodeId: routedNode(rootNode.id, input.target), scale }, CALL_TIMEOUT_MS);
-      const source = parseScreenshotResult(reply)[0];
-      if (!source || !isAbsolute4(source) || !/\.(?:png|jpe?g|webp)$/i.test(source)) throw new Error("\u622A\u56FE\u6CA1\u6709\u8FD4\u56DE\u672C\u5730\u6587\u4EF6\uFF0C\u753B\u5E03\u7684\u56DE\u590D\u662F\uFF1A" + reply.replace(/\s+/g, " ").trim().slice(0, 200));
-      const path2 = rootDir + "/page" + source.slice(source.lastIndexOf(".")).toLowerCase();
-      await copyFile3(source, join8(input.root, path2));
-      const size = imageSize(await readFile6(join8(input.root, path2)), path2);
-      if (!size) throw new Error("\u622A\u56FE\u6587\u4EF6\u8BFB\u4E0D\u51FA\u5C3A\u5BF8");
-      return { path: path2, width: size.width, height: size.height, scale, status: "ok" };
+      const reply = await reader.call("get_screenshot", { ...target.nodeId ? { targetNodeId: routedNode(target.nodeId, target) } : {}, scale }, Math.min(CALL_TIMEOUT_MS, remaining()));
+      const paths = parseScreenshotResult(reply).filter((path3) => isAbsolute4(path3) && /\.png$/i.test(path3));
+      if (paths.length !== 1) throw new Error("\u9700\u8981\u4E00\u5F20\u672C\u5730 PNG\uFF0C\u8BF7\u4EC5\u9009\u4E2D\u76EE\u6807\u753B\u677F");
+      const bytes = await readFile6(paths[0]);
+      const size = imageSize(bytes);
+      if (!size || size.width * size.height > MAX_PAGE_SHOT_PIXELS * 4 || Math.max(size.width, size.height) > 65535) throw new Error("\u539F\u56FE\u65E0\u6548\u6216\u8D85\u51FA\u50CF\u7D20\u4E0A\u9650");
+      const draft = analyzeImage(decodePng(bytes));
+      const files = draftFiles(draft);
+      const path2 = dir + "/page.png";
+      const plan = { referenceHash: createHash3("sha256").update(bytes).digest("hex"), white: dir + "/white.html", style: dir + "/style.html", framework: dir + "/framework.vue", data: dir + "/visual.json", report: dir + "/cross-check.json", bands: draft.bands.length, palette: draft.palette, matched: 0, decisions: [] };
+      await mkdir7(join8(input.root, dir), { recursive: true });
+      await writeFile6(join8(input.root, path2), bytes);
+      await writeFile6(join8(input.root, plan.white), files.white);
+      await writeFile6(join8(input.root, plan.style), files.style);
+      await writeFile6(join8(input.root, plan.framework), files.framework);
+      await writeFile6(join8(input.root, plan.data), JSON.stringify(draft, null, 2));
+      return { shot: { path: path2, ...size, scale, status: "ok" }, draft, plan };
     } catch (error) {
-      if (host.signal.aborted) throw error;
       failure = (error instanceof Error ? error.message : String(error)).slice(0, 300);
+      if (authorizationFailure(failure) || /没有开通|已取消/.test(failure)) break;
     }
   }
-  return { status: "failed", note: "\u6574\u9875\u622A\u56FE\u5931\u8D25\uFF1A" + failure + "\uFF1B\u56FE\u7247\u5BF9\u6BD4\u9000\u56DE\u9010\u533A\u5757" };
+  return { shot: { status: "failed", note: "\u6574\u9875\u622A\u56FE\u6216\u89C6\u89C9\u8349\u7A3F\u751F\u6210\u5931\u8D25\uFF1A" + failure } };
+}
+async function compareVisual(root, plan, draft, node, tree) {
+  if (!tree) {
+    const placed = placeTree(node);
+    const children = [];
+    for (const [id, item] of placed) {
+      if (!item.box || item.node === node) continue;
+      const style = item.node.style ?? "";
+      children.push({ id, name: item.node.name ?? id, kind: "frame", box: item.box, fill: styleProperty(style, "background-color") ?? styleProperty(style, "background") });
+    }
+    tree = { id: node.id, name: node.name ?? "", kind: "frame", box: { x: 0, y: 0, width: node.width ?? 0, height: node.height ?? 0 }, children };
+  }
+  const result = reconcileDraft(draft, tree);
+  await writeJsonAtomic(root, plan.report, result);
+  plan.matched = result.matched;
+  plan.decisions = result.decisions.slice(0, 10);
+  return new Set(result.flexibleRows);
 }
 async function selfCheckSkeleton(input) {
   const skipped2 = (note) => ({ status: "skipped", note });
@@ -6025,6 +6267,14 @@ async function readFrameRoots(reader, host, input, base, remaining) {
       record3.error = "\u8D85\u51FA\u9884\u8BFB\u9884\u7B97";
       continue;
     }
+    const visual = await prepareVisual(reader, { ...input, target: { ...input.target, pageId: frame.pageId, nodeId: frame.nodeId } }, EXPORT_DIR + "/frames/" + slugFor(index + 1, "visual", frame.nodeId), remaining);
+    record3.screenshot = visual.shot;
+    host.signal.throwIfAborted();
+    if (!visual.draft || !visual.plan) {
+      record3.status = "error";
+      record3.error = visual.shot.note;
+      continue;
+    }
     let html = "";
     try {
       html = parseSelectionResult(await reader.call("get_selection_node", { targetNodeId: routedNode(frame.nodeId, { fileId: input.target.fileId, pageId: frame.pageId }) }, CALL_TIMEOUT_MS));
@@ -6045,6 +6295,8 @@ async function readFrameRoots(reader, host, input, base, remaining) {
       record3.error = "\u753B\u5E03\u8FD4\u56DE\u7684\u8282\u70B9 " + root.id + " \u4E0E\u94FE\u63A5\u4E2D\u7684 " + frame.nodeId + " \u4E0D\u4E00\u81F4";
       continue;
     }
+    await compareVisual(input.root, visual.plan, visual.draft, root);
+    record3.visualPlan = visual.plan;
     record3.name = root.name ?? root.tag;
     record3.width = root.width;
     record3.height = root.height;
@@ -6122,10 +6374,15 @@ async function reusableManifest(root, nodeId2, request2, target, frameIds = [], 
     if (!Array.isArray(value.signals)) return null;
     if (!Array.isArray(value.anomalies)) return null;
     if (value.designTree && !value.layoutPlan?.skeleton) return null;
-    if (value.root.screenshot === void 0) return null;
-    if (value.root.screenshot.status === "ok" && value.root.screenshot.path) {
-      const info2 = await stat6(await inside(root, value.root.screenshot.path));
-      if (!info2.isFile() || info2.size === 0) return null;
+    for (const entry of [value, ...value.frames ?? []]) {
+      const plan = entry.visualPlan, shot = "root" in entry ? entry.root.screenshot : entry.screenshot;
+      if (!plan || shot?.status !== "ok" || !shot.path) return null;
+      const bytes = await readFile6(await inside(root, shot.path));
+      if (createHash3("sha256").update(bytes).digest("hex") !== plan.referenceHash) return null;
+      for (const path2 of [plan.white, plan.style, plan.framework, plan.data, plan.report]) {
+        const info2 = await stat6(await inside(root, path2));
+        if (!info2.isFile() || !info2.size) return null;
+      }
     }
     if (target && (value.source.fileId !== target.fileId || value.source.pageId !== target.pageId)) return null;
     const boards = value.collection?.artboards ?? [];
@@ -6179,6 +6436,7 @@ function manifestSummary(manifest, reused = false, mapping) {
     ...manifest.designTree ? { designTree: manifest.designTree } : {},
     ...manifest.layoutPlan ? { layoutPlan: manifest.layoutPlan } : {},
     ...manifest.slices ? { slices: manifest.slices } : {},
+    ...manifest.visualPlan ? { visualPlan: manifest.visualPlan } : {},
     ...manifest.root.screenshot ? { pageReference: manifest.root.screenshot } : {},
     ...manifest.geometry ? { geometry: manifest.geometry } : {},
     // 没有设计数据就没有页面骨架：只剩导出的绝对定位 HTML，模型最容易整段照抄。明说该怎么写，并要求告诉用户。
@@ -6207,6 +6465,7 @@ var init_reader = __esm({
     init_spec();
     init_geometry();
     init_compare();
+    init_visualDraft();
     init_visualAudit();
     init_skeletonCheck();
     init_anomalies();
@@ -6338,7 +6597,7 @@ function compareLayout(blocks, options) {
   if (!blocks.length) return { differences, offset: { x: 0, y: 0 }, compared: 0 };
   const sorted = [...blocks].sort((a, b) => a.design.y - b.design.y || a.design.x - b.design.x);
   const offset = { x: 0, y: options.rootMeasured ? 0 : round16(sorted[0].actual.y - sorted[0].design.y) };
-  if (Math.abs(offset.y) > tolerance) differences.push({ block: sorted[0].nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-y", expected: "\u7B2C\u4E00\u4E2A\u533A\u5757\u8DDD\u9875\u9762\u9876\u90E8 " + px6(sorted[0].design.y), actual: px6(sorted[0].actual.y) + "\uFF08\u9875\u9762\u6574\u4F53\u6BD4\u7A3F\u9762\u4F4E " + px6(offset.y) + '\uFF1A\u7A3F\u9762\u4E4B\u5916\u7684\u5185\u5BB9\uFF0C\u5982\u5E03\u5C40\u91CC\u7684\u516C\u5171\u5934\u90E8\uFF1B\u7ED9\u5BF9\u5E94\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u7684\u5143\u7D20\u52A0 data-design="' + options.rootId + '" \u540E\u6309\u5B83\u5BF9\u9F50\uFF0C\u8FD9\u6761\u63D0\u793A\u624D\u4F1A\u53D8\u6210\u786E\u5B9A\u7684\u7ED3\u8BBA\uFF09', delta: Math.abs(offset.y), level: "hint", weight: 0 });
+  if (Math.abs(offset.y) > tolerance) differences.push({ block: sorted[0].nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-y", expected: "\u7B2C\u4E00\u4E2A\u533A\u5757\u8DDD\u9875\u9762\u9876\u90E8 " + px7(sorted[0].design.y), actual: px7(sorted[0].actual.y) + "\uFF08\u9875\u9762\u6574\u4F53\u6BD4\u7A3F\u9762\u4F4E " + px7(offset.y) + '\uFF1A\u7A3F\u9762\u4E4B\u5916\u7684\u5185\u5BB9\uFF0C\u5982\u5E03\u5C40\u91CC\u7684\u516C\u5171\u5934\u90E8\uFF1B\u7ED9\u5BF9\u5E94\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u7684\u5143\u7D20\u52A0 data-design="' + options.rootId + '" \u540E\u6309\u5B83\u5BF9\u9F50\uFF0C\u8FD9\u6761\u63D0\u793A\u624D\u4F1A\u53D8\u6210\u786E\u5B9A\u7684\u7ED3\u8BBA\uFF09', delta: Math.abs(offset.y), level: "hint", weight: 0 });
   const overlap3 = (a, b) => Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
   if (options.absolute) {
     const moved = sorted.map((block) => ({ block, signed: round16(block.actual.y - offset.y - block.design.y) })).filter((item) => Math.abs(item.signed) > tolerance);
@@ -6349,8 +6608,8 @@ function compareLayout(blocks, options) {
     }
     for (const items of byDelta.values()) {
       const first = items[0], delta = Math.abs(first.signed);
-      if (items.length >= 3) differences.push({ block: first.block.nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-y", expected: items.length + " \u4E2A\u533A\u5757\u5230\u9875\u9762\u9876\u90E8\u7684\u8DDD\u79BB\uFF08\u5982\u300C" + first.block.name + "\u300D\u8DDD\u9876 " + px6(first.block.design.y) + "\uFF09", actual: "\u4E00\u81F4\u504F" + (first.signed > 0 ? "\u4E0B" : "\u4E0A") + " " + px6(delta) + "\uFF08" + items.slice(0, 4).map((item) => item.block.name).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u5B83\u4EEC\u5171\u540C\u7684\u5B9A\u4F4D\u5BB9\u5668\u4F4D\u7F6E\u4E0D\u5BF9\uFF0C\u6216\u9875\u9762\u6839\u4E0A\u65B9\u591A\u4E86 / \u5C11\u4E86\u5185\u5BB9\uFF09", delta: round16(delta), signed: first.signed, level: "fail", weight: LAYOUT_WEIGHT + delta + 20, count: items.length, nodes: items.slice(0, 12).map((item) => item.block.nodeId) });
-      else for (const item of items) differences.push({ block: item.block.nodeId, node: item.block.nodeId, name: item.block.name, field: "page-y", expected: "\u8DDD\u9875\u9762\u9876\u90E8 " + px6(item.block.design.y), actual: px6(item.block.actual.y - offset.y) + "\uFF08\u504F" + (item.signed > 0 ? "\u4E0B" : "\u4E0A") + " " + px6(Math.abs(item.signed)) + "\uFF1A\u5B83\u5728\u6587\u6863\u6D41\u91CC\u65F6\u770B\u5B83\u4E0A\u65B9\u5185\u5BB9\u7684\u9AD8\u5EA6\u4E0E\u95F4\u8DDD\uFF0C\u5B83\u662F\u538B\u5728\u753B\u9762\u4E0A\u7684\u56FE\u5C42\u65F6\u6838\u5BF9 top\uFF09", delta: round16(Math.abs(item.signed)), signed: item.signed, level: "fail", weight: LAYOUT_WEIGHT + Math.abs(item.signed) });
+      if (items.length >= 3) differences.push({ block: first.block.nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-y", expected: items.length + " \u4E2A\u533A\u5757\u5230\u9875\u9762\u9876\u90E8\u7684\u8DDD\u79BB\uFF08\u5982\u300C" + first.block.name + "\u300D\u8DDD\u9876 " + px7(first.block.design.y) + "\uFF09", actual: "\u4E00\u81F4\u504F" + (first.signed > 0 ? "\u4E0B" : "\u4E0A") + " " + px7(delta) + "\uFF08" + items.slice(0, 4).map((item) => item.block.name).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u5B83\u4EEC\u5171\u540C\u7684\u5B9A\u4F4D\u5BB9\u5668\u4F4D\u7F6E\u4E0D\u5BF9\uFF0C\u6216\u9875\u9762\u6839\u4E0A\u65B9\u591A\u4E86 / \u5C11\u4E86\u5185\u5BB9\uFF09", delta: round16(delta), signed: first.signed, level: "fail", weight: LAYOUT_WEIGHT + delta + 20, count: items.length, nodes: items.slice(0, 12).map((item) => item.block.nodeId) });
+      else for (const item of items) differences.push({ block: item.block.nodeId, node: item.block.nodeId, name: item.block.name, field: "page-y", expected: "\u8DDD\u9875\u9762\u9876\u90E8 " + px7(item.block.design.y), actual: px7(item.block.actual.y - offset.y) + "\uFF08\u504F" + (item.signed > 0 ? "\u4E0B" : "\u4E0A") + " " + px7(Math.abs(item.signed)) + "\uFF1A\u5B83\u5728\u6587\u6863\u6D41\u91CC\u65F6\u770B\u5B83\u4E0A\u65B9\u5185\u5BB9\u7684\u9AD8\u5EA6\u4E0E\u95F4\u8DDD\uFF0C\u5B83\u662F\u538B\u5728\u753B\u9762\u4E0A\u7684\u56FE\u5C42\u65F6\u6838\u5BF9 top\uFF09", delta: round16(Math.abs(item.signed)), signed: item.signed, level: "fail", weight: LAYOUT_WEIGHT + Math.abs(item.signed) });
     }
   } else for (const block of sorted) {
     let above;
@@ -6361,11 +6620,11 @@ function compareLayout(blocks, options) {
     if (above) {
       const expected = block.design.y - (above.design.y + above.design.height), actual = block.actual.y - (above.actual.y + above.actual.height);
       const delta = Math.abs(expected - actual);
-      if (delta > tolerance) differences.push({ block: block.nodeId, node: block.nodeId, name: block.name, field: "page-y", expected: "\u4E0E\u4E0A\u65B9\u533A\u5757\u300C" + above.name + "\u300D\u95F4\u8DDD " + px6(expected), actual: px6(actual) + "\uFF08" + (actual > expected ? "\u591A" : "\u5C11") + " " + px6(delta) + "\uFF1A\u770B\u4E24\u8005\u5171\u540C\u7236\u5BB9\u5668\u7684 gap / padding\uFF0C\u6216\u8FD9\u4E24\u4E2A\u533A\u5757\u81EA\u5DF1\u7684 margin\uFF09", delta: round16(delta), signed: round16(actual - expected), level: "fail", weight: LAYOUT_WEIGHT + delta });
+      if (delta > tolerance) differences.push({ block: block.nodeId, node: block.nodeId, name: block.name, field: "page-y", expected: "\u4E0E\u4E0A\u65B9\u533A\u5757\u300C" + above.name + "\u300D\u95F4\u8DDD " + px7(expected), actual: px7(actual) + "\uFF08" + (actual > expected ? "\u591A" : "\u5C11") + " " + px7(delta) + "\uFF1A\u770B\u4E24\u8005\u5171\u540C\u7236\u5BB9\u5668\u7684 gap / padding\uFF0C\u6216\u8FD9\u4E24\u4E2A\u533A\u5757\u81EA\u5DF1\u7684 margin\uFF09", delta: round16(delta), signed: round16(actual - expected), level: "fail", weight: LAYOUT_WEIGHT + delta });
     } else {
       const expected = block.design.y, actual = block.actual.y - offset.y;
       const delta = Math.abs(expected - actual);
-      if (delta > tolerance) differences.push({ block: block.nodeId, node: block.nodeId, name: block.name, field: "page-y", expected: "\u8DDD\u9875\u9762\u9876\u90E8 " + px6(expected), actual: px6(actual) + "\uFF08\u4E0A\u65B9\u6CA1\u6709\u522B\u7684\u533A\u5757\uFF1A\u770B\u9875\u9762\u6839\u6216\u6240\u5728\u5217\u5BB9\u5668\u7684 padding-top\uFF09", delta: round16(delta), signed: round16(actual - expected), level: "fail", weight: LAYOUT_WEIGHT + delta });
+      if (delta > tolerance) differences.push({ block: block.nodeId, node: block.nodeId, name: block.name, field: "page-y", expected: "\u8DDD\u9875\u9762\u9876\u90E8 " + px7(expected), actual: px7(actual) + "\uFF08\u4E0A\u65B9\u6CA1\u6709\u522B\u7684\u533A\u5757\uFF1A\u770B\u9875\u9762\u6839\u6216\u6240\u5728\u5217\u5BB9\u5668\u7684 padding-top\uFF09", delta: round16(delta), signed: round16(actual - expected), level: "fail", weight: LAYOUT_WEIGHT + delta });
     }
   }
   const shifted = sorted.map((block) => ({ block, signed: round16(block.actual.x - block.design.x) })).filter((item) => Math.abs(item.signed) > tolerance);
@@ -6376,8 +6635,8 @@ function compareLayout(blocks, options) {
   }
   for (const items of groups.values()) {
     const first = items[0], delta = Math.abs(first.signed);
-    if (items.length >= 3) differences.push({ block: first.block.nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-x", expected: items.length + " \u4E2A\u533A\u5757\u7684\u5DE6\u7F18\u4F4D\u7F6E\uFF08\u5982\u300C" + first.block.name + "\u300D\u8DDD\u9875\u9762\u5DE6\u7F18 " + px6(first.block.design.x) + "\uFF09", actual: "\u4E00\u81F4\u504F" + (first.signed > 0 ? "\u53F3" : "\u5DE6") + " " + px6(delta) + "\uFF08" + items.slice(0, 4).map((item) => item.block.name).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u770B\u5185\u5BB9\u680F\u7684\u5BBD\u5EA6\u3001\u5DE6\u53F3\u5185\u8FB9\u8DDD\u6216\u5C45\u4E2D\u65B9\u5F0F\uFF09", delta: round16(delta), signed: first.signed, level: "fail", weight: LAYOUT_WEIGHT + delta + 20, count: items.length, nodes: items.slice(0, 12).map((item) => item.block.nodeId) });
-    else for (const item of items) differences.push({ block: item.block.nodeId, node: item.block.nodeId, name: item.block.name, field: "page-x", expected: "\u8DDD\u9875\u9762\u5DE6\u7F18 " + px6(item.block.design.x), actual: px6(item.block.actual.x) + "\uFF08\u504F" + (item.signed > 0 ? "\u53F3" : "\u5DE6") + " " + px6(Math.abs(item.signed)) + "\uFF09", delta: round16(Math.abs(item.signed)), signed: item.signed, level: "fail", weight: LAYOUT_WEIGHT + Math.abs(item.signed) });
+    if (items.length >= 3) differences.push({ block: first.block.nodeId, node: options.rootId, name: "\u6574\u9875", field: "page-x", expected: items.length + " \u4E2A\u533A\u5757\u7684\u5DE6\u7F18\u4F4D\u7F6E\uFF08\u5982\u300C" + first.block.name + "\u300D\u8DDD\u9875\u9762\u5DE6\u7F18 " + px7(first.block.design.x) + "\uFF09", actual: "\u4E00\u81F4\u504F" + (first.signed > 0 ? "\u53F3" : "\u5DE6") + " " + px7(delta) + "\uFF08" + items.slice(0, 4).map((item) => item.block.name).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u770B\u5185\u5BB9\u680F\u7684\u5BBD\u5EA6\u3001\u5DE6\u53F3\u5185\u8FB9\u8DDD\u6216\u5C45\u4E2D\u65B9\u5F0F\uFF09", delta: round16(delta), signed: first.signed, level: "fail", weight: LAYOUT_WEIGHT + delta + 20, count: items.length, nodes: items.slice(0, 12).map((item) => item.block.nodeId) });
+    else for (const item of items) differences.push({ block: item.block.nodeId, node: item.block.nodeId, name: item.block.name, field: "page-x", expected: "\u8DDD\u9875\u9762\u5DE6\u7F18 " + px7(item.block.design.x), actual: px7(item.block.actual.x) + "\uFF08\u504F" + (item.signed > 0 ? "\u53F3" : "\u5DE6") + " " + px7(Math.abs(item.signed)) + "\uFF09", delta: round16(Math.abs(item.signed)), signed: item.signed, level: "fail", weight: LAYOUT_WEIGHT + Math.abs(item.signed) });
   }
   return { differences, offset, compared: blocks.length };
 }
@@ -6424,7 +6683,7 @@ function collapseOffsets(differences, block, specs) {
       name: names.get(parent) ?? (parent === block ? "\u533A\u5757\u6839" : parent),
       field: first.field,
       expected: items.length + " \u4E2A\u5B50\u8282\u70B9\u7684" + (first.field === "x" ? "\u6A2A\u5411" : "\u7EB5\u5411") + "\u4F4D\u7F6E",
-      actual: "\u4E00\u81F4\u504F" + direction + " " + px6(Math.abs(first.signed)) + "\uFF08" + items.slice(0, 4).map((item) => String(item.name ?? item.node).slice(0, 16)).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u5148\u67E5\u8FD9\u4E2A\u5BB9\u5668\u7684 padding\u3001gap\u3001\u5BF9\u9F50\u65B9\u5F0F\uFF0C\u4E0D\u8981\u9010\u4E2A\u8282\u70B9\u52A0 margin\uFF09",
+      actual: "\u4E00\u81F4\u504F" + direction + " " + px7(Math.abs(first.signed)) + "\uFF08" + items.slice(0, 4).map((item) => String(item.name ?? item.node).slice(0, 16)).join("\u3001") + (items.length > 4 ? " \u7B49" : "") + "\uFF1A\u5148\u67E5\u8FD9\u4E2A\u5BB9\u5668\u7684 padding\u3001gap\u3001\u5BF9\u9F50\u65B9\u5F0F\uFF0C\u4E0D\u8981\u9010\u4E2A\u8282\u70B9\u52A0 margin\uFF09",
       delta: round16(Math.abs(first.signed)),
       signed: first.signed,
       level: "fail",
@@ -6435,7 +6694,7 @@ function collapseOffsets(differences, block, specs) {
   }
   return result;
 }
-var skipped, attribute, round16, px6, LAYOUT_WEIGHT, COLLAPSED_WEIGHT;
+var skipped, attribute, round16, px7, LAYOUT_WEIGHT, COLLAPSED_WEIGHT;
 var init_layout = __esm({
   "studios/design/src/layout.ts"() {
     "use strict";
@@ -6443,7 +6702,7 @@ var init_layout = __esm({
     skipped = /* @__PURE__ */ new Set(["#root", "html", "head", "body", "style", "script", "title", "meta", "link"]);
     attribute = (value) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     round16 = (value) => Math.round(value * 10) / 10;
-    px6 = (value) => round16(value) + "px";
+    px7 = (value) => round16(value) + "px";
     LAYOUT_WEIGHT = 600;
     COLLAPSED_WEIGHT = 550;
   }
@@ -6543,6 +6802,7 @@ __export(compare_exports, {
   designSize: () => designSize,
   diffImages: () => diffImages,
   encodePng: () => encodePng,
+  exactPixels: () => exactPixels,
   gradientAngle: () => gradientAngle,
   readManifestForCompare: () => readManifestForCompare,
   regionColors: () => regionColors,
@@ -6552,6 +6812,7 @@ __export(compare_exports, {
   sameShadows: () => sameShadows,
   scaleImage: () => scaleImage
 });
+import { createHash as createHash4 } from "node:crypto";
 import { crc32, deflateSync, inflateSync } from "node:zlib";
 import { mkdir as mkdir8, readFile as readFile7, writeFile as writeFile7 } from "node:fs/promises";
 import { basename, join as join9 } from "node:path";
@@ -6654,7 +6915,7 @@ function compareNode(block, spec, actual, actualRoot, design, designRoot2, optio
       level = "fail";
       reason = void 0;
     }
-    if (delta > tolerance) result.push({ ...base, field, expected: px7(expected), actual: px7(value), delta: round17(delta), ...field === "x" || field === "y" ? { signed: round17(value - expected) } : {}, level, weight: round17(delta), ...level === "hint" && reason ? { reason } : {} });
+    if (delta > tolerance) result.push({ ...base, field, expected: px8(expected), actual: px8(value), delta: round17(delta), ...field === "x" || field === "y" ? { signed: round17(value - expected) } : {}, level, weight: round17(delta), ...level === "hint" && reason ? { reason } : {} });
   };
   const horizontal = (fallback) => options.designUnreliable ? ["hint", "overflow"] : fontMismatch ? ["hint", "font"] : [fallback, void 0];
   numeric("width", designRect?.width ?? spec.width, rect.width, ...horizontal(spec.textual && spec.width === void 0 ? "hint" : "fail"));
@@ -6684,7 +6945,7 @@ function compareNode(block, spec, actual, actualRoot, design, designRoot2, optio
     for (let index = 0; index < 4; index += 1) {
       const expected = spec.radius[index], value = radiusPx(styles.radius[index], rect.width, rect.height);
       if (value === void 0 || sameRadius(expected, value, expectedBox.width, expectedBox.height)) continue;
-      result.push({ ...base, field: "radius" + corners[index], expected: px7(expected), actual: px7(value), delta: round17(Math.abs(expected - value)), level: "fail", weight: weights.radius + Math.abs(expected - value) });
+      result.push({ ...base, field: "radius" + corners[index], expected: px8(expected), actual: px8(value), delta: round17(Math.abs(expected - value)), level: "fail", weight: weights.radius + Math.abs(expected - value) });
       break;
     }
   }
@@ -6697,7 +6958,7 @@ function compareNode(block, spec, actual, actualRoot, design, designRoot2, optio
     const asDesigned = image.width === void 0 || image.width === rect.width ? wanted.width !== void 0 && wanted.height !== void 0 && Math.abs(shown.width - wanted.width) <= 2 && Math.abs(shown.height - wanted.height) <= 2 : false;
     const undistorted = Math.abs(shown.width / shown.height - image.naturalWidth / image.naturalHeight) <= 0.03 * (image.naturalWidth / image.naturalHeight);
     const lowRes = undistorted || asDesigned && Math.abs(shown.width / shown.height - image.naturalWidth / image.naturalHeight) <= 0.08 * (image.naturalWidth / image.naturalHeight);
-    if (scale > 1.25) result.push({ ...base, field: lowRes ? "low-res" : "stretch", expected: "\u539F\u56FE " + image.naturalWidth + "\xD7" + image.naturalHeight, actual: "\u6E32\u67D3 " + px7(shown.width) + "\xD7" + px7(shown.height) + "\uFF08\u653E\u5927 " + round17(scale) + " \u500D\uFF0Cobject-fit: " + image.objectFit + "\uFF09" + (lowRes ? "\uFF1A\u56FE\u7247\u6CA1\u6709\u53D8\u5F62\uFF0C\u662F\u5BFC\u51FA\u7684\u4F4D\u56FE\u5206\u8FA8\u7387\u4E0D\u591F\uFF0C\u4F1A\u53D1\u865A\uFF0C\u6539\u9875\u9762\u4E0A\u7684\u5C3A\u5BF8\u89E3\u51B3\u4E0D\u4E86\uFF1B\u8981\u6E05\u6670\u9700\u8981\u66F4\u5927\u7684\u5207\u56FE\uFF08\u9700\u6C42\u91CC\u5199\u300C\u6574\u56FE <\u8282\u70B9>\u300D\u6216\u8BF7\u8BBE\u8BA1\u5E08\u5BFC\u51FA 2 \u500D\u56FE\uFF09" : ""), delta: round17(scale), level: lowRes ? "hint" : "fail", weight: lowRes ? 0 : weights.stretch + scale * 10 });
+    if (scale > 1.25) result.push({ ...base, field: lowRes ? "low-res" : "stretch", expected: "\u539F\u56FE " + image.naturalWidth + "\xD7" + image.naturalHeight, actual: "\u6E32\u67D3 " + px8(shown.width) + "\xD7" + px8(shown.height) + "\uFF08\u653E\u5927 " + round17(scale) + " \u500D\uFF0Cobject-fit: " + image.objectFit + "\uFF09" + (lowRes ? "\uFF1A\u56FE\u7247\u6CA1\u6709\u53D8\u5F62\uFF0C\u662F\u5BFC\u51FA\u7684\u4F4D\u56FE\u5206\u8FA8\u7387\u4E0D\u591F\uFF0C\u4F1A\u53D1\u865A\uFF0C\u6539\u9875\u9762\u4E0A\u7684\u5C3A\u5BF8\u89E3\u51B3\u4E0D\u4E86\uFF1B\u8981\u6E05\u6670\u9700\u8981\u66F4\u5927\u7684\u5207\u56FE\uFF08\u9700\u6C42\u91CC\u5199\u300C\u6574\u56FE <\u8282\u70B9>\u300D\u6216\u8BF7\u8BBE\u8BA1\u5E08\u5BFC\u51FA 2 \u500D\u56FE\uFF09" : ""), delta: round17(scale), level: lowRes ? "hint" : "fail", weight: lowRes ? 0 : weights.stretch + scale * 10 });
   }
   if (options.library !== "none" && spec.bitmap && !actual.rebornImage) result.push({ ...base, field: "reborn-image", expected: spec.bitmap === "background" ? "\u56FE\u7247\u586B\u5145\u7528 RebornImage\uFF0C\u5B50\u5143\u7D20\u653E\u8FDB\u5B83\u7684\u9ED8\u8BA4\u63D2\u69FD" : "\u4F4D\u56FE\u7528 RebornImage\uFF08\u4F20\u7A3F\u9762 width / height\uFF0Cmode \u5BF9\u5E94 object-fit\uFF09", actual: actual.image ? "\u539F\u751F img" : "\u4E0D\u662F RebornImage\uFF08\u53EF\u80FD\u662F CSS \u80CC\u666F\u56FE\uFF09", level: "fail", weight: weights.bitmap });
   if (spec.padding && styles.padding && (spec.sizing?.width === "hug" || spec.sizing?.height === "hug")) {
@@ -6708,7 +6969,7 @@ function compareNode(block, spec, actual, actualRoot, design, designRoot2, optio
   }
   if (spec.gap !== void 0 && /flex|grid/.test(styles.display ?? "")) {
     const value = pxValue(/column/.test(styles.flexDirection ?? "") ? styles.rowGap : styles.columnGap);
-    if (value !== void 0 && Math.abs(value - spec.gap) >= 1) result.push({ ...base, field: "gap", expected: px7(spec.gap), actual: px7(value), delta: round17(Math.abs(value - spec.gap)), level: "fail", weight: weights.gap + Math.abs(value - spec.gap) });
+    if (value !== void 0 && Math.abs(value - spec.gap) >= 1) result.push({ ...base, field: "gap", expected: px8(spec.gap), actual: px8(value), delta: round17(Math.abs(value - spec.gap)), level: "fail", weight: weights.gap + Math.abs(value - spec.gap) });
   }
   if (spec.opacity !== void 0 && styles.opacity !== void 0) {
     const value = Number(styles.opacity);
@@ -6733,7 +6994,7 @@ function compareNode(block, spec, actual, actualRoot, design, designRoot2, optio
   }
   if (spec.border) {
     const width = styles.borderStyle === "none" || styles.borderStyle === void 0 && styles.borderWidth === void 0 ? 0 : pxValue(styles.borderWidth);
-    if (width !== void 0 && Math.abs(width - spec.border.width) >= 1) result.push({ ...base, field: "borderWidth", expected: px7(spec.border.width), actual: px7(width), delta: round17(Math.abs(width - spec.border.width)), level: "fail", weight: weights.border });
+    if (width !== void 0 && Math.abs(width - spec.border.width) >= 1) result.push({ ...base, field: "borderWidth", expected: px8(spec.border.width), actual: px8(width), delta: round17(Math.abs(width - spec.border.width)), level: "fail", weight: weights.border });
     else if (spec.border.color && styles.borderColor) exact("border", spec.border.color, normalizeColor(styles.borderColor) ?? styles.borderColor);
   }
   const parent = options.parent;
@@ -6748,7 +7009,7 @@ function compareNode(block, spec, actual, actualRoot, design, designRoot2, optio
         const delta = Math.max(offLeft ? Math.abs(left - spec.left) : 0, offTop ? Math.abs(top - spec.top) : 0);
         const fontOnly = fontMismatch && !offTop && !!spec.anchor;
         for (const item of moved) result.splice(result.indexOf(item), 1);
-        result.push({ ...base, field: "position", expected: "\u76F8\u5BF9" + where + " left " + (spec.left === void 0 ? "\u2014" : px7(spec.left)) + "\u3001top " + (spec.top === void 0 ? "\u2014" : px7(spec.top)), actual: "left " + px7(left) + "\u3001top " + px7(top) + "\u3002" + cause, delta: round17(delta), level: fontOnly ? "hint" : "fail", ...fontOnly ? { reason: "font" } : {}, weight: fontOnly ? 0 : POSITION_WEIGHT + delta });
+        result.push({ ...base, field: "position", expected: "\u76F8\u5BF9" + where + " left " + (spec.left === void 0 ? "\u2014" : px8(spec.left)) + "\u3001top " + (spec.top === void 0 ? "\u2014" : px8(spec.top)), actual: "left " + px8(left) + "\u3001top " + px8(top) + "\u3002" + cause, delta: round17(delta), level: fontOnly ? "hint" : "fail", ...fontOnly ? { reason: "font" } : {}, weight: fontOnly ? 0 : POSITION_WEIGHT + delta });
       } else if (parent.compared) {
         for (const item of moved) result.splice(result.indexOf(item), 1);
       }
@@ -6757,6 +7018,23 @@ function compareNode(block, spec, actual, actualRoot, design, designRoot2, optio
     }
   }
   return result;
+}
+function exactPixels(actual, design, marked) {
+  const { width, height } = design;
+  if (actual.width !== width || actual.height !== height) return void 0;
+  let mismatched = 0, left = width, top = height, right = -1, bottom = -1;
+  for (let i2 = 0; i2 < width * height; i2++) {
+    const offset = i2 * 4;
+    if (actual.data[offset] === design.data[offset] && actual.data[offset + 1] === design.data[offset + 1] && actual.data[offset + 2] === design.data[offset + 2] && actual.data[offset + 3] === design.data[offset + 3]) continue;
+    const x = i2 % width, y = Math.floor(i2 / width);
+    mismatched++;
+    if (marked) marked.set([230, 40, 40, 255], offset);
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
+  return { mismatched, total: width * height, ...mismatched ? { bounds: { x: left, y: top, width: right - left + 1, height: bottom - top + 1 } } : {} };
 }
 function decodePng(buffer) {
   if (buffer.length < 33 || !buffer.subarray(0, 8).equals(signature)) throw new Error("\u4E0D\u662F PNG \u6587\u4EF6");
@@ -6964,11 +7242,11 @@ function compareNarrow(base, narrow, options) {
     const common = { block: entry.block, node: id, name: entry.spec.name, level: textual4 ? "hint" : "fail" };
     if (sizeDelta > 0) {
       const unscaled = Math.abs(actual.width - before.rect.width) <= 1 && Math.abs(actual.height - before.rect.height) <= 1;
-      all.push({ ...common, field: "narrow-size", expected: options.narrowWidth + " \u5BBD\u4E0B\u5E94\u4E3A " + px7(expected.width) + "\xD7" + px7(expected.height) + "\uFF08" + options.baseWidth + " \u5BBD\u65F6 " + px7(before.rect.width) + "\xD7" + px7(before.rect.height) + "\uFF09", actual: px7(actual.width) + "\xD7" + px7(actual.height) + (unscaled ? "\uFF0C\u5B8C\u5168\u6CA1\u6709\u7F29\u5C0F\uFF1A\u5C3A\u5BF8\u662F\u56FA\u5B9A\u50CF\u7D20\uFF08\u56FE\u7247\u53EA\u5199\u4E86 width / height \u5C5E\u6027\uFF0C\u6216\u5BBD\u9AD8\u5199\u6210\u4E86 px\uFF09\uFF0C\u6539\u7528\u672C\u6B21\u7684\u57FA\u7840\u5355\u4F4D" : "\uFF0C\u6CA1\u6709\u7B49\u6BD4\u7F29\u5C0F\uFF1A\u68C0\u67E5\u5BBD\u9AD8\u662F\u5426\u6DF7\u7528\u4E86\u56FA\u5B9A\u50CF\u7D20\u3001rem \u6216\u767E\u5206\u6BD4"), delta: round17(sizeDelta), weight: textual4 ? 0 : weights.narrow + sizeDelta });
+      all.push({ ...common, field: "narrow-size", expected: options.narrowWidth + " \u5BBD\u4E0B\u5E94\u4E3A " + px8(expected.width) + "\xD7" + px8(expected.height) + "\uFF08" + options.baseWidth + " \u5BBD\u65F6 " + px8(before.rect.width) + "\xD7" + px8(before.rect.height) + "\uFF09", actual: px8(actual.width) + "\xD7" + px8(actual.height) + (unscaled ? "\uFF0C\u5B8C\u5168\u6CA1\u6709\u7F29\u5C0F\uFF1A\u5C3A\u5BF8\u662F\u56FA\u5B9A\u50CF\u7D20\uFF08\u56FE\u7247\u53EA\u5199\u4E86 width / height \u5C5E\u6027\uFF0C\u6216\u5BBD\u9AD8\u5199\u6210\u4E86 px\uFF09\uFF0C\u6539\u7528\u672C\u6B21\u7684\u57FA\u7840\u5355\u4F4D" : "\uFF0C\u6CA1\u6709\u7B49\u6BD4\u7F29\u5C0F\uFF1A\u68C0\u67E5\u5BBD\u9AD8\u662F\u5426\u6DF7\u7528\u4E86\u56FA\u5B9A\u50CF\u7D20\u3001rem \u6216\u767E\u5206\u6BD4"), delta: round17(sizeDelta), weight: textual4 ? 0 : weights.narrow + sizeDelta });
       continue;
     }
     const positionDelta = Math.max(Math.abs(actual.x - expected.x) - allowed(expected.x), Math.abs(actual.y - expected.y) - allowed(expected.y));
-    if (positionDelta > 0) all.push({ ...common, field: "narrow-position", expected: options.narrowWidth + " \u5BBD\u4E0B\u8DDD\u9875\u9762\u6839 left " + px7(expected.x) + "\u3001top " + px7(expected.y), actual: "left " + px7(actual.x) + "\u3001top " + px7(actual.y) + "\uFF1A\u5C3A\u5BF8\u7F29\u4E86\u4F46\u4F4D\u7F6E\u6CA1\u8DDF\u7740\u7F29\uFF0C\u5B9A\u4F4D\u503C\u6216\u5B83\u4E0A\u65B9\u5185\u5BB9\u7684\u9AD8\u5EA6\u6CA1\u6709\u7528\u57FA\u7840\u5355\u4F4D", delta: round17(positionDelta), weight: textual4 ? 0 : weights.narrow - 20 + Math.min(19, positionDelta / 10) });
+    if (positionDelta > 0) all.push({ ...common, field: "narrow-position", expected: options.narrowWidth + " \u5BBD\u4E0B\u8DDD\u9875\u9762\u6839 left " + px8(expected.x) + "\u3001top " + px8(expected.y), actual: "left " + px8(actual.x) + "\u3001top " + px8(actual.y) + "\uFF1A\u5C3A\u5BF8\u7F29\u4E86\u4F46\u4F4D\u7F6E\u6CA1\u8DDF\u7740\u7F29\uFF0C\u5B9A\u4F4D\u503C\u6216\u5B83\u4E0A\u65B9\u5185\u5BB9\u7684\u9AD8\u5EA6\u6CA1\u6709\u7528\u57FA\u7840\u5355\u4F4D", delta: round17(positionDelta), weight: textual4 ? 0 : weights.narrow - 20 + Math.min(19, positionDelta / 10) });
   }
   const failures = all.filter((item) => item.level === "fail").length;
   all.sort((a, b) => b.weight - a.weight);
@@ -7131,7 +7409,7 @@ async function runCompare(input) {
         const shadowColor = shadows >= 2 ? /rgba?\([^()]*\)|#[0-9a-f]{3,8}\b/i.exec(shadowList[0][1])?.[0] : void 0;
         const color = shadowColor ? normalizeColor(shadowColor) ?? shadowColor : normalizeColor(actual.styles.textStrokeColor) ?? actual.styles.textStrokeColor;
         const expected = wanted + "px " + (spec.textStroke.align === "outside" ? "\u5916" : spec.textStroke.align === "inside" ? "\u5185" : "\u5C45\u4E2D") + "\u63CF\u8FB9" + (spec.textStroke.color ? " " + spec.textStroke.color : "");
-        if (!matches) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: "textStroke", expected, actual: width2 ? "\u63CF\u8FB9 " + px7(width2) : "\u6CA1\u6709\u63CF\u8FB9\u3002\u6539\u6CD5\uFF1A" + (spec.gradient ? "\u8FD9\u662F\u6E10\u53D8\u5B57\uFF08\u586B\u5145\u900F\u660E\uFF0C-webkit-text-stroke \u4F1A\u5403\u6389\u5B57\u5F62\uFF09\uFF0C\u7528\u56DB\u4E2A\u65B9\u5411\u7684 drop-shadow\uFF1Afilter: " + [[wanted, 0], [-wanted, 0], [0, wanted], [0, -wanted]].map(([dx, dy]) => "drop-shadow(" + dx + "px " + dy + "px 0 " + (spec.textStroke.color ?? "\u63CF\u8FB9\u8272") + ")").join(" ") + "\uFF0C\u6216\u5728\u4E0B\u9762\u57AB\u4E00\u5C42\u5E26\u63CF\u8FB9\u7684\u540C\u6587\u5B57" : "-webkit-text-stroke: " + (spec.textStroke.align === "outside" ? wanted * 2 : wanted) + "px " + (spec.textStroke.color ?? "\u63CF\u8FB9\u8272") + (spec.textStroke.align === "outside" ? " \u52A0 paint-order: stroke fill" : "")), level: "fail", weight: weights.textStroke });
+        if (!matches) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: "textStroke", expected, actual: width2 ? "\u63CF\u8FB9 " + px8(width2) : "\u6CA1\u6709\u63CF\u8FB9\u3002\u6539\u6CD5\uFF1A" + (spec.gradient ? "\u8FD9\u662F\u6E10\u53D8\u5B57\uFF08\u586B\u5145\u900F\u660E\uFF0C-webkit-text-stroke \u4F1A\u5403\u6389\u5B57\u5F62\uFF09\uFF0C\u7528\u56DB\u4E2A\u65B9\u5411\u7684 drop-shadow\uFF1Afilter: " + [[wanted, 0], [-wanted, 0], [0, wanted], [0, -wanted]].map(([dx, dy]) => "drop-shadow(" + dx + "px " + dy + "px 0 " + (spec.textStroke.color ?? "\u63CF\u8FB9\u8272") + ")").join(" ") + "\uFF0C\u6216\u5728\u4E0B\u9762\u57AB\u4E00\u5C42\u5E26\u63CF\u8FB9\u7684\u540C\u6587\u5B57" : "-webkit-text-stroke: " + (spec.textStroke.align === "outside" ? wanted * 2 : wanted) + "px " + (spec.textStroke.color ?? "\u63CF\u8FB9\u8272") + (spec.textStroke.align === "outside" ? " \u52A0 paint-order: stroke fill" : "")), level: "fail", weight: weights.textStroke });
         else if (spec.textStroke.color && color && !sameColor(spec.textStroke.color, color)) own.push({ block: block.nodeId, node: spec.id, name: spec.name, field: "textStroke", expected, actual: "\u63CF\u8FB9\u989C\u8272 " + color, level: "fail", weight: weights.textStroke });
       }
       if (spec.text !== void 0) {
@@ -7247,7 +7525,9 @@ async function runCompare(input) {
   const fallbackShot = reference ? void 0 : measured.pageShot?.reference;
   if ((reference || fallbackShot) && measured.pageShot) {
     try {
-      const design = decodePng(reference ? await readBinary2(await inside(root, reference)) : fallbackShot);
+      const bytes = reference ? await readBinary2(await inside(root, reference)) : fallbackShot;
+      if (reference && manifest.visualPlan && createHash4("sha256").update(bytes).digest("hex") !== manifest.visualPlan.referenceHash) throw new Error("\u6574\u9875\u539F\u56FE\u5728\u9884\u8BFB\u540E\u53D1\u751F\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u8BBE\u8BA1\u7A3F");
+      const design = decodePng(bytes);
       let actual = decodePng(measured.pageShot.image);
       const rect = measured.pageShot.root ?? measured.page?.root?.rect;
       if (rect) {
@@ -7271,13 +7551,18 @@ async function runCompare(input) {
       const sameSize = diff.scaled ? scaleImage(design, actual.width, designHeight) : design;
       const regions = attributed.filter((item) => item.total >= 400 && item.ratio >= 0.15).sort((a, b) => b.ratio - a.ratio || b.total - a.total).slice(0, 12).map((item) => ({ nodeId: item.nodeId, name: item.name, ratio: item.ratio, x: round17(item.box.x), y: round17(item.box.y), width: round17(item.box.width), height: round17(item.box.height), ...item.ratio >= 0.25 ? regionColors(diff.mask, diff.width, diff.height, item.box, factor, sameSize, actual) : {} }));
       pageCompare = { similarity: diff.similarity, width: diff.width, designHeight, actualHeight: actual.height, scaled: diff.scaled, reference: reference ? "canvas" : "skeleton", regions };
-      const panel = Math.min(400, diff.width), shrink = (image) => scaleImage(image, panel, Math.max(1, Math.round(image.height * panel / image.width)));
       const marked = new Uint8Array(diff.diff.data);
-      for (let i2 = 0; i2 < diff.mask.length; i2 += 1) if (diff.mask[i2]) {
-        marked[i2 * 4] = 230;
-        marked[i2 * 4 + 1] = 40;
-        marked[i2 * 4 + 2] = 40;
-        marked[i2 * 4 + 3] = 255;
+      if (reference && rect && manifest.root.screenshot?.scale === 1 && Math.round(width) === design.width && Math.round(manifest.root.height ?? design.height) === design.height && Math.round(rect.width) === design.width && Math.round(rect.height) === design.height && rect.x >= 0 && rect.y >= 0) {
+        pageCompare.exact = exactPixels(actual, design, marked);
+      }
+      const panel = Math.min(400, diff.width), shrink = (image) => scaleImage(image, panel, Math.max(1, Math.round(image.height * panel / image.width)));
+      if (!pageCompare.exact) {
+        for (let i2 = 0; i2 < diff.mask.length; i2 += 1) if (diff.mask[i2]) {
+          marked[i2 * 4] = 230;
+          marked[i2 * 4 + 1] = 40;
+          marked[i2 * 4 + 2] = 40;
+          marked[i2 * 4 + 3] = 255;
+        }
       }
       const reference2 = diff.scaled ? scaleImage(design, actual.width, designHeight) : design;
       const sidePath = COMPARE_DIR + "/page-side.png", diffPath = COMPARE_DIR + "/page-diff.png";
@@ -7348,6 +7633,15 @@ async function runCompare(input) {
   } else if (reference || referenceHtml) warnings.push("\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u6CA1\u6709\u505A\uFF1A\u6D4B\u91CF\u51FD\u6570\u6CA1\u6709\u8FD4\u56DE\u6574\u9875\u622A\u56FE" + (referenceHtml && !reference ? "\u6216\u515C\u5E95\u53C2\u8003\u9875\u7684\u622A\u56FE" : ""));
   else if (!input.only) warnings.push("\u8FD9\u6B21\u51FA\u4E0D\u4E86\u5E76\u6392\u5BF9\u6BD4\u56FE\uFF1A\u753B\u5E03\u7684\u8BBE\u8BA1\u7A3F\u6574\u9875\u622A\u56FE\u6CA1\u6709\u62FF\u5230\uFF08" + (manifest.root.screenshot?.note ?? "\u539F\u56E0\u672A\u8BB0\u5F55") + "\uFF09\uFF0C\u4E5F\u6CA1\u6709\u9875\u9762\u9AA8\u67B6\u53EF\u4EE5\u515C\u5E95\u3002\u8BF7\u5728\u9700\u6C42\u91CC\u5199\u300C\u91CD\u65B0\u8BFB\u53D6\u300D\u91CD\u65B0\u8BFB\u4E00\u6B21\u8BBE\u8BA1\u7A3F");
   const pageScore = pageCompare?.reference === "canvas" ? pageCompare : void 0;
+  if (manifest.visualPlan && !input.only) {
+    const exact = pageScore?.exact;
+    if (!exact) issues.push("\u50CF\u7D20\u9A8C\u6536\u7F3A\u5C11\u7B49\u5C3A\u5BF8\u539F\u56FE\u6216\u5B8C\u6574\u9875\u9762\u6839\u622A\u56FE\uFF0C\u8BF7\u6838\u5BF9\u622A\u56FE\u500D\u7387\u3001\u753B\u677F\u548C\u9875\u9762\u6839\u5BBD\u9AD8\u3002");
+    else if (exact.mismatched) {
+      const message = "\u539F\u5C3A\u5BF8\u9010\u50CF\u7D20\u6838\u5BF9\u4ECD\u6709 " + exact.mismatched + " / " + exact.total + " \u50CF\u7D20\u4E0D\u540C\uFF0C\u5DEE\u5F02\u8303\u56F4 " + JSON.stringify(exact.bounds);
+      if (input.userEdits?.size) warnings.push(message);
+      else issues.push(message);
+    }
+  }
   let narrowSummary;
   if (narrowWidth && measured.narrow) {
     const baseNodes = /* @__PURE__ */ new Map(), specs = /* @__PURE__ */ new Map();
@@ -7358,8 +7652,8 @@ async function runCompare(input) {
     }
     if (measured.page?.root) baseNodes.set(manifest.root.nodeId, measured.page.root);
     const baseRoot = baseNodes.get(manifest.root.nodeId)?.rect, narrowRoot = measured.narrow.nodes[manifest.root.nodeId]?.rect;
-    if (baseRoot && narrowRoot && Math.abs(narrowRoot.width - baseRoot.width) <= 1 && baseRoot.width > narrowWidth + 1) issues.push(narrowWidth + " \u5BBD\u7684\u89C6\u53E3\u4E0B\u9875\u9762\u6839\u5143\u7D20\u4ECD\u662F " + px7(narrowRoot.width) + "\uFF1A\u9875\u9762\u6CA1\u6709\u968F\u5C4F\u5E55\u7F29\u653E\u3002\u672C\u6B21\u57FA\u7840\u5355\u4F4D\u662F rpx\u2014\u2014\u68C0\u67E5 rpx \u7684\u8F6C\u6362\u914D\u7F6E\u662F\u5426\u751F\u6548\uFF08\u6837\u5F0F\u91CC\u7684 rpx \u5230\u4E86\u6D4F\u89C8\u5668\u8FD8\u662F rpx \u5C31\u4F1A\u88AB\u6574\u6761\u4E22\u5F03\uFF09\uFF0C\u4EE5\u53CA\u6839\u5143\u7D20\u662F\u5426\u5199\u4E86\u56FA\u5B9A\u50CF\u7D20\u5BBD\u5EA6");
-    if ((measured.narrow.documentWidth ?? 0) > narrowWidth + tolerance) issues.push(narrowWidth + " \u5BBD\u7684\u89C6\u53E3\u4E0B\u9875\u9762\u5185\u5BB9\u5BBD " + px7(measured.narrow.documentWidth) + "\uFF0C\u51FA\u73B0\u6A2A\u5411\u6EDA\u52A8\uFF1A\u6709\u5143\u7D20\u6CA1\u6709\u968F\u5C4F\u5E55\u7F29\u5C0F\u6216\u504F\u51FA\u4E86\u9875\u9762\u6839\uFF0C\u7ED9\u9875\u9762\u6839\u52A0 overflow-hidden \u4E4B\u524D\u5148\u627E\u5230\u5B83");
+    if (baseRoot && narrowRoot && Math.abs(narrowRoot.width - baseRoot.width) <= 1 && baseRoot.width > narrowWidth + 1) issues.push(narrowWidth + " \u5BBD\u7684\u89C6\u53E3\u4E0B\u9875\u9762\u6839\u5143\u7D20\u4ECD\u662F " + px8(narrowRoot.width) + "\uFF1A\u9875\u9762\u6CA1\u6709\u968F\u5C4F\u5E55\u7F29\u653E\u3002\u672C\u6B21\u57FA\u7840\u5355\u4F4D\u662F rpx\u2014\u2014\u68C0\u67E5 rpx \u7684\u8F6C\u6362\u914D\u7F6E\u662F\u5426\u751F\u6548\uFF08\u6837\u5F0F\u91CC\u7684 rpx \u5230\u4E86\u6D4F\u89C8\u5668\u8FD8\u662F rpx \u5C31\u4F1A\u88AB\u6574\u6761\u4E22\u5F03\uFF09\uFF0C\u4EE5\u53CA\u6839\u5143\u7D20\u662F\u5426\u5199\u4E86\u56FA\u5B9A\u50CF\u7D20\u5BBD\u5EA6");
+    if ((measured.narrow.documentWidth ?? 0) > narrowWidth + tolerance) issues.push(narrowWidth + " \u5BBD\u7684\u89C6\u53E3\u4E0B\u9875\u9762\u5185\u5BB9\u5BBD " + px8(measured.narrow.documentWidth) + "\uFF0C\u51FA\u73B0\u6A2A\u5411\u6EDA\u52A8\uFF1A\u6709\u5143\u7D20\u6CA1\u6709\u968F\u5C4F\u5E55\u7F29\u5C0F\u6216\u504F\u51FA\u4E86\u9875\u9762\u6839\uFF0C\u7ED9\u9875\u9762\u6839\u52A0 overflow-hidden \u4E4B\u524D\u5148\u627E\u5230\u5B83");
     const outcome = compareNarrow(baseNodes, measured.narrow.nodes, { baseWidth: width, narrowWidth, rootId: manifest.root.nodeId, specs });
     for (const item of outcome.differences) {
       const report = blocks.find((block) => block.nodeId === item.block);
@@ -7456,7 +7750,7 @@ async function runCompare(input) {
     blocking: BLOCKING_FIELDS.map((field) => ({ field, count: differences.filter((item) => item.level === "fail" && item.field === field).length })).filter((item) => item.count > 0)
   };
   const ready2 = issues.length === 0 && summary.failures === 0 && measuredBlocks.length === blocks.length;
-  const next = ready2 ? "\u51E0\u4F55\u4E0E\u6837\u5F0F\u6BD4\u5BF9\u5168\u90E8\u5728\u5BB9\u5DEE\u5185\u3002\u50CF\u7D20\u76F8\u4F3C\u5EA6\u53EA\u53CD\u6620\u8D8B\u52BF\uFF08\u5B57\u4F53\u6E32\u67D3\u5DEE\u5F02\u4F1A\u8BA1\u5165\uFF09\uFF0C\u8BF7\u5BF9\u7167 " + COMPARE_DIR + "/ \u4E0B\u7684\u5DEE\u5F02\u56FE\u786E\u8BA4\uFF1B\u518D\u8C03\u7528 design_review(stage=verify) \u767B\u8BB0\u8BC1\u636E\u3002" : "\u7B2C " + round + " \u8F6E\u6BD4\u5BF9\u8FD8\u6709\u5DEE\u5F02\uFF1A\u73B0\u5728\u5C31\u6309\u5DEE\u5F02\u6E05\u5355\u4ECE\u4E0A\u5F80\u4E0B\u9010\u6761\u5B9A\u70B9\u4FEE\u6539\uFF08\u6BCF\u6761\u7684 where \u662F\u5B83\u5728\u5B9E\u73B0\u6587\u4EF6\u91CC\u7684\u4F4D\u7F6E\uFF09\uFF0C\u6539\u5B8C\u7ACB\u5373\u518D\u6B21\u8C03\u7528 design_review(stage=compare)\uFF0C\u4E0D\u8981\u505C\u4E0B\u6765\u7B49\u7528\u6237\u786E\u8BA4\uFF0C\u4E5F\u4E0D\u8981\u5148\u5199\u300C\u5269\u4F59\u5DEE\u5F02\u300D\u2014\u2014\u53EA\u8981\u6BD4\u4E0A\u4E00\u8F6E\u6709\u8FDB\u6B65\uFF08\u6574\u9875\u76F8\u4F3C\u5EA6\u63D0\u9AD8\u6216\u5931\u8D25\u6761\u6570\u51CF\u5C11\uFF09\u5C31\u53EF\u4EE5\u7EE7\u7EED\u6BD4\uFF0C\u8FDE\u7EED\u4E24\u8F6E\u6CA1\u6709\u8FDB\u5C55\u5DE5\u4F5C\u5BA4\u624D\u4F1A\u53EB\u505C\uFF0C\u90A3\u65F6\u518D\u628A\u786E\u5B9E\u6D88\u4E0D\u6389\u7684\u5DEE\u5F02\u5199\u8FDB " + CHECKLIST_PATH + " \u7684\u300C\u56DB\u3001\u5269\u4F59\u5DEE\u5F02\u300D\u3002\u5904\u7406\u987A\u5E8F\uFF0C\u5148\u56E0\u540E\u679C\uFF1Apage-x / page-y\uFF08\u533A\u5757\u5728\u6574\u9875\u91CC\u7684\u4F4D\u7F6E\uFF09\u4E0E\u5E26 count \u7684\u5408\u5E76\u9879\uFF08\u4E00\u6279\u5B50\u8282\u70B9\u4E00\u81F4\u504F\u79FB\uFF0C\u6539 node \u6307\u5411\u7684\u7236\u5BB9\u5668\uFF09\u6392\u5728\u6700\u524D\uFF0C\u6539\u5B8C\u5B83\u4EEC\u540E\u9762\u8BB8\u591A\u5355\u8282\u70B9\u5DEE\u5F02\u4F1A\u4E00\u8D77\u6D88\u5931\uFF1B\u7F3A\u5C11 data-design \u7684\u533A\u5757\u6839\u5148\u8865\u5C5E\u6027\u3002\u76F8\u4F3C\u5EA6\u504F\u4F4E\u7684\u533A\u5757\u770B blocks[].pixel.hotspots \u5B9A\u4F4D\u3002";
+  const next = ready2 && pageScore?.exact?.mismatched === 0 ? "\u539F\u5C3A\u5BF8\u6574\u9875\u9010\u50CF\u7D20\u4E00\u81F4\uFF0C\u8BF7\u7EE7\u7EED\u68C0\u67E5\u4EA4\u4E92\u5E76\u767B\u8BB0\u9A8C\u6536\u8BC1\u636E\u3002" : ready2 ? "\u51E0\u4F55\u4E0E\u6837\u5F0F\u6BD4\u5BF9\u5168\u90E8\u5728\u5BB9\u5DEE\u5185\u3002\u50CF\u7D20\u76F8\u4F3C\u5EA6\u53EA\u53CD\u6620\u8D8B\u52BF\uFF08\u5B57\u4F53\u6E32\u67D3\u5DEE\u5F02\u4F1A\u8BA1\u5165\uFF09\uFF0C\u8BF7\u5BF9\u7167 " + COMPARE_DIR + "/ \u4E0B\u7684\u5DEE\u5F02\u56FE\u786E\u8BA4\uFF1B\u518D\u8C03\u7528 design_review(stage=verify) \u767B\u8BB0\u8BC1\u636E\u3002" : "\u7B2C " + round + " \u8F6E\u6BD4\u5BF9\u8FD8\u6709\u5DEE\u5F02\uFF1A\u73B0\u5728\u5C31\u6309\u5DEE\u5F02\u6E05\u5355\u4ECE\u4E0A\u5F80\u4E0B\u9010\u6761\u5B9A\u70B9\u4FEE\u6539\uFF08\u6BCF\u6761\u7684 where \u662F\u5B83\u5728\u5B9E\u73B0\u6587\u4EF6\u91CC\u7684\u4F4D\u7F6E\uFF09\uFF0C\u6539\u5B8C\u7ACB\u5373\u518D\u6B21\u8C03\u7528 design_review(stage=compare)\uFF0C\u4E0D\u8981\u505C\u4E0B\u6765\u7B49\u7528\u6237\u786E\u8BA4\uFF0C\u4E5F\u4E0D\u8981\u5148\u5199\u300C\u5269\u4F59\u5DEE\u5F02\u300D\u2014\u2014\u53EA\u8981\u6BD4\u4E0A\u4E00\u8F6E\u6709\u8FDB\u6B65\uFF08\u6574\u9875\u76F8\u4F3C\u5EA6\u63D0\u9AD8\u6216\u5931\u8D25\u6761\u6570\u51CF\u5C11\uFF09\u5C31\u53EF\u4EE5\u7EE7\u7EED\u6BD4\uFF0C\u8FDE\u7EED\u4E24\u8F6E\u6CA1\u6709\u8FDB\u5C55\u5DE5\u4F5C\u5BA4\u624D\u4F1A\u53EB\u505C\uFF0C\u90A3\u65F6\u518D\u628A\u786E\u5B9E\u6D88\u4E0D\u6389\u7684\u5DEE\u5F02\u5199\u8FDB " + CHECKLIST_PATH + " \u7684\u300C\u56DB\u3001\u5269\u4F59\u5DEE\u5F02\u300D\u3002\u5904\u7406\u987A\u5E8F\uFF0C\u5148\u56E0\u540E\u679C\uFF1Apage-x / page-y\uFF08\u533A\u5757\u5728\u6574\u9875\u91CC\u7684\u4F4D\u7F6E\uFF09\u4E0E\u5E26 count \u7684\u5408\u5E76\u9879\uFF08\u4E00\u6279\u5B50\u8282\u70B9\u4E00\u81F4\u504F\u79FB\uFF0C\u6539 node \u6307\u5411\u7684\u7236\u5BB9\u5668\uFF09\u6392\u5728\u6700\u524D\uFF0C\u6539\u5B8C\u5B83\u4EEC\u540E\u9762\u8BB8\u591A\u5355\u8282\u70B9\u5DEE\u5F02\u4F1A\u4E00\u8D77\u6D88\u5931\uFF1B\u7F3A\u5C11 data-design \u7684\u533A\u5757\u6839\u5148\u8865\u5C5E\u6027\u3002\u76F8\u4F3C\u5EA6\u504F\u4F4E\u7684\u533A\u5757\u770B blocks[].pixel.hotspots \u5B9A\u4F4D\u3002";
   const blockingNote = !ready2 && (summary.blocking?.length || issues.length) ? "\u6709\u4E0D\u80FD\u9760\u8BF4\u660E\u653E\u884C\u7684\u95EE\u9898\uFF08" + [...(summary.blocking ?? []).map((item) => item.field + " " + item.count + " \u6761"), ...issues.length ? ["issues " + issues.length + " \u6761"] : []].join("\u3001") + "\uFF09\uFF1A\u6587\u5B57\u88AB\u9690\u85CF\u6216\u88C1\u6389\u3001\u56FE\u7247\u88AB\u62C9\u4F38\u3001\u6574\u56FE\u4E0A\u53C8\u53E0\u4E86\u4E00\u904D\u6587\u5B57\u3001\u5C0F\u5C4F\u4E0B\u6CA1\u6709\u7F29\u653E\u3001\u5143\u7D20\u627E\u4E0D\u5230\u90FD\u662F\u7528\u6237\u4E00\u773C\u80FD\u770B\u5230\u7684\u7F3A\u9677\uFF0C\u5FC5\u987B\u4FEE\u590D\u540E\u91CD\u65B0 compare\u3002" : "";
   const fallen = pageCompare?.baseline && pageScore && (pageCompare.baseline.regressed.length || pageScore.similarity < pageCompare.baseline.similarity - 0.03) ? pageCompare.baseline : void 0;
   const baselineNote = fallen ? "\u5DE5\u4F5C\u5BA4\u5199\u7684\u9875\u9762\u9AA8\u67B6\u5BF9\u7740\u540C\u4E00\u5F20\u8BBE\u8BA1\u7A3F\u7684\u76F8\u4F3C\u5EA6\u662F " + fallen.similarity + "\uFF0C\u9875\u9762\u73B0\u5728\u662F " + pageScore.similarity + "\uFF1A\u9875\u9762\u6BD4\u5B83\u7684\u8D77\u70B9\u8FD8\u5DEE\uFF0C\u5DEE\u5F02\u662F\u6539\u5199\u65F6\u5E26\u8FDB\u6765\u7684\u3002" + (fallen.regressed.length ? "\u5DEE\u5F97\u6700\u591A\u7684\u662F " + fallen.regressed.slice(0, 5).map((item) => item.name + "\uFF08" + item.nodeId + "\uFF0C\u9AA8\u67B6 " + Math.round(item.skeleton * 100) + "% \u2192 \u9875\u9762 " + Math.round(item.page * 100) + "%\uFF09").join("\u3001") + "\uFF1A\u5148\u6309\u5DEE\u5F02\u6E05\u5355\u91CC skeleton-regress \u7684\u6761\u76EE\uFF0C\u628A\u8FD9\u4E9B\u533A\u5757\u4ECE\u9875\u9762\u9AA8\u67B6\u91CC\u6574\u6BB5\u642C\u56DE\u6765\uFF0C\u518D\u770B\u5176\u4F59\u5DEE\u5F02\u3002" : "\u5148\u5BF9\u7167\u9875\u9762\u9AA8\u67B6\u627E\u51FA\u6539\u52A8\u8FC7\u7684\u7ED3\u6784\uFF0C\u7167\u9AA8\u67B6\u6539\u56DE\u53BB\uFF0C\u518D\u770B\u5176\u4F59\u5DEE\u5F02\u3002") : "";
@@ -7538,7 +7832,7 @@ async function readManifestForCompare(root) {
   if (manifest.schemaVersion !== 1 || !Array.isArray(manifest.blocks)) throw new Error("\u9884\u8BFB\u6E05\u5355\u65E0\u6548");
   return manifest;
 }
-var COMPARE_REPORT_PATH, COMPARE_DIR, POSITION_TOLERANCE, PIXEL_THRESHOLD, MAX_DIFFERENCES, BLOCKING_FIELDS, BASELINE_DROP, BASELINE_MIN, REGRESSION_WEIGHT, LAYOUT_MODE_WEIGHT, POSITION_WEIGHT, weights, loopback, relative5, round17, px7, family, signature, MAX_NARROW_DIFFERENCES;
+var COMPARE_REPORT_PATH, COMPARE_DIR, POSITION_TOLERANCE, PIXEL_THRESHOLD, MAX_DIFFERENCES, BLOCKING_FIELDS, BASELINE_DROP, BASELINE_MIN, REGRESSION_WEIGHT, LAYOUT_MODE_WEIGHT, POSITION_WEIGHT, weights, loopback, relative5, round17, px8, family, signature, MAX_NARROW_DIFFERENCES;
 var init_compare = __esm({
   "studios/design/src/compare.ts"() {
     "use strict";
@@ -7569,7 +7863,7 @@ var init_compare = __esm({
     loopback = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?(?:\/[^\s"'<>）)]*)?$/;
     relative5 = (node, root) => ({ x: node.rect.x - root.rect.x, y: node.rect.y - root.rect.y, width: node.rect.width, height: node.rect.height });
     round17 = (value) => Math.round(value * 10) / 10;
-    px7 = (value) => round17(value) + "px";
+    px8 = (value) => round17(value) + "px";
     family = (value) => value?.split(",")[0]?.replace(/["']/g, "").trim().toLowerCase() ?? "";
     signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
     MAX_NARROW_DIFFERENCES = 40;
@@ -12755,7 +13049,7 @@ function unitSection(plan, plain) {
   if (!plan) return [];
   const origin = plan.source === "request" ? "\u7528\u6237\u5728\u9700\u6C42\u91CC\u6307\u5B9A" : "\u7528\u6237\u56DE\u7B54\u5DE5\u4F5C\u5BA4\u63D0\u95EE\u65F6\u9009\u5B9A";
   if (plan.unit === "px") return ["\u3010\u5C3A\u5BF8\u5355\u4F4D\u3011\u672C\u6B21\u4EFB\u52A1\u7684\u57FA\u7840\u5355\u4F4D\u662F px\uFF08" + origin + "\uFF09\uFF1A\u6309\u7A3F\u9762\u50CF\u7D20\u539F\u6837\u5B9E\u73B0\uFF0C\u89C4\u683C\u8868\u91CC\u7684\u6570\u503C\u76F4\u63A5\u5199\u6210 px\u3002\u4E0D\u505A\u6574\u9875\u7F29\u653E\u2014\u2014\u4E0D\u6539 html \u6839\u5B57\u53F7\uFF0C\u4E0D\u628A\u6570\u503C\u6362\u7B97\u6210 rem / vw\uFF0C\u4E0D\u7528 transform: scale\u3002\u7A84\u5C4F\u4E0B\u7684\u8868\u73B0\u4E0D\u5728\u672C\u6B21\u8303\u56F4\u5185\uFF0C\u9664\u975E\u7528\u6237\u53E6\u6709\u8981\u6C42\u3002"];
-  const example = (px9) => px9 + "px \u2192 " + toUnit(px9, plan);
+  const example = (px10) => px10 + "px \u2192 " + toUnit(px10, plan);
   return [
     "\u3010\u5C3A\u5BF8\u5355\u4F4D\u3011\u672C\u6B21\u4EFB\u52A1\u7684\u57FA\u7840\u5355\u4F4D\u662F rpx\uFF08" + origin + "\uFF09\uFF1A\u6574\u5F20\u8BBE\u8BA1\u7A3F\u7684\u5BBD\u5EA6\u8BB0\u4E3A " + RPX_BASE + "rpx\uFF0C\u9875\u9762\u968F\u5C4F\u5E55\u5BBD\u5EA6\u7B49\u6BD4\u7F29\u653E\u3002" + (plan.factor ? "\u8BBE\u8BA1\u7A3F\u5BBD " + plan.designWidth + "px\uFF0C\u6362\u7B97\u7CFB\u6570 " + plan.factor + "\uFF1A\u89C4\u683C\u8868\u4E0E\u5BFC\u51FA HTML \u91CC\u7684\u6BCF\u4E2A px \u6570\u503C\u4E58\u4EE5\u5B83\u5199\u6210 rpx\uFF08" + example(343) + "\u3001" + example(28) + "\uFF09\u3002" : "\u6362\u7B97\u7CFB\u6570 = " + RPX_BASE + " \xF7 \u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u5BBD\u5EA6\uFF08" + RPX_BASE + " \u5BBD\u7684\u7A3F\u662F 1\uFF0C375 \u5BBD\u7684\u7A3F\u662F 2\uFF09\uFF1A\u89C4\u683C\u8868\u4E0E\u5BFC\u51FA HTML \u91CC\u7684\u6BCF\u4E2A px \u6570\u503C\u4E58\u4EE5\u5B83\u5199\u6210 rpx\u3002") + "\u5BBD\u9AD8\u3001left / top\u3001\u5185\u5916\u8FB9\u8DDD\u3001gap\u3001\u5B57\u53F7\u3001\u884C\u9AD8\u3001\u5706\u89D2\u3001\u63CF\u8FB9\u5BBD\u5EA6\u3001\u9634\u5F71\u7684\u504F\u79FB\u4E0E\u6A21\u7CCA\u5168\u90E8\u7528 rpx\uFF1B\u53EA\u6709 0 \u548C 1px \u7684\u7EC6\u7EBF\u53EF\u4EE5\u4FDD\u7559 px\u3002Tailwind \u4EFB\u610F\u503C\u7167\u5E38\u5199\uFF1Aw-[343rpx]\u3001left-[24rpx]\u3001rounded-[20rpx]\u3001leading-[40rpx]\uFF1B\u5B57\u53F7\u5FC5\u987B\u5199\u6210 text-[length:28rpx]\uFF08\u4E0D\u5E26 length: \u63D0\u793A\u4F1A\u88AB\u5F53\u6210\u989C\u8272\uFF09\uFF1B<style> \u91CC\u540C\u6837\u5199 rpx\u3002\u56FE\u7247\u4E0E SVG \u56FE\u6807\u7684\u5C3A\u5BF8\u5199\u5728 class \u6216\u6837\u5F0F\u91CC\uFF08w-[118rpx] h-[130rpx]\uFF09\uFF0C\u4E0D\u80FD\u53EA\u5199 width / height \u5C5E\u6027\u2014\u2014\u5C5E\u6027\u662F\u56FA\u5B9A\u50CF\u7D20\uFF0C\u4E0D\u968F\u5C4F\u5E55\u7F29\u653E\uFF0C\u5C0F\u5C4F\u4E0B\u56FE\u7247\u4F1A\u6BD4\u5468\u56F4\u5185\u5BB9\u5927\uFF1B\u5C5E\u6027\u53EF\u4EE5\u4FDD\u7559\u7528\u6765\u5360\u4F4D\u3002" + (plain ? "" : 'Reborn \u7EC4\u4EF6\u7684\u6570\u503C\u578B\u5C3A\u5BF8\u53C2\u6570\uFF08\u5982 RebornImage \u7684 :width / :height\uFF09\u6309\u50CF\u7D20\u89E3\u91CA\uFF1Arpx \u4EFB\u52A1\u91CC\u6539\u4F20\u5E26\u5355\u4F4D\u7684\u5B57\u7B26\u4E32\uFF08width="343rpx"\uFF09\u6216\u7528 class \u5199\u5C3A\u5BF8\uFF0C\u4F20\u4E4B\u524D\u8BFB\u5DF2\u5B89\u88C5\u7684\u7EC4\u4EF6\u6E90\u7801\u786E\u8BA4\u5B83\u63A5\u53D7\u5B57\u7B26\u4E32\u3002') + "\u4E0D\u8981\u7528 html \u6839\u5B57\u53F7\uFF08rem\uFF09\u3001vw \u6216 transform: scale \u53E6\u505A\u4E00\u5957\u6574\u9875\u7F29\u653E\uFF1A\u6839\u5B57\u53F7\u4E00\u65E6\u88AB\u653E\u5927\uFF0C\u6CA1\u6709\u81EA\u5DF1\u5199\u5B57\u53F7\u7684\u6587\u5B57\u5BB9\u5668\u4F1A\u7EE7\u627F\u5B83\uFF0C\u884C\u6846\u88AB\u6491\u9AD8\uFF0C\u6587\u5B57\u4E0B\u6C89\u3001\u884C\u8DDD\u53D8\u5927\u3002\u5305\u7740\u591A\u6BB5\u6587\u5B57\u7684\u5BB9\u5668\uFF08p\u3001span\u3001div\uFF09\u81EA\u5DF1\u5199 font-size \u4E0E line-height\uFF0C\u4E0D\u4F9D\u8D56\u7EE7\u627F\u3002\u9875\u9762\u91CC\u5BF9\u5E94\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u7684\u6700\u5916\u5C42\u5143\u7D20\u5199 w-[" + RPX_BASE + "rpx] \u5E76\u6C34\u5E73\u5C45\u4E2D\u3002" + (plan.projectReady ? "\u9879\u76EE\u91CC\u5DF2\u7ECF\u6709 rpx \u7684\u8F6C\u6362\u914D\u7F6E\uFF0C\u76F4\u63A5\u5199 rpx\u3002" : "rpx \u4E0D\u662F\u6D4F\u89C8\u5668\u539F\u751F\u5355\u4F4D\uFF0C\u8FD9\u4E2A\u9879\u76EE\u8FD8\u6CA1\u6709\u8F6C\u6362\u914D\u7F6E\uFF1A\u5148\u6309 design_workspace \u8FD4\u56DE\u7684 unit.setup \u63A5\u5165\uFF08\u4E00\u4E2A\u628A Nrpx \u6362\u6210 calc(N * var(--rpx)) \u7684 PostCSS \u63D2\u4EF6\uFF0C\u52A0\u4E0A :root \u91CC\u7684 --rpx \u5B9A\u4E49\uFF1B\u684C\u9762\u7AEF\u7531\u5B83\u9650\u5BBD\uFF09\uFF0C\u63A5\u5165\u540E\u5728\u6D4F\u89C8\u5668\u91CC\u786E\u8BA4 " + NARROW_WIDTH + " \u5BBD\u89C6\u53E3\u4E0B\u9875\u9762\u6839\u5143\u7D20\u5BBD " + NARROW_WIDTH + "px\uFF0C\u518D\u5199\u9875\u9762\u3002\u9879\u76EE\u5DF2\u6709\u522B\u7684 rpx \u65B9\u6848\u65F6\u6CBF\u7528\u5B83\uFF0C\u4E0D\u53E6\u88C5\u4E00\u5957\u3002") + "design_review(stage=check) \u4F1A\u62D2\u7EDD rpx \u4EFB\u52A1\u91CC\u7684\u56FA\u5B9A\u50CF\u7D20\u3001\u53EA\u6709\u5BBD\u9AD8\u5C5E\u6027\u7684\u56FE\u7247\u4E0E\u6839\u5B57\u53F7\u7F29\u653E\uFF1Bdesign_review(stage=compare) \u5728\u8BBE\u8BA1\u7A3F\u5BBD\u5EA6\uFF08\u6B64\u65F6 1rpx = 1px\uFF0C\u5B9E\u6D4B\u503C\u76F4\u63A5\u5BF9\u89C4\u683C\u8868\uFF09\u4E4B\u5916\uFF0C\u518D\u7528 " + NARROW_WIDTH + " \u5BBD\u6D4B\u4E00\u8F6E\uFF0C\u6838\u5BF9\u6BCF\u4E2A\u8282\u70B9\u662F\u5426\u7B49\u6BD4\u7F29\u5C0F\u3001\u6709\u6CA1\u6709\u6A2A\u5411\u6EA2\u51FA\u3002"
   ];
@@ -12788,7 +13082,7 @@ function designPrompt(project, workspace, request2, kind = "generate", source, m
     // 多画板容器：用户选中的常常不是一张页面，而是装着所有状态画板的分区。
     "\u3010\u591A\u753B\u677F\u5BB9\u5668\u3011\u9884\u8BFB\u6458\u8981\u91CC\u6709 collection \u65F6\uFF0C\u8BF4\u660E\u94FE\u63A5\u6216\u9009\u533A\u6307\u5411\u7684\u4E0D\u662F\u4E00\u5F20\u9875\u9762\uFF0C\u800C\u662F\u4E00\u4E2A\u653E\u7740\u591A\u5757\u753B\u677F\u7684\u5BB9\u5668\uFF08\u5206\u533A\u3001\u603B\u89C8\u753B\u677F\uFF09\uFF1A\u5DE5\u4F5C\u5BA4\u5DF2\u53D6 collection.base \u8FD9\u5757\u753B\u677F\u4F5C\u4E3A\u9ED8\u8BA4\u6001\u9875\u9762\uFF0C\u57FA\u51C6\u5BBD\u5EA6\u5C31\u662F\u5B83\u7684\u5BBD\u5EA6\uFF08root.width\uFF09\uFF0C\u4E0D\u662F\u5BB9\u5668\u7684\u5BBD\u5EA6\uFF1Bartboards \u91CC role=state \u7684\u662F\u4E0E\u5B83\u540C\u5BBD\u7684\u5176\u5B83\u9875\u9762\uFF0C\u5DF2\u4F5C\u4E3A\u72B6\u6001\u5E27\u8BFB\u8FDB frames \u5E76\u7B97\u51FA stateDeltas\uFF1Brole=extra \u7684\u662F\u6CA1\u6709\u8BFB\u53D6\u7684\u8F83\u5C0F\u753B\u677F\uFF08\u6A21\u5757\u3001\u6309\u94AE\u7684\u5404\u8BED\u8A00\u6216\u5404\u72B6\u6001\u53D8\u4F53\uFF09\u3002\u5B9E\u73B0\u7684\u662F base \u8FD9\u4E00\u5F20\u9875\u9762\u52A0\u4E0A\u5404\u72B6\u6001\u7684\u5DEE\u5F02\uFF0C\u4E0D\u662F\u628A\u51E0\u5757\u753B\u677F\u5E76\u6392\u6446\u51FA\u6765\uFF0C\u4E5F\u4E0D\u662F\u6BCF\u5757\u753B\u677F\u5404\u5199\u4E00\u4EFD\u6574\u9875\u3002chosenBy \u4E3A first \u8868\u793A\u7528\u6237\u6CA1\u6709\u70B9\u540D\u3001\u5DE5\u4F5C\u5BA4\u53D6\u4E86\u7B2C\u4E00\u5757\u9875\u9762\u753B\u677F\uFF1A\u52A8\u624B\u524D\u5148\u5728\u56DE\u590D\u91CC\u544A\u8BC9\u7528\u6237\u53D6\u4E86\u54EA\u5757\u4F5C\u9ED8\u8BA4\u6001\u3001\u54EA\u4E9B\u4F5C\u4E3A\u72B6\u6001\uFF0C\u53D6\u9519\u4E86\u8BF7\u7528\u6237\u5728\u9700\u6C42\u91CC\u5199\u51FA\u60F3\u8981\u7684\u753B\u677F\u540D\uFF08\u6216\u8D34\u90A3\u5757\u753B\u677F\u81EA\u5DF1\u7684\u94FE\u63A5\uFF09\u518D\u6765\uFF1B\u9700\u8981 extra \u91CC\u7684\u67D0\u5757\u65F6\u540C\u6837\u5199\u540D\u5B57\u6216\u8D34\u94FE\u63A5\u3002",
     // 布局方式：默认文档流；规格表里满是 absolute 只说明设计师怎么摆图层，照抄会得到一页全是 left / top 的页面。
-    "\u3010\u5E03\u5C40\u65B9\u5F0F\u3011\u5148\u5B9A\u6392\u5E03\u65B9\u5F0F\u518D\u5199\u6837\u5F0F\uFF1A\u9ED8\u8BA4\u7528\u6587\u6863\u6D41\uFF0C\u7EDD\u5BF9\u5B9A\u4F4D\u53EA\u7559\u7ED9\u53E0\u653E\u3002\u9884\u8BFB\u6458\u8981\u91CC\u6709 layoutPlan \u65F6\uFF0C\u5DE5\u4F5C\u5BA4\u5DF2\u7ECF\u8BFB\u5B8C\u8BBE\u8BA1\u7A3F\u5E76\u7ED9\u51FA\u4E86\u5E03\u5C40\u65B9\u6848 docs/design/layout-plan.md\uFF08\u9010\u4E2A\u5BB9\u5668\u5199\u660E\u662F flex\u3001\u6587\u6863\u6D41\u3001\u4E00\u884C\u3001grid \u8FD8\u662F\u53E0\u653E\uFF0C\u4EE5\u53CA\u95F4\u8DDD\u3001\u5185\u8FB9\u8DDD\u4E0E\u5BF9\u9F50\u7684\u6570\u503C\uFF1B\u540C\u4E00\u4EFD\u65B9\u6848\u7528\u771F\u5B9E\u7684\u6587\u6863\u6D41\u642D\u6210\u4E86\u7EBF\u6846\u9884\u89C8 docs/design/layout-plan.html\uFF09\u3002\u9884\u8BFB\u6458\u8981\u7684 layoutPlan.skeleton\uFF08docs/design/layout-skeleton.vue\uFF09\u662F\u5DE5\u4F5C\u5BA4\u7167\u8FD9\u4EFD\u65B9\u6848\u751F\u6210\u7684\u9875\u9762\u9AA8\u67B6\uFF1A\u4E00\u4EFD Vue \u6A21\u677F\uFF0C\u6392\u5E03\u65B9\u5F0F\u3001\u95F4\u8DDD\u3001\u5185\u8FB9\u8DDD\u3001\u5C3A\u5BF8\u7B56\u7565\uFF08\u6587\u5B57\u4E0D\u5199\u5BBD\u9AD8\u3001\u968F\u5185\u5BB9\u8D70\u7684\u5BB9\u5668\u4E0D\u5199\u9AD8\u5EA6\u3001\u6491\u6EE1\u7236\u5BB9\u5668\u7684\u4E0D\u5199\u5BBD\u5EA6\uFF09\u3001\u6587\u5B57\u5185\u5BB9\u4E0E\u5B57\u53F7\u989C\u8272\u3001\u5E95\u8272\u5706\u89D2\u63CF\u8FB9\u90FD\u5DF2\u7ECF\u5199\u597D\uFF0C\u6BCF\u4E2A\u8BBE\u8BA1\u8282\u70B9\u5E26\u7740 data-design\uFF0C\u56FE\u7247\u7684 src \u6307\u5411\u5BFC\u51FA\u7D20\u6750\u5728\u9879\u76EE\u91CC\u7684\u539F\u8DEF\u5F84\u3002\u9875\u9762\u7684\u5B9E\u73B0\u4ECE\u8FD9\u4EFD\u9AA8\u67B6\u5F00\u59CB\uFF1A\u628A\u5B83\u62F7\u8FDB\u9875\u9762\u6216\u62C6\u6210\u7EC4\u4EF6\uFF0C\u628A\u7D20\u6750\u590D\u5236\u8FDB\u9879\u76EE\u7684\u7D20\u6750\u76EE\u5F55\u5E76\u6539\u597D src\uFF0C\u8865\u4E0A\u8BED\u4E49\u6807\u7B7E\u3001\u4EA4\u4E92\u4E0E\u9AA8\u67B6\u91CC\u6CA1\u6709\u7684\u7EC6\u8282\uFF08\u4E13\u7528\u5B57\u4F53\u7684\u6807\u9898\u7528\u8282\u70B9\u6574\u56FE\u3001\u6587\u5B57\u63CF\u8FB9\u7B49\uFF09\uFF0C\u518D\u7528 compare \u6838\u5BF9\u5FAE\u8C03\u3002\u4E0D\u8981\u81EA\u5DF1\u5199\u811A\u672C\u53BB\u8F6C\u5199\u5BFC\u51FA\u7684 HTML\uFF08root.html \u6216\u533A\u5757\u5BFC\u51FA\uFF09\u2014\u2014\u90A3\u6837\u5F97\u5230\u7684\u662F\u6BCF\u4E2A\u5143\u7D20\u4E00\u6761\u884C\u5185\u6837\u5F0F\u3001\u5199\u6B7B\u5BBD\u9AD8\u4E0E left / top \u7684\u9875\u9762\uFF0Ccheck \u4F1A\u62D2\u7EDD\uFF1B\u4E5F\u4E0D\u8981\u628A\u9AA8\u67B6\u91CC\u7684\u6D41\u5F0F\u6392\u5E03\u6539\u56DE\u7EDD\u5BF9\u5B9A\u4F4D\u3001\u7ED9\u6587\u5B57\u548C\u968F\u5185\u5BB9\u8D70\u7684\u5BB9\u5668\u8865\u5BBD\u9AD8\u3002\u9AA8\u67B6\u7684\u9884\u89C8\u5728 layoutPlan.skeletonPreview\uFF08\u4EE5\u9879\u76EE\u6839\u76EE\u5F55\u4E3A\u7AD9\u70B9\u6839\u6253\u5F00\uFF09\u3002\u5199\u4EFB\u4F55\u7EC4\u4EF6\u4E4B\u524D\u5148\u8BFB\u5B8C\u8FD9\u4EFD\u65B9\u6848\uFF0C\u5E76\u5728\u56DE\u590D\u91CC\u7528\u51E0\u53E5\u8BDD\u628A\u5B83\u544A\u8BC9\u7528\u6237\uFF1A\u9875\u9762\u81EA\u4E0A\u800C\u4E0B\u5206\u54EA\u51E0\u5757\u3001\u6BCF\u5757\u91CC\u9762\u600E\u4E48\u6392\u3001\u54EA\u4E9B\u5185\u5BB9\u4FDD\u6301\u7EDD\u5BF9\u5B9A\u4F4D\uFF08\u56FE\u5C42\u3001\u821E\u53F0\u3001\u9489\u4F4F\u7684\u5C0F\u4EF6\u3001\u53E0\u653E\u7EC4\uFF09\u53CA\u539F\u56E0\uFF0C\u5E76\u544A\u8BC9\u7528\u6237\u53EF\u4EE5\u5728\u6D4F\u89C8\u5668\u91CC\u6253\u5F00\u7EBF\u6846\u9884\u89C8\u67E5\u770B\uFF1B\u7136\u540E\u6309\u65B9\u6848\u5148\u628A\u7ED3\u6784\u642D\u51FA\u6765\uFF08\u5BB9\u5668\u3001\u6392\u5E03\u65B9\u5F0F\u3001\u95F4\u8DDD\uFF09\uFF0C\u518D\u5F80\u91CC\u586B\u5185\u5BB9\u4E0E\u6837\u5F0F\u3002\u65B9\u6848\u91CC\u67D0\u5904\u4F60\u8BA4\u4E3A\u4E0D\u5408\u7406\u65F6\uFF0C\u5728\u56DE\u590D\u4E0E\u5B9E\u73B0\u6E05\u5355\u91CC\u5199\u660E\u6539\u6210\u4EC0\u4E48\u3001\u4E3A\u4EC0\u4E48\uFF0C\u4E0D\u8981\u6084\u6084\u6362\u6210\u7EDD\u5BF9\u5B9A\u4F4D\u3002\u8BBE\u8BA1\u7A3F\u91CC\u6CA1\u5F00\u81EA\u52A8\u5E03\u5C40\u7684\u5BB9\u5668\uFF0C\u5B50\u56FE\u5C42\u90FD\u662F\u81EA\u7531\u6446\u653E\u7684\u5750\u6807\uFF0C\u89C4\u683C\u8868\u91CC\u5C31\u5168\u662F absolute: true\u2014\u2014\u90A3\u53EA\u8BF4\u660E\u8BBE\u8BA1\u5E08\u600E\u4E48\u6446\uFF0C\u4E0D\u662F\u9875\u9762\u8BE5\u600E\u4E48\u5199\uFF1B\u6BCF\u4E2A\u5143\u7D20\u4E00\u7EC4 left / top \u7684\u9875\u9762\uFF0C\u6587\u5B57\u4E00\u6362\u884C\u5C31\u538B\u4F4F\u4E0B\u9762\u7684\u5185\u5BB9\uFF0C\u4E5F\u4E0D\u662F\u5F00\u53D1\u8005\u4F1A\u7EF4\u62A4\u7684\u4EE3\u7801\u3002\u6309\u8FD9\u4E2A\u987A\u5E8F\u5224\u65AD\uFF1A\u2460 \u8BBE\u8BA1\u6811\u8282\u70B9\u5E26 flex\uFF08\u7A3F\u9762\u5F00\u4E86\u81EA\u52A8\u5E03\u5C40\uFF09\uFF1A\u7167\u5B83\u5199 flex\uFF0C\u65B9\u5411\u3001gap\u3001padding\u3001\u5BF9\u9F50\u539F\u6837\u53D6\u503C\uFF0C\u5B50\u8282\u70B9\u4E0D\u5199 left / top\uFF0C\u66F4\u4E0D\u80FD\u628A\u5B83\u7684\u5B50\u8282\u70B9\u6362\u7B97\u6210\u4E00\u4E2A\u4E2A top \u503C\u3002\u2461 \u8BBE\u8BA1\u6811\u8282\u70B9\u5E26 layout\uFF08\u5DE5\u4F5C\u5BA4\u6309\u51E0\u4F55\u5173\u7CFB\u505A\u7684\u63A8\u65AD\uFF09\u3002mode \u4E3A stack\uFF1A\u5BB9\u5668\u662F\u81EA\u4E0A\u800C\u4E0B\u7684\u6587\u6863\u6D41\uFF0Cflow \u91CC\u7684\u5404\u9879\u4F9D\u6B21\u4E66\u5199\uFF0Cgap \u662F\u6BCF\u4E00\u9879\u4E0A\u65B9\u7684\u95F4\u8DDD\uFF08\u7B2C\u4E00\u4E2A\u6570\u662F\u5230\u5BB9\u5668\u9876\u90E8\u7684\u8DDD\u79BB\uFF0C\u5199\u6210\u5BB9\u5668\u7684 padding-top\uFF1B\u5176\u4F59\u5199\u6210 margin-top \u6216\u5BB9\u5668\u7684 gap\uFF09\uFF0Cleft \u662F\u5230\u5BB9\u5668\u5DE6\u7F18\u7684\u8DDD\u79BB\uFF08\u5199\u6210 padding-left / margin-left\uFF09\uFF0Calign \u4E3A center \u65F6\u7528\u5C45\u4E2D\u5BF9\u9F50\uFF08mx-auto\u3001items-center \u6216 text-center\uFF09\u800C\u4E0D\u662F\u5199 left\uFF0Cbottom \u662F\u5BB9\u5668\u7684\u4E0B\u5185\u8FB9\u8DDD\uFF1B\u5BB9\u5668\u7684\u9AD8\u5EA6\u7531\u5185\u5BB9\u6491\u5F00\uFF0C\u4E0D\u5199\u6B7B height\uFF08\u8981\u6258\u4F4F\u56FE\u5C42\u65F6\u5199 min-height\uFF09\u3002flow \u91CC\u7684 { row: [\u2026] } \u662F\u4E00\u884C\uFF0C\u7528 flex \u52A0 gap \u6392\uFF1B{ overlay: [\u2026], height } \u662F\u4E92\u76F8\u91CD\u53E0\u7684\u4E00\u7EC4\uFF0C\u653E\u8FDB\u4E00\u4E2A\u6309 height \u5B9A\u9AD8\u7684 relative \u76D2\u5B50\u91CC\u7EDD\u5BF9\u5B9A\u4F4D\u3002mode \u4E3A grid\uFF1A\u7528 grid\uFF0C\u5217\u6570\u53D6 columns\uFF0C\u95F4\u8DDD\u53D6 columnGap / rowGap\u3002stage \u662F\u4E3B\u89C6\u89C9\uFF1A\u6574\u5E45\u63D2\u753B\u505A\u80CC\u666F\u7684\u5B9A\u9AD8\u76D2\u5B50\uFF08height\uFF09\uFF0C\u91CC\u9762\u4ECD\u7136\u662F flex \u7EB5\u5411\u2014\u2014stage.flow \u7167\u5E38\u81EA\u4E0A\u800C\u4E0B\u6392\uFF08gap\u3001left / align \u4E0E\u5BB9\u5668\u540C\u4E49\uFF09\uFF0Cstage.push \u6307\u7684\u90A3\u4E00\u9879\u5199 margin-top: auto\uFF0C\u4ECE\u5B83\u8D77\u8D34\u7740\u5E95\u90E8\u6392\uFF08\u6807\u9898\u5728\u4E0A\u3001\u64CD\u4F5C\u533A\u8D34\u5E95\uFF09\uFF0Cstage.bottom \u662F\u4E0B\u5185\u8FB9\u8DDD\uFF1B\u53EA\u6709 stage.items\uFF08\u8D34\u7740\u5DE6\u53F3\u8FB9\u7F18\u7684\u60AC\u6D6E\u6309\u94AE\uFF09\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u8D34\u53F3\u7684\u5199 right\u3002backgrounds\uFF08\u5BB9\u5668\u7684\u6216 stage \u7684\uFF09\u662F\u94FA\u6EE1\u7684\u5E95\u8272\u3001\u5E95\u56FE\u3001\u4E0E\u5BB9\u5668\u540C\u5927\u7684\u8FB9\u6846\u56FE\uFF1A\u5199\u6210\u90A3\u4E2A\u76D2\u5B50\u81EA\u5DF1\u7684 background\uFF0C\u4E0D\u53E6\u8D77\u5143\u7D20\u3001\u4E0D\u5199\u5B9A\u4F4D\u3002layers \u662F\u6CA1\u6709\u94FA\u6EE1\u7684\u88C5\u9970\uFF08\u89D2\u82B1\u3001\u5F69\u5E26\u3001\u661F\u661F\uFF09\uFF1A\u5BB9\u5668\u52A0 relative\uFF0C\u8FD9\u4E9B\u56FE\u5C42 absolute \u538B\u5728\u5185\u5BB9\u4E0B\u9762\uFF0C\u4F4D\u7F6E\u4E0E\u5BBD\u9AD8\u53D6\u8BBE\u8BA1\u6811\u7684 box\uFF0C\u5199\u5728\u5185\u5BB9\u524D\u9762\u3002pinned \u662F\u642D\u5728\u4E3B\u4F53\u5185\u5BB9\u8FB9\u4E0A\u7684\u5C0F\u4EF6\uFF08\u9762\u677F\u4E0A\u6CBF\u7684\u6807\u9898\u6761\u3001\u5361\u7247\u8FB9\u4E0A\u7684\u6807\u7B7E\u3001\u9875\u9762\u5DE6\u53F3\u8FB9\u4E0A\u7684\u60AC\u6D6E\u5165\u53E3\uFF09\uFF1A\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u5199\u5728\u5185\u5BB9\u540E\u9762\uFF0C\u4E0D\u6392\u8FDB\u6587\u6863\u6D41\u3001\u4E0D\u7528 margin-left \u628A\u5B83\u63A8\u5230\u53F3\u8FB9\u3002\u5B9A\u4F4D\u5143\u7D20\u6309\u5B83\u8D34\u7684\u90A3\u6761\u8FB9\u5199\uFF1A\u660E\u663E\u8D34\u7740\u5BB9\u5668\u53F3\u8FB9\u3001\u4E0B\u8FB9\u7684\uFF08\u542B\u4F38\u51FA\u5BB9\u5668\u7684\u89D2\u82B1\uFF09\u5199 right / bottom\uFF08\u4F38\u51FA\u53BB\u7684\u662F\u8D1F\u503C\uFF09\uFF0C\u5176\u4F59\u5199 left / top\u2014\u2014\u9875\u9762\u9AA8\u67B6\u4E0E\u5E03\u5C40\u65B9\u6848\u91CC\u5DF2\u7ECF\u6309\u8FD9\u6761\u89C4\u77E9\u5199\u597D\uFF0C\u7167\u6284\uFF0C\u4E0D\u8981\u6362\u7B97\u56DE left / top\u3002\u8BBE\u8BA1\u6811\u91CC\u7EB5\u5411 flex \u5957\u7740\u51E0\u884C\u7B49\u5217\u7684\u6A2A\u5411 flex \u65F6\uFF08\u5E03\u5C40\u65B9\u6848\u91CC\u5199\u6210 grid N \u5217\uFF09\uFF0C\u76F4\u63A5\u7528 grid \u5E73\u94FA\u5B50\u9879\uFF0C\u4E0D\u8981\u884C\u5BB9\u5668\u3002mode \u4E3A overlay \u7684\u5BB9\u5668\u6574\u4F53\u662F\u53E0\u653E\uFF1A\u5BB9\u5668 relative \u5E76\u6309 box \u5B9A\u5BBD\u9AD8\uFF0C\u5B50\u8282\u70B9\u7EDD\u5BF9\u5B9A\u4F4D\u3002\u2462 \u65E2\u6CA1\u6709 flex \u4E5F\u6CA1\u6709 layout \u7684\u5BB9\u5668\uFF08\u6CA1\u6709\u8BBE\u8BA1\u6811\u65F6\u5168\u90E8\u5982\u6B64\uFF09\u81EA\u5DF1\u6309\u540C\u6837\u7684\u6807\u51C6\u5224\u65AD\uFF1A\u4E92\u4E0D\u91CD\u53E0\u3001\u81EA\u4E0A\u800C\u4E0B\u6216\u4ECE\u5DE6\u5230\u53F3\u6392\u5F00\u7684\u542B\u6587\u5B57\u5185\u5BB9\u8FDB\u6587\u6863\u6D41\uFF0C\u95F4\u8DDD\u53D6\u76F8\u90BB\u4E24\u9879\u5750\u6807\u4E4B\u5DEE\uFF0C\u5185\u8FB9\u8DDD\u53D6\u9996\u5C3E\u9879\u5230\u5BB9\u5668\u8FB9\u7F18\u7684\u8DDD\u79BB\uFF1B\u80CC\u666F\u3001\u5149\u6548\u3001\u89D2\u6807\u3001\u538B\u5728\u56FE\u7247\u4E0A\u7684\u6587\u5B57\u6216\u6309\u94AE\u3001\u5F7C\u6B64\u91CD\u53E0\u7684\u5143\u7D20\u624D\u7EDD\u5BF9\u5B9A\u4F4D\u3002\u9875\u9762\u6839\u6C38\u8FDC\u662F\u6587\u6863\u6D41\uFF1A\u5404\u533A\u5757\u4F9D\u6B21\u6392\u5217\uFF0C\u4E0D\u7ED9\u6574\u9875\u5199\u6B7B\u9AD8\u5EA6\uFF0C\u4E0D\u628A\u533A\u5757\u7528\u300C\u8DDD\u9875\u9762\u9876\u90E8\u591A\u5C11\u300D\u7684 top \u503C\u9489\u5728\u4E00\u4E2A\u5B9A\u9AD8\u5BB9\u5668\u91CC\u3002\u4FDD\u6301\u7EDD\u5BF9\u5B9A\u4F4D\u7684\u8282\u70B9\uFF1Aparent \u5BF9\u5E94\u7684\u5143\u7D20\u52A0 relative\uFF0C\u8282\u70B9\u81EA\u5DF1 absolute\uFF0C\u4F4D\u7F6E\u539F\u6837\u53D6\u89C4\u683C\u8868\u6216\u8BBE\u8BA1\u6811\u7684\u6570\u503C\uFF08\u6709 anchor \u65F6\u7167 anchor \u5199\uFF0C\u4FDD\u6301\u8D34\u53F3\u3001\u8D34\u5E95\u3001\u5C45\u4E2D\uFF1B\u9875\u9762\u9AA8\u67B6\u91CC\u5199\u7684\u662F right / bottom \u65F6\u7167\u9AA8\u67B6\u5199\uFF09\uFF0Cz \u5927\u7684\u5199 z-index\uFF0C\u65CB\u8F6C\u5199 rotate\uFF0C\u4E0D\u51ED\u76EE\u6D4B\u5FAE\u8C03\u3002\u5199\u5B8C\u4E00\u4E2A\u7EC4\u4EF6\u6570\u4E00\u4E0B\u91CC\u9762\u7684 absolute\uFF1A\u9664\u4E86\u56FE\u5C42\u3001\u821E\u53F0\u5185\u5BB9\u4E0E\u53E0\u653E\u7EC4\uFF0C\u6807\u9898\u3001\u6BB5\u843D\u3001\u5217\u8868\u3001\u5361\u7247\u884C\u3001\u6309\u94AE\u884C\u90FD\u4E0D\u8BE5\u6709\u3002\u79FB\u52A8\u7AEF\u7A3F\uFF08\u5982 750 \u5BBD\uFF09\u7684\u6570\u503C\u600E\u4E48\u5199\u3001\u9875\u9762\u600E\u4E48\u968F\u5C4F\u5E55\u7F29\u653E\u89C1\u3010\u5C3A\u5BF8\u5355\u4F4D\u3011\u3002\u9879\u76EE\u91CC\u5DF2\u6709\u7684\u540C\u7C7B\u9875\u9762\u6216\u7EC4\u4EF6\u5982\u679C\u662F\u6574\u9875\u7EDD\u5BF9\u5B9A\u4F4D\u5199\u7684\uFF08\u6BCF\u4E2A\u5143\u7D20\u4E00\u7EC4 left / top\u3001\u9875\u9762\u6839\u5199\u6B7B\u9AD8\u5EA6\uFF09\uFF0C\u4E0D\u6CBF\u7528\u5B83\u7684\u7ED3\u6784\uFF0C\u4E5F\u4E0D\u5728\u4E0A\u9762\u66FF\u6362\u8282\u70B9 ID \u4E0E\u6570\u503C\u6253\u8865\u4E01\uFF1A\u6309\u672C\u6BB5\u91CD\u5199\uFF0C\u52A8\u624B\u524D\u544A\u8BC9\u7528\u6237\u65E7\u5B9E\u73B0\u4F1A\u88AB\u91CD\u5199\u3002compare \u9664\u4E86\u5B9E\u6D4B\u4F4D\u7F6E\uFF08\u76F8\u5BF9\u7A3F\u9762\u7236\u8282\u70B9\u7684\u504F\u79FB\uFF0C\u5BB9\u5DEE 2px\uFF09\uFF0C\u8FD8\u6838\u5BF9\u5E03\u5C40\u65B9\u5F0F\uFF1A\u7A3F\u9762\u81EA\u52A8\u5E03\u5C40\u7684\u5B50\u9879\u5728\u9875\u9762\u4E0A\u662F\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u62A5 layout-mode\uFF08\u4E0D\u80FD\u9760\u5199\u8FDB\u5269\u4F59\u5DEE\u5F02\u653E\u884C\uFF09\uFF1Blayout.flow \u91CC\u4E24\u9879\u4EE5\u4E0A\u7684\u6D41\u5F0F\u5185\u5BB9\u88AB\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u62A5 layout-flow\uFF1Bcheck \u4F1A\u62D2\u7EDD\u5199\u6B7B\u9AD8\u5EA6\u7684\u9875\u9762\u6839\u3002\u56FE\u5C42\u3001\u821E\u53F0\u5185\u5BB9\u4E0E\u53E0\u653E\u7EC4\u7528\u7EDD\u5BF9\u5B9A\u4F4D\u4E0D\u53D7\u5F71\u54CD\u3002\u4F4D\u7F6E\u4E0D\u5BF9\u65F6\u5DEE\u5F02\u5B57\u6BB5\u662F position\uFF0C\u5E76\u5199\u660E\u662F\u95F4\u8DDD\u4E0D\u5BF9\u3001\u5B9A\u4F4D\u57FA\u51C6\u4E0D\u5BF9\u8FD8\u662F\u6570\u503C\u4E0D\u5BF9\uFF0C\u6309\u5B83\u5199\u7684\u6539\u6CD5\u6539\uFF0C\u4E0D\u8981\u9760\u6539\u6570\u503C\u53CD\u590D\u8BD5\uFF1B\u4E3A\u6B64 parent \u5BF9\u5E94\u7684\u5143\u7D20\u4E5F\u8981\u5E26 data-design\u3002",
+    "\u3010\u5E03\u5C40\u65B9\u5F0F\u3011\u5148\u770B visualPlan \u7684\u767D\u6A21\u3001\u6837\u5F0F\u6846\u67B6\u548C\u4EA4\u53C9\u6838\u5BF9\u7ED3\u8BBA\u3002\u6309\u53EF\u89C1\u8FB9\u754C\u9A8C\u8BC1\u8282\u70B9\u6570\u636E\uFF0C\u51B2\u7A81\u5904\u7528\u5B9E\u6D4B\u7ED3\u679C\u5224\u65AD\u3002\u5148\u5B9A\u6392\u5E03\u65B9\u5F0F\u518D\u5199\u6837\u5F0F\uFF1A\u9ED8\u8BA4\u7528\u6587\u6863\u6D41\uFF0C\u7EDD\u5BF9\u5B9A\u4F4D\u53EA\u7559\u7ED9\u53E0\u653E\u3002\u9884\u8BFB\u6458\u8981\u91CC\u6709 layoutPlan \u65F6\uFF0C\u5DE5\u4F5C\u5BA4\u5DF2\u7ECF\u8BFB\u5B8C\u8BBE\u8BA1\u7A3F\u5E76\u7ED9\u51FA\u4E86\u5E03\u5C40\u65B9\u6848 docs/design/layout-plan.md\uFF08\u9010\u4E2A\u5BB9\u5668\u5199\u660E\u662F flex\u3001\u6587\u6863\u6D41\u3001\u4E00\u884C\u3001grid \u8FD8\u662F\u53E0\u653E\uFF0C\u4EE5\u53CA\u95F4\u8DDD\u3001\u5185\u8FB9\u8DDD\u4E0E\u5BF9\u9F50\u7684\u6570\u503C\uFF1B\u540C\u4E00\u4EFD\u65B9\u6848\u7528\u771F\u5B9E\u7684\u6587\u6863\u6D41\u642D\u6210\u4E86\u7EBF\u6846\u9884\u89C8 docs/design/layout-plan.html\uFF09\u3002\u9884\u8BFB\u6458\u8981\u7684 layoutPlan.skeleton\uFF08docs/design/layout-skeleton.vue\uFF09\u662F\u5DE5\u4F5C\u5BA4\u7167\u8FD9\u4EFD\u65B9\u6848\u751F\u6210\u7684\u9875\u9762\u9AA8\u67B6\uFF1A\u4E00\u4EFD Vue \u6A21\u677F\uFF0C\u6392\u5E03\u65B9\u5F0F\u3001\u95F4\u8DDD\u3001\u5185\u8FB9\u8DDD\u3001\u5C3A\u5BF8\u7B56\u7565\uFF08\u6587\u5B57\u4E0D\u5199\u5BBD\u9AD8\u3001\u968F\u5185\u5BB9\u8D70\u7684\u5BB9\u5668\u4E0D\u5199\u9AD8\u5EA6\u3001\u6491\u6EE1\u7236\u5BB9\u5668\u7684\u4E0D\u5199\u5BBD\u5EA6\uFF09\u3001\u6587\u5B57\u5185\u5BB9\u4E0E\u5B57\u53F7\u989C\u8272\u3001\u5E95\u8272\u5706\u89D2\u63CF\u8FB9\u90FD\u5DF2\u7ECF\u5199\u597D\uFF0C\u6BCF\u4E2A\u8BBE\u8BA1\u8282\u70B9\u5E26\u7740 data-design\uFF0C\u56FE\u7247\u7684 src \u6307\u5411\u5BFC\u51FA\u7D20\u6750\u5728\u9879\u76EE\u91CC\u7684\u539F\u8DEF\u5F84\u3002\u9875\u9762\u7684\u5B9E\u73B0\u4ECE\u8FD9\u4EFD\u9AA8\u67B6\u5F00\u59CB\uFF1A\u628A\u5B83\u62F7\u8FDB\u9875\u9762\u6216\u62C6\u6210\u7EC4\u4EF6\uFF0C\u628A\u7D20\u6750\u590D\u5236\u8FDB\u9879\u76EE\u7684\u7D20\u6750\u76EE\u5F55\u5E76\u6539\u597D src\uFF0C\u8865\u4E0A\u8BED\u4E49\u6807\u7B7E\u3001\u4EA4\u4E92\u4E0E\u9AA8\u67B6\u91CC\u6CA1\u6709\u7684\u7EC6\u8282\uFF08\u4E13\u7528\u5B57\u4F53\u7684\u6807\u9898\u7528\u8282\u70B9\u6574\u56FE\u3001\u6587\u5B57\u63CF\u8FB9\u7B49\uFF09\uFF0C\u518D\u7528 compare \u6838\u5BF9\u5FAE\u8C03\u3002\u4E0D\u8981\u81EA\u5DF1\u5199\u811A\u672C\u53BB\u8F6C\u5199\u5BFC\u51FA\u7684 HTML\uFF08root.html \u6216\u533A\u5757\u5BFC\u51FA\uFF09\u2014\u2014\u90A3\u6837\u5F97\u5230\u7684\u662F\u6BCF\u4E2A\u5143\u7D20\u4E00\u6761\u884C\u5185\u6837\u5F0F\u3001\u5199\u6B7B\u5BBD\u9AD8\u4E0E left / top \u7684\u9875\u9762\uFF0Ccheck \u4F1A\u62D2\u7EDD\uFF1B\u4E5F\u4E0D\u8981\u628A\u9AA8\u67B6\u91CC\u7684\u6D41\u5F0F\u6392\u5E03\u6539\u56DE\u7EDD\u5BF9\u5B9A\u4F4D\u3001\u7ED9\u6587\u5B57\u548C\u968F\u5185\u5BB9\u8D70\u7684\u5BB9\u5668\u8865\u5BBD\u9AD8\u3002\u9AA8\u67B6\u7684\u9884\u89C8\u5728 layoutPlan.skeletonPreview\uFF08\u4EE5\u9879\u76EE\u6839\u76EE\u5F55\u4E3A\u7AD9\u70B9\u6839\u6253\u5F00\uFF09\u3002\u5199\u4EFB\u4F55\u7EC4\u4EF6\u4E4B\u524D\u5148\u8BFB\u5B8C\u8FD9\u4EFD\u65B9\u6848\uFF0C\u5E76\u5728\u56DE\u590D\u91CC\u7528\u51E0\u53E5\u8BDD\u628A\u5B83\u544A\u8BC9\u7528\u6237\uFF1A\u9875\u9762\u81EA\u4E0A\u800C\u4E0B\u5206\u54EA\u51E0\u5757\u3001\u6BCF\u5757\u91CC\u9762\u600E\u4E48\u6392\u3001\u54EA\u4E9B\u5185\u5BB9\u4FDD\u6301\u7EDD\u5BF9\u5B9A\u4F4D\uFF08\u56FE\u5C42\u3001\u821E\u53F0\u3001\u9489\u4F4F\u7684\u5C0F\u4EF6\u3001\u53E0\u653E\u7EC4\uFF09\u53CA\u539F\u56E0\uFF0C\u5E76\u544A\u8BC9\u7528\u6237\u53EF\u4EE5\u5728\u6D4F\u89C8\u5668\u91CC\u6253\u5F00\u7EBF\u6846\u9884\u89C8\u67E5\u770B\uFF1B\u7136\u540E\u6309\u65B9\u6848\u5148\u628A\u7ED3\u6784\u642D\u51FA\u6765\uFF08\u5BB9\u5668\u3001\u6392\u5E03\u65B9\u5F0F\u3001\u95F4\u8DDD\uFF09\uFF0C\u518D\u5F80\u91CC\u586B\u5185\u5BB9\u4E0E\u6837\u5F0F\u3002\u65B9\u6848\u91CC\u67D0\u5904\u4F60\u8BA4\u4E3A\u4E0D\u5408\u7406\u65F6\uFF0C\u5728\u56DE\u590D\u4E0E\u5B9E\u73B0\u6E05\u5355\u91CC\u5199\u660E\u6539\u6210\u4EC0\u4E48\u3001\u4E3A\u4EC0\u4E48\uFF0C\u4E0D\u8981\u6084\u6084\u6362\u6210\u7EDD\u5BF9\u5B9A\u4F4D\u3002\u8BBE\u8BA1\u7A3F\u91CC\u6CA1\u5F00\u81EA\u52A8\u5E03\u5C40\u7684\u5BB9\u5668\uFF0C\u5B50\u56FE\u5C42\u90FD\u662F\u81EA\u7531\u6446\u653E\u7684\u5750\u6807\uFF0C\u89C4\u683C\u8868\u91CC\u5C31\u5168\u662F absolute: true\u2014\u2014\u90A3\u53EA\u8BF4\u660E\u8BBE\u8BA1\u5E08\u600E\u4E48\u6446\uFF0C\u4E0D\u662F\u9875\u9762\u8BE5\u600E\u4E48\u5199\uFF1B\u6BCF\u4E2A\u5143\u7D20\u4E00\u7EC4 left / top \u7684\u9875\u9762\uFF0C\u6587\u5B57\u4E00\u6362\u884C\u5C31\u538B\u4F4F\u4E0B\u9762\u7684\u5185\u5BB9\uFF0C\u4E5F\u4E0D\u662F\u5F00\u53D1\u8005\u4F1A\u7EF4\u62A4\u7684\u4EE3\u7801\u3002\u6309\u8FD9\u4E2A\u987A\u5E8F\u5224\u65AD\uFF1A\u2460 \u8BBE\u8BA1\u6811\u8282\u70B9\u5E26 flex\uFF08\u7A3F\u9762\u5F00\u4E86\u81EA\u52A8\u5E03\u5C40\uFF09\uFF1A\u7167\u5B83\u5199 flex\uFF0C\u65B9\u5411\u3001gap\u3001padding\u3001\u5BF9\u9F50\u539F\u6837\u53D6\u503C\uFF0C\u5B50\u8282\u70B9\u4E0D\u5199 left / top\uFF0C\u66F4\u4E0D\u80FD\u628A\u5B83\u7684\u5B50\u8282\u70B9\u6362\u7B97\u6210\u4E00\u4E2A\u4E2A top \u503C\u3002\u2461 \u8BBE\u8BA1\u6811\u8282\u70B9\u5E26 layout\uFF08\u5DE5\u4F5C\u5BA4\u6309\u51E0\u4F55\u5173\u7CFB\u505A\u7684\u63A8\u65AD\uFF09\u3002mode \u4E3A stack\uFF1A\u5BB9\u5668\u662F\u81EA\u4E0A\u800C\u4E0B\u7684\u6587\u6863\u6D41\uFF0Cflow \u91CC\u7684\u5404\u9879\u4F9D\u6B21\u4E66\u5199\uFF0Cgap \u662F\u6BCF\u4E00\u9879\u4E0A\u65B9\u7684\u95F4\u8DDD\uFF08\u7B2C\u4E00\u4E2A\u6570\u662F\u5230\u5BB9\u5668\u9876\u90E8\u7684\u8DDD\u79BB\uFF0C\u5199\u6210\u5BB9\u5668\u7684 padding-top\uFF1B\u5176\u4F59\u5199\u6210 margin-top \u6216\u5BB9\u5668\u7684 gap\uFF09\uFF0Cleft \u662F\u5230\u5BB9\u5668\u5DE6\u7F18\u7684\u8DDD\u79BB\uFF08\u5199\u6210 padding-left / margin-left\uFF09\uFF0Calign \u4E3A center \u65F6\u7528\u5C45\u4E2D\u5BF9\u9F50\uFF08mx-auto\u3001items-center \u6216 text-center\uFF09\u800C\u4E0D\u662F\u5199 left\uFF0Cbottom \u662F\u5BB9\u5668\u7684\u4E0B\u5185\u8FB9\u8DDD\uFF1B\u5BB9\u5668\u7684\u9AD8\u5EA6\u7531\u5185\u5BB9\u6491\u5F00\uFF0C\u4E0D\u5199\u6B7B height\uFF08\u8981\u6258\u4F4F\u56FE\u5C42\u65F6\u5199 min-height\uFF09\u3002flow \u91CC\u7684 { row: [\u2026] } \u662F\u4E00\u884C\uFF0C\u7528 flex \u52A0 gap \u6392\uFF1B{ overlay: [\u2026], height } \u662F\u4E92\u76F8\u91CD\u53E0\u7684\u4E00\u7EC4\uFF0C\u653E\u8FDB\u4E00\u4E2A\u6309 height \u5B9A\u9AD8\u7684 relative \u76D2\u5B50\u91CC\u7EDD\u5BF9\u5B9A\u4F4D\u3002mode \u4E3A grid\uFF1A\u7528 grid\uFF0C\u5217\u6570\u53D6 columns\uFF0C\u95F4\u8DDD\u53D6 columnGap / rowGap\u3002stage \u662F\u4E3B\u89C6\u89C9\uFF1A\u6574\u5E45\u63D2\u753B\u505A\u80CC\u666F\u7684\u5B9A\u9AD8\u76D2\u5B50\uFF08height\uFF09\uFF0C\u91CC\u9762\u4ECD\u7136\u662F flex \u7EB5\u5411\u2014\u2014stage.flow \u7167\u5E38\u81EA\u4E0A\u800C\u4E0B\u6392\uFF08gap\u3001left / align \u4E0E\u5BB9\u5668\u540C\u4E49\uFF09\uFF0Cstage.push \u6307\u7684\u90A3\u4E00\u9879\u5199 margin-top: auto\uFF0C\u4ECE\u5B83\u8D77\u8D34\u7740\u5E95\u90E8\u6392\uFF08\u6807\u9898\u5728\u4E0A\u3001\u64CD\u4F5C\u533A\u8D34\u5E95\uFF09\uFF0Cstage.bottom \u662F\u4E0B\u5185\u8FB9\u8DDD\uFF1B\u53EA\u6709 stage.items\uFF08\u8D34\u7740\u5DE6\u53F3\u8FB9\u7F18\u7684\u60AC\u6D6E\u6309\u94AE\uFF09\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u8D34\u53F3\u7684\u5199 right\u3002backgrounds\uFF08\u5BB9\u5668\u7684\u6216 stage \u7684\uFF09\u662F\u94FA\u6EE1\u7684\u5E95\u8272\u3001\u5E95\u56FE\u3001\u4E0E\u5BB9\u5668\u540C\u5927\u7684\u8FB9\u6846\u56FE\uFF1A\u5199\u6210\u90A3\u4E2A\u76D2\u5B50\u81EA\u5DF1\u7684 background\uFF0C\u4E0D\u53E6\u8D77\u5143\u7D20\u3001\u4E0D\u5199\u5B9A\u4F4D\u3002layers \u662F\u6CA1\u6709\u94FA\u6EE1\u7684\u88C5\u9970\uFF08\u89D2\u82B1\u3001\u5F69\u5E26\u3001\u661F\u661F\uFF09\uFF1A\u5BB9\u5668\u52A0 relative\uFF0C\u8FD9\u4E9B\u56FE\u5C42 absolute \u538B\u5728\u5185\u5BB9\u4E0B\u9762\uFF0C\u4F4D\u7F6E\u4E0E\u5BBD\u9AD8\u53D6\u8BBE\u8BA1\u6811\u7684 box\uFF0C\u5199\u5728\u5185\u5BB9\u524D\u9762\u3002pinned \u662F\u642D\u5728\u4E3B\u4F53\u5185\u5BB9\u8FB9\u4E0A\u7684\u5C0F\u4EF6\uFF08\u9762\u677F\u4E0A\u6CBF\u7684\u6807\u9898\u6761\u3001\u5361\u7247\u8FB9\u4E0A\u7684\u6807\u7B7E\u3001\u9875\u9762\u5DE6\u53F3\u8FB9\u4E0A\u7684\u60AC\u6D6E\u5165\u53E3\uFF09\uFF1A\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u5199\u5728\u5185\u5BB9\u540E\u9762\uFF0C\u4E0D\u6392\u8FDB\u6587\u6863\u6D41\u3001\u4E0D\u7528 margin-left \u628A\u5B83\u63A8\u5230\u53F3\u8FB9\u3002\u5B9A\u4F4D\u5143\u7D20\u6309\u5B83\u8D34\u7684\u90A3\u6761\u8FB9\u5199\uFF1A\u660E\u663E\u8D34\u7740\u5BB9\u5668\u53F3\u8FB9\u3001\u4E0B\u8FB9\u7684\uFF08\u542B\u4F38\u51FA\u5BB9\u5668\u7684\u89D2\u82B1\uFF09\u5199 right / bottom\uFF08\u4F38\u51FA\u53BB\u7684\u662F\u8D1F\u503C\uFF09\uFF0C\u5176\u4F59\u5199 left / top\u2014\u2014\u9875\u9762\u9AA8\u67B6\u4E0E\u5E03\u5C40\u65B9\u6848\u91CC\u5DF2\u7ECF\u6309\u8FD9\u6761\u89C4\u77E9\u5199\u597D\uFF0C\u7167\u6284\uFF0C\u4E0D\u8981\u6362\u7B97\u56DE left / top\u3002\u8BBE\u8BA1\u6811\u91CC\u7EB5\u5411 flex \u5957\u7740\u51E0\u884C\u7B49\u5217\u7684\u6A2A\u5411 flex \u65F6\uFF08\u5E03\u5C40\u65B9\u6848\u91CC\u5199\u6210 grid N \u5217\uFF09\uFF0C\u76F4\u63A5\u7528 grid \u5E73\u94FA\u5B50\u9879\uFF0C\u4E0D\u8981\u884C\u5BB9\u5668\u3002mode \u4E3A overlay \u7684\u5BB9\u5668\u6574\u4F53\u662F\u53E0\u653E\uFF1A\u5BB9\u5668 relative \u5E76\u6309 box \u5B9A\u5BBD\u9AD8\uFF0C\u5B50\u8282\u70B9\u7EDD\u5BF9\u5B9A\u4F4D\u3002\u2462 \u65E2\u6CA1\u6709 flex \u4E5F\u6CA1\u6709 layout \u7684\u5BB9\u5668\uFF08\u6CA1\u6709\u8BBE\u8BA1\u6811\u65F6\u5168\u90E8\u5982\u6B64\uFF09\u81EA\u5DF1\u6309\u540C\u6837\u7684\u6807\u51C6\u5224\u65AD\uFF1A\u4E92\u4E0D\u91CD\u53E0\u3001\u81EA\u4E0A\u800C\u4E0B\u6216\u4ECE\u5DE6\u5230\u53F3\u6392\u5F00\u7684\u542B\u6587\u5B57\u5185\u5BB9\u8FDB\u6587\u6863\u6D41\uFF0C\u95F4\u8DDD\u53D6\u76F8\u90BB\u4E24\u9879\u5750\u6807\u4E4B\u5DEE\uFF0C\u5185\u8FB9\u8DDD\u53D6\u9996\u5C3E\u9879\u5230\u5BB9\u5668\u8FB9\u7F18\u7684\u8DDD\u79BB\uFF1B\u80CC\u666F\u3001\u5149\u6548\u3001\u89D2\u6807\u3001\u538B\u5728\u56FE\u7247\u4E0A\u7684\u6587\u5B57\u6216\u6309\u94AE\u3001\u5F7C\u6B64\u91CD\u53E0\u7684\u5143\u7D20\u624D\u7EDD\u5BF9\u5B9A\u4F4D\u3002\u9875\u9762\u6839\u6C38\u8FDC\u662F\u6587\u6863\u6D41\uFF1A\u5404\u533A\u5757\u4F9D\u6B21\u6392\u5217\uFF0C\u4E0D\u7ED9\u6574\u9875\u5199\u6B7B\u9AD8\u5EA6\uFF0C\u4E0D\u628A\u533A\u5757\u7528\u300C\u8DDD\u9875\u9762\u9876\u90E8\u591A\u5C11\u300D\u7684 top \u503C\u9489\u5728\u4E00\u4E2A\u5B9A\u9AD8\u5BB9\u5668\u91CC\u3002\u4FDD\u6301\u7EDD\u5BF9\u5B9A\u4F4D\u7684\u8282\u70B9\uFF1Aparent \u5BF9\u5E94\u7684\u5143\u7D20\u52A0 relative\uFF0C\u8282\u70B9\u81EA\u5DF1 absolute\uFF0C\u4F4D\u7F6E\u539F\u6837\u53D6\u89C4\u683C\u8868\u6216\u8BBE\u8BA1\u6811\u7684\u6570\u503C\uFF08\u6709 anchor \u65F6\u7167 anchor \u5199\uFF0C\u4FDD\u6301\u8D34\u53F3\u3001\u8D34\u5E95\u3001\u5C45\u4E2D\uFF1B\u9875\u9762\u9AA8\u67B6\u91CC\u5199\u7684\u662F right / bottom \u65F6\u7167\u9AA8\u67B6\u5199\uFF09\uFF0Cz \u5927\u7684\u5199 z-index\uFF0C\u65CB\u8F6C\u5199 rotate\uFF0C\u4E0D\u51ED\u76EE\u6D4B\u5FAE\u8C03\u3002\u5199\u5B8C\u4E00\u4E2A\u7EC4\u4EF6\u6570\u4E00\u4E0B\u91CC\u9762\u7684 absolute\uFF1A\u9664\u4E86\u56FE\u5C42\u3001\u821E\u53F0\u5185\u5BB9\u4E0E\u53E0\u653E\u7EC4\uFF0C\u6807\u9898\u3001\u6BB5\u843D\u3001\u5217\u8868\u3001\u5361\u7247\u884C\u3001\u6309\u94AE\u884C\u90FD\u4E0D\u8BE5\u6709\u3002\u79FB\u52A8\u7AEF\u7A3F\uFF08\u5982 750 \u5BBD\uFF09\u7684\u6570\u503C\u600E\u4E48\u5199\u3001\u9875\u9762\u600E\u4E48\u968F\u5C4F\u5E55\u7F29\u653E\u89C1\u3010\u5C3A\u5BF8\u5355\u4F4D\u3011\u3002\u9879\u76EE\u91CC\u5DF2\u6709\u7684\u540C\u7C7B\u9875\u9762\u6216\u7EC4\u4EF6\u5982\u679C\u662F\u6574\u9875\u7EDD\u5BF9\u5B9A\u4F4D\u5199\u7684\uFF08\u6BCF\u4E2A\u5143\u7D20\u4E00\u7EC4 left / top\u3001\u9875\u9762\u6839\u5199\u6B7B\u9AD8\u5EA6\uFF09\uFF0C\u4E0D\u6CBF\u7528\u5B83\u7684\u7ED3\u6784\uFF0C\u4E5F\u4E0D\u5728\u4E0A\u9762\u66FF\u6362\u8282\u70B9 ID \u4E0E\u6570\u503C\u6253\u8865\u4E01\uFF1A\u6309\u672C\u6BB5\u91CD\u5199\uFF0C\u52A8\u624B\u524D\u544A\u8BC9\u7528\u6237\u65E7\u5B9E\u73B0\u4F1A\u88AB\u91CD\u5199\u3002compare \u9664\u4E86\u5B9E\u6D4B\u4F4D\u7F6E\uFF08\u76F8\u5BF9\u7A3F\u9762\u7236\u8282\u70B9\u7684\u504F\u79FB\uFF0C\u5BB9\u5DEE 2px\uFF09\uFF0C\u8FD8\u6838\u5BF9\u5E03\u5C40\u65B9\u5F0F\uFF1A\u7A3F\u9762\u81EA\u52A8\u5E03\u5C40\u7684\u5B50\u9879\u5728\u9875\u9762\u4E0A\u662F\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u62A5 layout-mode\uFF08\u4E0D\u80FD\u9760\u5199\u8FDB\u5269\u4F59\u5DEE\u5F02\u653E\u884C\uFF09\uFF1Blayout.flow \u91CC\u4E24\u9879\u4EE5\u4E0A\u7684\u6D41\u5F0F\u5185\u5BB9\u88AB\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u62A5 layout-flow\uFF1Bcheck \u4F1A\u62D2\u7EDD\u5199\u6B7B\u9AD8\u5EA6\u7684\u9875\u9762\u6839\u3002\u56FE\u5C42\u3001\u821E\u53F0\u5185\u5BB9\u4E0E\u53E0\u653E\u7EC4\u7528\u7EDD\u5BF9\u5B9A\u4F4D\u4E0D\u53D7\u5F71\u54CD\u3002\u4F4D\u7F6E\u4E0D\u5BF9\u65F6\u5DEE\u5F02\u5B57\u6BB5\u662F position\uFF0C\u5E76\u5199\u660E\u662F\u95F4\u8DDD\u4E0D\u5BF9\u3001\u5B9A\u4F4D\u57FA\u51C6\u4E0D\u5BF9\u8FD8\u662F\u6570\u503C\u4E0D\u5BF9\uFF0C\u6309\u5B83\u5199\u7684\u6539\u6CD5\u6539\uFF0C\u4E0D\u8981\u9760\u6539\u6570\u503C\u53CD\u590D\u8BD5\uFF1B\u4E3A\u6B64 parent \u5BF9\u5E94\u7684\u5143\u7D20\u4E5F\u8981\u5E26 data-design\u3002",
     // 数据异常：导出结构的缺口以前原样进了页面，现在逐条列出、逐条处理。
     "\u3010\u6570\u636E\u5F02\u5E38\u3011\u9884\u8BFB\u6458\u8981\u7684 anomalies \u662F\u5DE5\u4F5C\u5BA4\u4ECE\u5BFC\u51FA\u7ED3\u6784\u91CC\u8BA4\u51FA\u7684\u300C\u7167\u7740\u5199\u4E00\u5B9A\u4F1A\u9519\u300D\u7684\u5730\u65B9\u3002\u52A8\u624B\u524D\u9010\u6761\u770B\uFF0C\u5E76\u5728\u5B9E\u73B0\u6E05\u5355\u300C\u6570\u636E\u5F02\u5E38\u300D\u4E00\u8282\u9010\u6761\u5199\u660E\u5904\u7406\u65B9\u5F0F\uFF1Aunpositioned = \u8282\u70B9\u5728\u5BFC\u51FA\u91CC\u6CA1\u6709\u5750\u6807\uFF08\u5E38\u89C1\u4E8E\u7EC4\u4EF6\u5B9E\u4F8B\uFF09\u2014\u2014\u5B83\u5728\u7A3F\u9762\u4E0A\u662F\u663E\u793A\u7684\uFF0C\u5E26 placement \u65F6\u6309\u5B83\u7EDD\u5BF9\u5B9A\u4F4D\uFF0C\u6CA1\u6709\u65F6\u4FDD\u7559\u53EF\u89C1\u5E76\u767B\u8BB0\u5F85\u8865\uFF0C\u7EDD\u4E0D\u5220\u9664\u6216\u9690\u85CF\uFF1Bmisplaced = \u5BFC\u51FA\u7684 left / top \u662F\u7FFB\u8F6C\u6216\u65CB\u8F6C\u8282\u70B9\u7684\u53D8\u6362\u539F\u70B9\uFF0C\u6309 placement \u6446\u653E\u5BFC\u51FA\u7684\u539F\u56FE\uFF0C\u4E0D\u518D\u52A0 rotate \u6216\u955C\u50CF\uFF08\u56FE\u5F62\u6587\u4EF6\u672C\u8EAB\u5DF2\u5305\u542B\u53D8\u6362\uFF09\uFF1Bflattened-bitmap = \u4F4D\u56FE\u6587\u4EF6\u5DF2\u662F\u88C1\u5207\uFF08\u65CB\u8F6C\uFF09\u540E\u7684\u53EF\u89C1\u533A\uFF0C\u6309\u7ED9\u51FA\u7684\u76D2\u5B50\u6446\u653E\uFF0C\u4E0D\u65CB\u8F6C\u3001\u4E0D cover\uFF0C\u6CE8\u660E\u4E0D\u900F\u660E\u5EA6\u5DF2\u5728\u6587\u4EF6\u91CC\u65F6\u4E0D\u5199 opacity\uFF08\u89C4\u683C\u8868\u5DF2\u6539\u6210\u8FD9\u7EC4\u503C\uFF09\uFF1Bmask-lost = \u8499\u7248\u5F62\u72B6\u4E0E\u5B83\u7684\u586B\u5145\u6CA1\u6709\u5BFC\u51FA\uFF1Bborder-squeeze = \u7A3F\u9762\u7684\u63CF\u8FB9\u4E0D\u5360\u5E03\u5C40\uFF0C\u5BFC\u51FA\u5199\u6210 border \u540E\u6587\u5B57\u4F1A\u88AB\u6324\u5F97\u6362\u884C\uFF0C\u63CF\u8FB9\u7528 outline \u6216 box-shadow \u753B\uFF0C\u6587\u5B57\u5199 whitespace-nowrap\uFF1Bcustom-font = \u4E13\u7528\u5B57\u4F53\u6CA1\u6709\u5B57\u4F53\u6587\u4EF6\uFF0C\u544A\u8BC9\u7528\u6237\u9700\u8981\u54EA\u51E0\u79CD\u5B57\u4F53\uFF1Boccluded = \u88AB\u4E0A\u5C42\u4E0D\u900F\u660E\u56FE\u5B8C\u5168\u76D6\u4F4F\u7684\u56FE\u5C42\uFF0C\u4E0D\u5B9E\u73B0\uFF0C\u7D20\u6750\u4E0D\u767B\u8BB0\uFF0C\u4E0D\u8981\u505A\u6210\u9690\u85CF\u5C42\u3002\u5E26 placement \u7684\u8282\u70B9\uFF0C\u89C4\u683C\u8868\u5DF2\u7ECF\u6309\u5B83\u6539\u5199\uFF0Ccompare \u4E5F\u6309\u5B83\u6838\u5BF9\u3002\u6458\u8981\u91CC\u6CA1\u6709 geometry \u6216\u5B83\u7684 status \u662F unavailable \u65F6\uFF0C\u7FFB\u8F6C\u4EF6\u7684\u4F4D\u7F6E\u65E0\u4ECE\u6821\u6B63\uFF1A\u4F4D\u7F6E\u4E0E\u533A\u5757\u9884\u89C8\u56FE\u5BF9\u4E0D\u4E0A\u7684\u56FE\u5F62\u8282\u70B9\u5728\u5B9E\u73B0\u6E05\u5355\u767B\u8BB0\uFF0C\u5E76\u544A\u8BC9\u7528\u6237\u5728\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u8BBE\u7F6E\u91CC\u586B MasterGo \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\u540E\u91CD\u65B0\u8BFB\u53D6\u5373\u53EF\u6821\u6B63\u3002",
     // 整图优先：有完整的图却用 CSS + HTML 硬拼，是还原错误最集中的来源。
@@ -12796,12 +13090,12 @@ function designPrompt(project, workspace, request2, kind = "generate", source, m
     // 设计树、别名与整页参考图：0.8 起随预读提供。
     "\u3010\u8BBE\u8BA1\u6811\u4E0E\u522B\u540D\u3011\u9884\u8BFB\u6458\u8981\u91CC\u6709 designTree \u65F6\uFF0Cdocs/design/design-tree.json \u662F\u4ECE MasterGo \u7684\u6574\u4EFD\u8BBE\u8BA1\u6570\u636E\u6574\u7406\u51FA\u7684\u7CBE\u7B80\u8282\u70B9\u6811\uFF1A\u4E00\u4E2A\u8282\u70B9\u4E00\u884C\uFF0Cbox \u662F [\u76F8\u5BF9\u7236\u8282\u70B9\u7684 x, y, \u5BBD, \u9AD8]\uFF08\u8BBE\u8BA1\u7A3F\u50CF\u7D20\uFF09\uFF0C\u6587\u5B57\u8282\u70B9\u5E26\u5206\u6BB5\u7684\u5B57\u4F53\u3001\u5B57\u53F7\u3001\u5B57\u91CD\u3001\u989C\u8272\uFF0Cstroke \u662F\u63CF\u8FB9\uFF08width\u3001align\u3001color\uFF09\uFF0Cmask \u6807\u51FA\u8499\u7248\u5F62\u72B6\uFF0Ckind=vector \u7684\u8282\u70B9\u662F\u4E00\u5F20\u56FE\u5F62\u6587\u4EF6\uFF08asset \u6307\u5411\u5BFC\u51FA\u7D20\u6750\uFF0C\u5185\u90E8\u4E0D\u5C55\u5F00\uFF09\uFF0CsameAs \u8868\u793A\u8FD9\u4E2A\u5B9E\u4F8B\u4E0E\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u7ED3\u6784\u76F8\u540C\u3001\u53EA\u6709 texts \u4E0D\u540C\uFF08\u7167\u90A3\u4E2A\u5B9E\u4F8B\u7684\u7ED3\u6784\u5199\u4E00\u4E2A\u7EC4\u4EF6\uFF0C\u7528 props \u4F20\u6587\u5B57\uFF09\u3002\u67E5\u67D0\u4E2A\u8282\u70B9\u7684\u7ED3\u6784\u3001\u76D2\u5B50\u4E0E\u53D6\u503C\u65F6\u6309\u8282\u70B9 ID \u5728\u8FD9\u4E2A\u6587\u4EF6\u91CC\u68C0\u7D22\uFF0C\u6BD4\u8BFB\u5BFC\u51FA HTML \u53EF\u9760\u2014\u2014\u5BFC\u51FA\u91CC\u6CA1\u6709\u7684\u63CF\u8FB9\u3001\u8499\u7248\u4E0E\u5B9E\u4F8B\u4F4D\u7F6E\u8FD9\u91CC\u90FD\u6709\u3002\u89C4\u683C\u8868\u91CC\u6765\u81EA\u5B83\u7684\u5B57\u6BB5\uFF1ApageBox\uFF08\u6574\u9875\u76D2\u5B50\uFF09\u3001textStroke\uFF08\u6587\u5B57\u63CF\u8FB9\uFF09\u3001stroke\uFF08\u5F62\u72B6\u63CF\u8FB9\u53CA\u5185\u5916\u5BF9\u9F50\uFF09\u3001maskedBy\uFF08\u88AB\u54EA\u4E2A\u8499\u7248\u88C1\u5207\uFF0Cshape \u4E3A rect / ellipse \u65F6\u7528 overflow-hidden \u52A0\u5706\u89D2\u8FD8\u539F\uFF0Cpath \u65F6\u7528\u8282\u70B9\u6574\u56FE\uFF09\u3001mirror\u3001blend\u3001component\u3002\u6CA1\u6709 designTree\uFF08\u6CA1\u586B\u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\u6216\u6CA1\u8BFB\u5230\uFF09\u65F6\u8FD9\u4E9B\u5B57\u6BB5\u6CA1\u6709\uFF0C\u6309\u5BFC\u51FA\u7ED3\u6784\u4E0E\u6570\u636E\u5F02\u5E38\u6E05\u5355\u5B9E\u73B0\u3002\u9884\u8BFB\u6458\u8981\u91CC blocks\u3001anomalies\u3001wholeImages \u7684 alias \u662F\u8BED\u4E49\u522B\u540D\uFF1A\u8BBE\u8BA1\u7A3F\u91CC\u81EA\u52A8\u547D\u540D\u7684\u56FE\u5C42\uFF08\u300C\u5BB9\u5668 19\u300D\u300C\u7EC4 129766\u300D\uFF09\u6309\u5185\u5BB9\u4E0E\u89D2\u8272\u8D77\u7684\u540D\u5B57\uFF0C\u8BBE\u8BA1\u6811\u6587\u4EF6\u91CC\u6BCF\u4E2A\u8282\u70B9\u4E5F\u5E26\uFF1B\u9700\u6C42\u91CC\u5199\u300C\u6574\u56FE <\u522B\u540D>\u300D\u540C\u6837\u80FD\u70B9\u540D\u3002\u7ED9\u7EC4\u4EF6\u3001\u6587\u4EF6\u4E0E\u53D8\u91CF\u8D77\u540D\u65F6\u7528\u522B\u540D\u7684\u542B\u4E49\uFF08\u5982\u300C\u6309\u94AE \u958B\u555F1\u6B21\u300D\u2192 OpenOnceButton\uFF09\uFF0C\u5411\u7528\u6237\u8BF4\u660E\u65F6\u4E5F\u7528\u522B\u540D\u52A0\u8282\u70B9 ID\uFF1B\u8282\u70B9\u7684\u8EAB\u4EFD\u4ECD\u662F\u8282\u70B9 ID\uFF0Cdata-design \u53EA\u5199\u8282\u70B9 ID\u3002\u522B\u540D\u662F\u6309\u89C4\u5219\u8D77\u7684\uFF0C\u660E\u663E\u4E0D\u8D34\u5207\u65F6\u4EE5\u7A3F\u9762\u5185\u5BB9\u4E3A\u51C6\u3002",
     // 读取方式是 Magic：导出结构是合成的，没有截图类的产物。
-    ...extras.reader === "magic" ? ["\u3010\u8BFB\u53D6\u65B9\u5F0F\uFF1AMagic\u3011\u8FD9\u6B21\u8BBE\u8BA1\u7A3F\u7531\u5DE5\u4F5C\u5BA4\u76F4\u63A5\u4ECE MasterGo \u7684\u8BBE\u8BA1\u6570\u636E\u63A5\u53E3\u8BFB\u53D6\uFF0C\u6CA1\u6709\u7ECF\u8FC7\u672C\u673A\u753B\u5E03\uFF0C\u4E0A\u9762\u5404\u6BB5\u91CC\u4E0E\u6B64\u4E0D\u540C\u7684\u5730\u65B9\u4EE5\u8FD9\u4E00\u6BB5\u4E3A\u51C6\u3002\u2460 \u5BFC\u51FA\u76EE\u5F55\u91CC\u7684 HTML \u662F\u5DE5\u4F5C\u5BA4\u6309\u8BBE\u8BA1\u6570\u636E\u5408\u6210\u7684\u7ED3\u6784\uFF0C\u6BCF\u4E2A\u8282\u70B9\u90FD\u6709\u4F4D\u7F6E\u4E0E\u5C3A\u5BF8\uFF0C\u7EC4\u4EF6\u5B9E\u4F8B\u4E5F\u6709\uFF1B\u884C\u5185\u6837\u5F0F\u91CC\u63CF\u8FB9\u5199\u6210 outline \u52A0 outline-offset\uFF08\u7A3F\u9762\u7684\u63CF\u8FB9\u4E0D\u5360\u5E03\u5C40\uFF0C\u7167\u8FD9\u4E2A\u610F\u601D\u5B9E\u73B0\uFF0C\u4E0D\u8981\u6539\u6210\u4F1A\u5360\u5BBD\u5EA6\u7684 border\uFF09\uFF0C\u7EAF\u8272\u5B57\u7684\u63CF\u8FB9\u5199\u6210 -webkit-text-stroke \u52A0 paint-order\uFF0C\u6E10\u53D8\u5B57\u7684\u63CF\u8FB9\u5199\u6210\u56DB\u4E2A\u65B9\u5411\u7684 drop-shadow\uFF08\u6E10\u53D8\u5B57\u7684\u586B\u5145\u662F\u900F\u660E\u7684\uFF0C\u7528 -webkit-text-stroke \u4F1A\u628A\u5B57\u5403\u6389\u4E00\u5708\uFF0C\u7167\u5BFC\u51FA\u7684\u5199\u6CD5\u6216\u7528\u4E00\u5C42\u5E26\u63CF\u8FB9\u7684\u540C\u6587\u5B57\u57AB\u5728\u4E0B\u9762\uFF09\uFF0C\u8499\u7248\u5199\u6210 overflow: hidden\u3001clip-path \u6216 mask-image\uFF08\u4E0D\u5E26\u8282\u70B9 ID \u7684\u90A3\u5C42 div \u5C31\u662F\u8499\u7248\u5C42\uFF0C\u5B9E\u73B0\u65F6\u4FDD\u7559\u8FD9\u4E00\u5C42\uFF09\u3002\u2461 asset/icons \u91CC\u4E00\u4E2A\u7EAF\u77E2\u91CF\u7F16\u7EC4\u662F\u4E00\u5F20\u56FE\u5F62\u6587\u4EF6\uFF0C\u7FFB\u8F6C\u3001\u65CB\u8F6C\u4E0E\u5B9E\u4F8B\u7F29\u653E\u5DF2\u7ECF\u753B\u5728\u6587\u4EF6\u91CC\uFF0C\u6309\u884C\u5185\u6837\u5F0F\u7684\u76D2\u5B50\u6446\u653E\uFF0C\u4E0D\u518D\u52A0 rotate\u3001\u955C\u50CF\u6216\u7F29\u653E\uFF1Basset/shapes \u662F\u53EA\u7528\u6765\u88C1\u5207\u3001\u81EA\u5DF1\u4E0D\u663E\u793A\u7684\u8499\u7248\u5F62\u72B6\uFF1Basset/images \u662F\u56FE\u7247\u586B\u5145\u7684\u539F\u56FE\uFF0C\u6CA1\u6709\u88AB\u88C1\u5207\u6216\u65CB\u8F6C\u8FC7\uFF0C\u7167\u884C\u5185\u6837\u5F0F\u7684\u76D2\u5B50\u3001object-fit \u4E0E rotate \u6446\u653E\u3002\u2462 \u88AB\u6574\u4F53\u7F29\u653E\u8FC7\u7684\u7EC4\u4EF6\u5B9E\u4F8B\uFF0C\u5185\u90E8\u6570\u503C\u5DF2\u7ECF\u4E58\u4E0A\u7F29\u653E\u6BD4\u4F8B\uFF0C\u5C0F\u6570\u662F\u6B63\u5E38\u7684\uFF0C\u7167\u5199\u3002\u2463 \u8FD9\u79CD\u65B9\u5F0F\u4E0B\u6570\u636E\u5F02\u5E38\u6E05\u5355\u53EA\u6709\u5B57\u4F53\u4E0E\u88AB\u906E\u4F4F\u7684\u56FE\u5C42\u4E24\u7C7B\uFF1A\u4F4D\u7F6E\u3001\u8499\u7248\u3001\u6587\u5B57\u63CF\u8FB9\u90FD\u5DF2\u7ECF\u5728\u7ED3\u6784\u91CC\uFF0C\u4E0D\u4F1A\u518D\u5355\u72EC\u5217\u51FA\u3002\u2464 \u9884\u8BFB\u6458\u8981\u7684 magic.render \u4E3A unavailable \u65F6\uFF0C\u8FD9\u4E2A MasterGo \u8D26\u53F7\u6CA1\u6709\u5F00\u901A\u56FE\u5C42\u6E32\u67D3\uFF1A\u533A\u5757\u9884\u89C8\u56FE\u3001\u8282\u70B9\u6574\u56FE\u4E0E\u6574\u9875\u53C2\u8003\u56FE\u90FD\u6CA1\u6709\uFF08blocks[].screenshot \u4E3A\u7A7A\u3001wholeImages \u7684 status \u4E0D\u662F ok\u3001pageReference.status \u4E0D\u662F ok\uFF09\uFF0Ccompare \u53EA\u505A\u51E0\u4F55\u4E0E\u6837\u5F0F\u6838\u5BF9\uFF0C\u4E0D\u505A\u56FE\u7247\u5BF9\u6BD4\uFF1B\u62A5\u544A\u91CC\u628A\u89C6\u89C9\u6838\u5BF9\u5217\u4E3A\u5F85\u5B8C\u6210\uFF0C\u5E76\u544A\u8BC9\u7528\u6237\u60F3\u8981\u56FE\u7247\u5BF9\u6BD4\u53EF\u4EE5\u628A\u8BFB\u53D6\u65B9\u5F0F\u6362\u6210\u672C\u673A\u753B\u5E03\u3002magic.missingVectors \u4E0D\u4E3A 0 \u65F6\u6709\u77E2\u91CF\u8282\u70B9\u6CA1\u62FF\u5230\u56FE\u5F62\u6570\u636E\uFF08\u5BFC\u51FA\u91CC\u662F\u4E00\u4E2A\u7A7A\u7684\u5360\u4F4D\u5143\u7D20\uFF09\uFF0C\u5728\u5B9E\u73B0\u6E05\u5355\u300C\u7D20\u6750\u5F85\u8865\u300D\u767B\u8BB0\uFF0C\u4E0D\u8981\u81EA\u5DF1\u753B\u3002\u2465 \u672C\u8F6E\u6CA1\u6709\u53EF\u7528\u7684 MasterGo \u8BFB\u53D6\u5DE5\u5177\uFF0C\u4E0D\u8981\u8C03\u7528 get_frontend_code\u3001get_screenshot \u7B49\u753B\u5E03\u5DE5\u5177\uFF0C\u4E5F\u4E0D\u8981\u8C03\u7528 Magic \u9002\u914D\u5668\u7684\u5DE5\u5177\u8865\u8BFB\uFF1B\u7F3A\u5185\u5BB9\u65F6\u5728\u9700\u6C42\u91CC\u5199\u300C\u91CD\u65B0\u8BFB\u53D6\u300D\u518D\u8C03\u7528 design_workspace\u3002"] : [],
+    ...extras.reader === "magic" ? ["\u3010\u8BFB\u53D6\u65B9\u5F0F\uFF1AMagic\u3011\u8FD9\u6B21\u8BBE\u8BA1\u7A3F\u7531\u5DE5\u4F5C\u5BA4\u76F4\u63A5\u4ECE MasterGo \u7684\u8BBE\u8BA1\u6570\u636E\u63A5\u53E3\u8BFB\u53D6\uFF0C\u6CA1\u6709\u7ECF\u8FC7\u672C\u673A\u753B\u5E03\uFF0C\u4E0A\u9762\u5404\u6BB5\u91CC\u4E0E\u6B64\u4E0D\u540C\u7684\u5730\u65B9\u4EE5\u8FD9\u4E00\u6BB5\u4E3A\u51C6\u3002\u2460 \u5BFC\u51FA\u76EE\u5F55\u91CC\u7684 HTML \u662F\u5DE5\u4F5C\u5BA4\u6309\u8BBE\u8BA1\u6570\u636E\u5408\u6210\u7684\u7ED3\u6784\uFF0C\u6BCF\u4E2A\u8282\u70B9\u90FD\u6709\u4F4D\u7F6E\u4E0E\u5C3A\u5BF8\uFF0C\u7EC4\u4EF6\u5B9E\u4F8B\u4E5F\u6709\uFF1B\u884C\u5185\u6837\u5F0F\u91CC\u63CF\u8FB9\u5199\u6210 outline \u52A0 outline-offset\uFF08\u7A3F\u9762\u7684\u63CF\u8FB9\u4E0D\u5360\u5E03\u5C40\uFF0C\u7167\u8FD9\u4E2A\u610F\u601D\u5B9E\u73B0\uFF0C\u4E0D\u8981\u6539\u6210\u4F1A\u5360\u5BBD\u5EA6\u7684 border\uFF09\uFF0C\u7EAF\u8272\u5B57\u7684\u63CF\u8FB9\u5199\u6210 -webkit-text-stroke \u52A0 paint-order\uFF0C\u6E10\u53D8\u5B57\u7684\u63CF\u8FB9\u5199\u6210\u56DB\u4E2A\u65B9\u5411\u7684 drop-shadow\uFF08\u6E10\u53D8\u5B57\u7684\u586B\u5145\u662F\u900F\u660E\u7684\uFF0C\u7528 -webkit-text-stroke \u4F1A\u628A\u5B57\u5403\u6389\u4E00\u5708\uFF0C\u7167\u5BFC\u51FA\u7684\u5199\u6CD5\u6216\u7528\u4E00\u5C42\u5E26\u63CF\u8FB9\u7684\u540C\u6587\u5B57\u57AB\u5728\u4E0B\u9762\uFF09\uFF0C\u8499\u7248\u5199\u6210 overflow: hidden\u3001clip-path \u6216 mask-image\uFF08\u4E0D\u5E26\u8282\u70B9 ID \u7684\u90A3\u5C42 div \u5C31\u662F\u8499\u7248\u5C42\uFF0C\u5B9E\u73B0\u65F6\u4FDD\u7559\u8FD9\u4E00\u5C42\uFF09\u3002\u2461 asset/icons \u91CC\u4E00\u4E2A\u7EAF\u77E2\u91CF\u7F16\u7EC4\u662F\u4E00\u5F20\u56FE\u5F62\u6587\u4EF6\uFF0C\u7FFB\u8F6C\u3001\u65CB\u8F6C\u4E0E\u5B9E\u4F8B\u7F29\u653E\u5DF2\u7ECF\u753B\u5728\u6587\u4EF6\u91CC\uFF0C\u6309\u884C\u5185\u6837\u5F0F\u7684\u76D2\u5B50\u6446\u653E\uFF0C\u4E0D\u518D\u52A0 rotate\u3001\u955C\u50CF\u6216\u7F29\u653E\uFF1Basset/shapes \u662F\u53EA\u7528\u6765\u88C1\u5207\u3001\u81EA\u5DF1\u4E0D\u663E\u793A\u7684\u8499\u7248\u5F62\u72B6\uFF1Basset/images \u662F\u56FE\u7247\u586B\u5145\u7684\u539F\u56FE\uFF0C\u6CA1\u6709\u88AB\u88C1\u5207\u6216\u65CB\u8F6C\u8FC7\uFF0C\u7167\u884C\u5185\u6837\u5F0F\u7684\u76D2\u5B50\u3001object-fit \u4E0E rotate \u6446\u653E\u3002\u2462 \u88AB\u6574\u4F53\u7F29\u653E\u8FC7\u7684\u7EC4\u4EF6\u5B9E\u4F8B\uFF0C\u5185\u90E8\u6570\u503C\u5DF2\u7ECF\u4E58\u4E0A\u7F29\u653E\u6BD4\u4F8B\uFF0C\u5C0F\u6570\u662F\u6B63\u5E38\u7684\uFF0C\u7167\u5199\u3002\u2463 \u8FD9\u79CD\u65B9\u5F0F\u4E0B\u6570\u636E\u5F02\u5E38\u6E05\u5355\u53EA\u6709\u5B57\u4F53\u4E0E\u88AB\u906E\u4F4F\u7684\u56FE\u5C42\u4E24\u7C7B\uFF1A\u4F4D\u7F6E\u3001\u8499\u7248\u3001\u6587\u5B57\u63CF\u8FB9\u90FD\u5DF2\u7ECF\u5728\u7ED3\u6784\u91CC\uFF0C\u4E0D\u4F1A\u518D\u5355\u72EC\u5217\u51FA\u3002\u2464 \u82E5 magic.render \u4E3A unavailable\uFF0C\u8BF4\u660E\u533A\u5757\u56FE\u5C42\u6E32\u67D3\u4E0D\u53EF\u7528\uFF0C\u4F7F\u7528\u9996\u56FE\u6838\u5BF9\u6574\u9875\uFF0C\u62A5\u544A\u7F3A\u5C11\u7684\u533A\u5757\u56FE\u3002magic.missingVectors \u4E0D\u4E3A 0 \u65F6\u6709\u77E2\u91CF\u8282\u70B9\u6CA1\u62FF\u5230\u56FE\u5F62\u6570\u636E\uFF08\u5BFC\u51FA\u91CC\u662F\u4E00\u4E2A\u7A7A\u7684\u5360\u4F4D\u5143\u7D20\uFF09\uFF0C\u5728\u5B9E\u73B0\u6E05\u5355\u300C\u7D20\u6750\u5F85\u8865\u300D\u767B\u8BB0\uFF0C\u4E0D\u8981\u81EA\u5DF1\u753B\u3002\u2465 \u672C\u8F6E\u6CA1\u6709\u53EF\u7528\u7684 MasterGo \u8BFB\u53D6\u5DE5\u5177\uFF0C\u4E0D\u8981\u8C03\u7528 get_frontend_code\u3001get_screenshot \u7B49\u753B\u5E03\u5DE5\u5177\uFF0C\u4E5F\u4E0D\u8981\u8C03\u7528 Magic \u9002\u914D\u5668\u7684\u5DE5\u5177\u8865\u8BFB\uFF1B\u7F3A\u5185\u5BB9\u65F6\u5728\u9700\u6C42\u91CC\u5199\u300C\u91CD\u65B0\u8BFB\u53D6\u300D\u518D\u8C03\u7528 design_workspace\u3002"] : [],
     "\u9884\u8BFB\u6458\u8981\uFF08\u6570\u636E\uFF09\uFF1A" + JSON.stringify(manifest)
   ] : [
     // 读取设计稿：整页节点体积大，按区块分批读取，超时时缩小范围而不是重复整页读取。
     "\u3010\u8BFB\u53D6\u8BBE\u8BA1\u7A3F\u3011\u672C\u8F6E MasterGo \u5B9E\u9645\u53EF\u7528\u5DE5\u5177\uFF08\u4E0D\u5F97\u731C\u6D4B\u65E7\u540D\u79F0\uFF09\uFF1A" + JSON.stringify(mastergoTools2) + "\u3002\u5148\u770B\u5DE5\u5177\u53C2\u6570\uFF0C\u6309\u7528\u6237\u94FE\u63A5\u7684 fileId/pageId/layer_id \u8BFB\u53D6\uFF0C\u6838\u5BF9\u8FD4\u56DE\u6587\u6863\u548C\u8282\u70B9\uFF1B\u672A\u6307\u5B9A\u94FE\u63A5\u65F6\u624D\u8BFB\u53D6\u5F53\u524D\u9009\u533A\u3002\u6587\u6863\u6216\u8282\u70B9\u4E0D\u7B26\u3001\u6B63\u6587\u6216\u7D20\u6750\u672A\u8BFB\u5230\u65F6\u505C\u6B62\u4F9D\u8D56\u5B83\u4EEC\u7684\u5B9E\u73B0\uFF0C\u4E0D\u628A\u731C\u6D4B\u5F53\u8BBE\u8BA1\u7A3F\u3002",
-    "Vibe \u8BFB\u53D6\u987A\u5E8F\uFF1A\u2460 get_selection_node \u8BFB\u76EE\u6807\u8282\u70B9\uFF0C\u8BB0\u5F55\u9876\u5C42\u533A\u5757\u7684\u540D\u79F0\u3001\u8282\u70B9 ID\u3001\u5C3A\u5BF8\u548C\u4F4D\u7F6E\uFF1B\u2461 \u5BF9\u6BCF\u4E2A\u533A\u5757\u5206\u522B\u4F20 targetNodeIds \u8C03\u7528 get_frontend_code\uFF08frontendFramework \u53D6 html\uFF0CwriteToFile=true\uFF0CoutDir \u56FA\u5B9A\u4E3A .mastergo/export/<\u8282\u70B9ID>\uFF09\u5C55\u5F00 ui-component \u5B9E\u4F8B\u5E76\u5BFC\u51FA\u7D20\u6750\uFF0C\u53EA\u628A\u5B83\u5F53\u7ED3\u6784\u4E0E\u7D20\u6750\u6765\u6E90\uFF0C\u4E0D\u590D\u5236\u5176\u7EDD\u5BF9\u5B9A\u4F4D\u4EE3\u7801\uFF1B\u2462 get_screenshot \u6309\u533A\u5757\u8282\u70B9\u5BFC\u51FA 1 \u500D\u622A\u56FE\u4F5C\u4E3A\u89C6\u89C9\u57FA\u51C6\uFF0C\u8FD4\u56DE\u8DEF\u5F84\u65F6\u4FDD\u7559\u8DEF\u5F84\uFF1B\u2463 get_variables \u8BFB\u53D6\u989C\u8272\u3001\u5B57\u53F7\u53D8\u91CF\u3002\u5C3A\u5BF8\u4E0E\u4F4D\u7F6E\u53EA\u53D6\u753B\u5E03\u8FD4\u56DE\u7684\u5BBD\u9AD8\u3001\u5750\u6807\u4E0E flex \u6570\u636E\uFF08get_selection_node\u3001Magic \u7684 getDesignSections \u90FD\u7ED9\u51FA\u6BCF\u4E2A\u8282\u70B9\u7684\u5BBD\u9AD8\u4E0E\u4F4D\u7F6E\uFF09\uFF0C\u4E0D\u8981\u7528\u6D4F\u89C8\u5668\u6E32\u67D3\u5BFC\u51FA\u7684 HTML \u53BB\u91CF\u5C3A\u5BF8\uFF1A\u5BFC\u51FA\u7684\u533A\u5757\u6839\u8282\u70B9\u5E38\u662F align-self: stretch \u4E14\u4E0D\u5199\u5BBD\u5EA6\uFF0C\u5355\u72EC\u6E32\u67D3\u4F1A\u88AB\u6491\u5230\u89C6\u53E3\u5BBD\uFF08\u5982 1920\uFF09\uFF0C\u5B9E\u9645\u5BBD\u5EA6\u7531\u7236\u5BB9\u5668\u51B3\u5B9A\uFF08\u5E38\u89C1 1440 \u5185\u5BB9\u680F\uFF09\u3002\u4E0D\u8981\u81EA\u5DF1\u7F16\u5199 docs/design/mastergo-manifest.json \u6216\u4EFF\u5199\u5DE5\u4F5C\u5BA4\u7684\u6E05\u5355\u683C\u5F0F\uFF1A\u6E05\u5355\u53EA\u7531\u5DE5\u4F5C\u5BA4\u9884\u8BFB\u5199\u51FA\uFF0C\u5BA1\u8BA1\u4F1A\u62D2\u7EDD\u5176\u4ED6\u6765\u6E90\u7684\u6E05\u5355\uFF1B\u6CA1\u6709\u6E05\u5355\u65F6\u5BA1\u8BA1\u6309\u65E0\u9884\u8BFB\u5904\u7406\uFF0C\u5728\u62A5\u544A\u91CC\u5982\u5B9E\u8BF4\u660E\u3002\u5355\u6B21\u8BFB\u53D6\u8D85\u65F6\u65F6\u6539\u4E3A\u66F4\u5C0F\u7684 targetNodeIds \u91CD\u8BD5\uFF0C\u4E0D\u8981\u518D\u6574\u9875\u8BFB\u53D6\uFF1B\u8FDE\u7EED 3 \u6B21\u8D85\u65F6\u540E\u505C\u6B62\u5E76\u62A5\u544A\uFF0C\u4E0D\u7528\u731C\u6D4B\u8865\u5168\u3002\u753B\u5E03\u6309\u987A\u5E8F\u5904\u7406\u8BF7\u6C42\u4E14\u5355\u8BF7\u6C42\u4E0A\u9650 120 \u79D2\uFF1A\u7981\u6B62\u5BF9\u6574\u9875\u6839\u8282\u70B9\u8C03\u7528 get_screenshot \u6216 get_frontend_code\uFF08\u5FC5\u7136\u8D85\u65F6\uFF0C\u5E76\u4F1A\u963B\u585E\u540E\u7EED\u6240\u6709\u8BFB\u53D6\u51E0\u5341\u5206\u949F\uFF09\uFF0C\u6839\u8282\u70B9\u53EA\u7528 get_selection_node \u53D6\u9876\u5C42\u533A\u5757 ID\uFF1B\u622A\u56FE\u53EA\u6309\u533A\u5757\u3001\u4E14\u653E\u5728\u7ED3\u6784\u4E0E\u7D20\u6750\u5BFC\u51FA\u4E4B\u540E\uFF08scale \u6700\u5C0F 0.5\uFF09\uFF1B\u4E00\u6B21\u53EA\u53D1\u4E00\u4E2A\u753B\u5E03\u8BF7\u6C42\uFF0C\u8D85\u65F6\u540E\u5148\u7B49 60 \u79D2\u518D\u53D1\u66F4\u5C0F\u8303\u56F4\u7684\u8BF7\u6C42\uFF0C\u4E0D\u8981\u8FDE\u53D1\u6216\u5E76\u53D1\u3002Magic\uFF1A\u6309\u5B9E\u9645\u767B\u8BB0\u5DE5\u5177\u4F18\u5148\u7528 getDesignSections \u8BFB\u53D6\u76EE\u6807\u8282\u70B9\u7684\u6240\u6709\u533A\u5757\uFF0C\u9010\u4E2A\u53D6\u5B8C\u6574 DSL\uFF1B\u4F7F\u7528\u5176 SVG \u5360\u4F4D\u7B26\u65F6\u5FC5\u987B\u8C03\u7528 applyDesign \u843D\u76D8\u539F\u59CB SVG\uFF0C\u4E0D\u80FD\u6B8B\u7559\u5360\u4F4D\u7B26\u6216\u624B\u7ED8\u8DEF\u5F84\u3002\u4EC5\u65E0\u5206\u533A\u80FD\u529B\u6216\u5206\u533A\u5DE5\u5177\u5931\u8D25\u65F6\u7528 getDsl\uFF0C\u4E0D\u4E3A\u540C\u4E00\u76EE\u6807\u91CD\u590D\u4E24\u5957\u6D41\u7A0B\u3002\u72EC\u7ACB SVG \u63D0\u53D6\u624D\u4F7F\u7528 extractSvg\uFF0C\u4E0D\u6DF7\u7528\u5206\u533A\u6D41\u7A0B\u3002\u7EC4\u4EF6\u6587\u6863\u94FE\u63A5\u7528 getComponentLink \u8BFB\u53D6\u3002getD2c \u9700\u8981\u7528\u6237\u5DF2\u6709 contentId\uFF0C\u4E0D\u81EA\u884C\u865A\u6784\u3002\u517C\u5BB9\u65E7\u9002\u914D\u5668\u7684 get_selection_code\u3002"
+    "Vibe \u8BFB\u53D6\u987A\u5E8F\uFF1A\u5148\u7531\u5DE5\u4F5C\u5BA4 get_screenshot \u83B7\u53D6\u6574\u9875 PNG\uFF0C\u751F\u6210\u767D\u6A21\u3001\u57FA\u672C\u6837\u5F0F\u7A3F\u548C Tailwind \u5E03\u5C40\u6846\u67B6\uFF0C\u518D\u8BFB\u8BE6\u7EC6\u7ED3\u6784\u3002\u7F3A\u539F\u56FE\u65F6\u505C\u6B62\u3002\u2460 get_selection_node \u8BFB\u76EE\u6807\u8282\u70B9\uFF0C\u8BB0\u5F55\u9876\u5C42\u533A\u5757\u7684\u540D\u79F0\u3001\u8282\u70B9 ID\u3001\u5C3A\u5BF8\u548C\u4F4D\u7F6E\uFF1B\u2461 \u5BF9\u6BCF\u4E2A\u533A\u5757\u5206\u522B\u4F20 targetNodeIds \u8C03\u7528 get_frontend_code\uFF08frontendFramework \u53D6 html\uFF0CwriteToFile=true\uFF0CoutDir \u56FA\u5B9A\u4E3A .mastergo/export/<\u8282\u70B9ID>\uFF09\u5C55\u5F00 ui-component \u5B9E\u4F8B\u5E76\u5BFC\u51FA\u7D20\u6750\uFF0C\u53EA\u628A\u5B83\u5F53\u7ED3\u6784\u4E0E\u7D20\u6750\u6765\u6E90\uFF0C\u4E0D\u590D\u5236\u5176\u7EDD\u5BF9\u5B9A\u4F4D\u4EE3\u7801\uFF1B\u2462 get_screenshot \u6309\u533A\u5757\u8282\u70B9\u5BFC\u51FA 1 \u500D\u622A\u56FE\u4F5C\u4E3A\u89C6\u89C9\u57FA\u51C6\uFF0C\u8FD4\u56DE\u8DEF\u5F84\u65F6\u4FDD\u7559\u8DEF\u5F84\uFF1B\u2463 get_variables \u8BFB\u53D6\u989C\u8272\u3001\u5B57\u53F7\u53D8\u91CF\u3002\u5C3A\u5BF8\u4E0E\u4F4D\u7F6E\u8981\u7528\u9996\u56FE\u5206\u533A\u3001\u7559\u767D\u4E0E\u914D\u8272\u4EA4\u53C9\u6838\u5BF9\u753B\u5E03\u8FD4\u56DE\u7684\u5BBD\u9AD8\u3001\u5750\u6807\u4E0E flex \u6570\u636E\uFF08get_selection_node\u3001Magic \u7684 getDesignSections \u90FD\u7ED9\u51FA\u6BCF\u4E2A\u8282\u70B9\u7684\u5BBD\u9AD8\u4E0E\u4F4D\u7F6E\uFF09\uFF0C\u4E0D\u8981\u7528\u6D4F\u89C8\u5668\u6E32\u67D3\u5BFC\u51FA\u7684 HTML \u53BB\u91CF\u5C3A\u5BF8\uFF1A\u5BFC\u51FA\u7684\u533A\u5757\u6839\u8282\u70B9\u5E38\u662F align-self: stretch \u4E14\u4E0D\u5199\u5BBD\u5EA6\uFF0C\u5355\u72EC\u6E32\u67D3\u4F1A\u88AB\u6491\u5230\u89C6\u53E3\u5BBD\uFF08\u5982 1920\uFF09\uFF0C\u5B9E\u9645\u5BBD\u5EA6\u7531\u7236\u5BB9\u5668\u51B3\u5B9A\uFF08\u5E38\u89C1 1440 \u5185\u5BB9\u680F\uFF09\u3002\u4E0D\u8981\u81EA\u5DF1\u7F16\u5199 docs/design/mastergo-manifest.json \u6216\u4EFF\u5199\u5DE5\u4F5C\u5BA4\u7684\u6E05\u5355\u683C\u5F0F\uFF1A\u6E05\u5355\u53EA\u7531\u5DE5\u4F5C\u5BA4\u9884\u8BFB\u5199\u51FA\uFF0C\u5BA1\u8BA1\u4F1A\u62D2\u7EDD\u5176\u4ED6\u6765\u6E90\u7684\u6E05\u5355\uFF1B\u6CA1\u6709\u6E05\u5355\u65F6\u5BA1\u8BA1\u6309\u65E0\u9884\u8BFB\u5904\u7406\uFF0C\u5728\u62A5\u544A\u91CC\u5982\u5B9E\u8BF4\u660E\u3002\u5355\u6B21\u8BFB\u53D6\u8D85\u65F6\u65F6\u6539\u4E3A\u66F4\u5C0F\u7684 targetNodeIds \u91CD\u8BD5\uFF0C\u4E0D\u8981\u518D\u6574\u9875\u8BFB\u53D6\uFF1B\u8FDE\u7EED 3 \u6B21\u8D85\u65F6\u540E\u505C\u6B62\u5E76\u62A5\u544A\uFF0C\u4E0D\u7528\u731C\u6D4B\u8865\u5168\u3002\u753B\u5E03\u6309\u987A\u5E8F\u5904\u7406\u8BF7\u6C42\u4E14\u5355\u8BF7\u6C42\u4E0A\u9650 120 \u79D2\uFF1A\u7981\u6B62\u5BF9\u6574\u9875\u6839\u8282\u70B9\u8C03\u7528 get_frontend_code\u3002\u9996\u56FE\u4E4B\u540E\u4EC5\u6309\u533A\u5757\u8865\u56FE\uFF0C\u4E00\u6B21\u53EA\u53D1\u4E00\u4E2A\u753B\u5E03\u8BF7\u6C42\uFF0C\u907F\u514D\u91CD\u590D\u8BFB\u53D6\u3002Magic\uFF1A\u6309\u5B9E\u9645\u767B\u8BB0\u5DE5\u5177\u4F18\u5148\u7528 getDesignSections \u8BFB\u53D6\u76EE\u6807\u8282\u70B9\u7684\u6240\u6709\u533A\u5757\uFF0C\u9010\u4E2A\u53D6\u5B8C\u6574 DSL\uFF1B\u4F7F\u7528\u5176 SVG \u5360\u4F4D\u7B26\u65F6\u5FC5\u987B\u8C03\u7528 applyDesign \u843D\u76D8\u539F\u59CB SVG\uFF0C\u4E0D\u80FD\u6B8B\u7559\u5360\u4F4D\u7B26\u6216\u624B\u7ED8\u8DEF\u5F84\u3002\u4EC5\u65E0\u5206\u533A\u80FD\u529B\u6216\u5206\u533A\u5DE5\u5177\u5931\u8D25\u65F6\u7528 getDsl\uFF0C\u4E0D\u4E3A\u540C\u4E00\u76EE\u6807\u91CD\u590D\u4E24\u5957\u6D41\u7A0B\u3002\u72EC\u7ACB SVG \u63D0\u53D6\u624D\u4F7F\u7528 extractSvg\uFF0C\u4E0D\u6DF7\u7528\u5206\u533A\u6D41\u7A0B\u3002\u7EC4\u4EF6\u6587\u6863\u94FE\u63A5\u7528 getComponentLink \u8BFB\u53D6\u3002getD2c \u9700\u8981\u7528\u6237\u5DF2\u6709 contentId\uFF0C\u4E0D\u81EA\u884C\u865A\u6784\u3002\u517C\u5BB9\u65E7\u9002\u914D\u5668\u7684 get_selection_code\u3002"
   ];
   const structure = extras.structure ?? [], uiPackages = extras.uiPackages ?? [];
   const plainSections = [
@@ -12840,7 +13134,7 @@ function designPrompt(project, workspace, request2, kind = "generate", source, m
     plain ? plainKeyStructures : '\u3010\u91CD\u70B9\u7EC4\u4EF6\u3011\u5E26\u9009\u62E9\u5668\u641C\u7D22\u533A\u5FC5\u987B\u7528 reborn-search-box \u7684\u771F\u5B9E\u63D2\u69FD API\uFF1B\u4F18\u60E0\u5238\u7F3A\u53E3\u3001\u6495\u7EBF\u7528 reborn-coupon\uFF1B\u7B7E\u5230\u70B9\u51FB\u533A\u4F7F\u7528 reborn-button\uFF0C\u82E5\u7A3F\u9762\u542B\u89D2\u6807\u518D\u7EC4\u5408 reborn-chip\uFF0CChip \u672C\u8EAB\u662F\u89D2\u6807\uFF0C\u4E0D\u80FD\u5192\u5145\u6574\u4E2A\u7B7E\u5230\u6309\u94AE\uFF1B\u53F3\u4FA7\u64CD\u4F5C\u7EC4\u7528 reborn-fab\uFF0C\u8D2D\u7269\u8F66\u6570\u91CF\u7528 reborn-chip\u3002\u8BFB\u53D6\u7EC4\u4EF6\u5B9E\u9645 size\u3001round\u3001ui \u952E\u8BBE\u7F6E\u5706\u89D2\u3002\u8F6E\u64AD\u7528 reborn-carousel \u5E76\u6D4B\u8BD5\u4E0A\u4E00\u5F20\u3001\u4E0B\u4E00\u5F20\u3001\u6307\u793A\u5668\u548C\u8FB9\u754C\uFF1B\u7A3F\u9762\u5E26\u5DE6\u53F3\u7BAD\u5934\u6216\u6307\u793A\u70B9\u7684 banner\u3001\u4EE5\u53CA\u540C\u4E00\u884C\u91CC\u6446\u6EE1\u540C\u6B3E\u5361\u7247\u4E14\u6700\u540E\u4E00\u5F20\u8D85\u51FA\u7236\u5BB9\u5668\u53F3\u7F18\uFF08\u88AB\u88C1\u5207\uFF09\u7684\u5361\u7247\u884C\uFF0C\u90FD\u662F\u8F6E\u64AD\uFF1A\u524D\u8005\u6309\u7BAD\u5934\u4E0E\u6307\u793A\u70B9\u914D\u7F6E\uFF0C\u540E\u8005\u7528 slides-per-view="auto" \u52A0\u5361\u7247\u5BBD\u5EA6\u4E0E\u95F4\u8DDD\u3001\u53EF\u62D6\u52A8\uFF0C\u4E0D\u80FD\u505A\u6210\u9759\u6001 flex \u884C\uFF1B\u52A0\u8F7D\u66F4\u591A\u3001\u8F6E\u64AD\u53CA\u6D6E\u52A8\u6309\u94AE\u56FE\u6807\u5FC5\u987B\u6838\u5BF9\u539F\u59CB SVG \u65B9\u5411\u3001\u7EBF\u5BBD\u548C\u5C3A\u5BF8\uFF0C\u4E0D\u7528\u6587\u5B57\u7BAD\u5934\u6216 emoji \u4EE3\u66FF\u3002',
     "\u3010\u6548\u7387\u3011\u6BCF\u4E2A\u533A\u5757\u7ED3\u6784\u4E0E\u7D20\u6750\u6210\u529F\u8BFB\u53D6\u540E\u590D\u7528\u672C\u6B21\u7ED3\u679C\uFF0C\u53EA\u5BF9\u7F3A\u5931\u5B57\u6BB5\u8865\u67E5\uFF1B" + (plain ? "" : "Reborn \u6309\u672C\u9875\u7528\u5230\u7684\u7EC4\u4EF6\u4E00\u6B21\u67E5\u9F50\u771F\u5B9E\u53C2\u6570\u4E0E\u793A\u4F8B\uFF0C\u4E0D\u626B\u63CF\u5168\u90E8\u77E5\u8BC6\u5E93\uFF1B") + "\u72EC\u7ACB\u7684\u4EE3\u7801\u548C\u672C\u5730\u8D44\u6599\u53EF\u5E76\u884C\u8BFB\u53D6\uFF0CMasterGo \u753B\u5E03\u8BF7\u6C42\u4ECD\u4E32\u884C\u3002\u5BFC\u51FA\u7684 HTML \u4E0D\u6574\u6BB5\u7167\u642C\u5F53\u6700\u7EC8\u4EE3\u7801\uFF08\u5B83\u6CA1\u6709\u8BED\u4E49\u3001\u7EC4\u4EF6\u4E0E\u4EA4\u4E92\uFF0C\u5B9E\u4F8B\u4E5F\u6CA1\u6709\u5C55\u5F00\u6210\u53EF\u7EF4\u62A4\u7684\u7ED3\u6784\uFF0C\u8499\u7248\u3001\u6587\u5B57\u63CF\u8FB9\u3001\u5B9E\u4F8B\u4F4D\u7F6E\u4E0E\u7FFB\u8F6C\u5728\u5BFC\u51FA\u91CC\u662F\u7F3A\u7684\u6216\u9519\u7684\uFF09\uFF0C\u66F4\u4E0D\u8981\u5199\u811A\u672C\u628A root.html \u6216\u533A\u5757\u5BFC\u51FA\u6574\u6811\u8F6C\u6362\u6210\u9875\u9762\u3001\u6309\u8282\u70B9 ID \u6279\u91CF\u751F\u6210\u6837\u5F0F\u2014\u2014\u90A3\u4F1A\u628A\u5BFC\u51FA\u7684\u5168\u90E8\u7F3A\u53E3\u539F\u6837\u5E26\u8FDB\u9875\u9762\uFF0Ccheck \u4F1A\u62D2\u7EDD\uFF1B\u4F46\u5176\u4E2D\u7684\u5B9A\u4F4D\u5173\u7CFB\u4E0E\u6570\u503C\u662F\u4F9D\u636E\uFF0C\u54EA\u4E9B\u8FDB\u6587\u6863\u6D41\u3001\u54EA\u4E9B\u4FDD\u6301\u7EDD\u5BF9\u5B9A\u4F4D\u89C1\u3010\u5E03\u5C40\u65B9\u5F0F\u3011\u3002",
     '\u3010\u5B9E\u65BD\u3011\u6A21\u677F\u91CC\u7ED9\u6BCF\u4E2A\u533A\u5757\u7684\u6839\u5143\u7D20\u548C manifest.blocks[].spec \u5217\u51FA\u7684\u8282\u70B9\u52A0 data-design="<\u8282\u70B9ID>"\u2014\u2014\u81F3\u5C11\u5305\u62EC\u5168\u90E8\u6587\u5B57\u8282\u70B9\u3001\u56FE\u6807\u4E0E\u4F4D\u56FE\u8282\u70B9\u3001\u5E26 padding \u7684\u5BB9\u5668\uFF08compare \u628A\u8FD9\u4E9B\u8282\u70B9\u7F3A data-design \u5224\u4E3A\u5931\u8D25\uFF0C\u56E0\u4E3A\u5B57\u53F7\u3001\u56FE\u6807\u95F4\u8DDD\u548C\u56FE\u7247\u5C3A\u5BF8\u53EA\u80FD\u5728\u5B83\u4EEC\u8EAB\u4E0A\u6D4B\u91CF\uFF09\uFF08ID \u539F\u6837\u4F7F\u7528\uFF0C\u5B9E\u4F8B\u5185\u8282\u70B9\u542B\u659C\u6760\uFF0C\u5982 3:44237/3:38812\uFF1B\u5217\u8868\u6E32\u67D3\u65F6\u628A\u8282\u70B9 ID \u653E\u8FDB\u6570\u636E\u3001\u7528 :data-design="item.nodeId" \u9010\u9879\u7ED1\u5B9A\uFF0Ccheck \u4F1A\u5230\u540C\u6587\u4EF6\u811A\u672C\u548C\u5B83\u76F4\u63A5\u5F15\u5165\u7684\u6570\u636E\u6A21\u5757\u91CC\u627E\u8FD9\u4E9B ID\uFF0C\u4E0D\u8981\u4E3A\u4E86\u901A\u8FC7\u68C0\u67E5\u628A\u540C\u6B3E\u5B9E\u4F8B\u4E00\u9879\u9879\u624B\u5199\u6210\u5B57\u9762\u91CF\uFF09\uFF0C' + (plain ? "\u81EA\u5DF1\u5C01\u88C5\u7684\u7EC4\u4EF6\u628A\u8BE5\u5C5E\u6027\u5199\u5728\u7EC4\u4EF6\u6807\u7B7E\u4E0A\u3001\u7531\u5355\u6839\u6A21\u677F\u900F\u4F20\u5230\u6839\u5143\u7D20" : "Reborn \u7EC4\u4EF6\u628A\u8BE5\u5C5E\u6027\u5199\u5728\u7EC4\u4EF6\u6807\u7B7E\u4E0A\u900F\u4F20\u5230\u6839\u5143\u7D20") + '\uFF1B\u6CA1\u6709\u8FD9\u4E9B\u5C5E\u6027\uFF0C\u51E0\u4F55\u4E0E\u50CF\u7D20\u5BA1\u8BA1\u65E0\u6CD5\u5B9A\u4F4D\u8282\u70B9\u3002\u9875\u9762\u91CC\u5BF9\u5E94\u8BBE\u8BA1\u7A3F\u6839\u8282\u70B9\u7684\u6700\u5916\u5C42\u5143\u7D20\u52A0 data-design="<manifest.root.nodeId>"\uFF1Acompare \u6309\u5B83\u5BF9\u9F50\u6765\u6838\u5BF9\u5404\u533A\u5757\u5728\u6574\u9875\u91CC\u7684\u4F4D\u7F6E\uFF0C\u6CA1\u6709\u5B83\u65F6\u53EA\u80FD\u6309\u6587\u6863\u5DE6\u4E0A\u89D2\u4F30\u7B97\uFF0C\u9875\u9762\u9876\u90E8\u591A\u51FA\u7684\u5185\u5BB9\u4F1A\u88AB\u5F53\u6210\u6574\u4F53\u504F\u79FB\u3002\u5B9E\u73B0\u5B8C\u6210\u540E\u628A\u5B9E\u9645\u9884\u89C8\u5730\u5740\u5199\u8FDB docs/design/implementation-checklist.md \u7684\u300C\u9884\u89C8\u5730\u5740\u300D\u884C\u3002',
-    "\u3010\u9A8C\u6536\u3011\u9875\u9762\u50CF\u4E0D\u50CF\u8BBE\u8BA1\u7A3F\u53EA\u4EE5 design_review(stage=compare) \u7684\u5B9E\u6D4B\u4E3A\u51C6\uFF0C\u6784\u5EFA\u901A\u8FC7\u3001\u63A5\u53E3\u8FD4\u56DE 200\u3001\u6807\u8BB0\u4E0E\u8D44\u6E90\u6570\u91CF\u5BF9\u5F97\u4E0A\u90FD\u4E0D\u7B97\u8BC1\u636E\u3002compare \u4E0D\u9700\u8981\u5148\u767B\u8BB0\u8BA1\u5212\u6216\u901A\u8FC7 check\uFF1A\u6BCF\u5199\u5B8C\u4E00\u4E2A\u533A\u5757\u5C31\u542F\u52A8\u9884\u89C8\u5E76\u8C03\u7528 design_review(stage=compare, blocks=[\u8BE5\u533A\u5757\u8282\u70B9ID]) \u6838\u5BF9\u8FD9\u4E00\u5757\uFF08\u5E26 blocks \u7684\u6BD4\u5BF9\u4E0D\u5360\u8F6E\u6B21\uFF09\uFF0C\u5DEE\u5F02\u5F53\u573A\u6539\u6389\u518D\u5199\u4E0B\u4E00\u5757\uFF0C\u4E0D\u8981\u7B49\u6574\u9875\u5199\u5B8C\u624D\u7B2C\u4E00\u6B21\u6BD4\u5BF9\u3002\u5168\u90E8\u5199\u5B8C\u540E\u8C03\u7528 design_review(stage=check)\uFF1A\u5DE5\u4F5C\u5BA4\u5728\u9759\u6001\u68C0\u67E5\u4E4B\u540E\u4F1A\u81EA\u52A8\u505A\u4E00\u6B21\u6574\u9875\u6BD4\u5BF9\uFF0C\u7ED3\u8BBA\u5728\u8FD4\u56DE\u7684 fidelity \u91CC\u2014\u2014verdict \u4E3A not-restored \u65F6\u672C\u6B21\u8FD8\u539F\u4E0D\u80FD\u6309\u5B8C\u6210\u4EA4\u4ED8\uFF0C\u9759\u6001\u95EE\u9898\u4E0E fidelity \u5217\u51FA\u7684\u5DEE\u5F02\u90FD\u8981\u5904\u7406\uFF1B\u9759\u6001\u68C0\u67E5\u6CA1\u901A\u8FC7\u4E0D\u5F71\u54CD\u6BD4\u5BF9\u7167\u5E38\u8FDB\u884C\uFF0C\u4E5F\u4E0D\u80FD\u62FF\u300Ccheck \u6CA1\u8FC7\u6240\u4EE5\u6CA1\u6BD4\u300D\u5F53\u7406\u7531\u3002compare \u7684\u505A\u6CD5\uFF1A\u5DE5\u5177\u5728\u8BBE\u8BA1\u7A3F\u57FA\u51C6\u5BBD\u5EA6\u7528\u6D4F\u89C8\u5668\u5B9E\u6D4B data-design \u8282\u70B9\u5E76\u4E0E\u89C4\u683C\u8868\u3001\u5BFC\u51FA HTML \u6E32\u67D3\u7ED3\u679C\u548C\u9884\u89C8\u56FE\u6BD4\u5BF9\uFF0C\u8FD4\u56DE\u6309\u5DEE\u5F02\u6392\u5E8F\u7684\u6E05\u5355\uFF08\u4F4D\u7F6E\u5C3A\u5BF8\u5BB9\u5DEE 2px\uFF0C\u989C\u8272\u3001\u5706\u89D2\u3001\u5B57\u53F7\u3001\u5B57\u91CD\u7CBE\u786E\uFF1B\u5B57\u4F53\u65CF\u4E0D\u540C\u53EA\u63D0\u793A\uFF09\u4E0E\u5404\u533A\u5757\u50CF\u7D20\u76F8\u4F3C\u5EA6\uFF0C\u62A5\u544A\u5728 docs/design/compare-report.json\uFF0C\u5DEE\u5F02\u56FE\u5728 docs/design/compare/\u3002\u9884\u8BFB\u622A\u5230\u4E86\u6574\u9875\u53C2\u8003\u56FE\uFF08\u9884\u8BFB\u6458\u8981 pageReference.status \u4E3A ok\uFF09\u65F6\u8FD8\u4F1A\u505A\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\uFF1A\u9875\u9762\u5728\u57FA\u51C6\u5BBD\u5EA6\u4E0B\u7684\u6574\u9875\u622A\u56FE\u5BF9\u8BBE\u8BA1\u7A3F\u6574\u9875\u622A\u56FE\u9010\u50CF\u7D20\u6BD4\uFF0C\u7ED3\u679C\u5728\u8FD4\u56DE\u7684 page \u91CC\u2014\u2014similarity \u662F\u6574\u9875\u76F8\u4F3C\u5EA6\uFF0Cregions \u662F\u4E0D\u4E00\u81F4\u6700\u96C6\u4E2D\u7684\u533A\u5757\uFF08\u533A\u5757\u76D2\u5B50\u91CC\u6709\u591A\u5927\u6BD4\u4F8B\u7684\u50CF\u7D20\u4E0D\u540C\uFF09\uFF0CsideImage \u662F\u6574\u9875\u5E76\u6392\u5BF9\u7167\u56FE\uFF08\u5DE6\u8BBE\u8BA1\u7A3F\u3001\u4E2D\u9875\u9762\u3001\u53F3\u5DEE\u5F02\u6807\u7EA2\uFF09\uFF1B\u5404\u533A\u5757\u7684 page.similarity \u662F\u5B83\u5728\u6574\u9875\u91CC\u7684\u7ED3\u679C\uFF0C\u6BD4 pixel\uFF08\u5355\u4E2A\u56FE\u5C42\u7684\u9694\u79BB\u9884\u89C8\u56FE\uFF09\u53EF\u4FE1\uFF0C\u4E24\u8005\u4E0D\u4E00\u81F4\u65F6\u4EE5 page \u4E3A\u51C6\u3002regions \u91CC\u6BD4\u4F8B\u9AD8\u7684\u533A\u5757\u4F18\u5148\u770B\uFF1A\u591A\u534A\u662F\u7F3A\u5143\u7D20\u3001\u7528\u9519\u56FE\u6216\u4F4D\u7F6E\u5C3A\u5BF8\u4E0D\u5BF9\uFF0C\u5BF9\u7167\u5DEE\u5F02\u6E05\u5355\u91CC\u540C\u4E00\u533A\u5757\u7684\u6761\u76EE\u4E00\u8D77\u6539\uFF1B\u533A\u57DF\u5E26 designColor / actualColor\uFF08\u5DEE\u5F02\u6E05\u5355\u91CC\u7684 page-pixel \u4E5F\u4F1A\u5199\u51FA\u8FD9\u4E24\u79CD\u989C\u8272\uFF09\u65F6\u662F\u5927\u9762\u79EF\u5E95\u8272\u4E0D\u540C\u2014\u2014\u8FD9\u7247\u5728\u7A3F\u9762\u4E3B\u8981\u662F\u524D\u4E00\u79CD\u989C\u8272\u3001\u9875\u9762\u4E0A\u662F\u540E\u4E00\u79CD\uFF1A\u7F3A\u4E86\u5E95\u8272\u6216\u5E95\u56FE\uFF0C\u6216\u56FE\u5C42\u7684\u5148\u540E\u987A\u5E8F\u3001\u5D4C\u5957\u4E0E\u8BBE\u8BA1\u6811\u4E0D\u4E00\u81F4\uFF08\u8BBE\u8BA1\u6811\u91CC children \u9760\u540E\u7684\u753B\u5728\u4E0A\u9762\uFF09\uFF0C\u5148\u6539\u5B83\u3002\u7528\u8282\u70B9\u6574\u56FE\u5B9E\u73B0\u7684\u8282\u70B9\u628A data-design \u5199\u5728\u90A3\u5F20 <img> \u4E0A\uFF0C\u5B83\u91CC\u9762\u7684\u6587\u5B57\u4E0E\u56FE\u6807\u4E0D\u5FC5\u518D\u6807\u3002\u4FEE\u590D\u9636\u6BB5\u7684\u89C4\u77E9\uFF1A\u6BCF\u4E00\u8F6E\u53EA\u6539\u5DEE\u5F02\u6E05\u5355\u70B9\u540D\u7684\u5143\u7D20\u4E0E\u5C5E\u6027\uFF0C\u7528\u7F16\u8F91\u5DE5\u5177\u505A\u5B9A\u70B9\u4FEE\u6539\uFF1B\u4E0D\u6574\u6BB5\u91CD\u5199\u7EC4\u4EF6\u6587\u4EF6\u3001\u4E0D\u6362\u4E00\u5957\u7ED3\u6784\u91CD\u6765\uFF0C\u4E5F\u4E0D\u5220\u9664\u6E05\u5355\u6CA1\u6709\u70B9\u540D\u7684\u5143\u7D20\u2014\u2014\u4E0A\u4E00\u8F6E\u5DF2\u7ECF\u8FD8\u539F\u5BF9\u7684\u5185\u5BB9\u5FC5\u987B\u539F\u6837\u7559\u7740\u3002\u5DE5\u4F5C\u5BA4\u4F1A\u8BB0\u4E0B\u6BCF\u4E00\u8F6E\u6574\u9875\u6BD4\u5BF9\u7684\u7ED3\u679C\u4E0E\u5F53\u65F6\u7684\u5B9E\u73B0\u6587\u4EF6\uFF08\u5FEB\u7167\u5728 docs/design/compare/rounds/<\u8F6E\u6B21>/\uFF09\uFF1A\u4E0B\u4E00\u8F6E\u91CC\uFF0C\u4E0A\u4E00\u8F6E\u9875\u9762\u4E0A\u6709\u3001\u8FD9\u4E00\u8F6E\u6CA1\u6709\u4E86\u7684\u8282\u70B9\u62A5 removed\uFF08\u4E0D\u80FD\u9760\u8BF4\u660E\u653E\u884C\uFF09\uFF0C\u76F8\u4F3C\u5EA6\u6BD4\u4E4B\u524D\u6700\u597D\u7684\u4E00\u8F6E\u660E\u663E\u4E0B\u964D\u7684\u533A\u5757\u62A5 regressed\uFF0C\u4E24\u8005\u6392\u5728\u5DEE\u5F02\u6E05\u5355\u6700\u524D\u9762\uFF0C\u5148\u5BF9\u7167\u5FEB\u7167\u628A\u5B83\u4EEC\u6062\u590D\uFF0C\u518D\u505A\u522B\u7684\u3002\u6574\u9875\u76F8\u4F3C\u5EA6\u4F4E\u4E8E\u4E4B\u524D\u7684\u67D0\u4E00\u8F6E\u65F6\uFF0C\u8FD4\u56DE\u7684 next \u4F1A\u76F4\u63A5\u8BF4\u660E\uFF0Chistory.best \u662F\u6B64\u524D\u6700\u597D\u7684\u4E00\u8F6E\uFF1B\u6BD4\u6700\u597D\u7684\u4E00\u8F6E\u4F4E\u5F88\u591A\u65F6\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u76F4\u63A5\u628A\u5B9E\u73B0\u6587\u4EF6\u6062\u590D\u6210\u90A3\u4E00\u8F6E\u7684\u7248\u672C\uFF08\u8FD4\u56DE\u91CC\u7684 history.restored\uFF09\uFF0C\u6B64\u65F6\u5148\u91CD\u65B0 compare \u62FF\u5230\u6062\u590D\u540E\u7684\u5DEE\u5F02\u6E05\u5355\uFF0C\u518D\u7EE7\u7EED\u5B9A\u70B9\u4FEE\u6539\u3002page-pixel \u662F\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u91CC\u4E0D\u4E00\u81F4\u96C6\u4E2D\u7684\u533A\u57DF\uFF08\u4E00\u534A\u4EE5\u4E0A\u50CF\u7D20\u4E0D\u540C\uFF0C\u6216\u5927\u9762\u79EF\u5E95\u8272\u4E0D\u540C\u65F6\u7B97\u5931\u8D25\uFF09\uFF1A\u5B83\u8BF4\u660E\u8FD9\u5757\u7684\u89C6\u89C9\u7ED3\u679C\u4E0D\u5BF9\uFF0C\u5373\u4F7F\u9010\u8282\u70B9\u7684\u5C3A\u5BF8\u4F4D\u7F6E\u90FD\u5728\u5BB9\u5DEE\u5185\u4E5F\u8981\u5904\u7406\u2014\u2014\u5BF9\u7167\u8FD9\u5757\u7684\u8BBE\u8BA1\u6811\u8282\u70B9\u9010\u4E2A\u6838\u5BF9\uFF1A\u6709\u6CA1\u6709\u7F3A\u5143\u7D20\u3001\u56FE\u7528\u9519\u3001\u56FE\u5C42\u5148\u540E\u987A\u5E8F\u6216\u5D4C\u5957\u4E0D\u5BF9\u3001\u5E95\u8272\u7F3A\u5931\u3002\u8BFB\u5DEE\u5F02\u6E05\u5355\u6309\u8FD9\u4E2A\u987A\u5E8F\u5904\u7406\uFF0C\u5148\u56E0\u540E\u679C\uFF1A\u2460 page-x / page-y \u662F\u533A\u5757\u5728\u6574\u9875\u91CC\u7684\u4F4D\u7F6E\u2014\u2014\u5DE5\u5177\u628A\u8BBE\u8BA1\u7A3F\u7684\u9875\u9762\u7ED3\u6784\u6309\u5404\u533A\u5757\u7684\u5B9E\u9645\u5C3A\u5BF8\u91CD\u6392\u4E00\u904D\u518D\u4E0E\u9875\u9762\u5B9E\u6D4B\u6BD4\uFF0C\u533A\u5757\u4E4B\u95F4\u7684\u95F4\u8DDD\u3001\u5206\u680F\u3001\u5BF9\u9F50\u4E0D\u5BF9\u5728\u8FD9\u91CC\u62A5\uFF1B\u7EB5\u5411\u53EA\u5728\u504F\u79FB\u53D1\u751F\u53D8\u5316\u7684\u90A3\u4E2A\u533A\u5757\u62A5\u4E00\u6B21\uFF08\u540E\u9762\u88AB\u5B83\u5E26\u504F\u7684\u533A\u5757\u4E0D\u91CD\u590D\u62A5\uFF09\uFF0C\u8BF4\u660E\u91CC\u5199\u7740\u662F\u300C\u4E0E\u4E0A\u4E00\u533A\u5757\u7684\u95F4\u8DDD\u4E0D\u540C\u300D\u8FD8\u662F\u300C\u4E0A\u4E00\u533A\u5757\u9AD8\u5EA6\u4E0D\u540C\u300D\uFF0C\u9875\u9762\u6BD4\u7A3F\u9762\u6574\u4F53\u591A\u51FA\u7684\u504F\u79FB\uFF08\u5982\u5E03\u5C40\u91CC\u7684\u516C\u5171\u5934\u90E8\uFF09\u53EA\u63D0\u793A\u3002\u2461 count \u5927\u4E8E 1 \u7684 x / y \u662F\u5408\u5E76\u9879\uFF1A\u540C\u4E00\u533A\u5757\u91CC\u4E09\u4E2A\u4EE5\u4E0A\u8282\u70B9\u671D\u540C\u4E00\u65B9\u5411\u504F\u4E86\u540C\u6837\u7684\u8DDD\u79BB\uFF0Cnode \u6307\u5411\u5B83\u4EEC\u5171\u540C\u7684\u7236\u5BB9\u5668\uFF0C\u591A\u534A\u662F\u8FD9\u4E2A\u7236\u5BB9\u5668\u7684 padding\u3001gap \u6216\u5BF9\u9F50\u65B9\u5F0F\u4E0D\u5BF9\uFF0C\u5148\u6539\u7236\u5BB9\u5668\uFF0C\u4E0D\u8981\u9010\u4E2A\u8282\u70B9\u52A0 margin \u53BB\u51D1\u3002\u2462 gap \u662F flex \u5BB9\u5668\u7684\u5B50\u9879\u95F4\u8DDD\u4E0E\u7A3F\u9762\u4E0D\u540C\u3002\u2463 \u5176\u4F59\u662F\u5355\u4E2A\u8282\u70B9\u7684\u5C3A\u5BF8\u3001\u4F4D\u7F6E\u4E0E\u6837\u5F0F\uFF08\u542B\u4E0D\u900F\u660E\u5EA6 opacity\u3001\u9634\u5F71 shadow\u3001\u6E10\u53D8 gradient\u3001\u6587\u5B57\u622A\u65AD truncate\uFF09\u3002\u50CF\u7D20\u6BD4\u5BF9\u4E0D\u4E00\u81F4\u7684\u533A\u57DF\u805A\u6210 blocks[].pixel.hotspots\uFF08\u533A\u5757\u5185\u7684\u77E9\u5F62\u3001\u5360\u6BD4\u4E0E\u843D\u5728\u5176\u4E2D\u7684\u8282\u70B9\uFF1BdesignOnly \u662F\u7A3F\u9762\u8FD9\u91CC\u6709\u3001\u9875\u9762\u4E0A\u6CA1\u627E\u5230\u7684\u8282\u70B9\uFF09\uFF0C\u76F8\u4F3C\u5EA6\u4F4E\u4E8E 0.9 \u7684\u533A\u5757\u53E6\u5B58\u5E76\u6392\u5BF9\u7167\u56FE sideImage\uFF08\u5DE6\u7A3F\u9762\u9884\u89C8\u3001\u4E2D\u9875\u9762\u5B9E\u6D4B\u3001\u53F3\u5DEE\u5F02\u6807\u7EA2\uFF09\u3002" + (imageInput === "supported" ? "\u5F53\u524D\u6A21\u578B\u652F\u6301\u56FE\u7247\uFF1A\u51E0\u4F55\u5DEE\u5F02\u4FEE\u5B8C\u540E\uFF0C\u6309\u76F8\u4F3C\u5EA6\u4ECE\u4F4E\u5230\u9AD8\u7528\u56FE\u7247\u67E5\u770B\u5DE5\u5177\u770B sideImage\uFF0C\u6700\u591A 6 \u5F20\uFF0C\u6838\u5BF9\u89C4\u683C\u8868\u8986\u76D6\u4E0D\u5230\u7684\u5185\u5BB9\u2014\u2014\u7F3A\u5143\u7D20\u6216\u591A\u5143\u7D20\u3001\u56FE\u6807\u4E0E\u56FE\u7247\u7528\u9519\u3001\u5C42\u53E0\u987A\u5E8F\u3001\u6E10\u53D8\u65B9\u5411\u3001\u6587\u5B57\u6362\u884C\u4F4D\u7F6E\uFF1B\u770B\u56FE\u53EA\u7528\u6765\u53D1\u73B0\u95EE\u9898\uFF0C\u6570\u503C\u4ECD\u4EE5\u89C4\u683C\u8868\u4E0E\u5DEE\u5F02\u6E05\u5355\u4E3A\u51C6\uFF0C\u4E0D\u51ED\u76EE\u6D4B\u6539\u5C3A\u5BF8\u3002" : "\u5F53\u524D\u6A21\u578B\u7684\u56FE\u7247\u8F93\u5165\u4E0D\u662F supported\uFF1A\u4E0D\u8981\u6253\u5F00\u5BF9\u7167\u56FE\uFF0C\u6309 hotspots \u7ED9\u51FA\u7684\u77E9\u5F62\u4E0E\u8282\u70B9\u5B9A\u4F4D\u5269\u4F59\u7684\u89C6\u89C9\u5DEE\u5F02\uFF1B\u9700\u8981\u4EBA\u5DE5\u6216\u652F\u6301\u56FE\u7247\u7684\u6A21\u578B\u590D\u6838\u7684\u533A\u5757\u5728\u62A5\u544A\u91CC\u5217\u51FA sideImage \u8DEF\u5F84\u3002") + "\u5DEE\u5F02\u8D85\u9608\u503C\u6216\u533A\u5757\u6839\u7F3A\u5C11 data-design \u65F6\u4FEE\u590D\u540E\u91CD\u67E5\uFF0C\u6574\u9875\u6BD4\u5BF9\u4E0D\u9650\u4E09\u8F6E\uFF1A\u53EA\u8981\u6BD4\u4E0A\u4E00\u8F6E\u6709\u8FDB\u6B65\uFF08\u6574\u9875\u76F8\u4F3C\u5EA6\u63D0\u9AD8\u6216\u5931\u8D25\u6761\u6570\u51CF\u5C11\uFF09\u5C31\u63A5\u7740\u4FEE\u3001\u63A5\u7740\u6BD4\uFF0C\u4E0D\u8981\u505C\u4E0B\u6765\u7B49\u7528\u6237\u786E\u8BA4\uFF1B\u8FDE\u7EED\u4E24\u8F6E\u6CA1\u6709\u8FDB\u5C55\u65F6\u5DE5\u4F5C\u5BA4\u4F1A\u53EB\u505C\uFF08\u5E26 blocks \u7684\u5C40\u90E8\u6BD4\u5BF9\u4E0D\u8BA1\u8F6E\u6B21\uFF09\u3002\u6BCF\u6761\u9700\u8981\u4FEE\u590D\u7684\u5DEE\u5F02\u5E26 where\uFF08\u6587\u4EF6:\u884C\u53F7\uFF09\uFF0C\u7167\u5B83\u5B9A\u70B9\u4FEE\u6539\uFF1B\u4E09\u8F6E\u540E\u4ECD\u5269\u7684\u5DEE\u5F02\u9010\u6761\u5199\u8FDB\u5B9E\u73B0\u6E05\u5355\u300C\u56DB\u3001\u5269\u4F59\u5DEE\u5F02\u300D\uFF08\u8282\u70B9\u3001\u5B57\u6BB5\u3001\u8BBE\u8BA1\u503C\u3001\u5B9E\u9645\u503C\u3001\u539F\u56E0\uFF09\uFF0Cverify \u4F1A\u6838\u5BF9\u4ECD\u6709\u5931\u8D25\u6216\u76F8\u4F3C\u5EA6\u4F4E\u4E8E 0.9 \u7684\u533A\u5757\u662F\u5426\u90FD\u5199\u5728\u90A3\u91CC\u3002\u9884\u89C8\u5730\u5740\u4E0D\u53EF\u8FBE\u65F6\u5DE5\u5177\u4F1A\u7528\u9879\u76EE\u7684 dev \u811A\u672C\u5728\u5BBF\u4E3B\u4FA7\u542F\u52A8\u9884\u89C8\uFF0C\u4E0D\u8981\u81EA\u5DF1\u5728\u6C99\u7BB1\u91CC\u8D77\u670D\u52A1\u6216\u7533\u8BF7\u63D0\u6743\u3002compare \u4E4B\u540E\u8C03\u7528 design_review(stage=interact)\uFF1A\u5DE5\u4F5C\u5BA4\u6309 docs/design/interactions.yaml \u5DF2\u586B\u5199\u6761\u76EE\u5728\u5BBF\u4E3B\u4FA7\u7528\u6D4F\u89C8\u5668\u6267\u884C\u4EA4\u4E92\uFF08trigger \u7FFB\u8BD1\u4E3A \u70B9\u51FB / \u60AC\u505C / \u8F93\u5165\u300C\u6587\u5B57\u300D/ \u6309 Enter / \u6EDA\u52A8\uFF0C\u53EF\u7528\u8282\u70B9 ID \u6216 data-design \u503C\u6307\u5B9A\u76EE\u6807\uFF1Bresponse \u91CC\u7684 \u67D0\u8282\u70B9\u51FA\u73B0 / \u6D88\u5931\u3001\u6587\u5B57\u300C\u2026\u300D\u3001aria-expanded \u7B49\u5C5E\u6027\u3001\u8DF3\u8F6C\u5230 /\u8DEF\u5F84 \u6216 \u4E0D\u8DF3\u8F6C\u3001\u65E0\u53D8\u5316 \u4F5C\u4E3A\u65AD\u8A00\uFF09\uFF0C\u6BCF\u6761\u524D\u540E\u622A\u56FE\u5199\u5230 docs/design/screenshots/<id>-before.png / -after.png\uFF0C\u5E76\u53E6\u622A\u4E00\u5F20 390 \u5BBD\u7A84\u5C4F\u6574\u9875\u56FE\uFF0C\u62A5\u544A\u5728 docs/design/interaction-report.json\uFF1B\u8FD4\u56DE\u6BCF\u6761 passed / actual / evidence\uFF0C\u672A\u901A\u8FC7\u7684\u4FEE\u590D\u5B9E\u73B0\uFF08\u6216\u628A\u5199\u5F97\u4E0D\u53EF\u6267\u884C\u7684 trigger / response \u6539\u6210\u4E0A\u8FF0\u53EF\u5224\u5B9A\u7684\u5199\u6CD5\uFF09\u540E\u91CD\u8DD1 interact\u3002\u7136\u540E\u8C03\u7528 design_review(stage=verify)\uFF1A\u6709 interact \u62A5\u544A\u65F6 verify \u76F4\u63A5\u91C7\u7528\u5176\u4E2D\u7684\u7ED3\u679C\u4E0E\u622A\u56FE\uFF08\u542B compare \u7684\u533A\u5757\u5B9E\u6D4B\u56FE\u4F5C\u57FA\u51C6\u89C6\u53E3\u8BC1\u636E\uFF09\uFF0C\u4E0D\u5FC5\u518D\u4F20 interactions \u7ED3\u679C\u4E0E visuals\u3002\u5168\u7A0B\u4E0D\u8981\u81EA\u5DF1\u542F\u52A8\u6D4F\u89C8\u5668\u6216 Playwright\u3001\u4E0D\u8981\u5199\u6216\u8FD0\u884C\u622A\u56FE\u811A\u672C\uFF08\u6C99\u7BB1\u4F1A\u8981\u6C42\u63D0\u6743\uFF0C\u4E5F\u4F1A\u6321\u4F4F\u6D41\u7A0B\uFF09\uFF1B\u5DE5\u5177\u62FF\u4E0D\u5230\u7684\u8BC1\u636E\u5728\u62A5\u544A\u91CC\u5982\u5B9E\u8BF4\u660E\u3002\u65E0\u6CD5\u6BD4\u5BF9\u6216\u7F3A\u7D20\u6750\u65F6\u660E\u786E\u5199\u672A\u5B8C\u6210\u89C6\u89C9\u9A8C\u6536\uFF0C\u4E0D\u58F0\u79F0 1:1\u3002\u5411\u7528\u6237\u7684\u6700\u7EC8\u62A5\u544A\u7B2C\u4E00\u6BB5\u5FC5\u987B\u5199\u660E\u4E09\u4EF6\u4E8B\uFF1A\u6709\u6CA1\u6709\u505A\u8BBE\u8BA1\u7A3F\u4E0E\u9875\u9762\u7684\u6BD4\u5BF9\u3001\u6574\u9875\u76F8\u4F3C\u5EA6\uFF08fidelity.pageSimilarity \u6216 compare \u7684 page.similarity\uFF1B\u6CA1\u6709\u6574\u9875\u53C2\u8003\u56FE\u65F6\u5199\u660E\u53EA\u6709\u9010\u8282\u70B9\u5B9E\u6D4B\uFF09\u3001\u8FD8\u5269\u591A\u5C11\u6761\u5DEE\u5F02\uFF1B\u6CA1\u6709\u6BD4\u5BF9\u6210\u529F\u65F6\u5199\u300C\u672C\u6B21\u6CA1\u6709\u505A\u8BBE\u8BA1\u7A3F\u4E0E\u9875\u9762\u7684\u6BD4\u5BF9\u300D\u53CA\u539F\u56E0\uFF0C\u4E0D\u5F97\u7528\u522B\u7684\u8BC1\u636E\uFF08SSR \u6807\u8BB0\u4E00\u81F4\u3001\u8D44\u6E90\u53EF\u8FBE\u3001\u7ED3\u6784\u8BA1\u6570\uFF09\u4EE3\u66FF\u3002\u53EA\u5728\u5B8C\u6210\u540E\u62A5\u544A\u7EC4\u4EF6\u6620\u5C04\u3001\u5BA1\u8BA1\u7ED3\u679C\u3001\u4EA4\u4E92\u6267\u884C\u7ED3\u679C\u3001\u9A8C\u8BC1\u8BC1\u636E\u53CA\u5269\u4F59\u5DEE\u5F02\uFF0C\u4E0D\u7F16\u9020\u76F8\u4F3C\u5EA6\u3002",
+    "\u3010\u9A8C\u6536\u3011\u53EA\u6709\u4E0E\u539F\u5C3A\u5BF8\u753B\u5E03\u56FE\u9010\u50CF\u7D20\u6838\u5BF9\u4E14 page.exact.mismatched \u4E3A\u96F6\u3001\u51E0\u4F55\u68C0\u67E5\u901A\u8FC7\u624D\u53EF\u5BA3\u79F0\u50CF\u7D20\u4E00\u81F4\u3002\u9875\u9762\u50CF\u4E0D\u50CF\u8BBE\u8BA1\u7A3F\u53EA\u4EE5 design_review(stage=compare) \u7684\u5B9E\u6D4B\u4E3A\u51C6\uFF0C\u6784\u5EFA\u901A\u8FC7\u3001\u63A5\u53E3\u8FD4\u56DE 200\u3001\u6807\u8BB0\u4E0E\u8D44\u6E90\u6570\u91CF\u5BF9\u5F97\u4E0A\u90FD\u4E0D\u7B97\u8BC1\u636E\u3002compare \u4E0D\u9700\u8981\u5148\u767B\u8BB0\u8BA1\u5212\u6216\u901A\u8FC7 check\uFF1A\u6BCF\u5199\u5B8C\u4E00\u4E2A\u533A\u5757\u5C31\u542F\u52A8\u9884\u89C8\u5E76\u8C03\u7528 design_review(stage=compare, blocks=[\u8BE5\u533A\u5757\u8282\u70B9ID]) \u6838\u5BF9\u8FD9\u4E00\u5757\uFF08\u5E26 blocks \u7684\u6BD4\u5BF9\u4E0D\u5360\u8F6E\u6B21\uFF09\uFF0C\u5DEE\u5F02\u5F53\u573A\u6539\u6389\u518D\u5199\u4E0B\u4E00\u5757\uFF0C\u4E0D\u8981\u7B49\u6574\u9875\u5199\u5B8C\u624D\u7B2C\u4E00\u6B21\u6BD4\u5BF9\u3002\u5168\u90E8\u5199\u5B8C\u540E\u8C03\u7528 design_review(stage=check)\uFF1A\u5DE5\u4F5C\u5BA4\u5728\u9759\u6001\u68C0\u67E5\u4E4B\u540E\u4F1A\u81EA\u52A8\u505A\u4E00\u6B21\u6574\u9875\u6BD4\u5BF9\uFF0C\u7ED3\u8BBA\u5728\u8FD4\u56DE\u7684 fidelity \u91CC\u2014\u2014verdict \u4E3A not-restored \u65F6\u672C\u6B21\u8FD8\u539F\u4E0D\u80FD\u6309\u5B8C\u6210\u4EA4\u4ED8\uFF0C\u9759\u6001\u95EE\u9898\u4E0E fidelity \u5217\u51FA\u7684\u5DEE\u5F02\u90FD\u8981\u5904\u7406\uFF1B\u9759\u6001\u68C0\u67E5\u6CA1\u901A\u8FC7\u4E0D\u5F71\u54CD\u6BD4\u5BF9\u7167\u5E38\u8FDB\u884C\uFF0C\u4E5F\u4E0D\u80FD\u62FF\u300Ccheck \u6CA1\u8FC7\u6240\u4EE5\u6CA1\u6BD4\u300D\u5F53\u7406\u7531\u3002compare \u7684\u505A\u6CD5\uFF1A\u5DE5\u5177\u5728\u8BBE\u8BA1\u7A3F\u57FA\u51C6\u5BBD\u5EA6\u7528\u6D4F\u89C8\u5668\u5B9E\u6D4B data-design \u8282\u70B9\u5E76\u4E0E\u89C4\u683C\u8868\u3001\u5BFC\u51FA HTML \u6E32\u67D3\u7ED3\u679C\u548C\u9884\u89C8\u56FE\u6BD4\u5BF9\uFF0C\u8FD4\u56DE\u6309\u5DEE\u5F02\u6392\u5E8F\u7684\u6E05\u5355\uFF08\u4F4D\u7F6E\u5C3A\u5BF8\u5BB9\u5DEE 2px\uFF0C\u989C\u8272\u3001\u5706\u89D2\u3001\u5B57\u53F7\u3001\u5B57\u91CD\u7CBE\u786E\uFF1B\u5B57\u4F53\u65CF\u4E0D\u540C\u53EA\u63D0\u793A\uFF09\u4E0E\u5404\u533A\u5757\u50CF\u7D20\u76F8\u4F3C\u5EA6\uFF0C\u62A5\u544A\u5728 docs/design/compare-report.json\uFF0C\u5DEE\u5F02\u56FE\u5728 docs/design/compare/\u3002\u9884\u8BFB\u622A\u5230\u4E86\u6574\u9875\u53C2\u8003\u56FE\uFF08\u9884\u8BFB\u6458\u8981 pageReference.status \u4E3A ok\uFF09\u65F6\u8FD8\u4F1A\u505A\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\uFF1A\u9875\u9762\u5728\u57FA\u51C6\u5BBD\u5EA6\u4E0B\u7684\u6574\u9875\u622A\u56FE\u5BF9\u8BBE\u8BA1\u7A3F\u6574\u9875\u622A\u56FE\u9010\u50CF\u7D20\u6BD4\uFF0C\u7ED3\u679C\u5728\u8FD4\u56DE\u7684 page \u91CC\u2014\u2014similarity \u662F\u6574\u9875\u76F8\u4F3C\u5EA6\uFF0Cregions \u662F\u4E0D\u4E00\u81F4\u6700\u96C6\u4E2D\u7684\u533A\u5757\uFF08\u533A\u5757\u76D2\u5B50\u91CC\u6709\u591A\u5927\u6BD4\u4F8B\u7684\u50CF\u7D20\u4E0D\u540C\uFF09\uFF0CsideImage \u662F\u6574\u9875\u5E76\u6392\u5BF9\u7167\u56FE\uFF08\u5DE6\u8BBE\u8BA1\u7A3F\u3001\u4E2D\u9875\u9762\u3001\u53F3\u5DEE\u5F02\u6807\u7EA2\uFF09\uFF1B\u5404\u533A\u5757\u7684 page.similarity \u662F\u5B83\u5728\u6574\u9875\u91CC\u7684\u7ED3\u679C\uFF0C\u6BD4 pixel\uFF08\u5355\u4E2A\u56FE\u5C42\u7684\u9694\u79BB\u9884\u89C8\u56FE\uFF09\u53EF\u4FE1\uFF0C\u4E24\u8005\u4E0D\u4E00\u81F4\u65F6\u4EE5 page \u4E3A\u51C6\u3002regions \u91CC\u6BD4\u4F8B\u9AD8\u7684\u533A\u5757\u4F18\u5148\u770B\uFF1A\u591A\u534A\u662F\u7F3A\u5143\u7D20\u3001\u7528\u9519\u56FE\u6216\u4F4D\u7F6E\u5C3A\u5BF8\u4E0D\u5BF9\uFF0C\u5BF9\u7167\u5DEE\u5F02\u6E05\u5355\u91CC\u540C\u4E00\u533A\u5757\u7684\u6761\u76EE\u4E00\u8D77\u6539\uFF1B\u533A\u57DF\u5E26 designColor / actualColor\uFF08\u5DEE\u5F02\u6E05\u5355\u91CC\u7684 page-pixel \u4E5F\u4F1A\u5199\u51FA\u8FD9\u4E24\u79CD\u989C\u8272\uFF09\u65F6\u662F\u5927\u9762\u79EF\u5E95\u8272\u4E0D\u540C\u2014\u2014\u8FD9\u7247\u5728\u7A3F\u9762\u4E3B\u8981\u662F\u524D\u4E00\u79CD\u989C\u8272\u3001\u9875\u9762\u4E0A\u662F\u540E\u4E00\u79CD\uFF1A\u7F3A\u4E86\u5E95\u8272\u6216\u5E95\u56FE\uFF0C\u6216\u56FE\u5C42\u7684\u5148\u540E\u987A\u5E8F\u3001\u5D4C\u5957\u4E0E\u8BBE\u8BA1\u6811\u4E0D\u4E00\u81F4\uFF08\u8BBE\u8BA1\u6811\u91CC children \u9760\u540E\u7684\u753B\u5728\u4E0A\u9762\uFF09\uFF0C\u5148\u6539\u5B83\u3002\u7528\u8282\u70B9\u6574\u56FE\u5B9E\u73B0\u7684\u8282\u70B9\u628A data-design \u5199\u5728\u90A3\u5F20 <img> \u4E0A\uFF0C\u5B83\u91CC\u9762\u7684\u6587\u5B57\u4E0E\u56FE\u6807\u4E0D\u5FC5\u518D\u6807\u3002\u4FEE\u590D\u9636\u6BB5\u7684\u89C4\u77E9\uFF1A\u6BCF\u4E00\u8F6E\u53EA\u6539\u5DEE\u5F02\u6E05\u5355\u70B9\u540D\u7684\u5143\u7D20\u4E0E\u5C5E\u6027\uFF0C\u7528\u7F16\u8F91\u5DE5\u5177\u505A\u5B9A\u70B9\u4FEE\u6539\uFF1B\u4E0D\u6574\u6BB5\u91CD\u5199\u7EC4\u4EF6\u6587\u4EF6\u3001\u4E0D\u6362\u4E00\u5957\u7ED3\u6784\u91CD\u6765\uFF0C\u4E5F\u4E0D\u5220\u9664\u6E05\u5355\u6CA1\u6709\u70B9\u540D\u7684\u5143\u7D20\u2014\u2014\u4E0A\u4E00\u8F6E\u5DF2\u7ECF\u8FD8\u539F\u5BF9\u7684\u5185\u5BB9\u5FC5\u987B\u539F\u6837\u7559\u7740\u3002\u5DE5\u4F5C\u5BA4\u4F1A\u8BB0\u4E0B\u6BCF\u4E00\u8F6E\u6574\u9875\u6BD4\u5BF9\u7684\u7ED3\u679C\u4E0E\u5F53\u65F6\u7684\u5B9E\u73B0\u6587\u4EF6\uFF08\u5FEB\u7167\u5728 docs/design/compare/rounds/<\u8F6E\u6B21>/\uFF09\uFF1A\u4E0B\u4E00\u8F6E\u91CC\uFF0C\u4E0A\u4E00\u8F6E\u9875\u9762\u4E0A\u6709\u3001\u8FD9\u4E00\u8F6E\u6CA1\u6709\u4E86\u7684\u8282\u70B9\u62A5 removed\uFF08\u4E0D\u80FD\u9760\u8BF4\u660E\u653E\u884C\uFF09\uFF0C\u76F8\u4F3C\u5EA6\u6BD4\u4E4B\u524D\u6700\u597D\u7684\u4E00\u8F6E\u660E\u663E\u4E0B\u964D\u7684\u533A\u5757\u62A5 regressed\uFF0C\u4E24\u8005\u6392\u5728\u5DEE\u5F02\u6E05\u5355\u6700\u524D\u9762\uFF0C\u5148\u5BF9\u7167\u5FEB\u7167\u628A\u5B83\u4EEC\u6062\u590D\uFF0C\u518D\u505A\u522B\u7684\u3002\u6574\u9875\u76F8\u4F3C\u5EA6\u4F4E\u4E8E\u4E4B\u524D\u7684\u67D0\u4E00\u8F6E\u65F6\uFF0C\u8FD4\u56DE\u7684 next \u4F1A\u76F4\u63A5\u8BF4\u660E\uFF0Chistory.best \u662F\u6B64\u524D\u6700\u597D\u7684\u4E00\u8F6E\uFF1B\u6BD4\u6700\u597D\u7684\u4E00\u8F6E\u4F4E\u5F88\u591A\u65F6\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u76F4\u63A5\u628A\u5B9E\u73B0\u6587\u4EF6\u6062\u590D\u6210\u90A3\u4E00\u8F6E\u7684\u7248\u672C\uFF08\u8FD4\u56DE\u91CC\u7684 history.restored\uFF09\uFF0C\u6B64\u65F6\u5148\u91CD\u65B0 compare \u62FF\u5230\u6062\u590D\u540E\u7684\u5DEE\u5F02\u6E05\u5355\uFF0C\u518D\u7EE7\u7EED\u5B9A\u70B9\u4FEE\u6539\u3002page-pixel \u662F\u6574\u9875\u56FE\u7247\u5BF9\u6BD4\u91CC\u4E0D\u4E00\u81F4\u96C6\u4E2D\u7684\u533A\u57DF\uFF08\u4E00\u534A\u4EE5\u4E0A\u50CF\u7D20\u4E0D\u540C\uFF0C\u6216\u5927\u9762\u79EF\u5E95\u8272\u4E0D\u540C\u65F6\u7B97\u5931\u8D25\uFF09\uFF1A\u5B83\u8BF4\u660E\u8FD9\u5757\u7684\u89C6\u89C9\u7ED3\u679C\u4E0D\u5BF9\uFF0C\u5373\u4F7F\u9010\u8282\u70B9\u7684\u5C3A\u5BF8\u4F4D\u7F6E\u90FD\u5728\u5BB9\u5DEE\u5185\u4E5F\u8981\u5904\u7406\u2014\u2014\u5BF9\u7167\u8FD9\u5757\u7684\u8BBE\u8BA1\u6811\u8282\u70B9\u9010\u4E2A\u6838\u5BF9\uFF1A\u6709\u6CA1\u6709\u7F3A\u5143\u7D20\u3001\u56FE\u7528\u9519\u3001\u56FE\u5C42\u5148\u540E\u987A\u5E8F\u6216\u5D4C\u5957\u4E0D\u5BF9\u3001\u5E95\u8272\u7F3A\u5931\u3002\u8BFB\u5DEE\u5F02\u6E05\u5355\u6309\u8FD9\u4E2A\u987A\u5E8F\u5904\u7406\uFF0C\u5148\u56E0\u540E\u679C\uFF1A\u2460 page-x / page-y \u662F\u533A\u5757\u5728\u6574\u9875\u91CC\u7684\u4F4D\u7F6E\u2014\u2014\u5DE5\u5177\u628A\u8BBE\u8BA1\u7A3F\u7684\u9875\u9762\u7ED3\u6784\u6309\u5404\u533A\u5757\u7684\u5B9E\u9645\u5C3A\u5BF8\u91CD\u6392\u4E00\u904D\u518D\u4E0E\u9875\u9762\u5B9E\u6D4B\u6BD4\uFF0C\u533A\u5757\u4E4B\u95F4\u7684\u95F4\u8DDD\u3001\u5206\u680F\u3001\u5BF9\u9F50\u4E0D\u5BF9\u5728\u8FD9\u91CC\u62A5\uFF1B\u7EB5\u5411\u53EA\u5728\u504F\u79FB\u53D1\u751F\u53D8\u5316\u7684\u90A3\u4E2A\u533A\u5757\u62A5\u4E00\u6B21\uFF08\u540E\u9762\u88AB\u5B83\u5E26\u504F\u7684\u533A\u5757\u4E0D\u91CD\u590D\u62A5\uFF09\uFF0C\u8BF4\u660E\u91CC\u5199\u7740\u662F\u300C\u4E0E\u4E0A\u4E00\u533A\u5757\u7684\u95F4\u8DDD\u4E0D\u540C\u300D\u8FD8\u662F\u300C\u4E0A\u4E00\u533A\u5757\u9AD8\u5EA6\u4E0D\u540C\u300D\uFF0C\u9875\u9762\u6BD4\u7A3F\u9762\u6574\u4F53\u591A\u51FA\u7684\u504F\u79FB\uFF08\u5982\u5E03\u5C40\u91CC\u7684\u516C\u5171\u5934\u90E8\uFF09\u53EA\u63D0\u793A\u3002\u2461 count \u5927\u4E8E 1 \u7684 x / y \u662F\u5408\u5E76\u9879\uFF1A\u540C\u4E00\u533A\u5757\u91CC\u4E09\u4E2A\u4EE5\u4E0A\u8282\u70B9\u671D\u540C\u4E00\u65B9\u5411\u504F\u4E86\u540C\u6837\u7684\u8DDD\u79BB\uFF0Cnode \u6307\u5411\u5B83\u4EEC\u5171\u540C\u7684\u7236\u5BB9\u5668\uFF0C\u591A\u534A\u662F\u8FD9\u4E2A\u7236\u5BB9\u5668\u7684 padding\u3001gap \u6216\u5BF9\u9F50\u65B9\u5F0F\u4E0D\u5BF9\uFF0C\u5148\u6539\u7236\u5BB9\u5668\uFF0C\u4E0D\u8981\u9010\u4E2A\u8282\u70B9\u52A0 margin \u53BB\u51D1\u3002\u2462 gap \u662F flex \u5BB9\u5668\u7684\u5B50\u9879\u95F4\u8DDD\u4E0E\u7A3F\u9762\u4E0D\u540C\u3002\u2463 \u5176\u4F59\u662F\u5355\u4E2A\u8282\u70B9\u7684\u5C3A\u5BF8\u3001\u4F4D\u7F6E\u4E0E\u6837\u5F0F\uFF08\u542B\u4E0D\u900F\u660E\u5EA6 opacity\u3001\u9634\u5F71 shadow\u3001\u6E10\u53D8 gradient\u3001\u6587\u5B57\u622A\u65AD truncate\uFF09\u3002\u50CF\u7D20\u6BD4\u5BF9\u4E0D\u4E00\u81F4\u7684\u533A\u57DF\u805A\u6210 blocks[].pixel.hotspots\uFF08\u533A\u5757\u5185\u7684\u77E9\u5F62\u3001\u5360\u6BD4\u4E0E\u843D\u5728\u5176\u4E2D\u7684\u8282\u70B9\uFF1BdesignOnly \u662F\u7A3F\u9762\u8FD9\u91CC\u6709\u3001\u9875\u9762\u4E0A\u6CA1\u627E\u5230\u7684\u8282\u70B9\uFF09\uFF0C\u76F8\u4F3C\u5EA6\u4F4E\u4E8E 0.9 \u7684\u533A\u5757\u53E6\u5B58\u5E76\u6392\u5BF9\u7167\u56FE sideImage\uFF08\u5DE6\u7A3F\u9762\u9884\u89C8\u3001\u4E2D\u9875\u9762\u5B9E\u6D4B\u3001\u53F3\u5DEE\u5F02\u6807\u7EA2\uFF09\u3002" + (imageInput === "supported" ? "\u5F53\u524D\u6A21\u578B\u652F\u6301\u56FE\u7247\uFF1A\u51E0\u4F55\u5DEE\u5F02\u4FEE\u5B8C\u540E\uFF0C\u6309\u76F8\u4F3C\u5EA6\u4ECE\u4F4E\u5230\u9AD8\u7528\u56FE\u7247\u67E5\u770B\u5DE5\u5177\u770B sideImage\uFF0C\u6700\u591A 6 \u5F20\uFF0C\u6838\u5BF9\u89C4\u683C\u8868\u8986\u76D6\u4E0D\u5230\u7684\u5185\u5BB9\u2014\u2014\u7F3A\u5143\u7D20\u6216\u591A\u5143\u7D20\u3001\u56FE\u6807\u4E0E\u56FE\u7247\u7528\u9519\u3001\u5C42\u53E0\u987A\u5E8F\u3001\u6E10\u53D8\u65B9\u5411\u3001\u6587\u5B57\u6362\u884C\u4F4D\u7F6E\uFF1B\u770B\u56FE\u53EA\u7528\u6765\u53D1\u73B0\u95EE\u9898\uFF0C\u6570\u503C\u4ECD\u4EE5\u89C4\u683C\u8868\u4E0E\u5DEE\u5F02\u6E05\u5355\u4E3A\u51C6\uFF0C\u4E0D\u51ED\u76EE\u6D4B\u6539\u5C3A\u5BF8\u3002" : "\u5F53\u524D\u6A21\u578B\u7684\u56FE\u7247\u8F93\u5165\u4E0D\u662F supported\uFF1A\u4E0D\u8981\u6253\u5F00\u5BF9\u7167\u56FE\uFF0C\u6309 hotspots \u7ED9\u51FA\u7684\u77E9\u5F62\u4E0E\u8282\u70B9\u5B9A\u4F4D\u5269\u4F59\u7684\u89C6\u89C9\u5DEE\u5F02\uFF1B\u9700\u8981\u4EBA\u5DE5\u6216\u652F\u6301\u56FE\u7247\u7684\u6A21\u578B\u590D\u6838\u7684\u533A\u5757\u5728\u62A5\u544A\u91CC\u5217\u51FA sideImage \u8DEF\u5F84\u3002") + "\u5DEE\u5F02\u8D85\u9608\u503C\u6216\u533A\u5757\u6839\u7F3A\u5C11 data-design \u65F6\u4FEE\u590D\u540E\u91CD\u67E5\uFF0C\u6574\u9875\u6BD4\u5BF9\u4E0D\u9650\u4E09\u8F6E\uFF1A\u53EA\u8981\u6BD4\u4E0A\u4E00\u8F6E\u6709\u8FDB\u6B65\uFF08\u6574\u9875\u76F8\u4F3C\u5EA6\u63D0\u9AD8\u6216\u5931\u8D25\u6761\u6570\u51CF\u5C11\uFF09\u5C31\u63A5\u7740\u4FEE\u3001\u63A5\u7740\u6BD4\uFF0C\u4E0D\u8981\u505C\u4E0B\u6765\u7B49\u7528\u6237\u786E\u8BA4\uFF1B\u8FDE\u7EED\u4E24\u8F6E\u6CA1\u6709\u8FDB\u5C55\u65F6\u5DE5\u4F5C\u5BA4\u4F1A\u53EB\u505C\uFF08\u5E26 blocks \u7684\u5C40\u90E8\u6BD4\u5BF9\u4E0D\u8BA1\u8F6E\u6B21\uFF09\u3002\u6BCF\u6761\u9700\u8981\u4FEE\u590D\u7684\u5DEE\u5F02\u5E26 where\uFF08\u6587\u4EF6:\u884C\u53F7\uFF09\uFF0C\u7167\u5B83\u5B9A\u70B9\u4FEE\u6539\uFF1B\u4E09\u8F6E\u540E\u4ECD\u5269\u7684\u5DEE\u5F02\u9010\u6761\u5199\u8FDB\u5B9E\u73B0\u6E05\u5355\u300C\u56DB\u3001\u5269\u4F59\u5DEE\u5F02\u300D\uFF08\u8282\u70B9\u3001\u5B57\u6BB5\u3001\u8BBE\u8BA1\u503C\u3001\u5B9E\u9645\u503C\u3001\u539F\u56E0\uFF09\uFF0Cverify \u4F1A\u6838\u5BF9\u4ECD\u6709\u5931\u8D25\u6216\u76F8\u4F3C\u5EA6\u4F4E\u4E8E 0.9 \u7684\u533A\u5757\u662F\u5426\u90FD\u5199\u5728\u90A3\u91CC\u3002\u9884\u89C8\u5730\u5740\u4E0D\u53EF\u8FBE\u65F6\u5DE5\u5177\u4F1A\u7528\u9879\u76EE\u7684 dev \u811A\u672C\u5728\u5BBF\u4E3B\u4FA7\u542F\u52A8\u9884\u89C8\uFF0C\u4E0D\u8981\u81EA\u5DF1\u5728\u6C99\u7BB1\u91CC\u8D77\u670D\u52A1\u6216\u7533\u8BF7\u63D0\u6743\u3002compare \u4E4B\u540E\u8C03\u7528 design_review(stage=interact)\uFF1A\u5DE5\u4F5C\u5BA4\u6309 docs/design/interactions.yaml \u5DF2\u586B\u5199\u6761\u76EE\u5728\u5BBF\u4E3B\u4FA7\u7528\u6D4F\u89C8\u5668\u6267\u884C\u4EA4\u4E92\uFF08trigger \u7FFB\u8BD1\u4E3A \u70B9\u51FB / \u60AC\u505C / \u8F93\u5165\u300C\u6587\u5B57\u300D/ \u6309 Enter / \u6EDA\u52A8\uFF0C\u53EF\u7528\u8282\u70B9 ID \u6216 data-design \u503C\u6307\u5B9A\u76EE\u6807\uFF1Bresponse \u91CC\u7684 \u67D0\u8282\u70B9\u51FA\u73B0 / \u6D88\u5931\u3001\u6587\u5B57\u300C\u2026\u300D\u3001aria-expanded \u7B49\u5C5E\u6027\u3001\u8DF3\u8F6C\u5230 /\u8DEF\u5F84 \u6216 \u4E0D\u8DF3\u8F6C\u3001\u65E0\u53D8\u5316 \u4F5C\u4E3A\u65AD\u8A00\uFF09\uFF0C\u6BCF\u6761\u524D\u540E\u622A\u56FE\u5199\u5230 docs/design/screenshots/<id>-before.png / -after.png\uFF0C\u5E76\u53E6\u622A\u4E00\u5F20 390 \u5BBD\u7A84\u5C4F\u6574\u9875\u56FE\uFF0C\u62A5\u544A\u5728 docs/design/interaction-report.json\uFF1B\u8FD4\u56DE\u6BCF\u6761 passed / actual / evidence\uFF0C\u672A\u901A\u8FC7\u7684\u4FEE\u590D\u5B9E\u73B0\uFF08\u6216\u628A\u5199\u5F97\u4E0D\u53EF\u6267\u884C\u7684 trigger / response \u6539\u6210\u4E0A\u8FF0\u53EF\u5224\u5B9A\u7684\u5199\u6CD5\uFF09\u540E\u91CD\u8DD1 interact\u3002\u7136\u540E\u8C03\u7528 design_review(stage=verify)\uFF1A\u6709 interact \u62A5\u544A\u65F6 verify \u76F4\u63A5\u91C7\u7528\u5176\u4E2D\u7684\u7ED3\u679C\u4E0E\u622A\u56FE\uFF08\u542B compare \u7684\u533A\u5757\u5B9E\u6D4B\u56FE\u4F5C\u57FA\u51C6\u89C6\u53E3\u8BC1\u636E\uFF09\uFF0C\u4E0D\u5FC5\u518D\u4F20 interactions \u7ED3\u679C\u4E0E visuals\u3002\u5168\u7A0B\u4E0D\u8981\u81EA\u5DF1\u542F\u52A8\u6D4F\u89C8\u5668\u6216 Playwright\u3001\u4E0D\u8981\u5199\u6216\u8FD0\u884C\u622A\u56FE\u811A\u672C\uFF08\u6C99\u7BB1\u4F1A\u8981\u6C42\u63D0\u6743\uFF0C\u4E5F\u4F1A\u6321\u4F4F\u6D41\u7A0B\uFF09\uFF1B\u5DE5\u5177\u62FF\u4E0D\u5230\u7684\u8BC1\u636E\u5728\u62A5\u544A\u91CC\u5982\u5B9E\u8BF4\u660E\u3002\u65E0\u6CD5\u6BD4\u5BF9\u6216\u7F3A\u7D20\u6750\u65F6\u660E\u786E\u5199\u672A\u5B8C\u6210\u89C6\u89C9\u9A8C\u6536\uFF0C\u4E0D\u58F0\u79F0 1:1\u3002\u5411\u7528\u6237\u7684\u6700\u7EC8\u62A5\u544A\u7B2C\u4E00\u6BB5\u5FC5\u987B\u5199\u660E\u4E09\u4EF6\u4E8B\uFF1A\u6709\u6CA1\u6709\u505A\u8BBE\u8BA1\u7A3F\u4E0E\u9875\u9762\u7684\u6BD4\u5BF9\u3001\u6574\u9875\u76F8\u4F3C\u5EA6\uFF08fidelity.pageSimilarity \u6216 compare \u7684 page.similarity\uFF1B\u6CA1\u6709\u6574\u9875\u53C2\u8003\u56FE\u65F6\u5199\u660E\u53EA\u6709\u9010\u8282\u70B9\u5B9E\u6D4B\uFF09\u3001\u8FD8\u5269\u591A\u5C11\u6761\u5DEE\u5F02\uFF1B\u6CA1\u6709\u6BD4\u5BF9\u6210\u529F\u65F6\u5199\u300C\u672C\u6B21\u6CA1\u6709\u505A\u8BBE\u8BA1\u7A3F\u4E0E\u9875\u9762\u7684\u6BD4\u5BF9\u300D\u53CA\u539F\u56E0\uFF0C\u4E0D\u5F97\u7528\u522B\u7684\u8BC1\u636E\uFF08SSR \u6807\u8BB0\u4E00\u81F4\u3001\u8D44\u6E90\u53EF\u8FBE\u3001\u7ED3\u6784\u8BA1\u6570\uFF09\u4EE3\u66FF\u3002\u53EA\u5728\u5B8C\u6210\u540E\u62A5\u544A\u7EC4\u4EF6\u6620\u5C04\u3001\u5BA1\u8BA1\u7ED3\u679C\u3001\u4EA4\u4E92\u6267\u884C\u7ED3\u679C\u3001\u9A8C\u8BC1\u8BC1\u636E\u53CA\u5269\u4F59\u5DEE\u5F02\uFF0C\u4E0D\u7F16\u9020\u76F8\u4F3C\u5EA6\u3002",
     // 状态与交互：规范文件、多状态画板与 Playwright 交互验收；只在工作室同步了交互规范后附上。
     ...interactions ? [
       "\u3010\u72B6\u6001\u4E0E\u4EA4\u4E92\u3011docs/design/interactions.yaml \u662F\u672C\u9875\u7684\u4EA4\u4E92\u89C4\u8303\uFF1A\u5DE5\u4F5C\u5BA4\u5DF2\u6309\u9884\u8BFB\u533A\u5757\u4E0E\u7EC4\u4EF6\u5B9E\u4F8B\u751F\u6210\u9AA8\u67B6\uFF0Ctrigger / response \u4E3A\u7A7A\u7684\u6761\u76EE\u662F\u300C\u5F85\u8865\u4EA4\u4E92\u300D\u3002\u7528\u6237\u5728\u9700\u6C42\u91CC\u5199\u300C\u4EA4\u4E92 <\u8282\u70B9>\uFF1A<\u89E6\u53D1> \u2192 <\u54CD\u5E94>\uFF08\u72B6\u6001\uFF1Aa\u3001b\uFF09\u300D\u4F1A\u7531\u5DE5\u4F5C\u5BA4\u5199\u56DE\uFF1B\u7A3F\u9762\u6216\u7528\u6237\u8BF4\u660E\u80FD\u786E\u5B9A\u7684\u4EA4\u4E92\uFF0C\u6A21\u578B\u4E5F\u76F4\u63A5\u8865\u5168 yaml\uFF08\u53EA\u6539 trigger\u3001response\u3001states\u3001data\u3001notes\uFF0C\u4E0D\u5220\u6761\u76EE\uFF0C\u4E0D\u6539 id\uFF09\uFF1B\u65E0\u6CD5\u786E\u5B9A\u7684\u7559\u7A7A\u5E76\u5728\u62A5\u544A\u91CC\u5217\u4E3A\u5F85\u8865\uFF0C\u4E0D\u731C\u3002manifest.frames \u662F\u540C\u4E00\u9875\u9762\u7684\u5176\u4ED6\u72B6\u6001\u753B\u677F\uFF08\u7B2C\u4E00\u6761\u94FE\u63A5\u4E3A\u9ED8\u8BA4\u6001\uFF09\uFF0CstateDeltas \u5217\u51FA\u540C\u540D\u8282\u70B9\u8DE8\u5E27\u7684 added / removed / moved / resized / text / variant / style \u5DEE\u5F02\uFF1A\u6309\u72B6\u6001\u5B9E\u73B0\u800C\u4E0D\u662F\u590D\u5236\u6574\u9875\u2014\u2014\u6BCF\u4E2A\u72B6\u6001\u5BF9\u5E94\u4E00\u4E2A\u54CD\u5E94\u5F0F\u53D8\u91CF\uFF0C\u5DEE\u5F02\u7528 v-if / v-show \u6216\u7EC4\u4EF6 props \u8868\u8FBE\uFF0Cframes[].exports \u662F\u8BE5\u72B6\u6001\u65B0\u589E\u8282\u70B9\u7684\u5BFC\u51FA\u7ED3\u6784\u4E0E\u7D20\u6750\u3002" + (plain ? '\u6BCF\u6761\u89C4\u8303\u7528\u539F\u751F\u4E8B\u4EF6\uFF08@click\u3001@input\u3001@keydown\u3001@submit\uFF09\u3001\u54CD\u5E94\u5F0F\u72B6\u6001\u4E0E v-if / v-show \u5B9E\u73B0\uFF1B\u5728\u5BF9\u5E94\u8282\u70B9\u7684\u6839\u5143\u7D20\u52A0 data-design="<\u89C4\u8303 id>"' : '\u6BCF\u6761\u89C4\u8303\u5FC5\u987B\u7528 Reborn \u7EC4\u4EF6\u81EA\u5E26\u7684 props / events\uFF08\u5982 disabled\u3001active\u3001loading\u3001selected\u3001@change\u3001@search\u3001@click\uFF09\u6216 v-if / v-show \u5B9E\u73B0\uFF0C\u4E0D\u81EA\u5199\u540C\u529F\u80FD\u63A7\u4EF6\uFF1B\u5728\u5BF9\u5E94\u8282\u70B9\u7684\u6839\u5143\u7D20\uFF08Reborn \u7EC4\u4EF6\u5199\u5728\u7EC4\u4EF6\u6807\u7B7E\u4E0A\u900F\u4F20\uFF09\u52A0 data-design="<\u89C4\u8303 id>"') + '\uFF0C\u5DF2\u6709 data-design="<\u8282\u70B9ID>" \u7684\u5143\u7D20\u4E5F\u80FD\u6309 node \u5339\u914D\uFF0Cdesign_review(stage=check) \u4F1A\u6838\u5BF9\u8BE5\u5143\u7D20\u5E26\u6709\u4E8B\u4EF6\u5904\u7406\u6216\u72B6\u6001\u7ED1\u5B9A\uFF0C\u7F3A\u5931\u7B97 issue\u3002' + (plain ? "\u5B9E\u4F8B\u5C5E\u6027\uFF08components[].props\u3001stateDeltas \u7684 variant\uFF09\u6620\u5C04\u5230\u72B6\u6001\uFF1A\u72B6\u6001=\u7981\u7528 \u2192 disabled \u5C5E\u6027\uFF0C\u9009\u4E2D / \u6FC0\u6D3B / \u5F53\u524D \u2192 aria-selected \u6216 aria-current \u52A0\u9009\u4E2D\u6837\u5F0F\uFF0C\u52A0\u8F7D\u4E2D \u2192 aria-busy \u4E0E\u52A0\u8F7D\u6307\u793A\uFF0C\u5C55\u5F00 \u2192 aria-expanded\uFF0C\u5E03\u5C14\u5C5E\u6027\uFF08\u5982 \u5DF2\u767B\u5F55\uFF09\u2192 \u9875\u9762\u72B6\u6001\u53D8\u91CF\uFF1B\u5404\u72B6\u6001\u7684\u6837\u5F0F\u53D6\u9884\u8BFB\u6458\u8981 states.tables \u7684\u72B6\u6001\u6837\u5F0F\u8868\u3002" : "\u5B9E\u4F8B\u5C5E\u6027\uFF08components[].props\u3001stateDeltas \u7684 variant\uFF09\u6620\u5C04\u5230\u7EC4\u4EF6 props\uFF1A\u72B6\u6001=\u7981\u7528 \u2192 disabled\uFF0C\u9009\u4E2D / \u6FC0\u6D3B / \u5F53\u524D \u2192 active \u6216 selected\uFF0C\u52A0\u8F7D\u4E2D \u2192 loading\uFF0C\u5C3A\u5BF8 \u2192 size\uFF0C\u989C\u8272 / \u7C7B\u578B \u2192 color / variant\uFF0C\u5E03\u5C14\u5C5E\u6027\uFF08\u5982 \u5DF2\u767B\u5F55\uFF09\u2192 \u9875\u9762\u72B6\u6001\u53D8\u91CF\uFF1B\u7EC4\u4EF6 props \u8868\u8FBE\u4E0D\u4E86\u7684\u72B6\u6001\u6837\u5F0F\u53D6\u9884\u8BFB\u6458\u8981 states.tables \u7684\u72B6\u6001\u6837\u5F0F\u8868\uFF0C\u7ECF ui \u952E\u8865\u4E0A\u3002") + "\u6D89\u53CA\u63A5\u53E3\u6216\u6570\u636E\u7684\u4EA4\u4E92\u4FDD\u7559 mock \u6570\u636E\u5E76\u5199 // TODO \u6807\u6CE8\u63A5\u53E3\u4E0E\u5B57\u6BB5\uFF0C\u4E0D\u81C6\u9020\u4E1A\u52A1\u903B\u8F91\u3002plan \u65F6\u6BCF\u6761\u5DF2\u586B\u5199\u89C4\u8303\u90FD\u8981\u767B\u8BB0\u4E3A interactions \u65AD\u8A00\uFF08node \u586B\u89C4\u8303 id\uFF0Caction \u586B trigger\uFF0Cexpected \u586B response\uFF09\u3002",
@@ -12901,6 +13195,8 @@ function describeOutcome(stage, result) {
   if (history?.restored) parts2.push("\u6BD4\u6700\u597D\u7684\u4E00\u8F6E\u5DEE\u5F97\u591A\uFF0C\u5DF2\u628A " + history.restored.files.length + " \u4E2A\u6587\u4EF6\u6062\u590D\u5230\u7B2C " + history.restored.round + " \u8F6E");
   const fidelity = result.fidelity;
   if (fidelity) parts2.push(fidelity.status === "compared" ? "\u81EA\u52A8\u6BD4\u5BF9\uFF1A" + (fidelity.verdict === "restored" ? "\u5DF2\u8FD8\u539F" : "\u672A\u8FD8\u539F") + (fidelity.pageSimilarity === void 0 ? "" : "\uFF0C\u6574\u9875\u76F8\u4F3C\u5EA6 " + fidelity.pageSimilarity) + "\uFF0C\u5DEE\u5F02 " + (fidelity.failures ?? 0) + " \u5904" : "\u81EA\u52A8\u6BD4\u5BF9\u6CA1\u505A\u6210\uFF1A" + oneLine(String(fidelity.reason ?? ""), 160));
+  const pixels = result.page ?? result.fidelity;
+  if (pixels?.exact) parts2.push("\u539F\u5C3A\u5BF8\u5DEE\u5F02 " + pixels.exact.mismatched + " / " + pixels.exact.total + " \u50CF\u7D20");
   return parts2.join("\uFF1B") || stage;
 }
 
@@ -12947,6 +13243,7 @@ function restorePrompt(input) {
     "6. \u9884\u89C8\u7531\u5DE5\u4F5C\u5BA4\u8D1F\u8D23\uFF1Acompare \u65F6\u9884\u89C8\u6CA1\u8D77\u6765\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u81EA\u5DF1\u542F\u52A8\uFF1B\u9879\u76EE\u7684 dev \u811A\u672C\u5728\u5BBF\u4E3B\u91CC\u8D77\u4E0D\u6765\u65F6\uFF0C\u5B83\u4F1A\u81EA\u5DF1\u6784\u5EFA\u5E76\u7528\u6784\u5EFA\u4EA7\u7269\u8D77\u670D\u52A1\uFF0C\u6E90\u7801\u6539\u8FC7\u4F1A\u81EA\u52A8\u91CD\u65B0\u6784\u5EFA\u3002\u4E0D\u8981\u81EA\u5DF1\u5199\u547D\u4EE4\u8D77\u670D\u52A1\u3001\u6740\u8FDB\u7A0B\u6216\u6362\u7AEF\u53E3\uFF0C\u9664\u975E compare \u660E\u786E\u62A5\u4E86\u9884\u89C8\u542F\u52A8\u5931\u8D25\u3002",
     "7. \u5DEE\u5F02\u91CC\u6807\u6210 hint \u7684\uFF08\u5B57\u4F53\u56DE\u843D\u9020\u6210\u7684\u6587\u5B57\u5BBD\u5EA6\u5DEE\u3001\u4F4D\u56FE\u5206\u8FA8\u7387\u4E0D\u591F\u3001\u5C0F\u9762\u79EF\u7684\u6297\u952F\u9F7F\uFF09\u4E0D\u7528\u6539\uFF0C\u4E5F\u4E0D\u7528\u9010\u6761\u89E3\u91CA\uFF1B\u53EA\u5904\u7406 level \u4E3A fail \u7684\u3002field \u4E3A visual \u7684\u662F\u4F8B\u5916\uFF1A\u90A3\u662F\u770B\u56FE\u9A8C\u6536\u5728\u9875\u9762\u4E0A\u770B\u5230\u7684\u660E\u663E\u4E0D\u540C\uFF08\u5B9E\u6D4B\u6E05\u5355\u6CA1\u6709\u5355\u5217\uFF09\uFF0C\u627E\u5230\u5B83\u8BF4\u7684\u90A3\u4E2A\u5143\u7D20\u5BF9\u5E94\u7684\u4EE3\u7801\u786E\u8BA4\uFF0C\u5C5E\u5B9E\u5C31\u6539\u3002",
     "",
+    "\u3010\u6838\u5BF9\u3011\u5148\u5BF9\u7167 visualPlan \u7684\u767D\u6A21\u3001\u6837\u5F0F\u7A3F\u548C\u4EA4\u53C9\u6838\u5BF9\u62A5\u544A\uFF0C\u4F18\u5148\u7528\u5185\u5BB9\u6491\u5F00\u3001Flex \u6216 Grid \u8FD8\u539F\u3002\u4EC5\u539F\u5C3A\u5BF8\u6574\u9875\u6BD4\u5BF9 page.exact.mismatched \u4E3A\u96F6\u4E14\u51E0\u4F55\u68C0\u67E5\u901A\u8FC7\u65F6\u624D\u53EF\u58F0\u660E\u50CF\u7D20\u4E00\u81F4\u3002",
     "\u3010\u4EA4\u4ED8\u3011\u6BCF\u6B21\u8FD8\u539F\u5B8C\u90FD\u8981\u7ED9\u7528\u6237\u4E00\u5F20\u5BF9\u6BD4\u6548\u679C\u56FE\uFF1A\u6700\u540E\u4E00\u6B21 design_review(stage=compare) \u6216 check \u8FD4\u56DE\u7684\u5E76\u6392\u5BF9\u6BD4\u56FE\uFF08page.sideImage / fidelity.sideImage\uFF0C\u4E00\u822C\u662F docs/design/compare/page-side.png\uFF1A\u5DE6\u8BBE\u8BA1\u7A3F\u3001\u4E2D\u9875\u9762\u3001\u53F3\u5DEE\u5F02\uFF09\u3002\u62A5\u544A\u7684\u7B2C\u4E00\u6BB5\u5199\u6E05\u56DB\u4EF6\u4E8B\uFF1A\u5BF9\u6BD4\u56FE\u7684\u8DEF\u5F84\u3001\u505A\u6CA1\u505A\u6BD4\u5BF9\u3001\u6574\u9875\u76F8\u4F3C\u5EA6\u662F\u591A\u5C11\u3001\u8FD8\u5269\u591A\u5C11\u6761\u5DEE\u5F02\u53CA\u539F\u56E0\uFF1B\u5E76\u9644\u4E0A " + JOURNAL_PATH + " \u91CC\u8BB0\u5230\u7684\u62A5\u9519\u3002\u6CA1\u6709\u62FF\u5230\u5BF9\u6BD4\u56FE\u4E0D\u7B97\u5B8C\u6210\uFF1A\u5148\u628A\u9884\u89C8\u8DD1\u8D77\u6765\u91CD\u65B0 compare\uFF1B\u786E\u5B9E\u51FA\u4E0D\u4E86\u5C31\u628A\u8FD4\u56DE\u7684 warnings \u539F\u8BDD\u544A\u8BC9\u7528\u6237\uFF0C\u4E0D\u8981\u7528\u300C\u6784\u5EFA\u901A\u8FC7\u300D\u4E4B\u7C7B\u4EE3\u66FF\uFF0C\u4E5F\u4E0D\u8981\u8BF4 1:1\u3002\u62A5\u544A\u6700\u540E\u544A\u8BC9\u7528\u6237\u4E00\u53E5\uFF1A\u54EA\u91CC\u8FD8\u4E0D\u6EE1\u610F\uFF0C\u53EF\u4EE5\u5728\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u9762\u677F\u7684\u300C\u6279\u6CE8\u8C03\u6574\u300D\u91CC\u70B9\u300C\u622A\u53D6\u9875\u9762\u300D\uFF0C\u5BF9\u7740\u622A\u56FE\u70B9\u9009\u5143\u7D20\u6216\u6846\u9009\u4E00\u5757\u3001\u5199\u4E0B\u8981\u600E\u4E48\u6539\uFF0C\u518D\u5728\u4F1A\u8BDD\u91CC\u53D1\u9001\u300C@\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4:\u6309\u6279\u6CE8\u8C03\u6574\u300D\uFF0C\u4F1A\u6309\u6279\u6CE8\u9010\u6761\u5FAE\u8C03\u3002"
   );
   return lines.join("\n");
@@ -13655,7 +13952,7 @@ init_skeletonCheck();
 init_define_STUDIO_PROJECT();
 init_project();
 init_reader();
-import { createHash as createHash5 } from "node:crypto";
+import { createHash as createHash6 } from "node:crypto";
 import { readdir as readdir6, readFile as readFile11, stat as stat8 } from "node:fs/promises";
 import { join as join14 } from "node:path";
 
@@ -14559,7 +14856,7 @@ function resolveMapping(rules, manifest, knowledge) {
 // studios/design/src/manifestSeal.ts
 init_define_STUDIO_PROJECT();
 init_reader();
-import { createHash as createHash4, randomUUID as randomUUID4 } from "node:crypto";
+import { createHash as createHash5, randomUUID as randomUUID4 } from "node:crypto";
 import { mkdir as mkdir11, readFile as readFile10, rename as rename5, writeFile as writeFile11 } from "node:fs/promises";
 import { homedir as homedir2 } from "node:os";
 import { join as join13, resolve as resolve5 } from "node:path";
@@ -14571,10 +14868,10 @@ var ManifestSeals = class _ManifestSeals {
   /** 每个项目目录一份记录，文件名取目录绝对路径的摘要（Windows 不区分大小写）。 */
   file(root) {
     const key = resolve5(root).replaceAll("\\", "/");
-    return join13(this.dir, createHash4("sha256").update(process.platform === "win32" ? key.toLowerCase() : key).digest("hex").slice(0, 32) + ".json");
+    return join13(this.dir, createHash5("sha256").update(process.platform === "win32" ? key.toLowerCase() : key).digest("hex").slice(0, 32) + ".json");
   }
   static digest(content) {
-    return createHash4("sha256").update(content).digest("hex");
+    return createHash5("sha256").update(content).digest("hex");
   }
   /** 预读写出清单后调用：读取刚落盘的文件并记录摘要。 */
   async seal(root) {
@@ -14604,24 +14901,25 @@ function customAllowances(request2) {
 var reviewPatterns = ["button", "search", "menu", "select", "carousel", "tabs", "dialog", "drawer", "popover", "pagination", "table", "tree", "date-picker", "form", "coupon", "fab", "badge", "image", "layout", "custom"];
 var MAX_COMPARE_ROUNDS = 3;
 var MAX_COMPARE_TOTAL = 12;
-var FIDELITY_THRESHOLD = 0.9;
 function summarizeFidelity(result) {
   const failures = result.summary.failures + (result.summary.layoutFailures ?? 0), blocking = result.summary.blocking ?? [];
   const pageSimilarity = result.page?.reference === "skeleton" ? void 0 : result.page?.similarity;
-  const restored = failures === 0 && blocking.length === 0 && result.issues.length === 0 && (pageSimilarity === void 0 || pageSimilarity >= FIDELITY_THRESHOLD);
+  const exact = result.page?.reference === "canvas" ? result.page.exact : void 0;
+  const restored = result.ready && failures === 0 && blocking.length === 0 && result.issues.length === 0 && exact?.mismatched === 0;
   const clip3 = (value) => value.length > 160 ? value.slice(0, 160) + "\u2026" : value;
   return {
     status: "compared",
     verdict: restored ? "restored" : "not-restored",
     url: result.url,
     ...pageSimilarity === void 0 ? {} : { pageSimilarity },
+    ...exact ? { exact } : {},
     failures,
     blocking,
     regions: (result.page?.reference === "skeleton" ? [] : result.page?.regions ?? []).slice(0, 6).map((region) => ({ nodeId: region.nodeId, name: region.name, ratio: region.ratio, ...region.designColor ? { designColor: region.designColor, actualColor: region.actualColor } : {} })),
     top: result.differences.filter((item) => item.level === "fail").slice(0, 12).map((item) => ({ node: item.node, ...item.name ? { name: item.name } : {}, field: item.field, expected: clip3(item.expected), actual: clip3(item.actual) })),
     ...result.page?.sideImage ? { sideImage: result.page.sideImage } : {},
     report: result.report,
-    next: restored ? "\u5DE5\u4F5C\u5BA4\u5DF2\u81EA\u52A8\u628A\u9875\u9762\u4E0E\u8BBE\u8BA1\u7A3F\u6BD4\u8FC7\u4E00\u6B21\uFF0C\u6CA1\u6709\u9700\u8981\u4FEE\u590D\u7684\u5DEE\u5F02\u3002" + (result.page?.sideImage ? "\u4EA4\u4ED8\u65F6\u628A\u5E76\u6392\u5BF9\u6BD4\u56FE " + result.page.sideImage + " \u7ED9\u7528\u6237\u3002" : "") : "\u5DE5\u4F5C\u5BA4\u5DF2\u81EA\u52A8\u628A\u9875\u9762\u4E0E\u8BBE\u8BA1\u7A3F\u6BD4\u8FC7\u4E00\u6B21\uFF1A\u8FD8\u6709 " + failures + " \u5904\u5DEE\u5F02" + (pageSimilarity === void 0 ? "" : "\uFF0C\u6574\u9875\u76F8\u4F3C\u5EA6 " + pageSimilarity.toFixed(3)) + "\uFF0C\u672C\u6B21\u8FD8\u539F\u4E0D\u80FD\u6309\u300C\u5DF2\u5B8C\u6210\u300D\u4EA4\u4ED8\u3002\u6309 top \u4E0E regions \u4ECE\u4E0A\u5F80\u4E0B\u6539\uFF08\u5B8C\u6574\u6E05\u5355\u5728 " + result.report + "\uFF09\uFF0C\u6539\u5B8C\u4E00\u4E2A\u533A\u5757\u5C31\u8C03\u7528 design_review(stage=compare, blocks=[\u533A\u5757\u8282\u70B9ID]) \u590D\u6838\uFF1B\u6700\u540E\u5411\u7528\u6237\u62A5\u544A\u65F6\u5199\u660E\u6574\u9875\u76F8\u4F3C\u5EA6\u4E0E\u5269\u4F59\u5DEE\u5F02\uFF0C\u4E0D\u8981\u53EA\u5199\u300C\u6784\u5EFA\u901A\u8FC7\u300D" + (pageSimilarity === void 0 ? "\u3002\u8FD9\u6B21\u6CA1\u6709\u753B\u5E03\u7684\u8BBE\u8BA1\u7A3F\u6574\u9875\u622A\u56FE\uFF0C\u7ED3\u8BBA\u53EA\u6765\u81EA\u9010\u8282\u70B9\u5B9E\u6D4B\uFF0C\u62A5\u544A\u91CC\u8981\u5199\u660E" + (result.page?.sideImage ? "\uFF1B\u5E76\u6392\u5BF9\u6BD4\u56FE " + result.page.sideImage + " \u7684\u5DE6\u4FA7\u662F\u5DE5\u4F5C\u5BA4\u6309\u8BBE\u8BA1\u6570\u636E\u6E32\u67D3\u7684\u53C2\u8003\u9875" : "") : "") + (result.page?.sideImage ? "\u3002\u4EA4\u4ED8\u65F6\u628A\u5E76\u6392\u5BF9\u6BD4\u56FE " + result.page.sideImage + " \u7ED9\u7528\u6237" : "")
+    next: restored ? "\u5DE5\u4F5C\u5BA4\u5DF2\u81EA\u52A8\u628A\u9875\u9762\u4E0E\u8BBE\u8BA1\u7A3F\u6BD4\u8FC7\u4E00\u6B21\uFF0C\u6CA1\u6709\u9700\u8981\u4FEE\u590D\u7684\u5DEE\u5F02\u3002" + (result.page?.sideImage ? "\u4EA4\u4ED8\u65F6\u628A\u5E76\u6392\u5BF9\u6BD4\u56FE " + result.page.sideImage + " \u7ED9\u7528\u6237\u3002" : "") : "\u5DE5\u4F5C\u5BA4\u5DF2\u81EA\u52A8\u628A\u9875\u9762\u4E0E\u8BBE\u8BA1\u7A3F\u6BD4\u8FC7\u4E00\u6B21\uFF1A\u51E0\u4F55\u4E0E\u6837\u5F0F\u5931\u8D25 " + failures + " \u9879" + (exact ? "\uFF0C\u539F\u5C3A\u5BF8\u5DEE\u5F02 " + exact.mismatched + " \u50CF\u7D20" : "\uFF0C\u7F3A\u5C11\u7B49\u5C3A\u5BF8\u539F\u56FE\u5B9E\u6D4B") + (pageSimilarity === void 0 ? "" : "\uFF0C\u6574\u9875\u76F8\u4F3C\u5EA6 " + pageSimilarity.toFixed(3)) + "\uFF0C\u672C\u6B21\u8FD8\u539F\u4E0D\u80FD\u6309\u300C\u5DF2\u5B8C\u6210\u300D\u4EA4\u4ED8\u3002\u6309 top \u4E0E regions \u4ECE\u4E0A\u5F80\u4E0B\u6539\uFF08\u5B8C\u6574\u6E05\u5355\u5728 " + result.report + "\uFF09\uFF0C\u6539\u5B8C\u4E00\u4E2A\u533A\u5757\u5C31\u8C03\u7528 design_review(stage=compare, blocks=[\u533A\u5757\u8282\u70B9ID]) \u590D\u6838\uFF1B\u6700\u540E\u5411\u7528\u6237\u62A5\u544A\u65F6\u5199\u660E\u6574\u9875\u76F8\u4F3C\u5EA6\u4E0E\u5269\u4F59\u5DEE\u5F02\uFF0C\u4E0D\u8981\u53EA\u5199\u300C\u6784\u5EFA\u901A\u8FC7\u300D" + (pageSimilarity === void 0 ? "\u3002\u8FD9\u6B21\u6CA1\u6709\u753B\u5E03\u7684\u8BBE\u8BA1\u7A3F\u6574\u9875\u622A\u56FE\uFF0C\u7ED3\u8BBA\u53EA\u6765\u81EA\u9010\u8282\u70B9\u5B9E\u6D4B\uFF0C\u62A5\u544A\u91CC\u8981\u5199\u660E" + (result.page?.sideImage ? "\uFF1B\u5E76\u6392\u5BF9\u6BD4\u56FE " + result.page.sideImage + " \u7684\u5DE6\u4FA7\u662F\u5DE5\u4F5C\u5BA4\u6309\u8BBE\u8BA1\u6570\u636E\u6E32\u67D3\u7684\u53C2\u8003\u9875" : "") : "") + (result.page?.sideImage ? "\u3002\u4EA4\u4ED8\u65F6\u628A\u5E76\u6392\u5BF9\u6BD4\u56FE " + result.page.sideImage + " \u7ED9\u7528\u6237" : "")
   };
 }
 var screenshotName = /(?:^|[/\\])(?:screenshots?|截图|screen-capture)(?:[/\\.]|$)/i;
@@ -14841,7 +15139,7 @@ async function digest(root, path2) {
   const file = await inside(root, path2);
   const info2 = await stat8(file);
   if (!info2.isFile() || info2.size === 0 || info2.size > 32e6) throw new Error("\u7D20\u6750\u6587\u4EF6\u4E3A\u7A7A\u6216\u8FC7\u5927\uFF1A" + path2);
-  return createHash5("sha256").update(await readFile11(file)).digest("hex");
+  return createHash6("sha256").update(await readFile11(file)).digest("hex");
 }
 function markup2(source) {
   const template = /<template(?:\s[^>]*)?>([\s\S]*)<\/template>/.exec(source)?.[1] ?? "";
@@ -15389,7 +15687,7 @@ var Reviews = class {
       for (const outcome of executed.results) if (outcome.status === "unsupported" && !adopted.some((item) => item.id === outcome.id)) issues.push("\u4EA4\u4E92 " + outcome.id + "\uFF08" + outcome.name + "\uFF09\uFF1A" + outcome.actual);
     }
     const manifest = await readManifest(root, this.seals);
-    if (manifest?.blocks.some((block) => block.spec?.length)) {
+    if (manifest?.visualPlan || manifest?.blocks.some((block) => block.spec?.length)) {
       const last = this.compares.get(owner);
       if (!last) issues.push("\u5C1A\u672A\u8FD0\u884C design_review(stage=compare)\uFF1A\u6709\u89C4\u683C\u8868\u7684\u9875\u9762\u5FC5\u987B\u5148\u505A\u51E0\u4F55\u4E0E\u50CF\u7D20\u5BA1\u8BA1");
       else {
@@ -15479,7 +15777,7 @@ var Reviews = class {
     const used = this.rounds.get(owner) ?? 0, round = counted ? used + 1 : Math.max(used, 1);
     const previous = this.compares.get(owner), trail = this.trails.get(owner) ?? [];
     const stillBlocking = !!previous && ((previous.summary.blocking?.length ?? 0) > 0 || previous.issues.length > 0);
-    const improved2 = (now, earlier) => now.failures < earlier.failures || now.similarity !== void 0 && earlier.similarity !== void 0 && now.similarity >= earlier.similarity + 5e-3;
+    const improved2 = (now, earlier) => now.failures < earlier.failures || now.pixels !== void 0 && earlier.pixels !== void 0 && now.pixels < earlier.pixels || now.similarity !== void 0 && earlier.similarity !== void 0 && now.similarity >= earlier.similarity + 5e-3;
     const stalled = trail.length >= MAX_COMPARE_ROUNDS && !improved2(trail.at(-1), trail.at(-2)) && !improved2(trail.at(-2), trail.at(-3));
     if (counted && (stalled || round > MAX_COMPARE_TOTAL)) {
       const why = stalled ? "\u51E0\u4F55\u4E0E\u50CF\u7D20\u5BA1\u8BA1\u8FDE\u7EED\u4E24\u8F6E\u6CA1\u6709\u8FDB\u5C55\uFF08\u5DF2\u6BD4\u5BF9 " + trail.length + " \u8F6E\uFF09" : "\u51E0\u4F55\u4E0E\u50CF\u7D20\u5BA1\u8BA1\u5DF2\u8DD1\u6EE1 " + MAX_COMPARE_TOTAL + " \u8F6E";
@@ -15500,7 +15798,7 @@ var Reviews = class {
     }
     if (!blocks?.length) this.compares.set(owner, result);
     if (counted && result.history?.restored) this.trails.set(owner, []);
-    else if (counted) this.trails.set(owner, [...trail, { failures: result.summary.failures, ...result.summary.pageSimilarity === void 0 ? {} : { similarity: result.summary.pageSimilarity } }]);
+    else if (counted) this.trails.set(owner, [...trail, { failures: result.summary.failures, pixels: result.page?.exact?.mismatched, ...result.summary.pageSimilarity === void 0 ? {} : { similarity: result.summary.pageSimilarity } }]);
     return result;
   }
   /**
@@ -15916,7 +16214,7 @@ init_designDsl();
 init_spec();
 var IDENTITY = [1, 0, 0, 1, 0, 0];
 var fmt = (value) => String(Math.round(value * 100) / 100);
-var px8 = (value) => fmt(value) + "px";
+var px9 = (value) => fmt(value) + "px";
 var number2 = (value) => {
   const parsed = typeof value === "number" ? value : parseFloat(String(value ?? ""));
   return Number.isFinite(parsed) ? parsed : void 0;
@@ -15926,7 +16224,7 @@ var escapeAttribute3 = (text3) => escapeText(text3).replace(/"/g, "&quot;");
 var isPath = (type) => type === "PATH";
 var isBasicShape = (type) => type.startsWith("SVG");
 var firstColor = (css2) => css2.match(/#[0-9a-f]{3,8}\b|rgba?\([^()]*\)/i)?.[0];
-var scaleLengths = (text3, scale) => scale === 1 ? text3 : text3.replace(/(-?\d*\.?\d+)px/g, (_match, value) => px8(Number(value) * scale));
+var scaleLengths = (text3, scale) => scale === 1 ? text3 : text3.replace(/(-?\d*\.?\d+)px/g, (_match, value) => px9(Number(value) * scale));
 var union = (a, b) => {
   if (!a || !b) return a ?? b;
   const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
@@ -16369,7 +16667,7 @@ var HtmlWriter = class {
   }
   /** 位置：区块根是定位基准；自动布局的子项随文档流；其余相对父节点绝对定位，后面的兄弟在上层。 */
   position(mode, x, y, index) {
-    return mode === "root" ? ["position: relative"] : mode === "absolute" ? ["position: absolute", "left: " + px8(x), "top: " + px8(y), "z-index: " + index] : [];
+    return mode === "root" ? ["position: relative"] : mode === "absolute" ? ["position: absolute", "left: " + px9(x), "top: " + px9(y), "z-index: " + index] : [];
   }
   /** 各类节点共用的外观：不透明度、混合模式、旋转与翻转。 */
   look(node, transform = true) {
@@ -16382,7 +16680,7 @@ var HtmlWriter = class {
     if (!width || !color) return [];
     const solid = /gradient\(/.test(color) ? firstColor(color) ?? color : color;
     const offset = node.strokeAlign === "inside" ? -width : node.strokeAlign === "outside" ? 0 : -width / 2;
-    return ["outline: " + px8(width) + " " + (node.strokeType && node.strokeType !== "solid" ? "dashed" : "solid") + " " + solid, ...offset ? ["outline-offset: " + px8(offset)] : []];
+    return ["outline: " + px9(width) + " " + (node.strokeType && node.strokeType !== "solid" ? "dashed" : "solid") + " " + solid, ...offset ? ["outline-offset: " + px9(offset)] : []];
   }
   effects(node, scale) {
     const value = node.effect ? this.document.styles[node.effect]?.value : void 0;
@@ -16411,7 +16709,7 @@ var HtmlWriter = class {
     if (vector) {
       const path2 = this.vectorFile(node, vector);
       const margins = mode === "flow" ? [vector.box.y - y, x + width - vector.box.x - vector.box.width, y + height - vector.box.y - vector.box.height, vector.box.x - x] : [];
-      const styles2 = [...this.position(mode, vector.box.x, vector.box.y, index), "width: " + px8(vector.box.width), "height: " + px8(vector.box.height), ...margins.some((value) => Math.abs(value) > 0.25) ? ["margin: " + margins.map(px8).join(" ")] : [], ...flow.styles, ...this.look(node, false)];
+      const styles2 = [...this.position(mode, vector.box.x, vector.box.y, index), "width: " + px9(vector.box.width), "height: " + px9(vector.box.height), ...margins.some((value) => Math.abs(value) > 0.25) ? ["margin: " + margins.map(px9).join(" ")] : [], ...flow.styles, ...this.look(node, false)];
       return pad + this.open("img", node, styles2, ' src="./' + path2 + '" />');
     }
     if (node.type === "TEXT") return pad + this.text(node, mode, index, flow, scale);
@@ -16420,15 +16718,15 @@ var HtmlWriter = class {
     const radius = node.borderRadius ? scaleLengths(node.borderRadius, scale) : "";
     if (!children.length && filled.image && node.type !== "INSTANCE") {
       const path2 = this.imageFile(node, filled.image);
-      const styles2 = [...this.position(mode, x, y, index), "width: " + px8(width), "height: " + px8(height), "object-fit: cover", ...radius ? ["border-radius: " + radius] : [], ...this.stroke(node, scale), ...flow.styles, ...this.look(node)];
+      const styles2 = [...this.position(mode, x, y, index), "width: " + px9(width), "height: " + px9(height), "object-fit: cover", ...radius ? ["border-radius: " + radius] : [], ...this.stroke(node, scale), ...flow.styles, ...this.look(node)];
       return pad + this.open("img", node, styles2, ' src="./' + path2 + '" />');
     }
     const flex = node.flexContainerInfo;
     const row = flex?.flexDirection !== "column";
     const hugWidth = !!flex && (row ? flex.mainSizing : flex.crossSizing) === "auto", hugHeight = !!flex && (row ? flex.crossSizing : flex.mainSizing) === "auto";
     const styles = [];
-    if (!hugWidth && flow.width) styles.push("width: " + px8(width));
-    if (!hugHeight && flow.height) styles.push("height: " + px8(height));
+    if (!hugWidth && flow.width) styles.push("width: " + px9(width));
+    if (!hugHeight && flow.height) styles.push("height: " + px9(height));
     if (flex) {
       styles.push("display: " + (mode === "root" && hugWidth ? "inline-flex" : "flex"), "flex-direction: " + (row ? "row" : "column"), "justify-content: " + (flex.justifyContent ?? "flex-start"), "align-items: " + (flex.alignItems ?? "flex-start"));
       if (flex.flexWrap) styles.push("flex-wrap: " + flex.flexWrap);
@@ -16478,14 +16776,14 @@ var HtmlWriter = class {
     let clip3;
     if (vector) {
       const path2 = this.vectorFile(mask, vector, mask.maskVisible ? "icons" : "shapes");
-      const size = px8(vector.box.width) + " " + px8(vector.box.height), place = px8(vector.box.x) + " " + px8(vector.box.y);
+      const size = px9(vector.box.width) + " " + px9(vector.box.height), place = px9(vector.box.x) + " " + px9(vector.box.y);
       clip3 = ["-webkit-mask-image: url(./" + path2 + ")", "mask-image: url(./" + path2 + ")", "-webkit-mask-size: " + size, "mask-size: " + size, "-webkit-mask-position: " + place, "mask-position: " + place, "-webkit-mask-repeat: no-repeat", "mask-repeat: no-repeat"];
     } else {
-      clip3 = ["clip-path: inset(" + [rect.y, boxWidth - rect.x - rect.width, boxHeight - rect.y - rect.height, rect.x].map(px8).join(" ") + (maskRadius ? " round " + maskRadius : "") + ")"];
+      clip3 = ["clip-path: inset(" + [rect.y, boxWidth - rect.x - rect.width, boxHeight - rect.y - rect.height, rect.x].map(px9).join(" ") + (maskRadius ? " round " + maskRadius : "") + ")"];
     }
     const pad = "  ".repeat(depth2 + 1);
     const inside3 = plain([...visible, ...children.slice(at + 1)], visible.length ? at : at + 1, depth2 + 2);
-    const wrapper = pad + '<div style="' + escapeAttribute3(["width: " + px8(boxWidth), "height: " + px8(boxHeight), ...clip3].join("; ")) + '">\n' + inside3.join("\n") + "\n" + pad + "</div>";
+    const wrapper = pad + '<div style="' + escapeAttribute3(["width: " + px9(boxWidth), "height: " + px9(boxHeight), ...clip3].join("; ")) + '">\n' + inside3.join("\n") + "\n" + pad + "</div>";
     return [...plain(children.slice(0, at), 0, depth2 + 1, true), wrapper];
   }
   /** 文字节点：单行文字宽度随内容；定宽文字写宽度并换行。各段样式不同时取最长的一段，逐段的取值在设计树文件里。 */
@@ -16500,13 +16798,13 @@ var HtmlWriter = class {
     const styles = [];
     if (gradient) styles.push("background-image: " + color, "background-clip: text", "-webkit-background-clip: text", "text-fill-color: transparent", "-webkit-text-fill-color: transparent");
     else if (color) styles.push("color: " + color);
-    if (font?.size) styles.push("font-size: " + px8(font.size * scale));
+    if (font?.size) styles.push("font-size: " + px9(font.size * scale));
     if (font?.family) styles.push("font-family: " + font.family);
     if (node.textAlign) styles.push("text-align: " + node.textAlign);
     if (number2(font?.weight)) styles.push("font-weight: " + number2(font?.weight));
-    const lineHeight = font?.lineHeight === void 0 || font.lineHeight === "auto" ? void 0 : /^[\d.]+$/.test(String(font.lineHeight)) ? px8(Number(font.lineHeight) * scale) : scaleLengths(String(font.lineHeight), scale);
+    const lineHeight = font?.lineHeight === void 0 || font.lineHeight === "auto" ? void 0 : /^[\d.]+$/.test(String(font.lineHeight)) ? px9(Number(font.lineHeight) * scale) : scaleLengths(String(font.lineHeight), scale);
     if (lineHeight) styles.push("line-height: " + lineHeight);
-    const spacing = font?.letterSpacing === void 0 || font.letterSpacing === "auto" ? void 0 : /%$/.test(String(font.letterSpacing)) ? fmt(parseFloat(String(font.letterSpacing)) / 100) + "em" : /^-?[\d.]+$/.test(String(font.letterSpacing)) ? px8(Number(font.letterSpacing) * scale) : scaleLengths(String(font.letterSpacing), scale);
+    const spacing = font?.letterSpacing === void 0 || font.letterSpacing === "auto" ? void 0 : /%$/.test(String(font.letterSpacing)) ? fmt(parseFloat(String(font.letterSpacing)) / 100) + "em" : /^-?[\d.]+$/.test(String(font.letterSpacing)) ? px9(Number(font.letterSpacing) * scale) : scaleLengths(String(font.letterSpacing), scale);
     if (spacing && spacing !== "0em" && spacing !== "0px") styles.push("letter-spacing: " + spacing);
     if (font?.decoration && font.decoration !== "none") styles.push("text-decoration: " + (/strike|through/i.test(font.decoration) ? "line-through" : "underline"));
     if (font?.case && font.case !== "none") styles.push("text-transform: " + (/upper/i.test(font.case) ? "uppercase" : /lower/i.test(font.case) ? "lowercase" : "capitalize"));
@@ -16514,13 +16812,13 @@ var HtmlWriter = class {
     if (strokeWidth && stroke) {
       const solid = /gradient\(/.test(stroke) ? firstColor(stroke) ?? stroke : stroke;
       if (gradient && node.strokeAlign !== "inside") {
-        const reach = px8(node.strokeAlign === "outside" ? strokeWidth : strokeWidth / 2);
+        const reach = px9(node.strokeAlign === "outside" ? strokeWidth : strokeWidth / 2);
         styles.push("filter: " + [[reach, "0"], ["-" + reach, "0"], ["0", reach], ["0", "-" + reach]].map(([dx, dy]) => "drop-shadow(" + dx + " " + dy + " 0 " + solid + ")").join(" "));
-      } else styles.push("-webkit-text-stroke: " + px8(node.strokeAlign === "outside" ? strokeWidth * 2 : strokeWidth) + " " + solid, "paint-order: stroke fill");
+      } else styles.push("-webkit-text-stroke: " + px9(node.strokeAlign === "outside" ? strokeWidth * 2 : strokeWidth) + " " + solid, "paint-order: stroke fill");
     }
     if (mode === "root") styles.push("display: inline-block");
     if (node.textMode === "single-line" || !node.textMode) styles.push("white-space: nowrap");
-    else if (flow.width) styles.push("width: " + px8((layout.width ?? 0) * scale));
+    else if (flow.width) styles.push("width: " + px9((layout.width ?? 0) * scale));
     styles.push(...this.position(mode, (layout.relativeX ?? 0) * scale, (layout.relativeY ?? 0) * scale, index), ...flow.styles.filter((style) => style !== "flex: none"), ...this.look(node));
     return this.open("span", node, styles, ">") + content.split(/\r?\n/).map(escapeText).join("<br />") + "</span>";
   }
@@ -16688,11 +16986,11 @@ var MagicCanvas = class {
     const project = typeof args2.projectDir === "string" ? args2.projectDir : "";
     if (!id || !project) throw new Error("\u622A\u56FE\u7F3A\u5C11\u8282\u70B9");
     if (!this.source.render || this.renderState === "unavailable") throw new Error(NO_RENDER);
-    const loaded = await this.documentFor(id);
+    const loaded = (await Promise.all(this.documents.values())).find((item) => item.document.nodes.has(id));
     const scale = Number(args2.scale) > 0 ? Number(args2.scale) : 1;
     let bytes;
     try {
-      bytes = await this.source.render(loaded.document.layerId, id, scale);
+      bytes = await this.source.render(loaded?.document.layerId ?? id, id, scale);
     } catch (error) {
       if (error instanceof RenderUnavailable) {
         this.renderState = "unavailable";
@@ -16701,7 +16999,7 @@ var MagicCanvas = class {
       throw error;
     }
     this.renderState = "ok";
-    const node = loaded.document.nodes.get(id)?.node;
+    const node = loaded?.document.nodes.get(id)?.node;
     const file = join16(resolve6(project), ".mastergo", "export", ".render", assetStem(node?.name ?? "node", id) + "@" + scale + "x.png");
     await mkdir13(dirname7(file), { recursive: true });
     await writeFile13(file, bytes);
@@ -17876,14 +18174,14 @@ async function workingChanges(root, base = "HEAD", signal) {
 
 // studios/design/src/engineering/graph/engine.ts
 init_define_STUDIO_PROJECT();
-import { createHash as createHash7, randomUUID as randomUUID5 } from "node:crypto";
+import { createHash as createHash8, randomUUID as randomUUID5 } from "node:crypto";
 import { mkdir as mkdir15, readFile as readFile16, readdir as readdir10, realpath as realpath3, rename as rename7, rm as rm8, stat as stat11, writeFile as writeFile14 } from "node:fs/promises";
 import { homedir as homedir3 } from "node:os";
 import { isAbsolute as isAbsolute7, join as join23 } from "node:path";
 
 // studios/design/src/engineering/graph/facts.ts
 init_define_STUDIO_PROJECT();
-import { createHash as createHash6 } from "node:crypto";
+import { createHash as createHash7 } from "node:crypto";
 import { basename as basename3, dirname as dirname10, extname } from "node:path";
 
 // studios/design/src/engineering/graph/extract.ts
@@ -18256,7 +18554,7 @@ import { access as access2 } from "node:fs/promises";
 import { dirname as dirname9, join as join20 } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// ../../../../studio-repositories/dsh-studio-engineering/node_modules/web-tree-sitter/web-tree-sitter.js
+// node_modules/web-tree-sitter/web-tree-sitter.js
 init_define_STUDIO_PROJECT();
 var __defProp2 = Object.defineProperty;
 var __name = (target, value) => __defProp2(target, "name", { value, configurable: true });
@@ -22330,7 +22628,7 @@ function componentName2(path2) {
 function pascal2(name3) {
   return name3.split(/[-_.\s]+/).filter(Boolean).map((part) => part[0].toUpperCase() + part.slice(1)).join("");
 }
-var hashOf = (source) => createHash6("sha1").update(source).digest("hex");
+var hashOf = (source) => createHash7("sha1").update(source).digest("hex");
 async function parseScript(source, language, lineOffset) {
   const parser = await parserFor(language);
   const tree = parser.parse(source);
@@ -23451,7 +23749,7 @@ var GraphEngine = class {
   async folder(root) {
     if (!isAbsolute7(root)) throw new Error("\u9879\u76EE\u76EE\u5F55\u5FC5\u987B\u662F\u7EDD\u5BF9\u8DEF\u5F84");
     const real = await realpath3(root);
-    const key = createHash7("sha1").update(process.platform === "win32" ? real.toLowerCase() : real).digest("hex").slice(0, 16);
+    const key = createHash8("sha1").update(process.platform === "win32" ? real.toLowerCase() : real).digest("hex").slice(0, 16);
     return { key, root: real, path: join23(this.dir, key) };
   }
   async readCache(path2) {
@@ -23514,7 +23812,7 @@ var GraphEngine = class {
         } catch {
         }
       }
-      const configKey = createHash7("sha1").update(configStamps.join("\n")).digest("hex").slice(0, 16);
+      const configKey = createHash8("sha1").update(configStamps.join("\n")).digest("hex").slice(0, 16);
       const same = (known) => known.size === stamps.size && [...stamps].every(([path2, stamp2]) => {
         const other = known.get(path2);
         return !!other && other.size === stamp2.size && other.mtime === stamp2.mtime;
@@ -25239,7 +25537,7 @@ async function apply(ctx) {
   ctx.effect(() => ctx.tools.register({
     name: "design_workspace",
     description: "\u51C6\u5907\u5F53\u524D\u4F1A\u8BDD\u7684\u8BBE\u8BA1\u4EFB\u52A1\uFF0C\u8BFB\u53D6\u5B9E\u9645\u5DE5\u4F5C\u533A\u3001\u7EC4\u4EF6\u6620\u5C04\u5E76\u8FD4\u56DE\u5B9E\u65BD\u6307\u5F15\u3002rules \u5F52\u7EB3\u9879\u76EE\u8BBE\u8BA1\u89C4\u5219\uFF0C\u65E0\u9700 MasterGo\uFF1Bread \u53EA\u8BFB\u9009\u533A\uFF1Bgenerate \u5B9E\u73B0\u7528\u6237\u9700\u6C42\uFF08task \u7F3A\u7701\u5373 generate\uFF0Crequest \u53EA\u7ED9 MasterGo \u94FE\u63A5\u4E5F\u53EF\uFF09\uFF1Boptimize \u91CD\u65B0\u901A\u8FC7 MCP \u8BFB\u53D6\u6307\u5B9A\u8282\u70B9\u5E76\u4F18\u5316\u5DF2\u6709\u5B9E\u73B0\uFF1Bsync \u4EC5\u7528\u4E8E\u660E\u786E\u6388\u6743\u7684\u753B\u5E03\u540C\u6B65\u3002\u81EA\u52A8\u51C6\u5907\u5F53\u524D\u4F1A\u8BDD\u7684 MasterGo\uFF1B\u8BF7\u6C42\u542B layer_id \u94FE\u63A5\u65F6\u7531\u5DE5\u4F5C\u5BA4\u6309\u533A\u5757\u9884\u8BFB\u8BBE\u8BA1\u7A3F\u3001\u5BFC\u51FA\u7D20\u6750\u5E76\u5199\u5165 docs/design/mastergo-manifest.json\uFF0C\u5E76\u628A\u7EC4\u4EF6\u5B9E\u4F8B\u4E0E\u8BC6\u522B\u51FA\u7684\u7ED3\u6784\uFF08\u4E0B\u5212\u7EBF\u8F93\u5165\u3001\u89D2\u6807\u3001\u4E92\u65A5\u9009\u62E9\u7EC4\u3001\u5C55\u5F00\u6536\u8D77\u5217\u8868\uFF09\u4EA4\u7ED9 Reborn \u77E5\u8BC6\u5E93\u5224\u5B9A\u7EC4\u4EF6\u4E0E\u53D6\u503C\uFF0C\u518D\u628A\u6E05\u5355\u4E0E\u5224\u5B9A\u4EA4\u7ED9\u6A21\u578B\uFF1B\u9884\u8BFB\u6761\u4EF6\u4E0D\u6EE1\u8DB3\u65F6\u8FD4\u56DE preRead.reason \u8BF4\u660E\u539F\u56E0\uFF1Brequest \u91CC\u53EF\u542B\u540C\u4E00\u6587\u4EF6\u7684\u591A\u6761\u753B\u677F\u94FE\u63A5\uFF0C\u7B2C\u4E00\u6761\u4E3A\u9ED8\u8BA4\u6001\uFF0C\u5176\u4F59\u4E3A\u72B6\u6001\u5E27\uFF0C\u5DEE\u5F02\u5199\u5165 manifest.stateDeltas\uFF0C\u4EA4\u4E92\u89C4\u8303\u540C\u6B65\u5230 docs/design/interactions.yaml\uFF1B\u5176\u4F59\u94FE\u63A5\u4E5F\u53EF\u4EE5\u53EA\u662F\u67D0\u4E2A\u7EC4\u4EF6\u7684\u53E6\u4E00\u4E2A\u53D8\u4F53\u6216\u4E00\u4E2A\u5F39\u5C42\uFF08\u53EF\u5199\u6210\u300C\u72B6\u6001 \u60AC\u505C\uFF1A<\u94FE\u63A5>\u300D\uFF09\uFF0C\u5DE5\u4F5C\u5BA4\u5224\u65AD\u5B83\u662F\u6574\u9875\u72B6\u6001\u3001\u67D0\u4E2A\u8282\u70B9\u7684\u53E6\u4E00\u4E2A\u72B6\u6001\u8FD8\u662F\u65B0\u589E\u5185\u5BB9\u518D\u6BD4\u8F83\u3002\u8FD4\u56DE\u7684\u9884\u8BFB\u6458\u8981\u91CC states \u662F\u7A3F\u9762\u5DF2\u7ECF\u7ED9\u51FA\u7684\u72B6\u6001\u6837\u5F0F\u8868\uFF08\u540C\u6B3E\u8282\u70B9\u4E4B\u95F4\u771F\u6B63\u4E0D\u540C\u7684\u6837\u5F0F\uFF09\u4E0E\u53EA\u51FA\u73B0\u4E00\u79CD\u72B6\u6001\u7684\u7EC4\u4EF6\u3002library \u51B3\u5B9A\u662F\u5426\u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF1Anone \u65F6\u4E0D\u5EFA\u6620\u5C04\u8868\u3001\u4E0D\u95EE\u77E5\u8BC6\u5E93\u3001\u4E0D\u5B89\u88C5\u7EC4\u4EF6\uFF0C\u8FD4\u56DE\u4E00\u5957\u539F\u751F\u5B9E\u73B0\u6307\u5F15\uFF1B\u4E0D\u4F20\u65F6\u6309\u9700\u6C42\u539F\u6587\u4E0E\u9879\u76EE\u8BBE\u7F6E\u51B3\u5B9A\u3002generate \u4E0E optimize \u5FC5\u987B\u6709\u57FA\u7840\u5355\u4F4D\uFF08rpx = \u79FB\u52A8\u7AEF\u7A3F\u3001\u968F\u5C4F\u5E55\u7B49\u6BD4\u7F29\u653E\uFF1Bpx = \u684C\u9762\u7A3F\u3001\u539F\u6837\u50CF\u7D20\uFF09\uFF1A\u7528\u6237\u5728\u9700\u6C42\u91CC\u5199\u4E86\uFF08\u300C\u5355\u4F4D rpx\u300D\u300C\u4F7F\u7528 px\u300D\uFF09\u5C31\u76F4\u63A5\u7528\uFF1B\u6CA1\u5199\u65F6\u672C\u5DE5\u5177\u8FD4\u56DE needs=unit \u4E0E\u4E00\u4E2A\u63D0\u95EE\uFF0C\u6B64\u65F6\u4E0D\u8BFB\u8BBE\u8BA1\u7A3F\uFF0C\u628A\u63D0\u95EE\u539F\u6837\u8F6C\u7ED9\u7528\u6237\uFF0C\u62FF\u5230\u56DE\u7B54\u540E\u5E26 unit \u91CD\u65B0\u8C03\u7528\u3002",
-    parameters: { type: "object", properties: { task: { type: "string", enum: ["rules", "read", "generate", "optimize", "sync"] }, request: { type: "string", maxLength: 8e3, description: "\u7528\u6237\u9700\u6C42\u539F\u6587\uFF1B\u53EF\u542B\u591A\u6761 MasterGo \u94FE\u63A5\uFF08\u7B2C\u4E00\u6761\u9ED8\u8BA4\u6001\uFF0C\u5176\u4F59\u72B6\u6001\u753B\u677F\uFF09\u4E0E\u300C\u4EA4\u4E92 <\u8282\u70B9>\uFF1A<\u89E6\u53D1> \u2192 <\u54CD\u5E94>\u300D\u884C\u3001\u300C\u5207\u56FE <\u7A3F\u9762\u8282\u70B9>[ \u80CC\u666F]\uFF1A<\u5207\u56FE\u56FE\u5C42\u7684\u94FE\u63A5 / \u8282\u70B9 ID / \u9879\u76EE\u91CC\u7684\u56FE\u7247\u8DEF\u5F84>\u300D\u884C\uFF08\u8BBE\u8BA1\u7A3F\u5916\u7684\u5207\u56FE\u5BF9\u5E94\u54EA\u4E2A\u8282\u70B9\uFF09" }, preRead: { type: "boolean", description: "\u662F\u5426\u7531\u5DE5\u4F5C\u5BA4\u9884\u8BFB\u8BBE\u8BA1\u7A3F\uFF0C\u9ED8\u8BA4 true\uFF1B\u4F20 false \u65F6\u6A21\u578B\u81EA\u884C\u6309\u533A\u5757\u8BFB\u53D6" }, confirm: { type: "boolean", description: "\u7528\u6237\u5DF2\u7ECF\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\uFF1Agenerate / optimize \u7B2C\u4E00\u6B21\u8C03\u7528\u4F1A\u8FD4\u56DE needs=confirm \u4E0E\u4E00\u9875\u8FD8\u539F\u65B9\u6848\uFF0C\u628A\u5B83\u539F\u6837\u7ED9\u7528\u6237\uFF0C\u7528\u6237\u786E\u8BA4\u540E\u5E26 confirm=true \u518D\u8C03\u7528\u4E00\u6B21\uFF08request \u4FDD\u6301\u539F\u6587\uFF09" }, adjustments: { type: "string", maxLength: 2e3, description: "\u7528\u6237\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\u65F6\u63D0\u7684\u8C03\u6574\uFF0C\u539F\u8BDD\uFF08\u5982\u300C\u6807\u9898\u7528\u6587\u5B57\u4E0D\u7528\u6574\u56FE\u300D\u300C\u5956\u54C1\u533A\u4E0D\u8981\u62C6\u7EC4\u4EF6\u300D\uFF09\uFF1B\u6CA1\u6709\u5C31\u4E0D\u4F20" }, page: { type: "string", maxLength: 300, description: "\u9875\u9762\u6587\u4EF6\u8DEF\u5F84\uFF0C\u76F8\u5BF9\u9879\u76EE\u6839\uFF08\u5982 app/pages/activity.vue\u3001src/pages/activity/index.vue\uFF1B\u6269\u5C55\u540D\u8DDF\u6280\u672F\u6808\u8D70\u2014\u2014Vue \u662F .vue\uFF0CReact \u662F .tsx\uFF0C\u5355\u9875 HTML \u662F .html\uFF09\u3002confirm=true \u65F6\u5E26\u4E0A\uFF1A\u5DE5\u4F5C\u5BA4\u4F1A\u628A\u9875\u9762\u9AA8\u67B6\u76F4\u63A5\u5199\u6210\u8FD9\u4E2A\u6587\u4EF6\uFF0C\u4F60\u4E0D\u7528\u81EA\u5DF1\u628A\u9AA8\u67B6\u6284\u6210\u9875\u9762\u3002\u8DEF\u5F84\u7531\u4F60\u6309\u9879\u76EE\u7684\u8DEF\u7531\u7EA6\u5B9A\u548C\u7528\u6237\u7684\u9700\u6C42\u5B9A\uFF0C\u4E0D\u7528\u95EE\u7528\u6237\uFF1B\u8FD8\u539F\u65B9\u6848\u91CC\u6709\u300C\u5DF2\u6709\u9875\u9762\u300D\u4E00\u8282\u65F6\u5C31\u4F20\u90A3\u91CC\u5199\u7684\u8DEF\u5F84\uFF08\u7528\u6237\u786E\u8BA4\u65B9\u6848\u5373\u540C\u610F\u6574\u9875\u91CD\u505A\uFF0C\u65E7\u6587\u4EF6\u5148\u5907\u4EFD\u518D\u8986\u76D6\uFF09\uFF1B\u522B\u7684\u5DF2\u6709\u6587\u4EF6\u4E0D\u4F1A\u88AB\u8986\u76D6\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u8BA9\u4F60\u5148\u95EE\u7528\u6237" }, overwrite: { type: "boolean", description: "page \u6307\u5411\u7684\u6587\u4EF6\u5DF2\u7ECF\u5B58\u5728\u65F6\u600E\u4E48\u529E\uFF0C\u7167\u7528\u6237\u7684\u56DE\u7B54\u4F20\uFF1Atrue = \u6574\u9875\u91CD\u505A\uFF08\u65E7\u6587\u4EF6\u5907\u4EFD\u5230 docs/design/backup/ \u540E\u7528\u9875\u9762\u9AA8\u67B6\u8986\u76D6\uFF09\uFF1Bfalse = \u4FDD\u7559\u65E7\u9875\u9762\uFF0C\u5728\u5B83\u4E0A\u9762\u4FEE\u6539\u3002\u7528\u6237\u6CA1\u6709\u8868\u6001\u65F6\u4E0D\u8981\u4F20" }, library: { type: "string", enum: ["reborn", "none"], description: "\u672C\u6B21\u4EFB\u52A1\u7684\u5B9E\u73B0\u65B9\u5F0F\uFF1Areborn \u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF0Cnone \u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\uFF08\u8BED\u4E49\u5316\u539F\u751F\u6807\u7B7E + Tailwind\uFF0C\u590D\u7528\u9879\u76EE\u5DF2\u6709\u7EC4\u4EF6\uFF09\u3002\u7528\u6237\u660E\u786E\u8BF4\u4E86\u624D\u4F20\uFF1B\u4E0D\u4F20\u65F6\u6309\u9700\u6C42\u539F\u6587\u91CC\u7684\u8BF4\u6CD5\u3001\u518D\u6309\u9879\u76EE\u8BBE\u7F6E\u51B3\u5B9A\uFF0C\u9ED8\u8BA4 reborn" }, stack: { type: "string", enum: [...stackIds], description: "\u672C\u6B21\u8FD8\u539F\u7684\u6280\u672F\u6808\uFF1Avue-tailwind / vue-css\uFF08Vue \u5355\u6587\u4EF6\u7EC4\u4EF6\uFF0C\u6837\u5F0F\u5199 Tailwind \u7C7B\u6216 <style scoped>\uFF09\u3001uniapp-css\uFF08uni-app \u9875\u9762\uFF1A\u6807\u7B7E\u662F view / text / image\uFF0C\u6837\u5F0F\u5199 <style scoped>\uFF09\u3001react-tailwind / react-css\uFF08React \u51FD\u6570\u7EC4\u4EF6\uFF0C\u6837\u5F0F\u5199 Tailwind \u7C7B\u6216 CSS Modules\uFF09\u3001html-tailwind / html-css\uFF08\u4E00\u4EFD\u72EC\u7ACB\u7684 HTML \u9875\u9762\uFF09\u3002\u7528\u6237\u70B9\u540D\u4E86\u624D\u4F20\uFF08\u5982\u770B\u8FC7\u8FD8\u539F\u65B9\u6848\u540E\u8BF4\u300C\u6280\u672F\u6808\u7528 React + Tailwind\u300D\uFF09\uFF1B\u4E0D\u4F20\u65F6\u6309\u9700\u6C42\u539F\u6587\u91CC\u7684\u8BF4\u6CD5\u3001\u518D\u6309\u9879\u76EE\u4F9D\u8D56\u51B3\u5B9A\u3002\u9009 uni-app\u3001React \u6216\u5355\u9875 HTML \u65F6\u4E0D\u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF1B\u5355\u9875 HTML \u7684\u5355\u4F4D\u56FA\u5B9A\u662F px" }, unit: { type: "string", enum: ["rpx", "px"], description: "\u672C\u6B21\u8BBE\u8BA1\u7A3F\u7684\u57FA\u7840\u5355\u4F4D\u3002\u53EA\u5728\u672C\u5DE5\u5177\u4E0A\u4E00\u6B21\u8FD4\u56DE needs=unit\u3001\u5E76\u4E14\u7528\u6237\u5DF2\u7ECF\u56DE\u7B54\u4E4B\u540E\u624D\u4F20\uFF0C\u503C\u4E3A\u7528\u6237\u7684\u56DE\u7B54\uFF1B\u5176\u4F59\u60C5\u51B5\u4E0D\u8981\u4F20\u2014\u2014\u9700\u6C42\u539F\u6587\u91CC\u5199\u4E86\u5355\u4F4D\u65F6\u5DE5\u5177\u81EA\u5DF1\u4F1A\u8BFB\u5230\uFF0C\u6CA1\u5199\u65F6\u5DE5\u5177\u4F1A\u5148\u63D0\u95EE\uFF0C\u4E0D\u5F97\u66FF\u7528\u6237\u9009\u62E9" } }, required: ["request"], additionalProperties: false },
+    parameters: { type: "object", properties: { task: { type: "string", enum: ["rules", "read", "generate", "optimize", "sync"] }, request: { type: "string", maxLength: 8e3, description: "\u7528\u6237\u9700\u6C42\u539F\u6587\uFF1B\u53EF\u542B\u591A\u6761 MasterGo \u94FE\u63A5\uFF08\u7B2C\u4E00\u6761\u9ED8\u8BA4\u6001\uFF0C\u5176\u4F59\u72B6\u6001\u753B\u677F\uFF09\u4E0E\u300C\u4EA4\u4E92 <\u8282\u70B9>\uFF1A<\u89E6\u53D1> \u2192 <\u54CD\u5E94>\u300D\u884C\u3001\u300C\u5207\u56FE <\u7A3F\u9762\u8282\u70B9>[ \u80CC\u666F]\uFF1A<\u5207\u56FE\u56FE\u5C42\u7684\u94FE\u63A5 / \u8282\u70B9 ID / \u9879\u76EE\u91CC\u7684\u56FE\u7247\u8DEF\u5F84>\u300D\u884C\uFF08\u8BBE\u8BA1\u7A3F\u5916\u7684\u5207\u56FE\u5BF9\u5E94\u54EA\u4E2A\u8282\u70B9\uFF09" }, preRead: { type: "boolean", description: "\u4FDD\u7559\u517C\u5BB9\u53C2\u6570\u3002\u8BFB\u53D6\u3001\u751F\u6210\u548C\u4F18\u5316\u4EFB\u52A1\u5747\u5148\u53D6\u539F\u56FE\u5E76\u5B8C\u6210\u767D\u6A21\u548C\u6837\u5F0F\u6846\u67B6" }, confirm: { type: "boolean", description: "\u7528\u6237\u5DF2\u7ECF\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\uFF1Agenerate / optimize \u7B2C\u4E00\u6B21\u8C03\u7528\u4F1A\u8FD4\u56DE needs=confirm \u4E0E\u4E00\u9875\u8FD8\u539F\u65B9\u6848\uFF0C\u628A\u5B83\u539F\u6837\u7ED9\u7528\u6237\uFF0C\u7528\u6237\u786E\u8BA4\u540E\u5E26 confirm=true \u518D\u8C03\u7528\u4E00\u6B21\uFF08request \u4FDD\u6301\u539F\u6587\uFF09" }, adjustments: { type: "string", maxLength: 2e3, description: "\u7528\u6237\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\u65F6\u63D0\u7684\u8C03\u6574\uFF0C\u539F\u8BDD\uFF08\u5982\u300C\u6807\u9898\u7528\u6587\u5B57\u4E0D\u7528\u6574\u56FE\u300D\u300C\u5956\u54C1\u533A\u4E0D\u8981\u62C6\u7EC4\u4EF6\u300D\uFF09\uFF1B\u6CA1\u6709\u5C31\u4E0D\u4F20" }, page: { type: "string", maxLength: 300, description: "\u9875\u9762\u6587\u4EF6\u8DEF\u5F84\uFF0C\u76F8\u5BF9\u9879\u76EE\u6839\uFF08\u5982 app/pages/activity.vue\u3001src/pages/activity/index.vue\uFF1B\u6269\u5C55\u540D\u8DDF\u6280\u672F\u6808\u8D70\u2014\u2014Vue \u662F .vue\uFF0CReact \u662F .tsx\uFF0C\u5355\u9875 HTML \u662F .html\uFF09\u3002confirm=true \u65F6\u5E26\u4E0A\uFF1A\u5DE5\u4F5C\u5BA4\u4F1A\u628A\u9875\u9762\u9AA8\u67B6\u76F4\u63A5\u5199\u6210\u8FD9\u4E2A\u6587\u4EF6\uFF0C\u4F60\u4E0D\u7528\u81EA\u5DF1\u628A\u9AA8\u67B6\u6284\u6210\u9875\u9762\u3002\u8DEF\u5F84\u7531\u4F60\u6309\u9879\u76EE\u7684\u8DEF\u7531\u7EA6\u5B9A\u548C\u7528\u6237\u7684\u9700\u6C42\u5B9A\uFF0C\u4E0D\u7528\u95EE\u7528\u6237\uFF1B\u8FD8\u539F\u65B9\u6848\u91CC\u6709\u300C\u5DF2\u6709\u9875\u9762\u300D\u4E00\u8282\u65F6\u5C31\u4F20\u90A3\u91CC\u5199\u7684\u8DEF\u5F84\uFF08\u7528\u6237\u786E\u8BA4\u65B9\u6848\u5373\u540C\u610F\u6574\u9875\u91CD\u505A\uFF0C\u65E7\u6587\u4EF6\u5148\u5907\u4EFD\u518D\u8986\u76D6\uFF09\uFF1B\u522B\u7684\u5DF2\u6709\u6587\u4EF6\u4E0D\u4F1A\u88AB\u8986\u76D6\uFF0C\u5DE5\u4F5C\u5BA4\u4F1A\u8BA9\u4F60\u5148\u95EE\u7528\u6237" }, overwrite: { type: "boolean", description: "page \u6307\u5411\u7684\u6587\u4EF6\u5DF2\u7ECF\u5B58\u5728\u65F6\u600E\u4E48\u529E\uFF0C\u7167\u7528\u6237\u7684\u56DE\u7B54\u4F20\uFF1Atrue = \u6574\u9875\u91CD\u505A\uFF08\u65E7\u6587\u4EF6\u5907\u4EFD\u5230 docs/design/backup/ \u540E\u7528\u9875\u9762\u9AA8\u67B6\u8986\u76D6\uFF09\uFF1Bfalse = \u4FDD\u7559\u65E7\u9875\u9762\uFF0C\u5728\u5B83\u4E0A\u9762\u4FEE\u6539\u3002\u7528\u6237\u6CA1\u6709\u8868\u6001\u65F6\u4E0D\u8981\u4F20" }, library: { type: "string", enum: ["reborn", "none"], description: "\u672C\u6B21\u4EFB\u52A1\u7684\u5B9E\u73B0\u65B9\u5F0F\uFF1Areborn \u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF0Cnone \u4E0D\u4F7F\u7528\u7EC4\u4EF6\u5E93\uFF08\u8BED\u4E49\u5316\u539F\u751F\u6807\u7B7E + Tailwind\uFF0C\u590D\u7528\u9879\u76EE\u5DF2\u6709\u7EC4\u4EF6\uFF09\u3002\u7528\u6237\u660E\u786E\u8BF4\u4E86\u624D\u4F20\uFF1B\u4E0D\u4F20\u65F6\u6309\u9700\u6C42\u539F\u6587\u91CC\u7684\u8BF4\u6CD5\u3001\u518D\u6309\u9879\u76EE\u8BBE\u7F6E\u51B3\u5B9A\uFF0C\u9ED8\u8BA4 reborn" }, stack: { type: "string", enum: [...stackIds], description: "\u672C\u6B21\u8FD8\u539F\u7684\u6280\u672F\u6808\uFF1Avue-tailwind / vue-css\uFF08Vue \u5355\u6587\u4EF6\u7EC4\u4EF6\uFF0C\u6837\u5F0F\u5199 Tailwind \u7C7B\u6216 <style scoped>\uFF09\u3001uniapp-css\uFF08uni-app \u9875\u9762\uFF1A\u6807\u7B7E\u662F view / text / image\uFF0C\u6837\u5F0F\u5199 <style scoped>\uFF09\u3001react-tailwind / react-css\uFF08React \u51FD\u6570\u7EC4\u4EF6\uFF0C\u6837\u5F0F\u5199 Tailwind \u7C7B\u6216 CSS Modules\uFF09\u3001html-tailwind / html-css\uFF08\u4E00\u4EFD\u72EC\u7ACB\u7684 HTML \u9875\u9762\uFF09\u3002\u7528\u6237\u70B9\u540D\u4E86\u624D\u4F20\uFF08\u5982\u770B\u8FC7\u8FD8\u539F\u65B9\u6848\u540E\u8BF4\u300C\u6280\u672F\u6808\u7528 React + Tailwind\u300D\uFF09\uFF1B\u4E0D\u4F20\u65F6\u6309\u9700\u6C42\u539F\u6587\u91CC\u7684\u8BF4\u6CD5\u3001\u518D\u6309\u9879\u76EE\u4F9D\u8D56\u51B3\u5B9A\u3002\u9009 uni-app\u3001React \u6216\u5355\u9875 HTML \u65F6\u4E0D\u4F7F\u7528 Reborn \u7EC4\u4EF6\u5E93\uFF1B\u5355\u9875 HTML \u7684\u5355\u4F4D\u56FA\u5B9A\u662F px" }, unit: { type: "string", enum: ["rpx", "px"], description: "\u672C\u6B21\u8BBE\u8BA1\u7A3F\u7684\u57FA\u7840\u5355\u4F4D\u3002\u53EA\u5728\u672C\u5DE5\u5177\u4E0A\u4E00\u6B21\u8FD4\u56DE needs=unit\u3001\u5E76\u4E14\u7528\u6237\u5DF2\u7ECF\u56DE\u7B54\u4E4B\u540E\u624D\u4F20\uFF0C\u503C\u4E3A\u7528\u6237\u7684\u56DE\u7B54\uFF1B\u5176\u4F59\u60C5\u51B5\u4E0D\u8981\u4F20\u2014\u2014\u9700\u6C42\u539F\u6587\u91CC\u5199\u4E86\u5355\u4F4D\u65F6\u5DE5\u5177\u81EA\u5DF1\u4F1A\u8BFB\u5230\uFF0C\u6CA1\u5199\u65F6\u5DE5\u5177\u4F1A\u5148\u63D0\u95EE\uFF0C\u4E0D\u5F97\u66FF\u7528\u6237\u9009\u62E9" } }, required: ["request"], additionalProperties: false },
     output: { schema: { type: "string" }, render: (_args, value) => [{ type: "text", text: String(value) }] },
     async execute(input, execution) {
       const args2 = object(input), task = args2.task === void 0 ? "generate" : text(args2.task, 32);
@@ -25282,7 +25580,7 @@ async function apply(ctx) {
         }
         const connection2 = task === "rules" ? void 0 : scoped.get(agent2);
         const canvas2 = task === "rules" ? void 0 : await mastergoCanvas(config.mastergo);
-        const magicDirect2 = (task === "generate" || task === "optimize" || task === "read") && args2.preRead !== false && mastergoAdapter(config.mastergo)?.service === "magic" && !!config.mastergoToken && !!target?.fileId && !!target.nodeId;
+        const magicDirect2 = (task === "generate" || task === "optimize" || task === "read") && mastergoAdapter(config.mastergo)?.service === "magic" && !!config.mastergoToken && !!target?.fileId && !!target.nodeId;
         execution.signal.throwIfAborted();
         if (connection2) {
           try {
@@ -25314,7 +25612,7 @@ async function apply(ctx) {
       let structure = [];
       let manifest, reused = false, preReadIssue = "", mapping, interactions, installation;
       let transpiled = [];
-      const wantsPreRead = (task === "generate" || task === "optimize" || task === "read") && args2.preRead !== false;
+      const wantsPreRead = task === "generate" || task === "optimize" || task === "read";
       const adapter = mastergoAdapter(config.mastergo);
       const preReadBlocked = !wantsPreRead ? "" : magicDirect ? "" : connection?.snapshot().mastergo.state !== "connected" ? "MasterGo \u8FDE\u63A5\u672A\u5C31\u7EEA" : !adapter ? "MasterGo \u7684\u8FDE\u63A5\u547D\u4EE4\u4E0D\u662F\u5DE5\u4F5C\u5BA4\u80FD\u8BC6\u522B\u7684\u9002\u914D\u5668\u5199\u6CD5\uFF08\u547D\u4EE4\u884C\u91CC\u9700\u8981\u51FA\u73B0 @mastergo/vibe-mcp \u4E0E --url=\u672C\u673A\u5730\u5740\uFF09\uFF0C\u5DE5\u4F5C\u5BA4\u65E0\u6CD5\u66FF\u5B83\u63A2\u6D4B\u753B\u5E03\u548C\u9884\u8BFB\uFF1B\u5728\u8BBE\u8BA1\u5DE5\u4F5C\u5BA4\u8BBE\u7F6E\u91CC\u6539\u7528\u8868\u5355\u914D\u7F6E\uFF0C\u6216\u628A\u547D\u4EE4\u6539\u6210\u76F4\u63A5\u542F\u52A8 @mastergo/vibe-mcp" : adapter.service !== "vibe" ? "\u8BFB\u53D6\u65B9\u5F0F\u662F Magic\uFF08\u8FDC\u7A0B\u56E2\u961F\u6587\u4EF6\uFF09\u65F6\uFF0C\u5DE5\u4F5C\u5BA4\u6309\u94FE\u63A5\u76F4\u63A5\u8BFB\u53D6\u8BBE\u8BA1\u6570\u636E\u6765\u9884\u8BFB\uFF0C\u4F46\u8FD9\u6B21\u9700\u6C42\u91CC\u6CA1\u6709\u5E26\u56FE\u5C42\u7684 MasterGo \u94FE\u63A5\uFF08Magic \u8BFB\u4E0D\u5230\u300C\u5F53\u524D\u9009\u533A\u300D\uFF09\u3002\u8BF7\u5728 MasterGo \u91CC\u5BF9\u8981\u8FD8\u539F\u7684\u56FE\u5C42\u300C\u590D\u5236\u94FE\u63A5\u300D\uFF08\u94FE\u63A5\u91CC\u8981\u6709 layer_id\uFF09\uFF0C\u628A\u94FE\u63A5\u5199\u8FDB\u9700\u6C42\u540E\u91CD\u8BD5" : canvas?.state !== "ready" ? "\u753B\u5E03\u672A\u5C31\u7EEA\uFF1A" + (canvas?.message ?? "\u8BF7\u5728 MasterGo \u684C\u9762\u7AEF\u6253\u5F00\u8BBE\u8BA1\u6587\u4EF6\u5E76\u5F00\u542F MCP") : typeof ctx.tools.execute !== "function" ? "\u5F53\u524D\u5BBF\u4E3B\u7248\u672C\u4E0D\u652F\u6301\u5DE5\u5177\u5185\u5D4C\u8C03\u7528" : "";
       const canPreRead = wantsPreRead && !preReadBlocked;
@@ -25326,8 +25624,7 @@ async function apply(ctx) {
           const briefedNode = args2.confirm === true ? briefed.get(agent) : void 0, confirming = !!briefedNode && (!source2.nodeId || source2.nodeId === briefedNode);
           const previous = await reusableManifest(project.root, confirming ? briefedNode : source2.nodeId, confirming ? "" : task === "optimize" ? "\u91CD\u65B0\u8BFB\u53D6 " + request2 : request2, source2, frames.map((frame) => frame.nodeId), magicDirect ? "magic" : "canvas");
           const sameUnit = !unit || !previous?.layoutPlan?.unit || previous.layoutPlan.unit.unit === unit.unit;
-          const noReference = !confirming && !magicDirect && previous?.root?.screenshot?.status === "failed";
-          if (previous && sameUnit && !noReference && await seals.verify(project.root, await readManifestText(project.root))) {
+          if (previous && sameUnit && await seals.verify(project.root, await readManifestText(project.root))) {
             if (!previous.layoutPlan?.skeleton || (previous.layoutPlan.stack ?? LEGACY_STACK) === stack.id) {
               reused = true;
               return previous;
@@ -25404,9 +25701,9 @@ async function apply(ctx) {
       if (preReadIssue) await appendJournal(project.root, "error", "\u7B2C\u4E00\u6B65 \xB7 \u8BBE\u8BA1\u7A3F\u6CA1\u6709\u8BFB\u5230", preReadIssue);
       if (preReadIssue) return JSON.stringify({ ready: false, root: project.root, target, canvas, issue: preReadIssue, instructions: magicDirect || authorizationFailure(preReadIssue) ? "\u8BBE\u8BA1\u7A3F\u672A\u8BFB\u5230\u3002\u505C\u6B62\u9875\u9762\u751F\u6210\u548C\u7D20\u6750\u66FF\u6362\uFF0C\u4FDD\u7559\u539F\u6587\u4EF6\uFF1B\u628A\u4E0A\u8FF0\u539F\u56E0\u544A\u8BC9\u7528\u6237\uFF08\u4EE4\u724C\u662F\u5426\u6709\u8FD9\u4E2A\u6587\u4EF6\u7684\u6743\u9650\u3001\u94FE\u63A5\u91CC\u7684 layer_id \u662F\u5426\u6307\u5411\u753B\u677F\u6216\u5BB9\u5668\u3001\u7F51\u7EDC\u662F\u5426\u80FD\u8BBF\u95EE mastergo.com\uFF09\uFF0C\u5F85\u5176\u786E\u8BA4\u540E\u91CD\u8BD5 design_workspace\u3002\u4E0D\u80FD\u7528\u60F3\u8C61\u6216\u65E7\u7A3F\u4EE3\u66FF\u3002" : "\u8BBE\u8BA1\u7A3F\u672A\u8BFB\u5230\u3002\u505C\u6B62\u9875\u9762\u751F\u6210\u548C\u7D20\u6750\u66FF\u6362\uFF0C\u4FDD\u7559\u539F\u6587\u4EF6\uFF1B\u628A\u4E0A\u8FF0\u539F\u56E0\u544A\u8BC9\u7528\u6237\uFF0C\u5F85\u5176\u5728 MasterGo \u4E2D\u6253\u5F00\u76EE\u6807\u6587\u4EF6\u5E76\u9009\u4E2D\u56FE\u5C42\u540E\u91CD\u8BD5 design_workspace\u3002\u4E0D\u80FD\u7528\u60F3\u8C61\u6216\u65E7\u7A3F\u4EE3\u66FF\u3002" });
       const installNote = installation ? "\n\n\u3010\u7EC4\u4EF6\u5B89\u88C5\u3011\u5DE5\u4F5C\u5BA4\u5DF2\u6309\u6620\u5C04\u547D\u4E2D\u628A\u7F3A\u5931\u7684 Reborn \u7EC4\u4EF6\u88C5\u8FDB\u9879\u76EE\uFF08\u6570\u636E\uFF09\uFF1A" + JSON.stringify(installation) + "\u3002installed \u4E3A\u672C\u6B21\u5199\u5165\u3001skipped \u4E3A\u9879\u76EE\u5DF2\u6709\uFF1Bfailed \u7684\u7EC4\u4EF6\u6309 get_install_command \u7531\u7528\u6237\u5728\u6C99\u7BB1\u5916\u5B89\u88C5\uFF1BnpmDependencies \u5217\u51FA\u7EC4\u4EF6\u5F15\u7528\u4F46 package.json \u6CA1\u6709\u7684\u5305\uFF0C\u5148\u5728\u6E05\u5355\u300C\u5DF2\u77E5\u5DEE\u5F02\u300D\u8BB0\u5F55\u5E76\u63D0\u793A\u7528\u6237\u5B89\u88C5\uFF0C\u4E0D\u8981\u81EA\u5DF1\u8FD0\u884C\u5305\u7BA1\u7406\u5668\uFF1BmissingShared \u662F\u7EC4\u4EF6\u5F15\u7528\u7684\u5171\u4EAB\u6587\u4EF6\uFF08lib / composables\uFF09\uFF0C\u7F3A\u5931\u65F6\u6309 Reborn \u6587\u6863\u8865\u9F50\u3002" : "";
-      const unreadNote = !manifest && preReadBlocked && task !== "read" ? plain ? "\n\n\u3010\u672A\u9884\u8BFB\u3011\u5DE5\u4F5C\u5BA4\u8FD9\u6B21\u6CA1\u6709\u9884\u8BFB\u8BBE\u8BA1\u7A3F\uFF0C\u539F\u56E0\uFF1A" + preReadBlocked + "\u3002\u6CA1\u6709\u9884\u8BFB\u5C31\u6CA1\u6709\u89C4\u683C\u8868\u3001\u72B6\u6001\u6837\u5F0F\u8868\u548C\u7ED3\u6784\u63D0\u793A\uFF0Cdesign_review(stage=compare) \u4E5F\u4E0D\u53EF\u7528\uFF0C\u5C3A\u5BF8\u4E0E\u6837\u5F0F\u53EA\u80FD\u9760\u4F60\u81EA\u5DF1\u9010\u8282\u70B9\u6838\u5BF9\uFF1A\u8BFB\u5230\u8282\u70B9\u540E\u628A\u6BCF\u4E2A\u8282\u70B9\u7684\u5BBD\u9AD8\u3001\u5185\u8FB9\u8DDD\u3001\u95F4\u8DDD\u3001\u5B57\u53F7\u3001\u884C\u9AD8\u3001\u5B57\u91CD\u3001\u989C\u8272\u3001\u5706\u89D2\u3001\u63CF\u8FB9\u3001\u9634\u5F71\u8BB0\u8FDB\u5B9E\u73B0\u6E05\u5355\u518D\u52A8\u624B\uFF0C\u540C\u6B3E\u8282\u70B9\u4E4B\u95F4\u7684\u6837\u5F0F\u5DEE\u5F02\uFF08\u9009\u4E2D / \u672A\u9009\u4E2D\u3001\u5C55\u5F00 / \u6536\u8D77\uFF09\u5355\u72EC\u5217\u51FA\u3002\u62A5\u544A\u5F00\u5934\u5411\u7528\u6237\u8BF4\u660E\u672C\u6B21\u672A\u7ECF\u5DE5\u4F5C\u5BA4\u9884\u8BFB\u4E0E\u51E0\u4F55\u5BA1\u8BA1\u4EE5\u53CA\u4E0A\u8FF0\u539F\u56E0\uFF0C\u4E0D\u8981\u5F53\u6210\u6B63\u5E38\u6D41\u7A0B\u7565\u8FC7\u3002" : "\n\n\u3010\u672A\u9884\u8BFB\u3011\u5DE5\u4F5C\u5BA4\u8FD9\u6B21\u6CA1\u6709\u9884\u8BFB\u8BBE\u8BA1\u7A3F\uFF0C\u539F\u56E0\uFF1A" + preReadBlocked + "\u3002\u6CA1\u6709\u9884\u8BFB\u5C31\u6CA1\u6709\u89C4\u683C\u8868\u3001\u7ED3\u6784\u5224\u5B9A\u548C\u77E5\u8BC6\u5E93\u5EFA\u8BAE\uFF0Cdesign_review(stage=compare) \u4E5F\u4E0D\u53EF\u7528\uFF0C\u7EC4\u4EF6\u9009\u578B\u53EA\u80FD\u9760\u4F60\u81EA\u5DF1\u628A\u5173\uFF1A\u8BFB\u5230\u8282\u70B9\u540E\uFF0C\u628A\u5B9E\u4F8B\u540D\u3001\u53D8\u4F53\u3001\u5B50\u8282\u70B9\u540D\uFF0C\u8FDE\u540C\u80FD\u4ECE\u7ED3\u6784\u91CC\u91CF\u51FA\u6765\u7684\u7279\u5F81\uFF08\u53EA\u6709\u5E95\u8FB9\u4E00\u6761\u7EBF\u7684\u8F93\u5165 = underline-field\u3001\u56FE\u6807\u6216\u5934\u50CF\u89D2\u4E0A\u7684\u6570\u5B57 = corner-badge\u3001\u4E00\u5217\u540C\u6B3E\u9879\u91CC\u53EA\u6709\u4E00\u9879\u5E26\u5E95\u8272 = selection-list\u3001\u6BCF\u884C\u300C\u6807\u9898 + \u52A0\u51CF\u53F7\u300D\u4E14\u6709\u4E00\u884C\u5C55\u5F00 = accordion\u3001\u6587\u5B57 + \u4E0B\u62C9\u7BAD\u5934 = select-trigger\uFF09\u4F5C\u4E3A signals\uFF0C\u7A3F\u9762\u7684\u5BBD\u9AD8\u3001\u5706\u89D2\u3001\u63CF\u8FB9\u4F5C\u4E3A style\uFF0C\u6574\u6279\u4F20\u7ED9 mcp__design_reborn__match_design_nodes\uFF0C\u6309\u8FD4\u56DE\u7684 component / requires / resolved \u5B9E\u73B0\uFF1B\u5199\u5B8C\u6A21\u677F\u8C03 mcp__design_reborn__check_usage \u81EA\u67E5\u3002\u62A5\u544A\u5F00\u5934\u5411\u7528\u6237\u8BF4\u660E\u672C\u6B21\u672A\u7ECF\u5DE5\u4F5C\u5BA4\u9884\u8BFB\u4E0E\u51E0\u4F55\u5BA1\u8BA1\u4EE5\u53CA\u4E0A\u8FF0\u539F\u56E0\uFF0C\u4E0D\u8981\u5F53\u6210\u6B63\u5E38\u6D41\u7A0B\u7565\u8FC7\u3002" : "";
       const transpiledNote = transpiled.length ? "\n\n\u3010\u5DF2\u6709\u9875\u9762\u662F\u6574\u6811\u8F6C\u5199\u7684\u3011" + transpiled.map((item) => item.file + "\uFF08" + item.nodes + " \u5904 data-node-id\uFF09").join("\u3001") + " \u662F\u4EE5\u524D\u628A\u5BFC\u51FA HTML \u6574\u6811\u8F6C\u5199\u51FA\u6765\u7684\u9875\u9762\uFF0C\u91CC\u9762\u5C31\u6709\u8FD9\u6B21\u8BBE\u8BA1\u7A3F\u7684\u8282\u70B9\u3002\u5728\u5B83\u4E0A\u9762\u4FEE\u6539\u3001\u6216\u5199\u811A\u672C\u5BF9\u7167\u65B0\u65E7\u5BFC\u51FA\u7ED9\u5B83\u6253\u8865\u4E01\uFF0C\u90FD\u8FC7\u4E0D\u4E86 design_review(stage=check)\uFF0C\u540E\u9762\u7684 compare \u4E5F\u5C31\u505A\u4E0D\u4E86\u3002\u8FD9\u6B21\u6309\u533A\u5757\u91CD\u65B0\u5B9E\u73B0\uFF1A\u65B0\u5EFA\u7EC4\u4EF6\u6587\u4EF6\uFF0C\u6570\u503C\u53D6\u89C4\u683C\u8868\u3001\u8BBE\u8BA1\u6811\u4E0E\u6570\u636E\u5F02\u5E38\u6E05\u5355\uFF0C\u5199\u5B8C\u8BA9\u9875\u9762\u6539\u7528\u65B0\u7EC4\u4EF6\uFF0C\u518D\u5220\u6389\u65E7\u6587\u4EF6\uFF1B\u52A8\u624B\u524D\u5148\u5728\u56DE\u590D\u91CC\u544A\u8BC9\u7528\u6237\u65E7\u9875\u9762\u4F1A\u88AB\u6574\u4F53\u91CD\u5199\u3002" : "";
       if (!rawManifest && !prepared.unit && (task === "generate" || task === "optimize")) return JSON.stringify({ ready: false, needs: "unit", root: project.root, target, ...preReadBlocked ? { preRead: { done: false, reason: preReadBlocked } } : {}, ...unitQuestion(lastUnits.get(project.root)) });
+      if (!rawManifest && wantsPreRead) return JSON.stringify({ ready: false, root: project.root, target, issue: preReadBlocked || "\u65E0\u6CD5\u51C6\u5907\u8BBE\u8BA1\u539F\u56FE\u4E0E\u89C6\u89C9\u8349\u7A3F", instructions: "\u505C\u6B62\u8BFB\u53D6\u8BE6\u7EC6\u7ED3\u6784\u548C\u9875\u9762\u751F\u6210\u3002\u6062\u590D\u8FDE\u63A5\u540E\u91CD\u8BD5 design_workspace\uFF0C\u5148\u5B8C\u6210\u539F\u56FE\u3001\u767D\u6A21\u4E0E\u57FA\u7840\u6837\u5F0F\u3002" });
       const proposedUnit = !prepared.unit && (task === "generate" || task === "optimize");
       const fallbackUnit = rawManifest?.layoutPlan?.unit?.unit === "rpx" || rawManifest?.layoutPlan?.unit?.unit === "px" ? rawManifest.layoutPlan.unit.unit : designWidth && designWidth <= 800 ? "rpx" : lastUnits.get(project.root) ?? "px";
       const chosenUnit = prepared.unit ?? (proposedUnit ? { unit: fallbackUnit, source: "answer", ...fallbackUnit === "rpx" ? { projectReady: projectConvertsRpx(project.config, project.dependencies) } : {} } : void 0);
@@ -25522,10 +25819,10 @@ async function apply(ctx) {
         await appendJournal(project.root, "step", "\u7528\u6237\u5DF2\u786E\u8BA4\u8FD8\u539F\u65B9\u6848\uFF0C\u8FDB\u5165\u7B2C\u56DB\u6B65 \xB7 \u8FD8\u539F", "\u5355\u4F4D " + unitPlan.unit + (typeof args2.adjustments === "string" && args2.adjustments.trim() ? "\uFF1B\u8C03\u6574\uFF1A" + args2.adjustments.trim() : ""));
       }
       const uniappNote = stack.framework === "uniapp" ? "\n\n\u8FD9\u662F uni-app \u9879\u76EE\uFF0C\u6309 uni-app \u7684\u5199\u6CD5\u5B9E\u73B0\uFF1A\u5BB9\u5668\u7528 view\u3001\u6587\u5B57\u7528 text\u3001\u56FE\u7247\u7528 image\uFF08\u4E0D\u5199 div / span / img\uFF09\uFF0C\u6837\u5F0F\u5199\u5728 <style scoped> \u91CC\uFF0C\u4E0D\u4F7F\u7528 Tailwind \u7C7B\u4E0E Reborn \u7EC4\u4EF6\uFF1B\u53EF\u70B9\u51FB\u7684\u5143\u7D20\u7528 button \u7EC4\u4EF6\u6216\u5E26 @tap \u7684 view\uFF0C\u9875\u9762\u5728 pages.json \u91CC\u767B\u8BB0\u3002" : "";
-      const legacyInstructions = () => designPrompt(project, workspace, request2, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice2.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan, reader: magicDirect && manifest ? "magic" : void 0 }) + uniappNote + installNote + unreadNote + transpiledNote + (mismatch ? "\n\n\u753B\u5E03\u63D0\u793A\uFF1A" + mismatch : "");
+      const legacyInstructions = () => designPrompt(project, workspace, request2, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions, { library: choice2.library, structure, uiPackages: projectUiPackages(project.dependencies), unit: unitPlan, reader: magicDirect && manifest ? "magic" : void 0 }) + uniappNote + installNote + transpiledNote + (mismatch ? "\n\n\u753B\u5E03\u63D0\u793A\uFF1A" + mismatch : "");
       const compact = !!brief2 && plain;
       const instructions = compact ? restorePrompt({ request: request2, rootId: rawManifest.root.nodeId, brief: brief2, unit: { unit: unitPlan.unit, designWidth: unitPlan.designWidth, factor: unitPlan.factor, projectReady: unitPlan.projectReady }, adjustments: typeof args2.adjustments === "string" && args2.adjustments.trim() ? args2.adjustments.trim().slice(0, 2e3) : void 0, interactions: interactions ? "docs/design/interactions.yaml" : void 0, imageInput, hasSkeleton: !!rawManifest.layoutPlan?.skeleton, placed, page: written, ...retired ? { retired } : {}, backdrops: rawManifest.layoutPlan?.backdrops?.length, selfCheck: rawManifest.layoutPlan?.selfCheck }) + transpiledNote + (mismatch ? "\n\n\u753B\u5E03\u63D0\u793A\uFF1A" + mismatch : "") : legacyInstructions();
-      const delivered = compact && rawManifest ? { root: rawManifest.root, source: rawManifest.source, blocks: rawManifest.blocks.length, layoutPlan: rawManifest.layoutPlan && { path: rawManifest.layoutPlan.path, preview: rawManifest.layoutPlan.preview, skeleton: rawManifest.layoutPlan.skeleton, stack: rawManifest.layoutPlan.stack, skeletonStyles: rawManifest.layoutPlan.skeletonStyles, skeletonPreview: rawManifest.layoutPlan.skeletonPreview, skeletonCensus: rawManifest.layoutPlan.skeletonCensus, unit: rawManifest.layoutPlan.unit, ...rawManifest.layoutPlan.selfCheck ? { selfCheck: rawManifest.layoutPlan.selfCheck } : {} }, slices: rawManifest.slices, pageReference: rawManifest.root.screenshot, journal: JOURNAL_PATH } : manifest;
+      const delivered = compact && rawManifest ? { root: rawManifest.root, source: rawManifest.source, visualPlan: rawManifest.visualPlan, blocks: rawManifest.blocks.length, layoutPlan: rawManifest.layoutPlan && { path: rawManifest.layoutPlan.path, preview: rawManifest.layoutPlan.preview, skeleton: rawManifest.layoutPlan.skeleton, stack: rawManifest.layoutPlan.stack, skeletonStyles: rawManifest.layoutPlan.skeletonStyles, skeletonPreview: rawManifest.layoutPlan.skeletonPreview, skeletonCensus: rawManifest.layoutPlan.skeletonCensus, unit: rawManifest.layoutPlan.unit, ...rawManifest.layoutPlan.selfCheck ? { selfCheck: rawManifest.layoutPlan.selfCheck } : {} }, slices: rawManifest.slices, pageReference: rawManifest.root.screenshot, journal: JOURNAL_PATH } : manifest;
       execution.signal.throwIfAborted();
       return JSON.stringify({
         ready: true,

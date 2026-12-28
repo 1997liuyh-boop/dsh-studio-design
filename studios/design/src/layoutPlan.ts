@@ -68,6 +68,12 @@ const rightOf = (node: DesignTreeNode) => node.box.x + node.box.width
 /** 全相等时收成一个数。 */
 const uniform = (values: number[]): number | number[] => values.length > 0 && values.every(value => Math.abs(value - values[0]!) <= TOLERANCE) ? values[0]! : values
 
+/** 间距已保留一位小数。只有每一段都相同且非负时，才能用一个 CSS gap 代替。 */
+export function commonGap(values: readonly number[]): number | undefined {
+  const first = values[0]
+  return first !== undefined && first >= 0 && values.every(value => value === first) ? first : undefined
+}
+
 /** 一个盒子（设计稿像素）。 */
 export interface EdgeFrame { x: number; y: number; width: number; height: number }
 
@@ -322,9 +328,14 @@ export function gridOfFlex(node: DesignTreeNode): { columns: number; columnGap: 
   const direction = (target: DesignTreeNode) => target.flex ? (target.flex.flexDirection === 'column' ? 'column' : 'row') : undefined
   const rows = [...node.children ?? []].sort((a, b) => a.box.y - b.box.y)
   if (direction(node) !== 'column' || rows.length < 2 || rows.some(row => direction(row) !== 'row' || (row.children?.length ?? 0) < 2 || row.children!.length !== rows[0]!.children!.length)) return undefined
-  const cells = rows.map(row => [...row.children!].sort((a, b) => a.box.x - b.box.x)), first = cells[0]!
-  for (const row of cells) for (const [column, cell] of row.entries()) if (Math.abs(cell.box.x - first[column]!.box.x) > TOLERANCE || Math.abs(cell.box.width - first[column]!.box.width) > TOLERANCE) return undefined
-  return { columns: first.length, columnGap: round1(first[1]!.box.x - rightOf(first[0]!)), rowGap: round1(rows[1]!.box.y - bottomOf(rows[0]!)), items: cells.flat().map(cell => cell.id) }
+  const cells = rows.map(row => [...row.children!].sort((a, b) => a.box.x - b.box.x))
+  // 行容器本身有留白时，拍平会丢失这些留白。
+  if (rows.some((row, i) => {
+    const first = cells[i]![0]!.box
+    return round1(first.x - row.box.x) !== 0 || round1(first.y - row.box.y) !== 0 || round1(first.height - row.box.height) !== 0
+  })) return undefined
+  const grid = gridOf(cells)
+  return grid && { ...grid, items: cells.flat().map(cell => cell.id) }
 }
 
 /** 同一带里的几项从左到右互不重叠时，排成一行。 */
@@ -336,7 +347,7 @@ function rowOf(band: readonly DesignTreeNode[], container: DesignTreeNode): Layo
     if (gap < -TOLERANCE) return undefined
     gaps.push(round1(gap))
   }
-  return { row: ordered.map(item => item.id), gap: uniform(gaps), left: round1(ordered[0]!.box.x - container.box.x) }
+  return { row: ordered.map(item => item.id), gap: commonGap(gaps) ?? gaps, left: round1(ordered[0]!.box.x - container.box.x) }
 }
 
 /** 互相重叠的一带：定高盒子里绝对定位。 */
@@ -344,16 +355,20 @@ function pileOf(band: readonly DesignTreeNode[]): LayoutPile {
   return { overlay: band.map(item => item.id), height: round1(Math.max(...band.map(bottomOf)) - Math.min(...band.map(item => item.box.y))) }
 }
 
-/** 至少两行、每行列数相同（至少两列）且各列左缘对齐时是网格。 */
+/** 只有同一个网格能复现全部卡片边界时才合并，否则逐行保留各自的间距。 */
 function gridOf(bands: readonly (readonly DesignTreeNode[])[]): { columns: number; columnGap: number; rowGap: number } | undefined {
   if (bands.length < 2 || bands[0]!.length < 2 || bands.some(band => band.length !== bands[0]!.length)) return undefined
-  const ordered = bands.map(band => [...band].sort((a, b) => a.box.x - b.box.x))
-  const first = ordered[0]!
-  for (const row of ordered) for (let column = 0; column < row.length; column++) if (Math.abs(row[column]!.box.x - first[column]!.box.x) > TOLERANCE) return undefined
-  const columnGap = first[1]!.box.x - rightOf(first[0]!)
-  if (columnGap < -TOLERANCE) return undefined
-  const rowGap = Math.min(...ordered[1]!.map(item => item.box.y)) - Math.max(...first.map(bottomOf))
-  return { columns: first.length, columnGap: round1(columnGap), rowGap: round1(rowGap) }
+  const first = bands[0]!
+  for (const row of bands) {
+    for (const [index, { box }] of row.entries()) {
+      const column = first[index]!.box, line = row[0]!.box
+      if (round1(box.x - column.x) || round1(box.width - column.width) || round1(box.y - line.y) || round1(box.height - line.height)) return undefined
+    }
+  }
+  const columnGap = commonGap(first.slice(1).map((cell, i) => round1(cell.box.x - rightOf(first[i]!))))
+  const rowGap = commonGap(bands.slice(1).map((row, i) => round1(row[0]!.box.y - bottomOf(bands[i]![0]!))))
+  if (columnGap === undefined || rowGap === undefined) return undefined
+  return { columns: first.length, columnGap, rowGap }
 }
 
 /**
