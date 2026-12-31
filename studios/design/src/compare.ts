@@ -111,6 +111,8 @@ export interface BlockReport {
 export interface CompareResult {
   stage: 'compare'
   ready: boolean
+  /** 差异处理交给模型继续执行，页面只展示结果。 */
+  agentAction: 'repair' | 'verify' | 'document'
   round: number
   url: string
   width: number
@@ -461,12 +463,13 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     similarity: similarities.length ? Math.round(similarities.reduce((sum, value) => sum + value, 0) / similarities.length * 1000) / 1000 : undefined,
   }
   const ready = issues.length === 0 && summary.failures === 0 && measuredBlocks.length === blocks.length
+  const agentAction: CompareResult['agentAction'] = ready ? 'verify' : round >= 3 ? 'document' : 'repair'
   const next = ready ? '几何与样式比对全部在容差内。像素相似度只反映趋势（字体渲染差异会计入），请对照 ' + COMPARE_DIR + '/ 下的差异图确认；再调用 design_review(stage=verify) 登记证据。'
-    : round >= 3 ? '已比对 ' + round + ' 轮。把仍未消除的差异（节点、字段、设计值、实际值与原因）写进 ' + CHECKLIST_PATH + ' 的「四、剩余差异」，报告中如实说明，不得宣称 1:1。'
-    : '按差异清单从权重最高的开始修复（缺少 data-design 的区块根先补属性），再调用 design_review(stage=compare) 重查；最多三轮，第 ' + round + ' 轮。'
-  const full = { stage: 'compare' as const, generatedAt: new Date().toISOString(), round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences, summary }
+    : round >= 3 ? '已比对 ' + round + ' 轮。模型应先把仍未消除的差异（节点、字段、设计值、实际值与原因）写进 ' + CHECKLIST_PATH + ' 的「四、剩余差异」，再向用户汇报；页面只展示报告，不把修复责任转交用户。'
+    : '模型应按差异清单从权重最高的开始修复（缺少 data-design 的区块根先补属性），再调用 design_review(stage=compare) 重查；最多三轮，第 ' + round + ' 轮。'
+  const full = { stage: 'compare' as const, generatedAt: new Date().toISOString(), round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences, summary, agentAction }
   await writeJsonAtomic(root, COMPARE_REPORT_PATH, full)
-  return { stage: 'compare', ready, round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, report: COMPARE_REPORT_PATH, next }
+  return { stage: 'compare', ready, agentAction, round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, report: COMPARE_REPORT_PATH, next }
 }
 
 /** 预览图的像素宽度（MasterGo 按节点实际尺寸渲染，1 倍导出时即设计宽度）；读不到返回 undefined。 */

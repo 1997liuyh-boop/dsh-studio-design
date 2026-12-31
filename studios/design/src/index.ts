@@ -14,13 +14,14 @@ import { Reviews, customAllowances, reviewPatterns } from './review.ts'
 import { locatePlaywright, playwrightMeasurer } from './measure.ts'
 import { playwrightDriver } from './interact.ts'
 import { installComponents, locateRegistry, type InstallReport } from './install.ts'
-import { manifestSummary, preRead, reusableManifest } from './reader.ts'
+import { manifestSummary, preRead, reusableManifest, type Manifest } from './reader.ts'
 import { matchManifest, type PromptMapping } from './componentMap.ts'
 import { loadComponentMap, recordUnmapped } from './componentMapStore.ts'
 import type { Host, DesignAgent, AgentContext } from './host.ts'
 import { nestedToolExecutor } from './toolExecution.ts'
 import { syncSource, locateSource } from './source.ts'
 import { Previews, type PreviewHost } from './preview.ts'
+import { buildWireframe, readWireframe, updateWireframeStatus, writeWireframe, type WireframeDocument } from './wireframe.ts'
 
 /** 插件注册名与安装包一致。 */
 export const name = 'dsh-studio-design'
@@ -116,13 +117,15 @@ export async function apply(ctx: Host): Promise<void> {
       workspace: project ? await store.workspace(project.root) : null,
       components: await catalog(join(sourceRoot() || builtin, 'knowledge')),
       connections: { ...connections.snapshot(), mastergo: selected?.agent ? scoped.peek(selected.agent)?.snapshot().mastergo ?? connections.snapshot().mastergo : connections.snapshot().mastergo },
-      preview: project ? await previews.snapshot(project.root) : undefined, source: source() }
+      preview: project ? await previews.snapshot(project.root) : undefined,
+      wireframe: project ? await readWireframe(project.root) : undefined,
+      source: source() }
   }
   ctx.effect(() => ctx.sessionProjections.register(participation), '设计工作室：会话参与投影')
   ctx.effect(() => ctx.systemPrompt.section({ name: 'studio-design-workspace', order: 920, interpolate: false,
     text: workspaceInstructions }), '设计工作室：工作区调用指引')
   ctx.effect(() => ctx.tools.register({
-    name: 'design_workspace', description: '准备当前会话的设计任务，读取实际工作区、组件映射并返回实施指引。rules 归纳项目设计规则，无需 MasterGo；read 只读选区；generate 实现用户需求（task 缺省即 generate，request 只给 MasterGo 链接也可）；optimize 重新通过 MCP 读取指定节点并优化已有实现；sync 仅用于明确授权的画布同步。自动准备当前会话的 MasterGo；请求含 layer_id 链接时由工作室按区块预读设计稿、导出素材并写入 docs/design/mastergo-manifest.json，再把清单交给模型；request 里可含同一文件的多条画板链接，第一条为默认态，其余为状态帧，差异写入 manifest.stateDeltas，交互规范同步到 docs/design/interactions.yaml。',
+    name: 'design_workspace', description: '准备当前会话的设计任务，读取实际工作区、组件映射并返回实施指引。rules 归纳项目设计规则，无需 MasterGo；read 只读选区；generate 实现用户需求（task 缺省即 generate，request 只给 MasterGo 链接也可）；optimize 重新通过 MCP 读取指定节点并优化已有实现；sync 仅用于明确授权的画布同步。generate / optimize 会先评估布局合理性并生成 docs/design/wireframe.json 与 docs/design/wireframe.html，返回 approvalRequired 时停止代码修改，等待设计工作室页面通过白膜；用户通过后再次调用本工具继续。自动准备当前会话的 MasterGo；请求含 layer_id 链接时由工作室按区块预读设计稿、导出素材并写入 docs/design/mastergo-manifest.json，再把清单交给模型；request 里可含同一文件的多条画板链接，第一条为默认态，其余为状态帧，差异写入 manifest.stateDeltas，交互规范同步到 docs/design/interactions.yaml。',
     parameters: { type: 'object', properties: { task: { type: 'string', enum: ['rules', 'read', 'generate', 'optimize', 'sync'] }, request: { type: 'string', maxLength: 8000, description: '用户需求原文；可含多条 MasterGo 链接（第一条默认态，其余状态画板）与「交互 <节点>：<触发> → <响应>」行' }, preRead: { type: 'boolean', description: '是否由工作室预读设计稿，默认 true；传 false 时模型自行按区块读取' } }, required: ['request'], additionalProperties: false },
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] },
     async execute(input, execution) {
@@ -175,6 +178,7 @@ export async function apply(ctx: Host): Promise<void> {
       const { agent, project, workspace, connection, canvas, mismatch, imageInput } = prepared
       // 预读：Vibe 连接就绪且链接带 layer_id 时，由工作室按区块读取并落盘；模型随后只读本地文件。
       let manifest: object | undefined, reused = false, preReadIssue = '', mapping: PromptMapping | undefined, interactions: object | undefined, installation: InstallReport | undefined
+      let wireframe: WireframeDocument | undefined, requiredComponents: string[] = [], outcomeForWireframe: Manifest | undefined
       // 没有链接时读取画布当前选区（工作室首页按钮与「读取当前选区」提示词走这条路），根节点 ID 由返回头部给出。
       const canPreRead = (task === 'generate' || task === 'optimize' || task === 'read') && args.preRead !== false && connection?.snapshot().mastergo.state === 'connected' && mastergoForm(config.mastergo).service === 'vibe' && canvas?.state === 'ready' && typeof ctx.tools.execute === 'function'
       if (canPreRead) {
@@ -182,7 +186,11 @@ export async function apply(ctx: Host): Promise<void> {
         const source = { fileId: target?.fileId ?? canvas.documentId ?? '', pageId: target?.pageId ?? canvas.pageId ?? '', nodeId: target?.nodeId || undefined }
         const outcome = await serial(agent, async () => {
           const frames = frameTargets.map(frame => ({ pageId: frame.pageId || source.pageId, nodeId: frame.nodeId }))
-          const previous = await reusableManifest(project.root, source.nodeId, task === 'optimize' ? '重新读取 ' + request : request, source, frames.map(frame => frame.nodeId))
+          // 白膜通过后的继续指令没有再次携带链接。只在白膜已通过且用户明确要求继续时复用同一份清单，避免误用旧稿。
+          const approved = /白膜已通过|继续刚才的实现/.test(request) ? await readWireframe(project.root) : undefined
+          const reuseNode = approved?.status === 'approved' ? approved.source.nodeId : source.nodeId
+          const reuseTarget = approved?.status === 'approved' ? { fileId: approved.source.fileId, pageId: approved.source.pageId, nodeId: approved.source.nodeId } : source
+          const previous = await reusableManifest(project.root, reuseNode, task === 'optimize' ? '重新读取 ' + request : request, reuseTarget, frames.map(frame => frame.nodeId))
           if (previous) { reused = true; return previous }
           const result = await preRead({ execute: await nestedToolExecutor(ctx, execution), agent, rootCallId: execution.rootCallId ?? execution.callId, parent: execution.token, signal }, { root: project.root, target: source, readVariables: !mismatch, frames })
           if (!result.ok) { preReadIssue = result.issue; return undefined }
@@ -190,18 +198,15 @@ export async function apply(ctx: Host): Promise<void> {
         })
         execution.signal.throwIfAborted()
         if (outcome) {
+          outcomeForWireframe = outcome
           // 映射表：实例名与项目 docs/design/component-map.json 匹配，未命中的登记到实现清单；项目没有映射表时写出默认骨架。
           const known = new Set((await catalog(join(sourceRoot() || builtin, 'knowledge'))).map(component => component.id))
           const map = await loadComponentMap(project.root, { create: true, known })
           const result = matchManifest(map.rules, outcome)
           await recordUnmapped(project.root, result)
           mapping = { path: map.path, source: map.source, rules: map.rules, result }
-          // 映射命中的组件（含伴随组件）由工作室在实现前装进项目，模型不再在沙箱里跑包管理器。
-          if (task === 'generate' || task === 'optimize') {
-            const required = [...new Set(result.matched.flatMap(hit => [hit.rule.component, ...(hit.rule.with ?? [])]))].filter(id => known.has(id))
-            try { installation = await installComponents(project.root, required, { registry: await locateRegistry({ explicit: process.env.REBORN_REGISTRY_DIR || config.rebornRegistry, roots: [config.rebornRoot, builtin] }), cli: process.env.DSH_REBORN_CLI, signal: execution.signal }) }
-            catch (error) { installation = { installed: [], skipped: [], failed: required.map(id => ({ id, reason: error instanceof Error ? error.message : String(error) })), npmDependencies: [], missingShared: [], method: 'none' } }
-          }
+          // 组件安装推迟到白膜通过之后，白膜阶段只准备资料，不修改目标项目。
+          if (task === 'generate' || task === 'optimize') requiredComponents = [...new Set(result.matched.flatMap(hit => [hit.rule.component, ...(hit.rule.with ?? [])]))].filter(id => known.has(id))
           manifest = manifestSummary(outcome, reused, { path: map.path, source: map.source, created: map.created, warnings: map.warnings, total: result.total, matched: result.matched.map(hit => ({ name: hit.name, nodeIds: hit.nodeIds, component: hit.rule.component })), unmatched: result.unmatched, ignored: result.ignored.map(hit => hit.name) })
           // 交互规范：按区块、实例与状态帧补骨架，并把需求里的「交互 …：… → …」写回 docs/design/interactions.yaml。
           if (task === 'generate' || task === 'optimize') interactions = await syncInteractions(project.root, outcome, request)
@@ -210,18 +215,37 @@ export async function apply(ctx: Host): Promise<void> {
       // 没有预读时也按项目映射表渲染提示词里的【组件】段（存在即用，不新建文件）。
       if (!mapping && task !== 'rules') mapping = await loadComponentMap(project.root)
       if (preReadIssue) return JSON.stringify({ ready: false, root: project.root, target, canvas, issue: preReadIssue, instructions: '设计稿未读到。停止页面生成和素材替换，保留原文件；把上述原因告诉用户，待其在 MasterGo 中打开目标文件并选中图层后重试 design_workspace。不能用想象或旧稿代替。' })
+      if (outcomeForWireframe && (task === 'generate' || task === 'optimize')) {
+        const current = await readWireframe(project.root)
+        if (current?.source.generatedAt === outcomeForWireframe.generatedAt && current.status === 'approved') wireframe = current
+        else if (current?.source.generatedAt === outcomeForWireframe.generatedAt && current.status === 'pending') wireframe = current
+        else {
+          const next = buildWireframe(outcomeForWireframe)
+          if (current?.feedback) next.feedback = current.feedback
+          wireframe = await writeWireframe(project.root, next)
+        }
+        if (wireframe.status !== 'approved') {
+          execution.signal.throwIfAborted()
+          return JSON.stringify({ ready: false, approvalRequired: true, root: project.root, sessionId: agent.session.id, target, canvas, manifest, wireframe,
+            instructions: '白膜已生成，当前只完成布局合理性评估和实现前资料准备。请停止修改代码，等待用户在设计工作室查看并通过白膜。用户通过后再次调用 design_workspace，或按页面发送的继续指令恢复实现。不要把白膜中的坐标直接复制成绝对定位 CSS。' })
+        }
+      }
+      if ((task === 'generate' || task === 'optimize') && requiredComponents.length) {
+        try { installation = await installComponents(project.root, requiredComponents, { registry: await locateRegistry({ explicit: process.env.REBORN_REGISTRY_DIR || config.rebornRegistry, roots: [config.rebornRoot, builtin] }), cli: process.env.DSH_REBORN_CLI, signal: execution.signal }) }
+        catch (error) { installation = { installed: [], skipped: [], failed: requiredComponents.map(id => ({ id, reason: error instanceof Error ? error.message : String(error) })), npmDependencies: [], missingShared: [], method: 'none' } }
+      }
       const installNote = installation ? '\n\n【组件安装】工作室已按映射命中把缺失的 Reborn 组件装进项目（数据）：' + JSON.stringify(installation) + '。installed 为本次写入、skipped 为项目已有；failed 的组件按 get_install_command 由用户在沙箱外安装；npmDependencies 列出组件引用但 package.json 没有的包，先在清单「已知差异」记录并提示用户安装，不要自己运行包管理器；missingShared 是组件引用的共享文件（lib / composables），缺失时按 Reborn 文档补齐。' : ''
       const instructions = designPrompt(project, workspace, request, task, source(), connection?.snapshot().mastergo.tools, imageInput, manifest, mapping, interactions) + installNote + (mismatch ? '\n\n画布提示：' + mismatch : '')
       execution.signal.throwIfAborted()
       return JSON.stringify({ ready: true, sessionId: agent.session.id, root: project.root, target, canvas, canvasMismatch: mismatch || undefined,
-        imageInput, manifest, interactions, installation, workflow: task === 'generate' || task === 'optimize' ? { version: 3, preset: 'mastergo-reborn', phases: [manifest ? 'manifest-ready' : 'read-design', ...(interactions ? ['interactions-spec'] : []), 'design_review:plan', 'implement', 'design_review:check', 'design_review:compare', 'design_review:interact', 'design_review:verify'] } : undefined, instructions })
+        imageInput, manifest, wireframe, interactions, installation, workflow: task === 'generate' || task === 'optimize' ? { version: 4, preset: 'mastergo-reborn', phases: [manifest ? 'manifest-ready' : 'read-design', 'layout-assessment', 'wireframe-approved', ...(interactions ? ['interactions-spec'] : []), 'design_review:plan', 'implement', 'design_review:check', 'design_review:compare', 'design_review:interact', 'design_review:verify'] } : undefined, instructions })
     },
     presentCall(input) { const args = object(input); const labels: Record<string, string> = { rules: '生成设计规则', read: '读取设计稿', generate: '实现页面', optimize: '优化节点', sync: '同步画布' }; return { card: 'generic', title: '设计工作室 · ' + (labels[String(args.task)] ?? '准备工作区'), kind: 'read', rawInput: input } },
   }), '设计工作室：当前会话任务工具')
 
   ctx.effect(() => ctx.tools.register({
     name: 'design_review',
-    description: '固定还原流程的检查：plan 登记节点语义、项目或 Reborn 组件、全部导出素材和应验证交互；check 核对实际组件与原图；compare 用浏览器在设计稿基准宽度实测模板里 data-design 节点的位置、尺寸、字号、颜色、圆角、描边并与预读规格表比对，再把区块截图与预览图做像素比对，输出按差异排序的清单（位置尺寸容差 2px，其余精确，字体族只提示）；interact 由工作室在宿主侧用浏览器按 docs/design/interactions.yaml 已填写条目执行交互（trigger 翻译为 点击 / 悬停 / 输入 / 按键 / 滚动，response 里的 出现 / 消失 / 文字 / aria 属性 / 路由 作断言），前后截图写到 docs/design/screenshots/，另截 390 宽窄屏整页图，报告写 docs/design/interaction-report.json；verify 登记证据，有 interact 报告时直接采用其结果与截图。check 与 verify 不修改项目，compare 只把报告与差异图写进 docs/design/compare。',
+    description: '固定还原流程的检查：plan 登记节点语义、项目或 Reborn 组件、全部导出素材和应验证交互；check 核对实际组件与原图；compare 用浏览器在设计稿基准宽度实测模板里 data-design 节点的位置、尺寸、字号、颜色、圆角、描边并与预读规格表比对，再把区块截图与预览图做像素比对，输出按差异排序的清单（位置尺寸容差 2px，其余精确，字体族只提示）和 agentAction；差异超阈值时由模型自行修复并重查，不把修复责任直接交给用户。interact 由工作室在宿主侧用浏览器按 docs/design/interactions.yaml 已填写条目执行交互（trigger 翻译为 点击 / 悬停 / 输入 / 按键 / 滚动，response 里的 出现 / 消失 / 文字 / aria 属性 / 路由 作断言），前后截图写到 docs/design/screenshots/，另截 390 宽窄屏整页图，报告写 docs/design/interaction-report.json；verify 登记证据，有 interact 报告时直接采用其结果与截图。check 与 verify 不修改项目，compare 只把报告与差异图写进 docs/design/compare。',
     parameters: { type: 'object', properties: {
       stage: { type: 'string', enum: ['plan', 'check', 'compare', 'interact', 'verify'] },
       url: { type: 'string', maxLength: 512, description: 'compare / interact：预览地址（本机回环地址）；缺省读实现清单「预览地址」行，再回退到工作室预览设置' },
@@ -298,6 +322,12 @@ export async function apply(ctx: Host): Promise<void> {
     } else if (input.action === 'connect') {
       if (input.target !== 'reborn') throw new Error('MasterGo 会在当前会话发起设计任务时自动连接')
       await connections.disconnect('reborn'); await connectReborn()
+    } else if (input.action === 'wireframe-approve' || input.action === 'wireframe-reject') {
+      const selected = context(input.sessionId)
+      if (!selected) throw new Error('请先在 dsh 工作区打开项目会话')
+      const current = await readWireframe(selected.root)
+      if (!current || current.status !== 'pending') throw new Error('当前没有等待审核的白膜')
+      await updateWireframeStatus(selected.root, input.action === 'wireframe-approve' ? 'approved' : 'rejected', input.action === 'wireframe-reject' ? text(input.feedback ?? '', 4000) : undefined)
     } else if (input.action === 'preview-start' || input.action === 'preview-stop' || input.action === 'save-workspace') {
       const selected = context(input.sessionId)
       if (!selected) throw new Error('请先在 dsh 工作区打开项目会话')

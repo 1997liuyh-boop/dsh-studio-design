@@ -1,3 +1,5 @@
+import type { WireframeDocument } from './wireframe.ts'
+
 /** 工作室只传递配置与组件摘要，模型凭据由 dsh 保管。 */
 export interface Project {
   root: string
@@ -72,6 +74,8 @@ export interface Snapshot {
   components: Component[]
   connections: Record<'mastergo' | 'reborn', ConnectionStatus>
   preview?: PreviewState
+  /** 当前项目的实现前白膜，生成任务在用户通过前保持 pending。 */
+  wireframe?: WireframeDocument
   source?: { kind: string; root: string; commit: string; contentCommit?: string; repository: string; knowledge?: 'repository' | 'builtin' }
 }
 

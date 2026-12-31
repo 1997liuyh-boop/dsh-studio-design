@@ -17,6 +17,7 @@ const mastergoMode = ref('visual'), mastergoAddress = ref(''), mastergoVersion =
 const mastergoCommand = ref(''), mastergoArgs = ref('[]'), rebornCommand = ref(''), rebornArgs = ref('[]')
 const script = ref(''), preview = ref(''), renderedPreview = ref(''), showLogs = ref(false)
 const previewDirty = ref(false)
+const wireframeFeedback = ref(''), selectedWireframeElementId = ref('')
 const scripts = computed(() => Object.entries(state.value?.project?.scripts ?? {}))
 const configured = computed(() => !!selected.value && state.value?.context?.sessionId === selected.value.sessionId && !!state.value.project)
 const previewActive = computed(() => ['starting', 'running', 'ready', 'stopping'].includes(state.value?.preview?.state ?? ''))
@@ -53,7 +54,7 @@ async function refresh(force = true) {
   const context = await workspaceContext(lifetime.signal)
   if (!mounted) return
   if (context?.sessionId !== selected.value?.sessionId || context?.root !== selected.value?.root) {
-    selected.value = context; state.value = null; renderedPreview.value = ''; preview.value = ''; nodeLink.value = ''; previewDirty.value = false; error.value = ''; status.value = ''
+    selected.value = context; state.value = null; renderedPreview.value = ''; preview.value = ''; nodeLink.value = ''; wireframeFeedback.value = ''; selectedWireframeElementId.value = ''; previewDirty.value = false; error.value = ''; status.value = ''
     refreshedAt = 0
   }
   if (!force && !previewActive.value && Date.now() - refreshedAt < 10_000) return
@@ -93,6 +94,33 @@ function submitTask(kind: 'rules' | 'read' | 'generate' | 'optimize') {
   })
 }
 function copyPrompt() { void perform(async () => { await navigator.clipboard.writeText(selectedPrompt.value.content); status.value = '内置提示词已复制' }) }
+function wireframeImageUrl(path: string) {
+  const root = state.value?.context?.root
+  if (!root || !path) return ''
+  return '/api/worktable/file?path=' + encodeURIComponent(root.replace(/[\\/]$/, '') + '/' + path.replaceAll('/', '\\'))
+}
+async function sendWireframePrompt(text: string) {
+  const sessionId = selected.value?.sessionId
+  if (!sessionId) throw new Error('当前没有可继续的项目会话')
+  await rpc('session/prompt', { sessionId, requestId: crypto.randomUUID(), mode: 'queue', content: [{ type: 'text', text }] }, lifetime.signal)
+}
+function approveWireframe() {
+  void perform(async () => {
+    receive(await api({ action: 'wireframe-approve' }))
+    await sendWireframePrompt('@工作室:design 白膜已通过，请继续刚才的实现任务。读取已生成的 docs/design/wireframe.json 和 manifest，完成 plan、实现与检查，不要再次询问是否先编译样式。')
+    status.value = '白膜已通过，已通知当前会话继续实现'
+  })
+}
+function rejectWireframe() {
+  void perform(async () => {
+    const feedback = wireframeFeedback.value.trim() || '请重新评估布局，减少不必要的绝对定位和固定宽高。'
+    receive(await api({ action: 'wireframe-reject', feedback }))
+    await sendWireframePrompt('@工作室:design 白膜未通过。请根据以下反馈重新评估布局并生成新的白膜，暂时不要修改业务代码。\n反馈：' + feedback)
+    wireframeFeedback.value = ''
+    status.value = '已退回白膜，已通知当前会话重新评估'
+  })
+}
+function copyWireframeMessage(message: string) { void perform(async () => { await navigator.clipboard.writeText(message); status.value = '白膜调整消息已复制' }) }
 function previewAction(action: 'preview-start' | 'preview-stop') { void perform(async () => { receive(await api({ action, script: script.value })); showLogs.value = true }) }
 function openPreview() { void perform(async () => { if (!state.value?.workspace) throw new Error('请先打开项目会话'); receive(await api({ action: 'save-workspace', workspace: { ...state.value.workspace, previewUrl: preview.value } })); previewDirty.value = false; renderedPreview.value = state.value?.workspace?.previewUrl ?? '' }) }
 onMounted(() => {
@@ -125,6 +153,22 @@ onUnmounted(() => { mounted = false; clearInterval(timer); lifetime.abort() })
         <label class="mt-5 block text-xs text-muted">MasterGo 节点链接<input v-model="nodeLink" :disabled="busy" placeholder="留空使用 MasterGo 当前选区" class="mt-2 w-full min-w-0 rounded-lg border border-line bg-canvas p-3 text-sm text-ink"></label>
         <div class="mt-4 flex flex-wrap gap-3"><button :disabled="busy || !configured" class="rounded-lg bg-accent px-4 py-2 text-white hover:brightness-110 disabled:opacity-40" @click="submitTask('generate')">实现设计稿</button><button :disabled="busy || !configured" class="rounded-lg border border-line px-3 py-2 hover:bg-canvas disabled:opacity-40" @click="submitTask('optimize')">优化对应节点</button><button :disabled="busy || !configured" class="rounded-lg border border-line px-3 py-2 hover:bg-canvas disabled:opacity-40" @click="submitTask('read')">查看节点</button><button :disabled="busy || !configured" class="rounded-lg border border-line px-3 py-2 hover:bg-canvas disabled:opacity-40" @click="submitTask('rules')">生成设计规则</button></div>
         <p class="mt-4 text-xs text-muted">自定义需求直接在聊天中输入，例如：@设计工作室 按当前项目规范实现设置页。</p>
+      </section>
+      <section v-if="state?.wireframe" aria-labelledby="wireframe-title" class="space-y-5 rounded-xl border border-line bg-panel p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div><p id="wireframe-title" class="text-base font-medium">实现前白膜</p><p class="mt-1 text-xs text-muted">先看布局合理性，再决定是否进入代码实现。坐标是近似参考，不会直接复制 MasterGo 的绝对定位样式。</p></div>
+          <span class="rounded-full border border-line px-3 py-1 text-xs" :class="state.wireframe.status === 'approved' ? 'text-accent' : 'text-muted'">{{ state.wireframe.status === 'pending' ? '等待通过' : state.wireframe.status === 'approved' ? '已通过' : '已退回' }}</span>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-3"><div class="rounded-lg bg-canvas p-3"><p class="text-xs text-muted">合理性评分</p><p class="mt-1 text-xl font-medium">{{ state.wireframe.assessment.score }}</p></div><div class="rounded-lg bg-canvas p-3"><p class="text-xs text-muted">定位节点占比</p><p class="mt-1 text-xl font-medium">{{ Math.round(state.wireframe.assessment.explicitPositionRatio * 100) }}%</p></div><div class="rounded-lg bg-canvas p-3"><p class="text-xs text-muted">固定尺寸占比</p><p class="mt-1 text-xl font-medium">{{ Math.round(state.wireframe.assessment.fixedDimensionRatio * 100) }}%</p></div></div>
+        <p class="text-sm leading-6">{{ state.wireframe.assessment.summary }}</p>
+        <ul v-if="state.wireframe.assessment.issues.length" class="list-disc space-y-1 pl-5 text-xs text-muted"><li v-for="issue in state.wireframe.assessment.issues" :key="issue">{{ issue }}</li></ul>
+        <div class="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+          <div class="space-y-3"><h3 class="font-medium">大概元素位置</h3><div v-for="block in state.wireframe.blocks" :key="block.nodeId" class="rounded-lg border border-line bg-canvas p-3"><p class="mb-2 text-xs font-medium">{{ block.name }} · {{ block.layout }}</p><div class="relative overflow-hidden rounded border border-dashed border-line bg-panel" :style="{ aspectRatio: `${block.width || 1200} / ${block.height || 800}` }"><button v-for="element in block.elements" :key="element.id" type="button" class="absolute overflow-hidden rounded border border-line bg-canvas px-1 text-left text-[10px] leading-4 hover:bg-panel" :class="selectedWireframeElementId === element.id ? 'border-2' : ''" :style="{ left: `${element.x / (block.width || 1200) * 100}%`, top: `${element.y / (block.height || 800) * 100}%`, width: `${Math.max(4, element.width / (block.width || 1200) * 100)}%`, height: `${Math.max(5, element.height / (block.height || 800) * 100)}%`, borderColor: 'var(--color-accent)' }" @click="selectedWireframeElementId = element.id" :title="element.copyMessage">{{ element.name }}</button></div></div></div>
+          <div class="space-y-3"><h3 class="font-medium">布局 CSS 建议</h3><ul class="space-y-2 text-xs leading-5"><li v-for="item in state.wireframe.cssPlan" :key="item" class="rounded bg-canvas p-2 font-mono">{{ item }}</li></ul><a :href="wireframeImageUrl(state.wireframe.htmlPath)" target="_blank" rel="noreferrer" class="text-xs text-accent underline">打开白膜 HTML</a></div>
+        </div>
+        <div v-if="state.wireframe.comparisonImages.length" class="space-y-3"><h3 class="font-medium">整体对比图</h3><div class="grid gap-3 sm:grid-cols-2"><figure v-for="image in state.wireframe.comparisonImages" :key="image" class="overflow-hidden rounded-lg border border-line bg-canvas p-2"><img :src="wireframeImageUrl(image)" :alt="`设计参考图 ${image}`" class="max-h-60 w-full object-contain"><figcaption class="mt-2 break-all text-[11px] text-muted">{{ image }}</figcaption></figure></div></div>
+        <div v-if="selectedWireframeElementId" class="space-y-2 rounded-lg border border-line bg-canvas p-3"><div v-for="block in state.wireframe.blocks" :key="block.nodeId"><div v-for="element in block.elements.filter(item => item.id === selectedWireframeElementId)" :key="element.id" class="space-y-2"><div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs font-medium">已选中：{{ element.name }}</p><button class="rounded border border-line px-2 py-1 text-xs hover:bg-panel" @click="copyWireframeMessage(element.copyMessage)">复制调整消息</button></div><pre class="max-h-40 overflow-auto whitespace-pre-wrap text-xs leading-5">{{ element.copyMessage }}</pre></div></div></div>
+        <div v-if="state.wireframe.status === 'pending'" class="space-y-3 border-t border-line pt-4"><label class="block text-xs text-muted">如果需要调整白膜，可补充反馈<input v-model="wireframeFeedback" :disabled="busy" placeholder="例如：右侧卡片应在窄屏下换到下一行" class="mt-2 w-full rounded-lg border border-line bg-canvas p-2 text-sm text-ink"></label><div class="flex flex-wrap gap-3"><button :disabled="busy" class="rounded-lg bg-accent px-4 py-2 text-white disabled:opacity-40" @click="approveWireframe">通过白膜并继续生成</button><button :disabled="busy" class="rounded-lg border border-line px-3 py-2 hover:bg-canvas disabled:opacity-40" @click="rejectWireframe">退回并重新评估</button></div></div>
       </section>
       <section v-if="promptsOpen" id="built-in-prompts" class="min-w-0 space-y-4 rounded-xl border border-line bg-panel p-5" aria-label="内置提示词">
         <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="text-base font-medium">内置提示词</h2><button :disabled="busy" class="rounded-lg border border-line px-3 py-2 hover:bg-canvas disabled:opacity-40" @click="copyPrompt">复制提示词</button></div>
