@@ -172,13 +172,13 @@ export class MagicCanvas {
     const project = typeof args.projectDir === 'string' ? args.projectDir : ''
     if (!id || !project) throw new Error('截图缺少节点')
     if (!this.source.render || this.renderState === 'unavailable') throw new Error(NO_RENDER)
-    const loaded = await this.documentFor(id)
+    const loaded = (await Promise.all(this.documents.values())).find(item => item.document.nodes.has(id))
     const scale = Number(args.scale) > 0 ? Number(args.scale) : 1
     let bytes: Buffer
-    try { bytes = await this.source.render(loaded.document.layerId, id, scale) }
+    try { bytes = await this.source.render(loaded?.document.layerId ?? id, id, scale) }
     catch (error) { if (error instanceof RenderUnavailable) { this.renderState = 'unavailable'; throw new Error(NO_RENDER) } throw error }
     this.renderState = 'ok'
-    const node = loaded.document.nodes.get(id)?.node
+    const node = loaded?.document.nodes.get(id)?.node
     const file = join(resolve(project), '.mastergo', 'export', '.render', assetStem(node?.name ?? 'node', id) + '@' + scale + 'x.png')
     await mkdir(dirname(file), { recursive: true })
     await writeFile(file, bytes)

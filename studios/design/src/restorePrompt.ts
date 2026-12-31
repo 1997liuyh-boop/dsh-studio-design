@@ -45,7 +45,7 @@ export function restorePrompt(input: RestorePromptInput): string {
       : '按「' + brief.conventions.components + '」拆组件（把对应的那段模板原样搬进组件，class 与 data-design 不动' + (sheet ? '，用到的样式规则一起搬进组件的 <style scoped>' : '') + '）；重复的结构改成 v-for 接数据（每一项仍带各自的 data-design）；' + (kind === 'uniapp' ? '可点击的元素用 button 组件或给 view 加 @tap，页面跳转用 navigator 或 uni.navigateTo；标签保持 view / text / image，不要换回 div / span / img。页面在 pages.json 里登记。' : '可点击的元素换成 button / a 并补交互。路由登记（如 uni-app 的 pages.json）照项目的做法补上。')
   const extension = stack?.extension ?? '.vue'
   const lines: string[] = [
-    '用户已经确认还原方案，现在开始还原。只按下面这一页做，不要再去读别的设计数据。',
+    '用户已通过设计白膜，现在开始还原。只按下面这一页做，不要再去读别的设计数据。',
     '',
     '【需求】' + input.request,
     ...(input.adjustments ? ['【用户确认时的调整】' + input.adjustments + '——与下面的默认做法冲突时，以这句为准。'] : []),
@@ -80,8 +80,9 @@ export function restorePrompt(input: RestorePromptInput): string {
     '6. 文件用编辑工具直接写，不写脚本批量生成或改写源码。还原过程中遇到的报错——构建失败、命令出错、预览起不来、素材缺失——每次都调用 design_review(stage=note, note="…") 记一笔（工作室自己这几步的结果会自动记进 ' + JOURNAL_PATH + '）。',
     '',
     '【第五步 · 比对】',
+    '先将 visualPlan 的结构草图、样式稿和交叉核对报告与通过的白膜核对。仅当原尺寸整页 page.exact.mismatched 为零且几何检查通过时，才能宣称像素一致。',
     '1. 页面能预览后调用 design_review(stage=compare)（预览地址用 url 传；不需要先登记计划）。写完一个区块就可以带 blocks=[区块节点ID] 先比这一块。',
-    '2. 返回的 differences 按先后排好，每条失败带 where（文件:行号）：照它逐条定点修改，改完立即再比，不要停下来等用户确认。目标是尽量与设计稿 1:1——只要比上一轮有进步就继续，工作室在连续两轮没有进展时才会叫停。',
+    '2. 返回的 differences 按先后排好，每条失败带 where（文件:行号）：照它逐条定点修改，改完立即再比，不要停下来等用户确认。目标是尽量与设计稿 1:1——只要比上一轮有进步就继续，连续两轮没有进展就换用分区诊断。agentAction 为 repair 时自行修复并复测，禁止把修复任务交给用户。',
     '3. 修复只动清单点名的元素，不整段重写组件、不删清单没点名的元素。页面比之前最好的一轮明显变差时，工作室会把文件恢复成最好那一轮的版本（返回里的 history.restored）：这时先重新 compare，再继续。',
     '4. ' + (input.imageInput === 'supported' ? '每轮先看图再改：并排对照图（page.sideImage：左设计稿、中页面、右差异，整页缩小）看整体，page.visualTiles 列的对照图（原尺寸，左设计稿、右页面：差异最集中的几个区块和页面里不一致像素最密的几段）看细节，先处理一眼能看出来的问题。' : '你看不了图：按 page.regions 与 page-pixel 给出的区域、颜色和节点定位视觉差异。') + '会话开了识图时，工作室会在比对后自己把差异最大的几块交给看图工具（大半不对的区块，加上整页里不一致像素最密的几段），结论接在对应 page-pixel 差异的说明里（「看图验收：…」），整段的结论单列成 field 为 visual 的一条：那是视觉模型的判断，用来定位，先改和实测对得上的；不用你再调看图工具看同一处。没做时 page.visual.note 写了原因，照它说的转告用户一次。',
     '5. 流程到比对为止：最后一次 design_review(stage=compare) 的结论就是交付依据。不需要调用 plan / check / interact / verify——那是用组件库还原时的登记手续，这次还原不做，也不要因为没做就说「没通过验收」。',

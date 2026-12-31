@@ -99,6 +99,8 @@ test('画布的整页截图没拿到：用按设计数据渲染的参考页兜�
   jobs.length = 0
   const canvas = await runCompare({ root, manifest: manifestOf({ path: '.mastergo/export/00-root/page.png', width: 200, height: 300, scale: 1, status: 'ok' }, plan), url: 'http://localhost:3000/', measurer, round: 1 })
   assert.deepEqual(jobs[0]!.pageShot, { rootId: '0:1' })
+  assert.equal(canvas.agentAction, 'repair')
+  assert.equal(summarizeFidelity(canvas).agentAction, 'repair')
   assert.equal(canvas.page!.reference, 'canvas'); assert.equal(canvas.summary.pageSimilarity, canvas.page!.similarity)
   assert.ok(canvas.differences.some(item => item.field === 'page-pixel' && item.node === '1:1'))
 

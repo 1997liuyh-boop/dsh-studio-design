@@ -6,6 +6,7 @@ import { mastergoAdapter, mastergoForm, mastergoSpec } from './mastergo.ts'
 import { builtInPrompts } from './prompt.ts'
 import DshSelect from './DshSelect.vue'
 import ProjectWorkbench from './engineering/page/ProjectWorkbench.vue'
+import WireframeBoard from './WireframeBoard.vue'
 import AnnotationBoard from './AnnotationBoard.vue'
 
 /** GitHub 来源的默认地址：设计工作室每次发布都会把完整知识库同步到这个仓库的 knowledge 分支。 */
@@ -147,6 +148,14 @@ function testStep(target: SetupTarget) {
   })
 }
 function chooseKnowledge() { void perform(async () => { const path = await pickDirectory(); if (path) rebornRoot.value = path }) }
+function decideWireframe(approve: boolean, feedback: string) {
+  const id = state.value?.wireframe?.id
+  if (!id) return
+  void perform(async () => {
+    receive(await api({ action: approve ? 'wireframe-approve' : 'wireframe-reject', id, feedback }))
+    status.value = approve ? '白膜已通过。若会话已暂停，请发送「继续」。' : '已退回，等待重新评估。'
+  })
+}
 function copyPrompt() { void perform(async () => { await navigator.clipboard.writeText(selectedPrompt.value.content); status.value = '内置提示词已复制' }) }
 watch(() => state.value?.workspace?.library, value => { library.value = value || 'reborn' }, { immediate: true })
 function saveLibrary(value: string) { void perform(async () => { if (!state.value?.workspace) throw new Error('请先打开项目会话'); receive(await api({ action: 'save-workspace', workspace: { ...state.value.workspace, library: value } })); status.value = value === 'none' ? '本项目已设为不使用组件库' : '本项目已设为使用 Reborn UI' }) }
@@ -174,6 +183,9 @@ onUnmounted(() => { mounted = false; clearInterval(timer); lifetime.abort() })
       <p v-if="busy" role="status" class="text-accent">{{ testing ? '正在测试连接…' : '正在处理…' }}</p>
       <p v-if="error" role="alert" class="rounded-lg border border-[#f3c4c4] bg-[#fff5f5] p-3 text-[#b42318]">{{ error }}</p>
       <p v-if="status" role="status" class="text-muted">{{ status }}</p>
+
+      <WireframeBoard v-if="state?.wireframe && state.context" :key="state.wireframe.id"
+        :sheet="state.wireframe" :session-id="state.context.sessionId" :busy="busy" @decide="decideWireframe" />
 
       <!-- 流程图总览：三个配置步骤，节点上显示最近一次测试结果，点击跳到对应步骤 -->
       <nav aria-label="配置流程" class="rounded-xl border border-line bg-panel p-4">

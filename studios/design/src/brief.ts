@@ -122,6 +122,13 @@ export function restoreBrief(input: { manifest: Manifest; project: Pick<Project,
     ...(input.rules ? { rules: input.rules } : {}),
   }
   const lines: string[] = ['## 还原方案（请确认）', '', '### 一、布局']
+  const visual = manifest.visualPlan
+  if (visual) {
+    lines.push('', '首图识别出 ' + visual.bands + ' 个横向区域，与节点边界吻合 ' + visual.matched + ' 处。主色 ' + visual.palette.slice(0, 5).join('、') + '。')
+    lines.push('白模 `' + visual.white + '`，基本样式稿 `' + visual.style + '`，Tailwind 框架 `' + visual.framework + '`，交叉核对 `' + visual.report + '`。')
+    lines.push(...visual.decisions.slice(0, 4).map(decision => '- ' + decision))
+    if (manifest.root.screenshot?.scale !== 1) lines.push('首图为缩略图，仅供检查结构与趋势。像素验收需要重新获取原尺寸截图。')
+  }
   if (plan?.outline?.length) {
     lines.push('', ...plan.outline.map(line => line.replace(/^ {2}/, '')), '', '完整方案 `' + plan.path + '`，线框预览 `' + plan.preview + '`' + (plan.skeleton ? '，页面骨架 `' + plan.skeleton + '`' : '') + '。')
     if (plan.selfCheck) lines.push(...describeSelfCheck(plan.selfCheck).map(line => line + '。'))

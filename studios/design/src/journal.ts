@@ -39,6 +39,8 @@ export function describeOutcome(stage: string, result: Record<string, unknown>):
   if (issues.length) parts.push(issues.length + ' 个问题，如：' + issues.slice(0, 3).map(item => oneLine(String(item), 140)).join('；'))
   const summary = result.summary as { failures?: number; pageSimilarity?: number; blocking?: { field: string; count: number }[] } | undefined
   if (summary) parts.push('第 ' + String(result.round ?? '?') + ' 轮，失败 ' + (summary.failures ?? 0) + ' 条' + (summary.pageSimilarity === undefined ? '' : '，整页相似度 ' + summary.pageSimilarity) + (summary.blocking?.length ? '，不能放行的 ' + summary.blocking.map(item => item.field + '×' + item.count).join('、') : ''))
+  const pixels = (result.page ?? result.fidelity) as { exact?: { mismatched: number; total: number } } | undefined
+  if (pixels?.exact) parts.push('原尺寸差异 ' + pixels.exact.mismatched + ' / ' + pixels.exact.total + ' 像素')
   const history = result.history as { restored?: { round: number; files: string[] } } | undefined
   if (history?.restored) parts.push('比最好的一轮差得多，已把 ' + history.restored.files.length + ' 个文件恢复到第 ' + history.restored.round + ' 轮')
   const fidelity = result.fidelity as { status?: string; verdict?: string; pageSimilarity?: number; failures?: number; reason?: string } | undefined

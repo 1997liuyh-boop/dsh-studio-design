@@ -43,7 +43,7 @@ test('没带单位先问：工具参数只有在工作室刚问过之后才算�
   assert.deepEqual(question.options.map(option => option.value), ['px', 'rpx'], '上次用的排第一，但两个选项都在')
   assert.deepEqual(unitQuestion().options.map(option => option.value), ['rpx', 'px'])
   assert.match(question.instructions, /不要自己替用户选/); assert.match(question.instructions, /不要读取 MasterGo/)
-  assert.match(workspaceInstructions, /needs=confirm/)
+  assert.match(workspaceInstructions, /needs=wireframe/)
 })
 
 test('换算：750 稿 1px = 1rpx，375 稿 1px = 2rpx；px 原样', () => {

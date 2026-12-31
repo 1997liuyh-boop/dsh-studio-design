@@ -136,7 +136,7 @@ test('Magic 渲染和三份草稿先于 DSL 与矢量请求，缺图时停止，
     image: async () => Buffer.alloc(0),
   }
   const canvas = new MagicCanvas(source)
-  const input = { root, target, readVariables: false, dsl: () => canvas.dsl(), magic: () => canvas.summary() }
+  const input = { root, target, visualFirst: true, readVariables: false, dsl: () => canvas.dsl(), magic: () => canvas.summary() }
   const result = await preRead({ execute: canvas.execute, signal }, input)
   assert.ok(result.ok, JSON.stringify(result))
   assert.deepEqual(calls.slice(0, 3), ['render', 'dsl', 'vectors'])
@@ -161,7 +161,7 @@ test('整页参考图逐像素验收能发现相似度为 1 的单通道偏差�
     vectors: async () => ({ svgs: new Map(), props: new Map(), sections: 0, unresolved: 0 }),
     image: async () => Buffer.alloc(0),
   })
-  const read = await preRead({ execute: canvas.execute, signal }, { root, target, readVariables: false })
+  const read = await preRead({ execute: canvas.execute, signal }, { root, target, visualFirst: true, readVariables: false })
   assert.ok(read.ok)
   const manifest = read.manifest
   const actual = reference()

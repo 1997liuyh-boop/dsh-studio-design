@@ -113,8 +113,8 @@ test('还原说明：只有一页，骨架是唯一的结构来源，不再点�
   assert.match(bare, /这次没有页面骨架/); assert.match(bare, /不要把 \.mastergo\/export 下的导出 HTML 转写成页面/)
 })
 
-test('调用指引：先给还原方案、用户确认后带 confirm 再调用，报错用 note 记', () => {
-  assert.match(workspaceInstructions, /needs=confirm/)
+test('调用指引：先评估布局、用户通过白膜后带 confirm 再调用，报错用 note 记', () => {
+  assert.match(workspaceInstructions, /needs=wireframe/)
   assert.match(workspaceInstructions, /confirm=true/)
   assert.match(workspaceInstructions, /adjustments/)
   assert.match(workspaceInstructions, /stage=note/)

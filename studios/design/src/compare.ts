@@ -8,6 +8,7 @@ import { crc32, deflateSync, inflateSync } from 'node:zlib'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { inside, readOptional, text } from './project.ts'
+import { createHash } from 'node:crypto'
 import { CHECKLIST_PATH, MANIFEST_PATH, imageSize, writeJsonAtomic, type BlockRecord, type Manifest } from './reader.ts'
 import { normalizeColor, parseGradient, parseShadows, pxValue, type NodeSpec } from './spec.ts'
 import type { ComponentLibrary } from './library.ts'
@@ -205,7 +206,9 @@ export interface BlockReport {
   designOverflow?: true
   error?: string
 }
+export const FIDELITY_THRESHOLD = 0.9
 export interface CompareResult {
+  agentAction: 'repair' | 'verify'
   stage: 'compare'
   ready: boolean
   round: number
@@ -231,7 +234,26 @@ export interface CompareResult {
   next: string
 }
 
+/** 同尺寸原图严格逐像素比对，包含透明通道，保留最小差异矩形。 */
+export function exactPixels(actual: Image, design: Image, marked?: Uint8Array) {
+  const { width, height } = design
+  if (actual.width !== width || actual.height !== height) return
+  let mismatched = 0, left = width, top = height, right = -1, bottom = -1
+  for (let i = 0; i < width * height; i++) {
+    const p = i * 4
+    if (actual.data[p] === design.data[p] && actual.data[p + 1] === design.data[p + 1] &&
+        actual.data[p + 2] === design.data[p + 2] && actual.data[p + 3] === design.data[p + 3]) continue
+    const x = i % width, y = Math.floor(i / width)
+    mismatched++
+    marked?.set([230, 40, 40, 255], p)
+    left = Math.min(left, x); top = Math.min(top, y)
+    right = Math.max(right, x); bottom = Math.max(bottom, y)
+  }
+  return { mismatched, total: width * height, ...(mismatched ? { bounds: { x: left, y: top, width: right - left + 1, height: bottom - top + 1 } } : {}) }
+}
+
 export interface PageCompare {
+  exact?: ReturnType<typeof exactPixels>
   /** 1 - 不一致像素 / 比对像素。 */
   similarity: number
   width: number
@@ -1013,7 +1035,9 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
   const fallbackShot = reference ? undefined : measured.pageShot?.reference
   if ((reference || fallbackShot) && measured.pageShot) {
     try {
-      const design = decodePng(reference ? await readBinary(await inside(root, reference)) : fallbackShot!)
+      const bytes = reference ? await readBinary(await inside(root, reference)) : fallbackShot!
+      if (reference && manifest.visualPlan && createHash('sha256').update(bytes).digest('hex') !== manifest.visualPlan.referenceHash) throw new Error('整页原图在预读后发生变化，请重新读取设计稿')
+      const design = decodePng(bytes)
       let actual = decodePng(measured.pageShot.image)
       const rect = measured.pageShot.root ?? measured.page?.root?.rect
       if (rect) {
@@ -1041,7 +1065,11 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
       // 并排对照图：三栏都缩到不超过 400 宽，整页长图也只有几兆。
       const panel = Math.min(400, diff.width), shrink = (image: Image) => scaleImage(image, panel, Math.max(1, Math.round(image.height * panel / image.width)))
       const marked = new Uint8Array(diff.diff.data)
-      for (let i = 0; i < diff.mask.length; i += 1) if (diff.mask[i]) { marked[i * 4] = 230; marked[i * 4 + 1] = 40; marked[i * 4 + 2] = 40; marked[i * 4 + 3] = 255 }
+      if (reference && rect && manifest.root.screenshot?.scale === 1 && Math.round(width) === design.width && Math.round(manifest.root.height ?? design.height) === design.height
+        && Math.round(rect.width) === design.width && Math.round(rect.height) === design.height && rect.x >= 0 && rect.y >= 0) {
+        pageCompare.exact = exactPixels(actual, design, marked)
+      }
+      if (!pageCompare.exact) for (let i = 0; i < diff.mask.length; i += 1) if (diff.mask[i]) { marked[i * 4] = 230; marked[i * 4 + 1] = 40; marked[i * 4 + 2] = 40; marked[i * 4 + 3] = 255 }
       const reference2 = diff.scaled ? scaleImage(design, actual.width, designHeight) : design
       const sidePath = COMPARE_DIR + '/page-side.png', diffPath = COMPARE_DIR + '/page-diff.png'
       await writeFile(join(root, sidePath), encodePng(sideBySide(shrink(cropImage(reference2, 0, 0, diff.width, diff.height)), shrink(cropImage(actual, 0, 0, diff.width, diff.height)), shrink({ width: diff.width, height: diff.height, data: marked }))))
@@ -1112,6 +1140,15 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
   else if (!input.only) warnings.push('这次出不了并排对比图：画布的设计稿整页截图没有拿到（' + (manifest.root.screenshot?.note ?? '原因未记录') + '），也没有页面骨架可以兜底。请在需求里写「重新读取」重新读一次设计稿')
   // 只有对着画布原图算出来的相似度才参与轮次记录、回退与放行。
   const pageScore = pageCompare?.reference === 'canvas' ? pageCompare : undefined
+  if (manifest.visualPlan && !input.only) {
+    const exact = pageScore?.exact
+    if (!exact) issues.push('像素验收缺少等尺寸原图或完整页面根截图，请核对截图倍率、画板和页面根宽高。')
+    else if (exact.mismatched) {
+      const message = '原尺寸逐像素核对仍有 ' + exact.mismatched + ' / ' + exact.total + ' 像素不同，差异范围 ' + JSON.stringify(exact.bounds)
+      if (input.userEdits?.size) warnings.push(message)
+      else issues.push(message)
+    }
+  }
   // 小屏复测：各节点相对页面根的位置与尺寸应按宽度比例缩小；页面根没缩或出现横向滚动直接算问题。
   let narrowSummary: CompareResult['summary']['narrow']
   if (narrowWidth && measured.narrow) {
@@ -1200,9 +1237,11 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
     ...(pageScore ? { pageSimilarity: pageScore.similarity } : {}),
     blocking: BLOCKING_FIELDS.map(field => ({ field, count: differences.filter(item => item.level === 'fail' && item.field === field).length })).filter(item => item.count > 0),
   }
-  const ready = issues.length === 0 && summary.failures === 0 && measuredBlocks.length === blocks.length
-  const next = ready ? '几何与样式比对全部在容差内。像素相似度只反映趋势（字体渲染差异会计入），请对照 ' + COMPARE_DIR + '/ 下的差异图确认；再调用 design_review(stage=verify) 登记证据。'
-    : '第 ' + round + ' 轮比对还有差异：现在就按差异清单从上往下逐条定点修改（每条的 where 是它在实现文件里的位置），改完立即再次调用 design_review(stage=compare)，不要停下来等用户确认，也不要先写「剩余差异」——只要比上一轮有进步（整页相似度提高或失败条数减少）就可以继续比，连续两轮没有进展工作室才会叫停，那时再把确实消不掉的差异写进 ' + CHECKLIST_PATH + ' 的「四、剩余差异」。'
+  const lowSimilarity = pageScore && pageScore.similarity < FIDELITY_THRESHOLD && !input.userEdits?.size
+  const ready = !lowSimilarity && issues.length === 0 && summary.failures === 0 && measuredBlocks.length === blocks.length
+  const agentAction = ready ? 'verify' as const : 'repair' as const
+  const next = ready && pageScore?.exact?.mismatched === 0 ? '原尺寸逐像素比对通过，请继续检查交互。' : ready ? '几何与样式比对全部在容差内。像素相似度只反映趋势（字体渲染差异会计入），请对照 ' + COMPARE_DIR + '/ 下的差异图确认；再调用 design_review(stage=verify) 登记证据。'
+    : '第 ' + round + ' 轮比对还有差异。由你自行修复，不要把差异清单退给用户，也不要先写「剩余差异」。结合 page.regions 和对比图定位问题。现在就按差异清单从上往下逐条定点修改（每条的 where 是它在实现文件里的位置），改完立即再次调用 design_review(stage=compare)，不要停下来等用户确认。'
     + '处理顺序，先因后果：page-x / page-y（区块在整页里的位置）与带 count 的合并项（一批子节点一致偏移，改 node 指向的父容器）排在最前，改完它们后面许多单节点差异会一起消失；缺少 data-design 的区块根先补属性。相似度偏低的区块看 blocks[].pixel.hotspots 定位。'
   // 用户一眼能看到的缺陷排在最前面说：它们不能靠写进「剩余差异」放行，没清完时三轮之后还可以继续查。
   const blockingNote = !ready && (summary.blocking?.length || issues.length) ? '有不能靠说明放行的问题（' + [...(summary.blocking ?? []).map(item => item.field + ' ' + item.count + ' 条'), ...(issues.length ? ['issues ' + issues.length + ' 条'] : [])].join('、') + '）：文字被隐藏或裁掉、图片被拉伸、整图上又叠了一遍文字、小屏下没有缩放、元素找不到都是用户一眼能看到的缺陷，必须修复后重新 compare。' : ''
@@ -1210,9 +1249,9 @@ export async function runCompare(input: CompareInput): Promise<CompareResult> {
   const baselineNote = fallen ? '工作室写的页面骨架对着同一张设计稿的相似度是 ' + fallen.similarity + '，页面现在是 ' + pageScore!.similarity + '：页面比它的起点还差，差异是改写时带进来的。' + (fallen.regressed.length ? '差得最多的是 ' + fallen.regressed.slice(0, 5).map(item => item.name + '（' + item.nodeId + '，骨架 ' + Math.round(item.skeleton * 100) + '% → 页面 ' + Math.round(item.page * 100) + '%）').join('、') + '：先按差异清单里 skeleton-regress 的条目，把这些区块从页面骨架里整段搬回来，再看其余差异。' : '先对照页面骨架找出改动过的结构，照骨架改回去，再看其余差异。') : ''
   const pageNote = pageCompare ? (pageCompare.reference === 'skeleton' ? '并排对比图（左侧是工作室按设计数据渲染的参考页，画布截图没拿到）' : '整页图片对比相似度 ' + pageCompare.similarity + (pageCompare.regions.length ? '，不一致最集中的区块：' + pageCompare.regions.slice(0, 5).map(region => region.name + '（' + region.nodeId + '，' + Math.round(region.ratio * 100) + '%）').join('、') : '') + '；并排对比图') + ' ' + pageCompare.sideImage + '——交付时把这张图给用户。' : ''
   const editNote = input.userEdits?.size ? '这张页面有 ' + input.userEdits.size + ' 个节点按用户批注调整过（' + [...input.userEdits.values()].slice(0, 4).join('、') + (input.userEdits.size > 4 ? ' 等' : '') + '）：' + (annotated ? '这些节点上的 ' + annotated + ' 条差异已降为提示；' : '') + '它们以及被它们带着移动的相邻内容与设计稿不同是用户要求的，不要改回去，工作室也不会因此把文件恢复成之前的版本。' : ''
-  const full = { stage: 'compare' as const, generatedAt: new Date().toISOString(), round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences, summary, layout, ...(pageCompare ? { page: pageCompare } : {}), ...(history ? { history } : {}) }
+  const full = { stage: 'compare' as const, agentAction, ready, generatedAt: new Date().toISOString(), round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences, summary, layout, ...(pageCompare ? { page: pageCompare } : {}), ...(history ? { history } : {}) }
   await writeJsonAtomic(root, COMPARE_REPORT_PATH, full)
-  return { stage: 'compare', ready, round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, layout, ...(pageCompare ? { page: pageCompare } : {}), ...(history ? { history } : {}), report: COMPARE_REPORT_PATH, next: regressionNote + editNote + baselineNote + blockingNote + pageNote + next }
+  return { stage: 'compare', agentAction, ready, round, url, width, thresholdPx: tolerance, issues, warnings, blocks, differences: differences.slice(0, MAX_DIFFERENCES), summary, layout, ...(pageCompare ? { page: pageCompare } : {}), ...(history ? { history } : {}), report: COMPARE_REPORT_PATH, next: regressionNote + editNote + baselineNote + blockingNote + pageNote + next }
 }
 
 /** 预览图的像素宽度（MasterGo 按节点实际尺寸渲染，1 倍导出时即设计宽度）；读不到返回 undefined。 */

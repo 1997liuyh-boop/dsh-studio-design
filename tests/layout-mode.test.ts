@@ -31,7 +31,7 @@ test('比对：文档流内容被写成绝对定位算失败；用整图实现�
         block('1:3', '奖品', [{ id: '1:3', name: '奖品', tag: 'div', width: 700, height: 200 }, { id: '1:7', name: '图里的字', tag: 'span', text: '88折', parent: '1:3' }]),
       ] }
     const node = (position: string, extra: Partial<MeasuredNode> = {}): MeasuredNode => ({ rect: { x: 0, y: 0, width: 700, height: 200 }, styles: { position }, ...extra })
-    const measurer = (cardChild: string, whole: boolean) => async (job: MeasureJob): Promise<MeasureResult> => ({ warnings: [], blocks: job.blocks.map(item => item.nodeId === '1:2'
+    const measurer = (cardChild: string, whole: boolean) => async (job: MeasureJob): Promise<MeasureResult> => ({ warnings: [], blocks: job.blocks.map((item): MeasureResult['blocks'][number] => item.nodeId === '1:2'
       ? { nodeId: '1:2', nodes: { '1:2': node('absolute'), '1:4': node(cardChild, { text: '标题' }), '1:5': node(cardChild, { text: '正文' }) } }
       : { nodeId: '1:3', nodes: { '1:3': node('absolute', whole ? { wholeImage: true } : {}) } }) })
     const pinned = await runCompare({ root, manifest: manifest as never, url: 'http://localhost:3000/', measurer: measurer('absolute', true), round: 1, library: 'none' })

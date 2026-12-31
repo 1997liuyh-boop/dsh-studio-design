@@ -794,6 +794,9 @@
   .flex {
     display: flex;
   }
+  .flex\! {
+    display: flex !important;
+  }
   .grid {
     display: grid;
   }
@@ -5342,6 +5345,95 @@
 }
 .note-card[data-status="done"][data-on="true"] {
   border-color: #17a34a;
+}
+.wire-board {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.wire-layout {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+  grid-template-columns: minmax(0, 1fr) 260px;
+}
+.wire-layout aside {
+  min-width: 0;
+}
+.wire-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  overflow: auto;
+  max-height: 70vh;
+  align-items: start;
+  background: #f1f4f8;
+  border: 1px solid #e2e6ed;
+  border-radius: 8px;
+}
+.wire-compare figcaption {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f1f4f8;
+  color: #475569;
+  padding: 8px;
+  font-size: 12px;
+}
+.wire-canvas {
+  position: relative;
+  overflow: hidden;
+}
+.wire-canvas iframe {
+  display: block;
+  border: 0;
+  transform-origin: left top;
+}
+.wire-input, .wire-button {
+  background: white;
+  border: 1px solid #d4dae3;
+  border-radius: 7px;
+  padding: 8px 10px;
+  color: #222831;
+  font-size: 13px;
+}
+.wire-input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+.wire-button {
+  cursor: pointer;
+  white-space: nowrap;
+}
+.wire-approve {
+  background: #4465bf;
+  color: white;
+  border-color: #4465bf;
+}
+.wire-button:hover {
+  filter: brightness(.95);
+}
+.wire-button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+.wire-decls {
+  padding: 12px;
+  background: #f7f8fa;
+  max-height: 200px;
+  overflow: auto;
+  font-size: 12px;
+}
+.wire-decls pre {
+  white-space: pre-wrap;
+}
+@container (max-width: 720px) {
+  .wire-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wire-compare {
+    max-height: 48vh;
+  }
 }
 @property --tw-translate-x {
   syntax: "*";

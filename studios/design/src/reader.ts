@@ -3,6 +3,7 @@
  * 模型随后只读本地文件。画布单请求上限 120 秒且串行处理，整页导出必超时并堵塞队列，
  * 所以这里只对根节点做一次结构读取，再按区块逐个导出，一次只发一个请求。
  */
+import { analyzeImage, draftFiles, reconcileDraft, type VisualDraft, type VisualPlan } from './visualDraft.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
@@ -133,6 +134,7 @@ export interface BlockRecord extends Block {
 }
 
 export interface Manifest {
+  visualPlan?: VisualPlan
   schemaVersion: 1
   generatedAt: string
   source: { fileId: string; pageId: string; nodeId: string }
@@ -339,6 +341,8 @@ export interface FrameExport {
 }
 /** 一个状态画板的预读记录：第一条链接是基础帧，其余按链接顺序逐帧读取结构。 */
 export interface FrameRecord {
+  visualPlan?: VisualPlan
+  screenshot?: Manifest['root']['screenshot']
   nodeId: string
   name: string
   /** 状态标签：画板名最后一个 / - _ 之后的非数字片段；没有分隔符时为「默认」。 */
@@ -841,6 +845,8 @@ export interface ReaderHost {
 }
 
 export interface PreReadInput {
+  /** 工作室的实现流程需要先取得原图。只读调用方仍可仅请求结构。 */
+  visualFirst?: boolean
   root: string
   /** 本次任务的基础单位：页面骨架里的尺寸按它写（rpx 稿的换算系数在 factor）。缺省按 px。 */
   unit?: { unit: string; factor?: number }
@@ -916,7 +922,7 @@ export async function localizeScreenshot(root: string, dir: string, source: stri
   } catch (error) { return { source, status: 'missing' } }
 }
 
-export type PreReadResult = { ok: true; manifest: Manifest } | { ok: false; phase: 'root' | 'aborted' | 'design-data'; issue: string }
+export type PreReadResult = { ok: true; manifest: Manifest } | { ok: false; phase: 'root' | 'reference' | 'aborted' | 'design-data'; issue: string }
 
 /** 读设计数据时的报错是不是令牌或权限问题：这类问题换个时间重试也不会好，要用户去处理。 */
 export function authorizationFailure(message: string): boolean {
@@ -989,6 +995,13 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
   const reader = new CanvasReader(host, input.root)
   const startedAt = new Date().toISOString(), started = (host.now ?? Date.now)()
   const budget = input.budgetMs ?? 20 * 60_000
+  const remainingBudget = () => budget - ((host.now ?? Date.now)() - started)
+  const rootDir = EXPORT_DIR + '/' + slugFor(0, 'root', input.target.nodeId ?? 'selection')
+  const visual = input.visualFirst ? await prepareVisual(reader, input, rootDir, remainingBudget) : undefined
+  if (host.signal.aborted) return { ok: false, phase: 'aborted', issue: '预读已取消' }
+  if (visual && !visual.plan) {
+    return { ok: false, phase: 'reference', issue: visual.shot.note + '。尚未读取节点结构，请确认已打开该文件和页面或已开通图层渲染。' }
+  }
   let rootHtml = '', header: { nodeId?: string; name?: string } = {}
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
@@ -1011,11 +1024,9 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     return preRead(host, { ...input, target: { ...input.target, nodeId: collection.base }, frames: [...given.filter(frame => frame.nodeId !== collection.base), ...auto], collection: { ...collection, nodeId: collection.nodeId || input.target.nodeId || header.nodeId || rootNode.id } })
   }
   const source = { fileId: input.target.fileId, pageId: input.target.pageId, nodeId: input.collection?.nodeId || (input.target.nodeId ?? header.nodeId ?? rootNode.id) }
-  const rootDir = EXPORT_DIR + '/' + slugFor(0, 'root', rootNode.id)
   await mkdir(join(input.root, rootDir), { recursive: true })
   await writeFile(join(input.root, rootDir, 'root.html'), rootHtml, 'utf8')
   // 状态帧：先读各帧结构并与基础帧比较（每帧一次请求），新增节点等基础区块导出完再导出。
-  const remainingBudget = () => budget - ((host.now ?? Date.now)() - started)
   const frames = input.frames?.length ? await readFrameRoots(reader, host, input, rootNode, remainingBudget) : undefined
   // 整份设计数据放在区块导出之前读：页面骨架、文档流布局、遮罩与压平图的校正全靠它。
   // 令牌无效或没有文件权限时直接停下——没有它只能照导出的绝对定位抄，还原出来全是定位和写死的高度，白跑十几分钟导出也没用。
@@ -1033,6 +1044,7 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
       geometryState = { source: 'magic', status: 'unavailable', note }
     }
   }
+  const flexibleRows = visual?.plan ? await compareVisual(input.root, visual.plan, visual.draft, rootNode, design?.root) : undefined
   const { blocks, pending } = selectBlocks(rootNode, input.select)
   const records: BlockRecord[] = []
   const exportBlock = async (block: Block, index: number, split: number): Promise<void> => {
@@ -1061,6 +1073,7 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
         for (const child of children) await exportBlock({ nodeId: child.id!, name: child.name ?? child.tag, tag: child.tag, depth: block.depth + 1, parentId: block.nodeId, width: child.width, height: child.height, descendants: child.descendants, instances: child.instances, components: collectComponents(child) }, records.length, split + 1)
       }
     } finally { record.durationMs = (host.now ?? Date.now)() - begin }
+    if (record.status === 'ok' && !record.screenshot?.path && block.nodeId === rootNode.id && visual?.shot.status === 'ok') record.screenshot = { path: visual.shot.path, status: 'ok' }
     if (record.status === 'ok' && record.screenshot?.status !== 'ok') {
       try { const shots = parseScreenshotResult(await reader.call('get_screenshot', { targetNodeId: routedNode(block.nodeId, input.target), scale: 1 }, 90_000)); if (shots[0]) record.screenshot = await localizeScreenshot(input.root, dir, shots[0]) }
       catch (error) { if (host.signal.aborted) throw error; record.screenshot = { status: 'failed' } }
@@ -1159,7 +1172,7 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
       const bleedOf = new Map(wholeImages.filter(whole => whole.status === 'ok' && whole.bleed).map(whole => [whole.nodeId, whole.bleed!] as const))
       // 导出时已经压平（裁切、旋转过）的位图：骨架按外接矩形摆，不再旋转。
       const flattenedOf = turnedBitmaps(records.flatMap(record => record.assets), design.nodes, !!input.magic)
-      let page = buildSkeleton(design.root, { assets: assetOf, whole: wholeOf, bleed: bleedOf, flattened: flattenedOf, names })
+      let page = buildSkeleton(design.root, { flexibleRows, assets: assetOf, whole: wholeOf, bleed: bleedOf, flattened: flattenedOf, names })
       // 外部切图当背景：容器原来的背景与垫底的装饰图层由这张图代替。排在合成装饰背景之前——被代替的图层不用再合成。
       const backgrounds = externalSlices.filter(slice => slice.status === 'ok' && slice.mode === 'background')
       if (backgrounds.length) {
@@ -1204,8 +1217,7 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
     }
     try { skeletonPage = await composeSkeleton() } catch (error) { if (host.signal.aborted) throw error }
   }
-  // 整页参考图放在最后截：它是最重的一次画布请求，万一超时也不耽误前面的读取。
-  const pageShot = await capturePageReference(reader, host, input, rootNode, rootDir, remainingBudget)
+  const pageShot = visual?.shot ?? await capturePageReference(reader, host, input, rootNode, rootDir, remainingBudget)
   // 骨架自检：骨架渲染出来和整页参考图比一遍，画得不对的地方换成节点整图或记下来。任何一步出错都不影响预读的结果。
   if (design && skeletonPage && composeSkeleton && layoutPlanFile && input.snapshot) {
     const compose = composeSkeleton
@@ -1227,7 +1239,7 @@ export async function preRead(host: ReaderHost, input: PreReadInput): Promise<Pr
   let magic: MagicSummary | undefined
   if (input.magic) { try { magic = await input.magic() } catch (error) { if (host.signal.aborted) throw error } }
   const manifest: Manifest = {
-    schemaVersion: 1, generatedAt: new Date().toISOString(), source,
+    schemaVersion: 1, generatedAt: new Date().toISOString(), source, visualPlan: visual?.plan,
     root: { nodeId: rootNode.id, name: rootNode.name ?? rootNode.tag, width: rootNode.width, height: rootNode.height, html: rootDir + '/root.html', screenshot: pageShot },
     selection: { rule: 'leaf-or-small-subtree', maxBlocks: input.select?.maxBlocks ?? DEFAULT_MAX_BLOCKS }, blocks: records, variables, pending,
     timing: { startedAt, finishedAt: new Date().toISOString(), calls: reader.calls },
@@ -1267,6 +1279,58 @@ function treeLines(node: object, depth = 0): string[] {
   children.forEach((child, index) => { const inner = treeLines(child, depth + 1); if (index < children.length - 1) inner[inner.length - 1] += ','; lines.push(...inner) })
   lines.push(indent + ']}')
   return lines
+}
+
+/** 在请求节点树之前读图，生成可交叉验证的参考资料。 */
+async function prepareVisual(reader: CanvasReader, input: PreReadInput, dir: string, remaining: () => number) {
+  const target = input.target
+  let failure = '预读预算不足'
+  for (const scale of [1, 0.5]) {
+    if (remaining() <= 0) break
+    try {
+      const reply = await reader.call('get_screenshot', { ...(target.nodeId ? { targetNodeId: routedNode(target.nodeId, target) } : {}), scale }, Math.min(CALL_TIMEOUT_MS, remaining()))
+      const paths = parseScreenshotResult(reply).filter(path => isAbsolute(path) && /\.png$/i.test(path))
+      if (paths.length !== 1) throw new Error('需要一张本地 PNG，请仅选中目标画板')
+      const bytes = await readFile(paths[0]!)
+      const size = imageSize(bytes)
+      if (!size || size.width * size.height > MAX_PAGE_SHOT_PIXELS * 4 || Math.max(size.width, size.height) > 65535) throw new Error('原图无效或超出像素上限')
+      const draft = analyzeImage(decodePng(bytes)), files = draftFiles(draft)
+      const path = dir + '/page.png'
+      const plan: VisualPlan = {
+        referenceHash: createHash('sha256').update(bytes).digest('hex'), white: dir + '/white.html', style: dir + '/style.html',
+        framework: dir + '/framework.vue', data: dir + '/visual.json', report: dir + '/cross-check.json',
+        bands: draft.bands.length, palette: draft.palette, matched: 0, decisions: [],
+      }
+      await mkdir(join(input.root, dir), { recursive: true })
+      await writeFile(join(input.root, path), bytes)
+      await writeFile(join(input.root, plan.white), files.white)
+      await writeFile(join(input.root, plan.style), files.style)
+      await writeFile(join(input.root, plan.framework), files.framework)
+      await writeJsonAtomic(input.root, plan.data, draft)
+      return { shot: { path, ...size, scale, status: 'ok' as const }, draft, plan }
+    } catch (error) {
+      failure = (error instanceof Error ? error.message : String(error)).slice(0, 300)
+      if (authorizationFailure(failure) || /没有开通|已取消/.test(failure)) break
+    }
+  }
+  return { shot: { status: 'failed' as const, note: '整页截图或视觉草稿生成失败：' + failure } }
+}
+
+async function compareVisual(root: string, plan: VisualPlan, draft: VisualDraft, node: DesignNode, tree?: DesignTreeNode) {
+  if (!tree) {
+    const children: DesignTreeNode[] = []
+    for (const [id, item] of placeTree(node)) {
+      if (!item.box || item.node === node) continue
+      const style = item.node.style ?? ''
+      children.push({ id, name: item.node.name ?? id, kind: 'frame', box: item.box, fill: styleProperty(style, 'background-color') ?? styleProperty(style, 'background') })
+    }
+    tree = { id: node.id!, name: node.name ?? '', kind: 'frame', box: { x: 0, y: 0, width: node.width ?? 0, height: node.height ?? 0 }, children }
+  }
+  const result = reconcileDraft(draft, tree)
+  await writeJsonAtomic(root, plan.report, result)
+  plan.matched = result.matched
+  plan.decisions = result.decisions.slice(0, 10)
+  return new Set(result.flexibleRows)
 }
 
 /**
@@ -1941,6 +2005,12 @@ async function readFrameRoots(reader: CanvasReader, host: ReaderHost, input: Pre
     const record: FrameRecord = { nodeId: frame.nodeId, name: '', state: '', pageId: frame.pageId, blocks: [], exports: [], status: 'skipped' }
     reading.records.push(record)
     if (remaining() <= 0) { record.error = '超出预读预算'; continue }
+    const visual = input.visualFirst ? await prepareVisual(reader, { ...input, target: { ...input.target, pageId: frame.pageId, nodeId: frame.nodeId } }, EXPORT_DIR + '/frames/' + slugFor(index + 1, 'visual', frame.nodeId), remaining) : undefined
+    host.signal.throwIfAborted()
+    if (visual) {
+      record.screenshot = visual.shot
+      if (!visual.plan) { record.status = 'error'; record.error = visual.shot.note; continue }
+    }
     let html = ''
     try { html = parseSelectionResult(await reader.call('get_selection_node', { targetNodeId: routedNode(frame.nodeId, { fileId: input.target.fileId, pageId: frame.pageId }) }, CALL_TIMEOUT_MS)) }
     catch (error) { if (host.signal.aborted) throw error; record.status = 'error'; record.error = '读取状态帧失败：' + (error instanceof Error ? error.message : String(error)); continue }
@@ -1948,6 +2018,10 @@ async function readFrameRoots(reader: CanvasReader, host: ReaderHost, input: Pre
     if (!root?.id) { record.status = 'error'; record.error = '状态帧没有返回可解析的结构'; continue }
     if (root.id !== frame.nodeId) { record.status = 'error'; record.error = '画布返回的节点 ' + root.id + ' 与链接中的 ' + frame.nodeId + ' 不一致'; continue }
     record.name = root.name ?? root.tag; record.width = root.width; record.height = root.height
+    if (visual?.plan) {
+      await compareVisual(input.root, visual.plan, visual.draft, root)
+      record.visualPlan = visual.plan
+    }
     const related = frameScope(base, root)
     record.scope = related.scope
     if (related.scope === 'node') record.baseNodeId = related.node!.id
@@ -2026,6 +2100,16 @@ export async function reusableManifest(root: string, nodeId: string | undefined,
     if (value.root.screenshot === undefined) return null
     if (value.root.screenshot.status === 'ok' && value.root.screenshot.path) { const info = await stat(await inside(root, value.root.screenshot.path)); if (!info.isFile() || info.size === 0) return null }
     if (target && (value.source.fileId !== target.fileId || value.source.pageId !== target.pageId)) return null
+    for (const entry of [value, ...(value.frames ?? [])]) {
+      const plan = entry.visualPlan
+      if (!plan) continue
+      const shot = 'root' in entry ? entry.root.screenshot : entry.screenshot
+      if (!shot?.path || createHash('sha256').update(await readFile(await inside(root, shot.path))).digest('hex') !== plan.referenceHash) return null
+      for (const path of [plan.white, plan.style, plan.framework, plan.data, plan.report]) {
+        const info = await stat(await inside(root, path))
+        if (!info.isFile() || !info.size) return null
+      }
+    }
     // 状态帧集合必须一致且全部读取成功，否则重新预读。
     // 多画板容器：自动读取的状态帧也算在应有的帧集合里；需求这次点名了另一块画板作默认态时不复用。
     const boards = value.collection?.artboards ?? []
@@ -2055,7 +2139,7 @@ export async function reusableManifest(root: string, nodeId: string | undefined,
  */
 export function manifestSummary(manifest: Manifest, reused = false, mapping?: object): object {
   return {
-    path: MANIFEST_PATH, reused, root: { nodeId: manifest.root.nodeId, name: manifest.root.name, width: manifest.root.width, height: manifest.root.height, html: manifest.root.html },
+    path: MANIFEST_PATH, reused, visualPlan: manifest.visualPlan, root: { nodeId: manifest.root.nodeId, name: manifest.root.name, width: manifest.root.width, height: manifest.root.height, html: manifest.root.html },
     blocks: manifest.blocks.map(block => ({ nodeId: block.nodeId, name: block.name, ...(block.alias ? { alias: block.alias } : {}), dir: block.dir, html: block.html, screenshot: block.screenshot?.path ?? block.screenshot?.source, status: block.status, assets: block.assets.length, clipped: block.assets.filter(asset => asset.clipped).map(asset => asset.path), partial: block.assets.filter(asset => asset.partial !== undefined).map(asset => ({ path: asset.path, ratio: asset.partial, fullImage: asset.fullImage })), flattened: block.assets.filter(asset => asset.flattened).map(asset => ({ path: asset.path, node: asset.usedBy, ...asset.flattened })), sharpened: block.assets.filter(asset => asset.sharpened).length, lowResolution: block.assets.filter(asset => asset.lowResolution).map(asset => asset.path), spec: block.spec?.length ?? 0, positioned: block.spec?.filter(node => node.absolute).length ?? 0, components: (block.components ?? []).map(instance => ({ nodeId: instance.nodeId, name: instance.name })) })),
     pending: manifest.pending, variables: manifest.variables.status, calls: manifest.timing.calls, startedAt: manifest.timing.startedAt, finishedAt: manifest.timing.finishedAt,
     // 结构信号：只给节点、文字与依据，样式与成员在 manifest 文件里。

@@ -65,6 +65,7 @@ export interface ConnectionStatus {
   tools?: string[]
 }
 export interface Snapshot {
+  wireframe?: import('./wireframe.ts').Wireframe
   context?: { sessionId: string; root: string } | null
   projectError?: string
   settings: Settings

@@ -136,6 +136,7 @@ test('完整审计：差异按权重排序、缺根区块算问题、像素相�
   assert.equal(jobs[0]!.blocks[1]!.exportHtml, undefined, '导出 HTML 不存在时不要求渲染')
   assert.equal(jobs[0]!.blocks[0]!.width, 1920, '设计宽度取规格根宽度')
   assert.equal(jobs[0]!.blocks[1]!.width, 1920)
+  assert.equal(result.agentAction, 'repair')
   assert.equal(result.ready, false); assert.equal(result.round, 1)
   assert.deepEqual(result.differences.map(item => item.field), ['background', 'y'])
   assert.equal(result.differences[0]!.node, '3:4'); assert.equal(result.differences[0]!.expected, '#ff3d53'); assert.equal(result.differences[0]!.actual, '#ffffff')
@@ -163,11 +164,12 @@ test('完整审计：差异按权重排序、缺根区块算问题、像素相�
   assert.deepEqual(flagged.differences.filter(item => item.node === '3:3').map(item => item.field + ':' + item.level), ['y:hint'])
   const perfect = async (job: MeasureJob): Promise<MeasureResult> => ({ warnings: [], blocks: job.blocks.map(block => ({ nodeId: block.nodeId, nodes: Object.fromEntries(block.ids.map(id => [id, node(0, 0, id === '3:4' ? 120 : 1920, id === '3:4' ? 40 : 200, { styles: { ...styles, backgroundColor: id === '3:4' ? 'rgb(255, 61, 83)' : 'rgb(37, 38, 38)', radius: ['20px', '20px', '20px', '20px'], fontSize: '20px', lineHeight: '30px', fontWeight: '600', color: 'rgb(37, 38, 38)' }, text: '领券中心' })])) })) })
   const passed = await runCompare({ root, manifest: { ...manifest, blocks: manifest.blocks.filter(block => block.nodeId !== '3:2') }, url: 'http://localhost:3000/', measurer: perfect, round: 1 })
+  assert.equal(passed.agentAction, 'verify')
   assert.equal(passed.ready, true)
   assert.equal(passed.blocks[0]!.pixelIssue, '没有区块截图')
 })
 
-test('Reviews.compare：不需要先过 check，整页比对按会话计轮且最多三轮，预览不可达时由宿主启动，verify 要求剩余差异写进清单', async t => {
+test('Reviews.compare：不需要先过 check，整页比对按会话计轮，停滞时切换修复策略，预览不可达时由宿主启动，verify 要求剩余差异写进清单', async t => {
   const { root } = await project(t)
   const reviews = new Reviews(), owner = {}
   await assert.rejects(reviews.compare(owner, root, {}, {}), /Playwright/)
@@ -197,7 +199,7 @@ test('Reviews.compare：不需要先过 check，整页比对按会话计轮且�
   // 工作室自动比对（check 之后那一次）也不占轮次，结论是未还原；预览不可达时说明原因而不是抛错。
   const automatic = await reviews.fidelity(owner, root, { url: live }, { measurer })
   assert.equal(automatic.status, 'compared')
-  if (automatic.status === 'compared') { assert.equal(automatic.verdict, 'not-restored'); assert.match(automatic.next, /不能按「已完成」交付/) }
+  if (automatic.status === 'compared') { assert.equal(automatic.verdict, 'not-restored'); assert.equal(automatic.agentAction, 'repair'); assert.match(automatic.next, /不能按「已完成」交付/) }
   const skipped = await reviews.fidelity(owner, root, { url: 'http://127.0.0.1:1/' }, { measurer })
   assert.equal(skipped.status, 'skipped')
   if (skipped.status === 'skipped') assert.match(skipped.reason, /无法访问/)
@@ -208,9 +210,12 @@ test('Reviews.compare：不需要先过 check，整页比对按会话计轮且�
   const explained = await reviews.verify(owner, root, {})
   assert.ok(!explained.issues.some(issue => issue.includes('审计未通过且未说明')), explained.issues.join('\n'))
   assert.equal((await reviews.compare(owner, root, { url: live }, { measurer })).round, 2)
-  // 能不能再比一轮看是否还在进步：这里每一轮结果都一样，第三轮之后连续两轮没有进展，工作室叫停。
+  // 仍有明显缺陷时改用分区诊断，保留整页复核机会。
   assert.equal((await reviews.compare(owner, root, { url: live }, { measurer })).round, 3)
-  await assert.rejects(reviews.compare(owner, root, { url: live }, { measurer }), /几何与像素审计连续两轮没有进展（已比对 3 轮），仍有不能靠说明放行的问题。停止修改/)
+  const stalled = await reviews.compare(owner, root, { url: live }, { measurer })
+  assert.equal(stalled.agentAction, 'repair')
+  assert.match(stalled.next, /分区/)
+  assert.doesNotMatch(stalled.next, /停止修改/)
   const blocked = await reviews.verify(owner, root, {})
   assert.ok(blocked.issues.some(issue => issue.includes('不能靠说明放行')), blocked.issues.join('\n'))
   reviews.reset(owner)

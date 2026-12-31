@@ -6,7 +6,7 @@ import { inside, object, readOptional, text } from './project.ts'
 import { imageSize, MANIFEST_PATH, type Manifest } from './reader.ts'
 import { INTERACTION_SPEC_PATH, interactionTemplateIssues, isPending, loadInteractions, type InteractionSpec } from './interactions.ts'
 import { boundDesignIds, mappingIssues, propIssues, templateUsages, unregisteredHits } from './installed.ts'
-import { applyVisualAudit, readManifestForCompare, resolvePreviewUrl, runCompare, type CompareResult, type Measurer } from './compare.ts'
+import { FIDELITY_THRESHOLD, applyVisualAudit, readManifestForCompare, resolvePreviewUrl, runCompare, type CompareResult, type Measurer } from './compare.ts'
 import type { VisualAudit, VisualTile } from './visualAudit.ts'
 import { INTERACTION_REPORT_PATH, runInteractions, type DriverFactory, type InteractResult } from './interact.ts'
 import { type ComponentRule, type MappingResult } from './componentMap.ts'
@@ -31,21 +31,23 @@ interface Interaction { node: string; action: string; expected: string }
 interface Asset { node: string; exported: string; used: string; digest: string }
 interface Plan { root: string; requirements: Requirement[]; assets: Asset[]; interactions: Interaction[] }
 
-/** 几何与像素审计的最大轮数，之后剩余差异写进清单。 */
+/** 连续两轮无进展需要三次测量。 */
 export const MAX_COMPARE_ROUNDS = 3
 /** 整页比对的总上限：只要还在进步可以一直比到这一轮。 */
 export const MAX_COMPARE_TOTAL = 12
-interface Progress { failures: number; similarity?: number }
+interface Progress { failures: number; similarity?: number; pixels?: number }
 /** 整页图片相似度低于它，自动比对的结论就是「未还原」。 */
-export const FIDELITY_THRESHOLD = 0.9
+export { FIDELITY_THRESHOLD }
 
 /** check 之后自动比对的摘要：页面与设计稿实测比出来的结论，随 check 的结果一起返回。 */
 export type Fidelity =
-  | { status: 'skipped'; reason: string; next: string }
+  | { status: 'skipped'; agentAction: 'retry'; reason: string; next: string }
   | {
     status: 'compared'
     /** restored = 没有需要修复的差异且整页相似度达标；not-restored = 还有差异，不能当作已还原交付。 */
     verdict: 'restored' | 'not-restored'
+    exact?: import('./compare.ts').PageCompare['exact']
+    agentAction: 'repair' | 'verify'
     url: string
     /** 整页图片相似度；没有整页参考图（如 Magic 方式下账号没有图层渲染）时没有此字段，结论只来自逐节点实测。 */
     pageSimilarity?: number
@@ -66,17 +68,18 @@ export function summarizeFidelity(result: CompareResult): Fidelity {
   const failures = result.summary.failures + (result.summary.layoutFailures ?? 0), blocking = result.summary.blocking ?? []
   // 对比图左侧是兜底参考页时，相似度不是对着画布原图算的，不当作结论。
   const pageSimilarity = result.page?.reference === 'skeleton' ? undefined : result.page?.similarity
-  const restored = failures === 0 && blocking.length === 0 && result.issues.length === 0 && (pageSimilarity === undefined || pageSimilarity >= FIDELITY_THRESHOLD)
+  const exact = result.page?.reference === 'canvas' ? result.page.exact : undefined
+  const restored = result.ready && exact?.mismatched === 0 && failures === 0 && blocking.length === 0 && result.issues.length === 0 && (pageSimilarity === undefined || pageSimilarity >= FIDELITY_THRESHOLD)
   const clip = (value: string) => value.length > 160 ? value.slice(0, 160) + '…' : value
   return {
-    status: 'compared', verdict: restored ? 'restored' : 'not-restored', url: result.url,
+    status: 'compared', exact, agentAction: restored ? 'verify' : 'repair', verdict: restored ? 'restored' : 'not-restored', url: result.url,
     ...(pageSimilarity === undefined ? {} : { pageSimilarity }), failures, blocking,
     regions: (result.page?.reference === 'skeleton' ? [] : result.page?.regions ?? []).slice(0, 6).map(region => ({ nodeId: region.nodeId, name: region.name, ratio: region.ratio, ...(region.designColor ? { designColor: region.designColor, actualColor: region.actualColor } : {}) })),
     top: result.differences.filter(item => item.level === 'fail').slice(0, 12).map(item => ({ node: item.node, ...(item.name ? { name: item.name } : {}), field: item.field, expected: clip(item.expected), actual: clip(item.actual) })),
     ...(result.page?.sideImage ? { sideImage: result.page.sideImage } : {}), report: result.report,
     next: restored
       ? '工作室已自动把页面与设计稿比过一次，没有需要修复的差异。' + (result.page?.sideImage ? '交付时把并排对比图 ' + result.page.sideImage + ' 给用户。' : '')
-      : '工作室已自动把页面与设计稿比过一次：还有 ' + failures + ' 处差异' + (pageSimilarity === undefined ? '' : '，整页相似度 ' + pageSimilarity.toFixed(3)) + '，本次还原不能按「已完成」交付。按 top 与 regions 从上往下改（完整清单在 ' + result.report + '），改完一个区块就调用 design_review(stage=compare, blocks=[区块节点ID]) 复核；最后向用户报告时写明整页相似度与剩余差异，不要只写「构建通过」'
+      : '工作室已自动把页面与设计稿比过一次：还有 ' + failures + ' 处差异' + (pageSimilarity === undefined ? '' : '，整页相似度 ' + pageSimilarity.toFixed(3)) + '，本次还原不能按「已完成」交付。按 top 与 regions 从上往下改（完整清单在 ' + result.report + '），改完一个区块就调用 design_review(stage=compare, blocks=[区块节点ID]) 复核；自行修复并重跑整页比对，不要把修复交给用户'
         + (pageSimilarity === undefined ? '。这次没有画布的设计稿整页截图，结论只来自逐节点实测，报告里要写明' + (result.page?.sideImage ? '；并排对比图 ' + result.page.sideImage + ' 的左侧是工作室按设计数据渲染的参考页' : '') : '')
         + (result.page?.sideImage ? '。交付时把并排对比图 ' + result.page.sideImage + ' 给用户' : ''),
   }
@@ -545,7 +548,7 @@ export class Reviews {
           : '计划已登记，还没有调用过 check。')
       + '这一步由工作室在宿主侧用真实浏览器来做，不要自己启动浏览器、截图或写脚本去代替')
   }
-  /** 每个 Agent 已运行的几何与像素审计轮数，超过三轮后提示把剩余差异写进清单。 */
+  /** 每个 Agent 已运行的几何与像素审计轮数，停滞时切换为分区修复。 */
   private readonly rounds = new WeakMap<object, number>()
   /** 每一轮整页比对的结果摘要：用来判断修复是否还在进步。 */
   private readonly trails = new WeakMap<object, Progress[]>()
@@ -868,11 +871,14 @@ export class Reviews {
     }
     // 几何与像素审计门禁：有规格表的项目必须跑过 compare；仍有失败或相似度不足 0.9 的区块，必须在清单「四、剩余差异」里写明。
     const manifest = await readManifest(root, this.seals)
-    if (manifest?.blocks.some(block => block.spec?.length)) {
+    if (manifest?.visualPlan || manifest?.blocks.some(block => block.spec?.length)) {
       const last = this.compares.get(owner)
       if (!last) issues.push('尚未运行 design_review(stage=compare)：有规格表的页面必须先做几何与像素审计')
       else {
         // 用户一眼能看到的缺陷不接受「写进剩余差异」：缺字、图片被拉伸、小屏没缩放、元素找不到，以及审计自己报的 issues。
+        if (last.summary.pageSimilarity !== undefined && last.summary.pageSimilarity < FIDELITY_THRESHOLD && last.agentAction === 'repair') {
+          issues.push('整页相似度低于 ' + FIDELITY_THRESHOLD + '。先自行修复差异集中的区块，重新比对后再验收。')
+        }
         const blocking = last.summary.blocking ?? []
         if (blocking.length || last.issues.length) issues.push('几何审计里有不能靠说明放行的问题：' + [...blocking.map(item => item.field + ' ' + item.count + ' 条'), ...last.issues.slice(0, 3)].join('；') + '。修复后重新运行 design_review(stage=compare)；确实修不了时停止，向用户如实报告本次还原未完成、卡在哪些节点和原因，不要登记为已验收')
         const checklist = await readOptional(root, 'docs/design/implementation-checklist.md') ?? ''
@@ -951,16 +957,16 @@ export class Reviews {
     const counted = !options.automatic && !blocks?.length
     const used = this.rounds.get(owner) ?? 0, round = counted ? used + 1 : Math.max(used, 1)
     // 能不能再比一轮，看是否还在进步：只要上一轮比前一轮有改善（整页相似度提高，或失败条数减少）就可以继续，
-    // 连续两轮都没有改善才停；总数另有上限。以前固定三轮（最多六轮），常常在还能改好的时候就被叫停。
+    // 连续两轮没有改善时切换为分区修复。整页总次数另有上限。
     const previous = this.compares.get(owner), trail = this.trails.get(owner) ?? []
     const stillBlocking = !!previous && ((previous.summary.blocking?.length ?? 0) > 0 || previous.issues.length > 0)
-    const improved = (now: Progress, earlier: Progress) => now.failures < earlier.failures || (now.similarity !== undefined && earlier.similarity !== undefined && now.similarity >= earlier.similarity + 0.005)
+    const improved = (now: Progress, earlier: Progress) => now.failures < earlier.failures || (now.pixels !== undefined && earlier.pixels !== undefined && now.pixels < earlier.pixels) || (now.similarity !== undefined && earlier.similarity !== undefined && now.similarity >= earlier.similarity + 0.005)
     const stalled = trail.length >= MAX_COMPARE_ROUNDS && !improved(trail.at(-1)!, trail.at(-2)!) && !improved(trail.at(-2)!, trail.at(-3)!)
-    if (counted && (stalled || round > MAX_COMPARE_TOTAL)) {
-      const why = stalled ? '几何与像素审计连续两轮没有进展（已比对 ' + trail.length + ' 轮）' : '几何与像素审计已跑满 ' + MAX_COMPARE_TOTAL + ' 轮'
-      throw new Error(stillBlocking
-        ? why + '，仍有不能靠说明放行的问题。停止修改，向用户如实报告本次还原未完成、剩下哪些节点和原因；不要调用 verify 登记为已验收'
-        : why + '。把仍未消除的差异逐条写进 docs/design/implementation-checklist.md「四、剩余差异」（节点、字段、设计值、实际值、原因），然后调用 design_review(stage=verify)；不要再调用 compare')
+    const largeGap = stillBlocking || (previous?.summary.pageSimilarity ?? 1) < FIDELITY_THRESHOLD
+    if (counted && round > MAX_COMPARE_TOTAL) {
+      throw new Error('整页比对已达 ' + MAX_COMPARE_TOTAL + ' 轮。' + (largeGap
+        ? '不得标记完成。根据最近一次报告改用 blocks 分区定位和修复，再用 check 自动比对整页。'
+        : '剩余小差异逐条记录在实现清单后再 verify。'))
     }
     // compare 必须有清单；先按来源核对，再按格式读取
     await readManifest(root, this.seals)
@@ -968,6 +974,9 @@ export class Reviews {
     const url = await reachablePreview(root, input.url, options)
     if (counted) this.rounds.set(owner, round)
     const result = await runCompare({ root, manifest, url, measurer: options.measurer, round, only: blocks, library: await this.plain(owner, root) ? 'none' : 'reborn', unit: this.unit?.(owner), userEdits: await userEdits(root, manifest.root.nodeId) })
+    if (counted && stalled && !result.ready) {
+      result.next = '连续两轮没有进展。改用分区修复，先核对偏移节点的共同父容器、宽度单位与图片裁切，用 blocks 逐区复测后再比整页。' + result.next
+    }
     // 看图验收：整页比对出了差异集中的区域时，让视觉模型说出具体是哪里不同。它的结论只补充说明，不改实测的失败数。
     if (!blocks?.length && options.visual && result.page?.visualTiles?.length) {
       try { applyVisualAudit(result, await options.visual(result.page.visualTiles)) }
@@ -977,7 +986,7 @@ export class Reviews {
     if (!blocks?.length) this.compares.set(owner, result)
     // 工作室把文件恢复到了最好的一轮：进展从那一轮重新算起，不把退步的几轮算成「没有进展」。
     if (counted && result.history?.restored) this.trails.set(owner, [])
-    else if (counted) this.trails.set(owner, [...trail, { failures: result.summary.failures, ...(result.summary.pageSimilarity === undefined ? {} : { similarity: result.summary.pageSimilarity }) }])
+    else if (counted) this.trails.set(owner, [...trail, { failures: result.summary.failures, pixels: result.page?.exact?.mismatched, ...(result.summary.pageSimilarity === undefined ? {} : { similarity: result.summary.pageSimilarity }) }])
     return result
   }
 
@@ -988,6 +997,6 @@ export class Reviews {
    */
   async fidelity(owner: object, root: string, input: Record<string, unknown>, options: PreviewOptions & { measurer?: Measurer }): Promise<Fidelity> {
     try { return summarizeFidelity(await this.compare(owner, root, { url: input.url }, { ...options, automatic: true })) }
-    catch (error) { return { status: 'skipped', reason: error instanceof Error ? error.message : String(error), next: '自动比对没有做成，原因见 reason。排除后调用 design_review(stage=compare)；仍然比不了时，报告里明确写「本次没有做设计稿与页面的比对」，不要写成已还原' } }
+    catch (error) { return { status: 'skipped', agentAction: 'retry', reason: error instanceof Error ? error.message : String(error), next: '自动比对没有做成，原因见 reason。排除后调用 design_review(stage=compare)；仍然比不了时，报告里明确写「本次没有做设计稿与页面的比对」，不要写成已还原' } }
   }
 }
